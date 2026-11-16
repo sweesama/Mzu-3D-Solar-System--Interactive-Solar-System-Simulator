@@ -174,31 +174,91 @@
     }
 
     const starVertex = `
-        attribute float aMag; attribute vec3 aColor; uniform float uPixelRatio; uniform float uGain; uniform float uFade;
-        varying vec3 vColor;
+        attribute float aMag; attribute vec3 aColor;
+        uniform float uPixelRatio; uniform float uGain; uniform float uFade; uniform float uSpikes;
+        varying vec3 vColor; varying float vSpike; varying float vCoreScale;
         void main(){
             float flux = pow(10.0, -0.4 * (aMag - 4.0));                   // 星等 → 亮度（4 等星为 1）
-            vColor = aColor * pow(clamp(flux, 0.015, 1.0), 0.7) * uGain * uFade;
-            gl_PointSize = clamp(1.5 + (4.5 - aMag) * 0.85, 1.5, 6.8) * uPixelRatio;  // 越亮的星光斑越大
+            vColor = aColor * pow(clamp(flux, 0.015, 2.6), 0.68) * uGain * uFade;
+            float baseSize = clamp(1.45 + (4.5 - aMag) * 0.82, 1.4, 6.2);
+            // 一等亮星（视星等 < 1.8）适度扩大画布以容纳纤细十字微星芒，同时按比例缩小核心半径避免星点发胖
+            float bright = uSpikes * smoothstep(1.85, -0.6, aMag);
+            float fullSize = mix(baseSize, clamp(10.0 + (1.8 - aMag) * 4.2, 10.0, 20.0), step(0.02, bright));
+            vSpike = bright;
+            vCoreScale = fullSize / baseSize;
+            gl_PointSize = fullSize * uPixelRatio;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`;
     const starFragment = `
-        varying vec3 vColor;
+        varying vec3 vColor; varying float vSpike; varying float vCoreScale;
         void main(){
-            float r = length(gl_PointCoord - 0.5) * 2.0;
-            float a = exp(-r * r * 3.5);
-            if (a < 0.02) discard;
+            vec2 uv = (gl_PointCoord - 0.5) * 2.0;
+            float r = length(uv);
+            if (r > 1.0) discard;
+            float rc = r * vCoreScale;
+            float core = exp(-rc * rc * 3.6);
+            float halo = vSpike > 0.01 ? exp(-r * r * 5.2) * 0.16 * vSpike : 0.0;
+            float spike = vSpike > 0.01
+                ? (exp(-abs(uv.x * vCoreScale) * 9.5) * exp(-abs(uv.y) * 3.2)
+                 + exp(-abs(uv.y * vCoreScale) * 9.5) * exp(-abs(uv.x) * 3.2)) * 0.30 * vSpike
+                : 0.0;
+            float a = core + halo + spike;
+            if (a < 0.015) discard;
             gl_FragColor = vec4(vColor * a, 1.0);
             #include <encodings_fragment>
         }`;
 
-    // 色温 → 颜色（Tanner Helland 黑体近似），再向白色靠拢：真实星星在照片里只是淡淡的蓝白或橙黄
-    function temperatureColor(kelvin, target) {
+    const lineVertex = `
+        attribute float aGroup; attribute float aTip;
+        uniform float uBaseAlpha; uniform float uPrimaryId; uniform float uPrimaryAlpha;
+        uniform float uSecondaryId; uniform float uSecondaryAlpha; uniform float uFade;
+        varying float vAlpha; varying float vHighlight;
+        void main(){
+            float isPri = 1.0 - step(0.5, abs(aGroup - uPrimaryId));
+            float isSec = 1.0 - step(0.5, abs(aGroup - uSecondaryId));
+            float hi = max(isPri * uPrimaryAlpha, isSec * uSecondaryAlpha);
+            vHighlight = max(isPri, isSec * 0.65);
+            vAlpha = max(uBaseAlpha, hi) * aTip * uFade;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`;
+    const lineFragment = `
+        uniform vec3 uBaseColor; uniform vec3 uHiColor;
+        varying float vAlpha; varying float vHighlight;
+        void main(){
+            if (vAlpha < 0.004) discard;
+            vec3 col = mix(uBaseColor, uHiColor, vHighlight);
+            gl_FragColor = vec4(col * vAlpha, 1.0);
+            #include <encodings_fragment>
+        }`;
+
+    const reticleVertex = `
+        varying vec2 vUv;
+        void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+    const reticleFragment = `
+        uniform float uAlpha; uniform float uTime; uniform vec3 uColor;
+        varying vec2 vUv;
+        void main(){
+            float r = length(vUv);
+            if (r > 1.0 || uAlpha < 0.01) discard;
+            float pulse = 0.76 + 0.03 * sin(uTime * 2.4);
+            // 带四个对称缺口的纤细瞄准环 + 柔和外晕
+            float ring = exp(-pow((r - pulse) / 0.042, 2.0));
+            float gap = smoothstep(0.14, 0.28, abs(abs(vUv.x) - abs(vUv.y)) + 0.08);
+            float ticks = exp(-pow((r - pulse) / 0.11, 2.0)) * (1.0 - smoothstep(0.03, 0.08, min(abs(vUv.x), abs(vUv.y))));
+            float a = (ring * gap * 0.85 + ticks * 0.55) * uAlpha;
+            if (a < 0.01) discard;
+            gl_FragColor = vec4(uColor * a, 1.0);
+            #include <encodings_fragment>
+        }`;
+
+    // 色温 → 颜色（Tanner Helland 黑体近似），再适度向白色靠拢：亮星保留更鲜明的橙红/冰蓝对比
+    function temperatureColor(kelvin, target, vivid) {
         const t = kelvin / 100;
         const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
         const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
         const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
-        const c = (v) => Math.min(1, Math.max(0, v / 255)) * 0.6 + 0.4;
+        const mixK = vivid ? 0.74 : 0.6;
+        const c = (v) => Math.min(1, Math.max(0, v / 255)) * mixK + (1 - mixK);
         return target.setRGB(c(r), c(g), c(b));
     }
 
@@ -228,6 +288,66 @@
         points.frustumCulled = false;
         points.renderOrder = -9;
         return points;
+    }
+
+    // 把星座或星群的压缩折线构建为单次绘制的球面大圆弧线段（两端留出微小呼吸间隙不戳穿星核）
+    function buildSphericalLines(entries, lineRadius, additive, baseHex, hiHex, fade) {
+        const positions = [], groups = [], tips = [];
+        const indexById = Object.create(null);
+        const a = new THREE.Vector3(), b = new THREE.Vector3(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3();
+
+        const slerpPoint = (u, v, omega, sinOmega, t, out) => {
+            if (sinOmega < 1e-4) return out.copy(u).lerp(v, t).normalize().multiplyScalar(lineRadius);
+            const s0 = Math.sin((1 - t) * omega) / sinOmega, s1 = Math.sin(t * omega) / sinOmega;
+            return out.set(u.x * s0 + v.x * s1, u.y * s0 + v.y * s1, u.z * s0 + v.z * s1).multiplyScalar(lineRadius);
+        };
+
+        for (let idx = 0; idx < entries.length; idx++) {
+            const entry = entries[idx];
+            indexById[entry.id] = idx;
+            for (const poly of entry.lines || []) {
+                for (let k = 0; k + 3 < poly.length; k += 2) {
+                    equatorialToScene((poly[k] / 100) * DEG, (poly[k + 1] / 100) * DEG, a);
+                    equatorialToScene((poly[k + 2] / 100) * DEG, (poly[k + 3] / 100) * DEG, b);
+                    const dot = Math.max(-1, Math.min(1, a.dot(b)));
+                    const omega = Math.acos(dot);
+                    if (omega < 0.002) continue;
+                    const sinOmega = Math.sin(omega);
+                    const pad = Math.min(0.22, (0.55 * DEG) / omega);
+                    const tStart = pad, tEnd = 1 - pad;
+                    const steps = Math.max(1, Math.ceil(omega / (4 * DEG)));
+                    for (let s = 0; s < steps; s++) {
+                        const u0 = tStart + (tEnd - tStart) * (s / steps);
+                        const u1 = tStart + (tEnd - tStart) * ((s + 1) / steps);
+                        slerpPoint(a, b, omega, sinOmega, u0, p0);
+                        slerpPoint(a, b, omega, sinOmega, u1, p1);
+                        positions.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
+                        groups.push(idx, idx);
+                        tips.push(s === 0 ? 0.42 : 1.0, s === steps - 1 ? 0.42 : 1.0);
+                    }
+                }
+            }
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('aGroup', new THREE.Float32BufferAttribute(groups, 1));
+        geometry.setAttribute('aTip', new THREE.Float32BufferAttribute(tips, 1));
+        const lineUniforms = {
+            uBaseAlpha: { value: 0 },
+            uPrimaryId: { value: -999 }, uPrimaryAlpha: { value: 0 },
+            uSecondaryId: { value: -999 }, uSecondaryAlpha: { value: 0 },
+            uBaseColor: { value: new THREE.Color(baseHex) },
+            uHiColor: { value: new THREE.Color(hiHex) },
+            uFade: fade
+        };
+        const mesh = new THREE.LineSegments(geometry, new THREE.ShaderMaterial({
+            vertexShader: lineVertex, fragmentShader: lineFragment, uniforms: lineUniforms,
+            transparent: !!additive, depthTest: !!additive, depthWrite: false,
+            blending: THREE.AdditiveBlending, fog: false
+        }));
+        mesh.frustumCulled = false;
+        mesh.renderOrder = -8;
+        return { mesh, uniforms: lineUniforms, indexById };
     }
 
     /**
@@ -303,9 +423,15 @@
             }).catch((err) => console.warn('银河观测数据加载失败，继续使用模型：', err));
         }
 
-        const uniforms = { uPixelRatio: { value: o.pixelRatio || 1 }, uGain: { value: o.starGain === undefined ? 1 : o.starGain }, uFade: fade };
+        const uniforms = {
+            uPixelRatio: { value: o.pixelRatio || 1 },
+            uGain: { value: o.starGain === undefined ? 1 : o.starGain },
+            uFade: fade,
+            uSpikes: { value: o.spikes === false ? 0 : 1 }
+        };
         group.userData.setPixelRatio = (pr) => { uniforms.uPixelRatio.value = pr; };
         group.userData.setFade = (k) => { fade.value = k; group.visible = k > 0.005; };
+        group.userData.setSpikes = (enabled) => { uniforms.uSpikes.value = enabled ? 1 : 0; };
         const starRadius = radius * 0.97;
         const color = new THREE.Color(), dir = new THREE.Vector3();
 
@@ -320,7 +446,7 @@
             if (rand() * 1.9 > 0.12 + galacticDensity(dir)) continue;
             const k = Math.log(2.5), u = rand();
             fm.push(9.5 - Math.log(1 + u * (Math.exp(k * 3) - 1)) / k);
-            temperatureColor(3200 + Math.pow(rand(), 1.6) * 9000, color);
+            temperatureColor(3200 + Math.pow(rand(), 1.6) * 9000, color, false);
             fp.push(dir.x * starRadius, dir.y * starRadius, dir.z * starRadius);
             fc.push(color.r, color.g, color.b);
         }
@@ -336,7 +462,7 @@
                 equatorialToScene(ra, dec, dir).multiplyScalar(starRadius);
                 pos.set([dir.x, dir.y, dir.z], i * 3);
                 mag[i] = view.getInt16(i * 8 + 4, true) / 100;
-                temperatureColor(2000 * Math.pow(20, view.getUint8(i * 8 + 6) / 255), color);
+                temperatureColor(2000 * Math.pow(20, view.getUint8(i * 8 + 6) / 255), color, mag[i] < 2.5);
                 col.set([color.r, color.g, color.b], i * 3);
             }
             const stars = makeStarPoints(pos, mag, col, uniforms, additive);
@@ -347,6 +473,118 @@
             .then((res) => { if (!res.ok) throw new Error(res.status); return res.arrayBuffer(); })
             .then(addCatalog)
             .catch((err) => console.warn('亮星星表加载失败，只显示暗星和银河：', err));
+
+        // 星座连线、著名星群与深空选中定位环（当加载了 SkyCatalog 且启用星座图层时创建）
+        const catalog = root.SkyCatalog;
+        if (o.constellations && catalog) {
+            const lineRadius = radius * 0.962;
+            const conLayer = buildSphericalLines(catalog.CONSTELLATIONS, lineRadius, additive, 0x5c84bf, 0x9ec5ff, fade);
+            conLayer.mesh.name = 'constellationLines';
+            group.add(conLayer.mesh);
+
+            const astLayer = buildSphericalLines(catalog.ASTERISMS, lineRadius * 0.999, additive, 0xffca63, 0xffe09a, fade);
+            astLayer.mesh.name = 'asterismLines';
+            group.add(astLayer.mesh);
+
+            const reticleSize = radius * 0.042;
+            const reticleUniforms = { uAlpha: { value: 0 }, uTime: { value: 0 }, uColor: { value: new THREE.Color(0xffd479) } };
+            const reticle = new THREE.Mesh(new THREE.PlaneGeometry(reticleSize, reticleSize), new THREE.ShaderMaterial({
+                vertexShader: reticleVertex, fragmentShader: reticleFragment, uniforms: reticleUniforms,
+                transparent: !!additive, depthTest: !!additive, depthWrite: false,
+                blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false
+            }));
+            reticle.name = 'skyTargetReticle';
+            reticle.frustumCulled = false;
+            reticle.renderOrder = -7;
+            reticle.visible = false;
+            group.add(reticle);
+
+            const state = {
+                mode: o.constellationMode || 'focus', // 'off' | 'focus' | 'all'
+                lockedItem: null,
+                hoveredItem: null,
+                spotlightCon: null,
+                targetReticleAlpha: 0
+            };
+
+            const applyTargets = (dt, viewDir, isOrbitDragging) => {
+                const step = Math.min(1, (dt || 0.016) * 6.5);
+                // 1. 全天星座底线透明度（拖动镜头旋转太阳系时略微压暗，让位给行星轨道）
+                const wantBase = state.mode === 'all' ? (isOrbitDragging ? 0.10 : 0.17) : 0;
+                conLayer.uniforms.uBaseAlpha.value += (wantBase - conLayer.uniforms.uBaseAlpha.value) * step;
+
+                // 2. 主高亮星座：优先显示用户点击/搜索锁定的目标所属星座
+                let priConCode = null, wantPri = 0;
+                if (state.lockedItem) {
+                    if (state.lockedItem.kind === 'constellation') { priConCode = state.lockedItem.id; wantPri = 0.62; }
+                    else if (state.lockedItem.con) { priConCode = state.lockedItem.con; wantPri = 0.48; }
+                }
+                if (priConCode && conLayer.indexById[priConCode] !== undefined) {
+                    conLayer.uniforms.uPrimaryId.value = conLayer.indexById[priConCode];
+                }
+                conLayer.uniforms.uPrimaryAlpha.value += (wantPri - conLayer.uniforms.uPrimaryAlpha.value) * step;
+                if (conLayer.uniforms.uPrimaryAlpha.value < 0.005 && !priConCode) conLayer.uniforms.uPrimaryId.value = -999;
+
+                // 3. 次高亮星座：悬停亮星所属星座，或聚光灯模式下视线中心对准的星座
+                let secConObj = null, wantSec = 0;
+                if (state.hoveredItem && state.hoveredItem.con) {
+                    secConObj = catalog.getConstellation(state.hoveredItem.con);
+                    wantSec = 0.44;
+                } else if (state.mode === 'focus' && viewDir) {
+                    secConObj = catalog.findNearestConstellation(viewDir.x, viewDir.y, viewDir.z, 0.87);
+                    wantSec = secConObj ? (isOrbitDragging ? 0.18 : 0.30) : 0;
+                }
+                state.spotlightCon = secConObj;
+                if (secConObj && secConObj.id !== priConCode && conLayer.indexById[secConObj.id] !== undefined) {
+                    conLayer.uniforms.uSecondaryId.value = conLayer.indexById[secConObj.id];
+                } else {
+                    wantSec = 0;
+                }
+                conLayer.uniforms.uSecondaryAlpha.value += (wantSec - conLayer.uniforms.uSecondaryAlpha.value) * step;
+                conLayer.mesh.visible = conLayer.uniforms.uBaseAlpha.value > 0.004
+                    || conLayer.uniforms.uPrimaryAlpha.value > 0.004
+                    || conLayer.uniforms.uSecondaryAlpha.value > 0.004;
+
+                // 4. 著名星群金色连线（如北斗七星、夏季大三角）
+                let astIdx = -999, wantAst = 0;
+                if (state.lockedItem && state.lockedItem.kind === 'asterism') {
+                    astIdx = astLayer.indexById[state.lockedItem.id] ?? -999;
+                    wantAst = 0.62;
+                }
+                if (astIdx >= 0) astLayer.uniforms.uPrimaryId.value = astIdx;
+                astLayer.uniforms.uPrimaryAlpha.value += (wantAst - astLayer.uniforms.uPrimaryAlpha.value) * step;
+                astLayer.mesh.visible = astLayer.uniforms.uPrimaryAlpha.value > 0.004;
+
+                // 5. 选中恒星或深空星云的呼吸定位环
+                reticleUniforms.uTime.value += dt || 0.016;
+                reticleUniforms.uAlpha.value += (state.targetReticleAlpha - reticleUniforms.uAlpha.value) * step;
+                reticle.visible = reticleUniforms.uAlpha.value > 0.01;
+            };
+
+            group.userData.setConstellationMode = (mode) => {
+                state.mode = ['off', 'focus', 'all'].includes(mode) ? mode : 'focus';
+                return state.mode;
+            };
+            group.userData.getConstellationMode = () => state.mode;
+            group.userData.setHoveredSkyItem = (item) => { state.hoveredItem = item || null; };
+            group.userData.setLockedSkyItem = (item) => {
+                state.lockedItem = item || null;
+                if (item && (item.kind === 'star' || item.kind === 'deepsky') && item.vec) {
+                    reticle.position.set(item.vec[0] * lineRadius, item.vec[1] * lineRadius, item.vec[2] * lineRadius);
+                    reticle.lookAt(0, 0, 0);
+                    reticleUniforms.uColor.value.setHex(item.kind === 'deepsky' ? 0x8cc8ff : 0xffd479);
+                    state.targetReticleAlpha = 0.92;
+                } else {
+                    state.targetReticleAlpha = 0;
+                }
+            };
+            group.userData.getActiveOverlayInfo = () => ({
+                locked: state.lockedItem,
+                hovered: state.hoveredItem,
+                spotlight: state.spotlightCon
+            });
+            group.userData.updateConstellations = applyTargets;
+        }
         return group;
     }
 

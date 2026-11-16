@@ -121,6 +121,16 @@
     <aside id="experience-panel" aria-label="Solar System guide">
         <button id="panel-close" class="icon-button" type="button" aria-label="Hide guide" title="Hide guide">×</button>
 
+        <div class="cosmos-search" id="cosmos-search">
+            <label class="cosmos-search-field" for="cosmos-search-input">
+                <span class="cosmos-search-icon" aria-hidden="true">⌕</span>
+                <input id="cosmos-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search planets, stars, constellations (Sirius, Titan, M31)…" aria-label="Search Solar System, stars, and constellations" aria-controls="cosmos-search-results" aria-expanded="false">
+                <kbd id="cosmos-search-kbd" class="search-kbd" aria-hidden="true">/</kbd>
+                <button id="cosmos-search-clear" class="cosmos-search-clear" type="button" aria-label="Clear search" hidden>×</button>
+            </label>
+            <div id="cosmos-search-results" class="cosmos-search-results" role="listbox" aria-label="Search matches" hidden></div>
+        </div>
+
         <!-- PAGE-CONTENT:START -->
         <section class="experience-copy">
             <p class="eyebrow">Interactive planet view</p>
@@ -178,6 +188,17 @@
                 <a href="uranus.html" data-focus="Uranus" aria-current="page">Uranus</a>
                 <a href="neptune.html" data-focus="Neptune">Neptune</a>
             </div>
+            <span id="nav-label-sky" class="nav-label sandbox-nav-label">Look into deep space</span>
+            <div class="planet-links sky-links" role="group" aria-label="Featured stars and constellations">
+                <button type="button" class="sky-chip" data-sky-focus="ProximaCentauri">Proxima Centauri</button>
+                <button type="button" class="sky-chip" data-sky-focus="Sirius">Sirius</button>
+                <button type="button" class="sky-chip" data-sky-focus="Betelgeuse">Betelgeuse</button>
+                <button type="button" class="sky-chip" data-sky-focus="BigDipper">Big Dipper</button>
+                <button type="button" class="sky-chip" data-sky-focus="Ori">Orion</button>
+                <button type="button" class="sky-chip" data-sky-focus="Polaris">Polaris</button>
+                <button type="button" class="sky-chip" data-sky-focus="GalacticCenter">Galactic Center</button>
+                <button type="button" class="sky-chip" data-sky-focus="AndromedaGalaxy">Andromeda (M31)</button>
+            </div>
             <span class="nav-label sandbox-nav-label">Also in the browser</span>
             <div class="planet-links">
                 <a href="gravity-sandbox.html">Gravity sandbox</a>
@@ -209,21 +230,57 @@
         <p class="gesture-hint">Tip: click any visible object for its radius and orbital data. Press <kbd>G</kbd> to show or hide this guide.</p>
     </aside>
 
-    <button id="panel-open" class="panel-open-button" type="button" aria-label="Open guide" hidden>Explore &amp; learn</button>
+    <div class="collapsed-bar">
+        <button id="panel-open" class="panel-open-button" type="button" aria-label="Open guide" hidden>Explore &amp; learn</button>
+        <button id="quick-search-open" class="panel-open-button quick-search-btn" type="button" aria-label="Search planets and stars" hidden>⌕ Search <kbd>/</kbd></button>
+    </div>
+
+    <div id="sky-hover-chip" class="sky-hover-chip" hidden aria-hidden="true"></div>
+    <div id="sky-constellation-label" class="sky-constellation-label" aria-hidden="true"></div>
 
     <a id="embed-badge" href="./" target="_blank" rel="noopener">Open full explorer ↗</a>
     <div id="action-toast" role="status" aria-live="polite"></div>
 
     <section id="info-panel" aria-label="Selected object details">
         <button class="close-button" type="button" aria-label="Close object details">×</button>
+        <p id="info-badge" class="info-badge" hidden></p>
         <h2 id="info-title">Celestial object</h2>
-        <p id="info-name">Name: </p>
-        <p id="info-type">Type: </p>
-        <p id="info-radius-metric">Radius (km): </p>
-        <p id="info-radius-relative">Radius (Earth=1): </p>
-        <p id="info-orbit-au">Orbital semi-major axis (AU): </p>
-        <p id="info-orbit-scene">Orbit (visual units): </p>
-        <p id="info-eccentricity">Orbital eccentricity: </p>
+        <div id="info-solar-fields">
+            <p id="info-name">Name: </p>
+            <p id="info-type">Type: </p>
+            <p id="info-radius-metric">Radius (km): </p>
+            <p id="info-radius-relative">Radius (Earth=1): </p>
+            <p id="info-orbit-au">Orbital semi-major axis (AU): </p>
+            <p id="info-orbit-scene">Orbit (visual units): </p>
+            <p id="info-eccentricity">Orbital eccentricity: </p>
+            <p id="info-light-solar" class="info-light-solar" hidden></p>
+        </div>
+        <div id="info-sky-fields" hidden>
+            <p id="info-sky-subtitle" class="info-sky-subtitle"></p>
+            <div id="info-light-capsule" class="light-capsule" hidden>
+                <div class="light-capsule-head">
+                    <span id="info-sky-distance" class="light-distance"></span>
+                    <span id="info-sky-travel" class="light-travel"></span>
+                </div>
+                <p id="info-sky-era" class="light-era"></p>
+                <div id="info-scale-ladder" class="scale-ladder" aria-label="Light travel comparison"></div>
+            </div>
+            <div id="info-star-compare" class="star-compare" hidden>
+                <div class="star-compare-visual">
+                    <div class="star-disc-col">
+                        <span id="compare-sun-disc" class="star-disc sun-disc"></span>
+                        <small id="compare-sun-label">Sun · 1×</small>
+                    </div>
+                    <div class="star-disc-col">
+                        <span id="compare-star-disc" class="star-disc"></span>
+                        <small id="compare-star-label"></small>
+                    </div>
+                </div>
+                <p id="compare-star-meta" class="star-compare-meta"></p>
+            </div>
+            <p id="info-sky-story" class="info-sky-story" hidden></p>
+            <div id="info-sky-actions" class="info-sky-actions"></div>
+        </div>
     </section>
 
     <audio id="background-music" loop preload="none" playsinline crossorigin="anonymous">
@@ -232,18 +289,8 @@
     </audio>
 
     <div id="scene-controls" aria-label="Scene controls">
-        <label class="quality-control" for="quality-select">
-            <span>Quality</span>
-            <select id="quality-select" aria-describedby="quality-status">
-                <option value="auto">Auto</option>
-                <option value="high">High</option>
-                <option value="balanced">Balanced</option>
-                <option value="low">Low</option>
-            </select>
-            <small id="quality-status" aria-live="polite"></small>
-        </label>
         <label class="quality-control time-control" for="time-select" title="Real speed uses true orbital and rotation periods. Spins faster than 2 turns per second are capped to avoid flicker.">
-            <span>Speed</span>
+            <span id="label-speed">Speed</span>
             <select id="time-select" aria-describedby="time-status">
                 <option value="artistic">Artistic</option>
                 <option value="0.0416667">Real · 1 hour/s</option>
@@ -255,7 +302,7 @@
             <small id="time-status" aria-live="polite"></small>
         </label>
         <label class="quality-control time-control" for="scale-select" title="Real distances place planets at their true relative distances. Real sizes shrink the Sun, planets and moons to their true relative sizes. True scale combines both.">
-            <span>Scale</span>
+            <span id="label-scale">Scale</span>
             <select id="scale-select" aria-describedby="scale-status">
                 <option value="artistic">Artistic</option>
                 <option value="distance">Real distances</option>
@@ -264,9 +311,38 @@
             </select>
             <small id="scale-status" aria-live="polite"></small>
         </label>
-        <button id="music-button" class="control-btn" type="button">Music: Off</button>
-        <button id="orbit-glow-button" class="control-btn" type="button">Orbit glow: Off</button>
+        <button id="starmap-toggle" class="control-btn starmap-btn" type="button" aria-pressed="false" title="Toggle interactive star identification and constellation lines (C)">✦ Star map: Off</button>
+        <div class="settings-menu-wrap" id="settings-menu-wrap">
+            <button id="settings-toggle" class="control-btn compact-btn" type="button" aria-expanded="false" aria-controls="settings-popover" title="Display, audio, and sky settings">⚙ Settings</button>
+            <div id="settings-popover" class="settings-popover" role="region" aria-label="Display and audio settings" hidden>
+                <label class="quality-control popover-row" for="quality-select">
+                    <span id="label-quality">Quality</span>
+                    <select id="quality-select" aria-describedby="quality-status">
+                        <option value="auto">Auto</option>
+                        <option value="high">High</option>
+                        <option value="balanced">Balanced</option>
+                        <option value="low">Low</option>
+                    </select>
+                    <small id="quality-status" aria-live="polite"></small>
+                </label>
+                <label class="quality-control popover-row" for="constellation-select" title="Choose whether Star map shows nearby constellations or all 88 IAU constellations.">
+                    <span id="label-skylines">Constellations</span>
+                    <select id="constellation-select" aria-describedby="constellation-status">
+                        <option value="focus">Spotlight</option>
+                        <option value="all">All 88</option>
+                    </select>
+                    <small id="constellation-status" aria-live="polite">When Star map is on</small>
+                </label>
+                <div class="popover-toggles">
+                    <button id="orbit-glow-button" class="control-btn" type="button">Orbit glow: Off</button>
+                    <button id="music-button" class="control-btn" type="button">Music: Off</button>
+                </div>
+            </div>
+        </div>
+        <button id="lang-toggle" class="control-btn compact-btn lang-btn" type="button" aria-label="Switch interface language" title="Switch between English and简体中文">中文</button>
+        <button id="clean-view-toggle" class="control-btn compact-btn" type="button" aria-pressed="false" title="Hide all panels for an unobstructed view (H)">Clean</button>
     </div>
+    <button id="clean-view-exit" class="clean-view-exit" type="button" hidden>Show UI · H</button>
 
     <noscript>
         <div class="noscript-message">This interactive visualization requires JavaScript and WebGL. Please enable JavaScript to explore it.</div>
@@ -278,6 +354,7 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
     <script src="quality-policy.js"></script>
+    <script src="sky-catalog.js"></script>
     <script src="sky-galaxy.js"></script>
     <script src="main.js"></script>
     <script src="experience.js"></script>

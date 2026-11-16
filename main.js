@@ -73,13 +73,23 @@
 
         // Camera Tracking Variables
         let trackedObject = null;
+        let skyGalaxyObject = null;
+        let starMapEnabled = false;
+        let starMapStyle = 'focus';
+        let isOrbitDragging = false;
+        let hoveredSkyStar = null;
+        let refreshScaleLocale = null;
+        let refreshTimeLocale = null;
+        const _skyViewDir = new THREE.Vector3();
+        const _skyProjectVec = new THREE.Vector3();
         let isTransitioningCamera = false;
         const ORBIT_SPEED_MULTIPLIER = 2.5; // 与 animate() 中的轨道速度倍率保持一致
         const ARTISTIC_SPIN_MULTIPLIER = 2;
 
         // ✨ 真实速度模式：公转周期（地球日）与自转周期（小时），来源 NASA 行星/卫星数据表（恒星周期）。
-        // 卫星没写自转周期的 = 潮汐锁定（自转周期 = 公转周期）。
+        // 卫星没写自转周期的 = 潮汐锁定（同一面始终朝向母星，自转角严格跟随轨道真近点角）。
         const REAL_PERIODS = {
+            Sun: { spinHours: 609.12 },
             Mercury: { orbitDays: 87.969, spinHours: 1407.6 }, Venus: { orbitDays: 224.701, spinHours: 5832.5 },
             Earth: { orbitDays: 365.256, spinHours: 23.934 }, Mars: { orbitDays: 686.98, spinHours: 24.623 },
             Jupiter: { orbitDays: 4332.59, spinHours: 9.925 }, Saturn: { orbitDays: 10759.22, spinHours: 10.656 },
@@ -89,28 +99,38 @@
             Haumea: { orbitDays: 103410, spinHours: 3.915 },
             Moon: { orbitDays: 27.322 }, Phobos: { orbitDays: 0.31891 }, Deimos: { orbitDays: 1.26244 },
             Io: { orbitDays: 1.769 }, Europa: { orbitDays: 3.551 }, Ganymede: { orbitDays: 7.155 }, Callisto: { orbitDays: 16.689 },
-            Mimas: { orbitDays: 0.942, spinHours: 22.6 }, Titan: { orbitDays: 15.945, spinHours: 382.7 }, Rhea: { orbitDays: 4.518, spinHours: 108.4 },
-            Enceladus: { orbitDays: 1.370, spinHours: 32.9 }, Tethys: { orbitDays: 1.888, spinHours: 45.3 }, Dione: { orbitDays: 2.737, spinHours: 65.7 }, Iapetus: { orbitDays: 79.32, spinHours: 1903.9 },
+            Mimas: { orbitDays: 0.942 }, Enceladus: { orbitDays: 1.370 }, Tethys: { orbitDays: 1.888 },
+            Dione: { orbitDays: 2.737 }, Rhea: { orbitDays: 4.518 }, Titan: { orbitDays: 15.945 }, Iapetus: { orbitDays: 79.3215 },
             Miranda: { orbitDays: 1.413 }, Ariel: { orbitDays: 2.52 }, Umbriel: { orbitDays: 4.144 }, Titania: { orbitDays: 8.706 }, Oberon: { orbitDays: 13.463 },
             Triton: { orbitDays: 5.877 }, Nereid: { orbitDays: 360.13, spinHours: 11.594 },
-            Charon: { orbitDays: 6.387 }, Styx: { orbitDays: 20.16 }, Nix: { orbitDays: 24.85 }, Kerberos: { orbitDays: 32.17 }, Hydra: { orbitDays: 38.2 },
-            Hiaka: { orbitDays: 49.12 }, Namaka: { orbitDays: 18.28 }
+            Charon: { orbitDays: 6.387 }, Styx: { orbitDays: 20.16, spinHours: 77.76 }, Nix: { orbitDays: 24.85, spinHours: 43.89 }, Kerberos: { orbitDays: 32.17, spinHours: 127.4 }, Hydra: { orbitDays: 38.2, spinHours: 10.31 },
+            Hiaka: { orbitDays: 49.12, spinHours: 9.8 }, Namaka: { orbitDays: 18.28 }
         };
         const TIME_SCALE_STORAGE_KEY = 'mzu-time-scale';
-        // 超过每秒 2 圈的转动会出现"倒转/乱闪"的错觉（帧率跟不上），这时只做显示上的限速
-        const MAX_VISUAL_RATE = Math.PI * 4;
+        // 超过 ~1.5 圈/秒的高速旋转采用对数软压缩：既消除帧率跟不上引起的剧烈乱闪，
+        // 又保证严格单调递增——在 1 年/秒等高倍率下，木卫一 > 木卫二 > 木卫三 > 木卫四的内快外慢次序依然清晰自然
+        const VISUAL_RATE_KNEE = Math.PI * 3.0;
         let realDaysPerSecond = 0; // 0 = 艺术化速度；> 0 = 真实速度，每秒经过多少地球日
 
-        // 场景轨道半径 → 天文单位：用八大行星的数据做分段线性插值（给小行星、彗星这类没有表格数据的天体用）
+        // 场景轨道半径 → 天文单位：仅取主序单调递增的行星与海王星外矮行星作基准点插值
         function sceneRadiusToAU(radius) {
-            const pts = [[0, 0]].concat(planetData.filter(p => p.orbitSemiMajorAxisAU && p.orbitRadius && p.type !== 'Moon').map(p => [p.orbitRadius, p.orbitSemiMajorAxisAU]).sort((a, b) => a[0] - b[0]));
+            const pts = [[0, 0]].concat(
+                planetData
+                    .filter(p => p.orbitSemiMajorAxisAU && p.orbitRadius && p.type !== 'Moon' && p.name !== 'Ceres')
+                    .map(p => [p.orbitRadius, p.orbitSemiMajorAxisAU])
+                    .sort((a, b) => a[0] - b[0])
+            );
             for (let i = 1; i < pts.length; i++) {
                 if (radius <= pts[i][0]) return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (radius - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
             }
             const [lr, la] = pts[pts.length - 1];
             return la * radius / lr;
         }
-        const clampVisualRate = rate => Math.max(-MAX_VISUAL_RATE, Math.min(MAX_VISUAL_RATE, rate));
+        function clampVisualRate(rate) {
+            const abs = Math.abs(rate);
+            if (abs <= VISUAL_RATE_KNEE) return rate;
+            return Math.sign(rate) * (VISUAL_RATE_KNEE + Math.log1p((abs - VISUAL_RATE_KNEE) / VISUAL_RATE_KNEE) * 1.9);
+        }
         // 每个天体的真实公转/自转角速度（弧度/地球日），第一次用到时算好缓存
         function realRates(obj) {
             if (obj.realRates) return obj.realRates;
@@ -118,16 +138,17 @@
             const data = REAL_PERIODS[name];
             const orbitSign = (obj.speed || 0) < 0 ? -1 : 1;
             let orbitDays = data && data.orbitDays;
-            if (!orbitDays && !obj.isMoon && obj.orbitRadius) {
-                const au = (obj.mesh && obj.mesh.userData && obj.mesh.userData.orbitSemiMajorAxisAU) || sceneRadiusToAU(obj.orbitRadius);
-                orbitDays = 365.256 * Math.pow(au, 1.5); // 开普勒第三定律
+            if (!orbitDays && !obj.isMoon && (obj.baseOrbitRadius || obj.orbitRadius)) {
+                const au = (obj.mesh && obj.mesh.userData && obj.mesh.userData.orbitSemiMajorAxisAU) || sceneRadiusToAU(obj.baseOrbitRadius || obj.orbitRadius);
+                orbitDays = 365.256 * Math.pow(Math.max(0.05, au), 1.5); // 开普勒第三定律
             }
             // 没有数据的小卫星：按"艺术速度相对月球"的比例折算
             const orbit = orbitDays ? orbitSign * 2 * Math.PI / orbitDays : (obj.speed || 0) / 0.1022 * (2 * Math.PI / 27.322);
+            const tidallyLocked = Boolean(obj.isMoon && !(data && data.spinHours));
             let spin = null;
             if (data && data.spinHours) spin = 2 * Math.PI / (data.spinHours / 24);
-            else if (data && obj.isMoon) spin = orbit;
-            obj.realRates = { orbit, spin };
+            else if (tidallyLocked) spin = orbit;
+            obj.realRates = { orbit, spin, tidallyLocked };
             return obj.realRates;
         }
         // 当前模式下的公转、自转角速度（弧度/秒）
@@ -152,6 +173,7 @@
         const isRealSize = () => scaleMode === 'size' || scaleMode === 'true';
         const planetMarkers = [];
         let kuiperBeltObject = null;
+        let sunPrimaryFlareElement = null;
 
         // 每公里对应多少场景单位：真实距离下与天文单位一致；否则以太阳视觉半径为基准
         const kmToScene = () => isRealDistance() ? AU_SCENE / KM_PER_AU : sunRadiusVisual / SUN_RADIUS_KM;
@@ -165,30 +187,46 @@
                 const data = (obj.mesh && obj.mesh.userData) || {};
                 let orbit = obj.baseOrbitRadius;
                 if (obj.isMoon) {
-                    // 卫星轨道只在"完全真实比例"时才用真实距离，否则会钻进放大过的行星里
-                    if (realDistance && realSize && data.orbitSemiMajorAxisAU) orbit = data.orbitSemiMajorAxisAU * KM_PER_AU * k;
+                    // 只要开启了真实大小（size 或 true），母星与卫星均已按真实比例缩小，卫星轨道即可按真实半径倍数缩放；
+                    // 在 size（行星间距压缩）下做一个温和上限保护，防止极远外圈卫星越过邻近行星轨道
+                    if (realSize && data.orbitSemiMajorAxisAU) {
+                        const rawMoonOrbit = data.orbitSemiMajorAxisAU * KM_PER_AU * k;
+                        orbit = realDistance ? rawMoonOrbit : Math.min(rawMoonOrbit, obj.baseOrbitRadius * 1.4);
+                    }
                 } else if (realDistance) {
                     const au = data.orbitSemiMajorAxisAU || sceneRadiusToAU(obj.baseOrbitRadius);
                     orbit = au * AU_SCENE;
                 }
                 obj.orbitRadius = orbit;
+                const orbitFactor = obj.baseOrbitRadius > 0 ? orbit / obj.baseOrbitRadius : 1;
                 if (obj.orbitLine) {
-                    const factor = obj.baseOrbitRadius > 0 ? orbit / obj.baseOrbitRadius : 1;
-                    obj.orbitLine.scale.set(factor, factor, 1);
+                    obj.orbitLine.scale.set(orbitFactor, orbitFactor, 1);
+                }
+                if (obj.isAsteroid && obj.baseY !== undefined && obj.pivot) {
+                    obj.pivot.position.y = obj.baseY * orbitFactor;
                 }
                 const scalable = (obj.isPlanet || obj.isMoon) && obj.mesh && obj.radius;
                 if (scalable) {
+                    if (!obj.baseMeshScale) obj.baseMeshScale = obj.mesh.scale.clone();
                     const realRadius = data.radiusMetric ? data.radiusMetric * k : obj.radius;
-                    obj.mesh.scale.setScalar(realSize ? realRadius / obj.radius : 1);
+                    const scaleFactor = realSize ? realRadius / obj.radius : 1;
+                    obj.mesh.scale.copy(obj.baseMeshScale).multiplyScalar(scaleFactor);
+                    if (obj.ringMesh) obj.ringMesh.scale.setScalar(scaleFactor);
                 }
                 updateOrbitalPosition(obj);
             });
-            if (sun) sun.scale.setScalar(realSize ? (SUN_RADIUS_KM * k) / sunRadiusVisual : 1);
+            // 仅"真实距离（天体放大）"模式下把太阳从 8 收束到 4.2，避免日冕淹没水星近日点（12.3）；真实大小模式下严格按真实物理半径缩放
+            const sunScale = realSize ? (SUN_RADIUS_KM * k) / sunRadiusVisual : (realDistance ? 0.52 : 1);
+            if (sun) sun.scale.setScalar(sunScale);
+            if (sunPrimaryFlareElement) {
+                sunPrimaryFlareElement.size = realSize ? 130 : (realDistance ? 380 : 700);
+            }
             if (kuiperBeltObject) {
-                const factor = realDistance ? sceneRadiusToAU(200) * AU_SCENE / 200 : 1;
+                // 创建时柯伊伯带半径 160..240（中心 200）对应真实主柯伊伯带 32..48 AU（中心 40 AU）
+                const factor = realDistance ? (40 * AU_SCENE) / 200 : 1;
                 kuiperBeltObject.scale.setScalar(factor);
             }
-            controls.maxDistance = realDistance ? 4500 : 1500;
+            controls.maxDistance = realDistance ? 6500 : 1500;
             planetMarkers.forEach(marker => { marker.visible = scaleMode !== 'artistic'; });
         }
 
@@ -209,15 +247,26 @@
             const select = document.getElementById('scale-select');
             const status = document.getElementById('scale-status');
             if (!select) return;
-            const descriptions = {
+            const descriptionsEn = {
                 artistic: 'Compressed for viewing',
                 distance: 'True distances · sizes enlarged',
                 size: 'True sizes · distances compressed',
                 true: 'True scale · planets are tiny dots'
             };
+            const descriptionsZh = {
+                artistic: '视觉压缩比例',
+                distance: '真实距离 · 天体放大',
+                size: '真实大小 · 距离压缩',
+                true: '完全真实比例'
+            };
+            const updateStatusText = () => {
+                const table = window.UI_LANG === 'zh' ? descriptionsZh : descriptionsEn;
+                status.textContent = table[scaleMode] || table.artistic;
+            };
+            refreshScaleLocale = updateStatusText;
             const apply = (value, reframe) => {
-                scaleMode = descriptions[value] ? value : 'artistic';
-                status.textContent = descriptions[scaleMode];
+                scaleMode = descriptionsEn[value] ? value : 'artistic';
+                updateStatusText();
                 applyScaleMode();
                 if (!reframe) return;
                 if (trackedObject && trackedObject.userData && trackedObject.userData.displayName) {
@@ -233,7 +282,7 @@
             };
             let saved = null;
             try { saved = localStorage.getItem(SCALE_MODE_STORAGE_KEY); } catch (error) { saved = null; }
-            if (saved && descriptions[saved]) select.value = saved;
+            if (saved && descriptionsEn[saved]) select.value = saved;
             apply(select.value, select.value !== 'artistic');
             select.addEventListener('change', () => {
                 apply(select.value, true);
@@ -390,7 +439,7 @@
             // Dwarf Planet System
             { name: 'Pluto', displayName: 'Pluto', type: "Dwarf Planet", e: 0.2488, color: 0x8b7d6b,
                 radius: 0.19, radiusMetric: 1188.3, orbitRadius: 260, orbitSemiMajorAxisAU: 39.482,
-                speed: 0.0047, rotationSpeed: 0.015, axialTilt: 3.1289, materialProps: { roughness: 0.85, metalness: 0.05 }, isPluto: true,
+                speed: 0.0047, rotationSpeed: 0.015, axialTilt: 2.1386, materialProps: { roughness: 0.85, metalness: 0.05 }, isPluto: true,
                 moons: [
                     { name: 'Charon', displayName: 'Charon', type: "Moon", e: 0.0002, radius: 0.09, radiusMetric: 606.0, orbitRadius: 1.0, orbitSemiMajorAxisAU: 0.000196, speed: 0.112, color: 0x8b7d6b, materialProps: { roughness: 0.85, metalness: 0.05 }, isCharon: true, rotationSpeed: 0.015 },
                     { name: 'Styx', displayName: 'Styx', type: "Moon", e: 0.0001, radius: 0.02, radiusMetric: 16.0, orbitRadius: 1.8, orbitSemiMajorAxisAU: 0.000324, speed: 0.085, color: 0x6b5d4b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, rotationSpeed: 0.01 },
@@ -400,8 +449,8 @@
                 ]
             },
             { name: 'Ceres', displayName: 'Ceres', type: "Dwarf Planet", e: 0.0760, color: 0x8b7355,
-                radius: 0.15, radiusMetric: 473.0, orbitRadius: 290, orbitSemiMajorAxisAU: 2.767,
-                speed: 0.0178, rotationSpeed: 0.025, axialTilt: 0.1865, materialProps: { roughness: 0.8, metalness: 0.1 }, isCeres: true },
+                radius: 0.15, radiusMetric: 473.0, orbitRadius: 50, orbitSemiMajorAxisAU: 2.767,
+                speed: 0.0178, rotationSpeed: 0.025, axialTilt: 0.070, materialProps: { roughness: 0.8, metalness: 0.1 }, isCeres: true },
             { name: 'Eris', displayName: 'Eris', type: "Dwarf Planet", e: 0.4407, color: 0x7b7b7b,
                 radius: 0.18, radiusMetric: 1163.0, orbitRadius: 320, orbitSemiMajorAxisAU: 67.668,
                 speed: 0.0034, rotationSpeed: 0.012, axialTilt: 1.5882, materialProps: { roughness: 0.85, metalness: 0.05 }, isEris: true },
@@ -435,7 +484,7 @@ self.onmessage = function(e) {
             let E_kbo = M; for (let k = 0; k < 5; k++) { E_kbo = M + e * Math.sin(E_kbo); }
             const r_kbo = a * (1 - e * Math.cos(E_kbo));
             const trueAnomaly = 2 * Math.atan2(Math.sqrt(1+e) * Math.sin(E_kbo/2), Math.sqrt(1-e) * Math.cos(E_kbo/2));
-            const x = r_kbo * Math.cos(trueAnomaly) - a * e;
+            const x = r_kbo * Math.cos(trueAnomaly);
             const z = r_kbo * Math.sin(trueAnomaly);
             const inclination = (Math.random() - 0.5) * 0.35;
             const longitudeOfAscendingNode = Math.random() * Math.PI * 2;
@@ -488,7 +537,7 @@ self.onmessage = function(e) {
             await yieldThread();
             
             scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 7000);
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 12000);
             camera.position.set(0, 100, 200);
 
             renderer = new THREE.WebGLRenderer({
@@ -570,7 +619,7 @@ self.onmessage = function(e) {
 
             createComet({
                 name: "LongPeriodExampleComet", displayName: "Long-period Comet (LP-1)", type: "Comet",
-                orbitRadius: 450, orbitSemiMajorAxisAU: 20000, e: 0.995,
+                orbitRadius: 450, orbitSemiMajorAxisAU: 85, e: 0.965,
                 coreRadius: 0.30, coreRadiusMetric: 10,
                 speed: 0.0007, rotationSpeed: 0.003, coreColor: 0x3f3b34, coreEmissive: 0x070605, coreEmissiveIntensity: 0.04, tailColor: 0xa0d0b0, coreShape: "bilobed",
                 tailParticleCount: 1000, initialOrbitRotationX: Math.PI / 2.5, initialOrbitRotationY: Math.PI * 1.2, tailInitialLengthFactor: 6.5
@@ -589,7 +638,10 @@ self.onmessage = function(e) {
 
             window.addEventListener('resize', onWindowResize, false);
             window.addEventListener('pointerdown', onPointerDown, false);
+            window.addEventListener('pointermove', onPointerMove, { passive: true });
             window.addEventListener('pointerup', onPointerUp, false);
+            controls.addEventListener('start', () => { isOrbitDragging = true; });
+            controls.addEventListener('end', () => { isOrbitDragging = false; });
 
             const focusName = pageParameters.get('focus');
             let focusHandled = false;
@@ -601,6 +653,12 @@ self.onmessage = function(e) {
                 if (target && target.mesh && target.mesh.userData && target.mesh.userData.displayName) {
                     selectObject(target.mesh, target.mesh.userData);
                     focusHandled = true;
+                } else if (window.SkyCatalog) {
+                    const skyTarget = window.SkyCatalog.findSkyTarget(focusName);
+                    if (skyTarget && typeof window.focusSkyObject === 'function') {
+                        window.focusSkyObject(skyTarget, { updateUrl: false, duration: 1500, source: 'url-focus' });
+                        focusHandled = true;
+                    }
                 }
             }
 
@@ -929,7 +987,8 @@ self.onmessage = function(e) {
                 orbitSemiMajorAxisAU: 0          // Sun is the center (AU)
             };
 
-            const pointLight = new THREE.PointLight(0xffffff, 2.0, 3000); /* ... NO CHANGE ... */
+            // 距离设为 0（不设人为硬截断）：否则在真实距离模式下远日点 > 3000 的外海王星天体（如阋神星）会完全变黑
+            const pointLight = new THREE.PointLight(0xffffff, 2.0, 0);
             sunMesh.add(pointLight);
 
             const flareColor = new THREE.Color(0xffffff); /* ... NO CHANGE ... */
@@ -949,7 +1008,8 @@ self.onmessage = function(e) {
 
             const lensflare = new THREE.Lensflare(); /* ... NO CHANGE ... */
             // 只保留柔和的主光晕；原来的六边形/圆环"鬼影"像贴纸，太阳在画面中央时会直接盖在日面上
-            lensflare.addElement(new THREE.LensflareElement(textureFlare0, 700, 0, pointLight.color));
+            sunPrimaryFlareElement = new THREE.LensflareElement(textureFlare0, 700, 0, pointLight.color);
+            lensflare.addElement(sunPrimaryFlareElement);
             lensflare.name = "sunLensflareSystem";
             pointLight.add(lensflare);
 
@@ -2859,30 +2919,16 @@ self.onmessage = function(e) {
 
 
             if (planetData.hasRings) { 
-                let ringGeometry, ringMaterial;
+                let ringGeometry, ringMaterial, ringInner = visualRadius * 1.35, ringOuter = visualRadius * 2.7;
                 const ringSegments = 128; // 环的角向分段数（越多越圆滑）
 
                 // 根据行星类型创建不同的环系统
                 switch (planetData.ringType || "saturn") {
                     case "saturn": {
                         // 土星环 - 用真实 NASA 贴图（含 alpha 通道）
-                        const innerR = visualRadius * 1.35;
-                        const outerR = visualRadius * 2.7;
-                        ringGeometry = new THREE.RingGeometry(innerR, outerR, ringSegments, 10, 0, Math.PI * 2);
-                        // 关键步骤：修正 RingGeometry 的 UV
-                        // 默认 UV 是 (0~1, 0~1) 平铺到一个矩形上，但贴图是横向条带（左=内，右=外）
-                        // 这里让 u = 半径 (0=内, 1=外)，v = 角度 (用 0 即可，因为贴图沿 v 方向无变化)
-                        {
-                            const pos = ringGeometry.attributes.position;
-                            const uv = ringGeometry.attributes.uv;
-                            const v3 = new THREE.Vector3();
-                            for (let i = 0; i < pos.count; i++) {
-                                v3.fromBufferAttribute(pos, i);
-                                const r = v3.length();
-                                uv.setXY(i, (r - innerR) / (outerR - innerR), 1);
-                            }
-                            uv.needsUpdate = true;
-                        }
+                        ringInner = visualRadius * 1.35;
+                        ringOuter = visualRadius * 2.7;
+                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
                         // 加载真实环贴图
                         const ringTex = new THREE.TextureLoader().load(EXTRA_TEXTURES.saturnRing,
                             undefined, undefined,
@@ -2900,39 +2946,57 @@ self.onmessage = function(e) {
                     }
                         
                     case "uranus":
-                        // 天王星环 - 暗淡，垂直
-                        ringGeometry = new THREE.RingGeometry(visualRadius * 1.8, visualRadius * 2.4, ringSegments, 10, 0, Math.PI * 2);
+                        // 天王星环 - 暗淡细窄
+                        ringInner = visualRadius * 1.64;
+                        ringOuter = visualRadius * 2.05;
+                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
                         ringMaterial = createRingMaterial("uranus", visualRadius);
                         break;
                         
                     case "neptune":
                         // 海王星环 - 非常暗淡，有弧段
-                        ringGeometry = new THREE.RingGeometry(visualRadius * 1.6, visualRadius * 2.2, ringSegments, 10, 0, Math.PI * 2);
+                        ringInner = visualRadius * 1.6;
+                        ringOuter = visualRadius * 2.2;
+                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
                         ringMaterial = createRingMaterial("neptune", visualRadius);
                         break;
                         
                     case "jupiter":
                         // 木星环 - 非常暗淡，主要由尘埃组成
-                        ringGeometry = new THREE.RingGeometry(visualRadius * 1.2, visualRadius * 1.8, ringSegments, 10, 0, Math.PI * 2);
+                        ringInner = visualRadius * 1.2;
+                        ringOuter = visualRadius * 1.8;
+                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
                         ringMaterial = createRingMaterial("jupiter", visualRadius);
                         break;
                         
                     default:
-                        ringGeometry = new THREE.RingGeometry(visualRadius * 1.35, visualRadius * 2.7, ringSegments, 10, 0, Math.PI * 2);
+                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
                         ringMaterial = createRingMaterial("saturn", visualRadius);
+                }
+
+                // 统一把四颗巨行星 RingGeometry 的平面矩形 UV 改为极坐标 UV（u=径向内到外，v=圆周角），
+                // 修复此前木星/天王星/海王星把条带贴图当方桌布平铺在圆环上的问题
+                {
+                    const pos = ringGeometry.attributes.position;
+                    const uv = ringGeometry.attributes.uv;
+                    const v3 = new THREE.Vector3();
+                    for (let i = 0; i < pos.count; i++) {
+                        v3.fromBufferAttribute(pos, i);
+                        const r = v3.length();
+                        const theta = Math.atan2(v3.y, v3.x) / (Math.PI * 2) + 0.5;
+                        uv.setXY(i, (r - ringInner) / Math.max(1e-5, ringOuter - ringInner), theta);
+                    }
+                    uv.needsUpdate = true;
                 }
                 
                 const ringMesh = new THREE.Mesh(ringGeometry, ringMaterial);
                 // 行星投在自己环上的影子（土星照片里最经典的那块暗区）
                 addEclipseShadows(ringMaterial, [planetMesh]);
                 ringMesh.rotation.x = Math.PI / 2;
-                
-                // 天王星的环系统几乎是垂直的
-                if (planetData.ringType === "uranus") {
-                    ringMesh.rotation.z = Math.PI / 2 + planetData.axialTilt;
-                }
-                
-                planetMesh.add(ringMesh);
+                // 光环挂在 axialTiltGroup 上（已随行星赤道倾角倾斜，与规则卫星轨道严格共面，且不会随行星表面高速自转而乱甩）
+                axialTiltGroup.add(ringMesh);
+                const ringOwner = celestialObjects.find(o => o.mesh === planetMesh);
+                if (ringOwner) ringOwner.ringMesh = ringMesh;
             }
             // Use planetData.orbitRadius for orbit line (scene units)
             // 创建与实际运动机制完全一致的轨道线
@@ -2973,7 +3037,10 @@ self.onmessage = function(e) {
 
             // 真实比例模式下行星太小看不见：加一个固定屏幕大小的圆圈标记和名字，点它也能聚焦
             planetData.focusMesh = planetMesh;
-            const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: getMarkerTexture(planetData.displayName || planetData.name), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false }));
+            const enMarkerLabel = planetData.displayName || planetData.name;
+            const zhMarkerLabel = window.SkyCatalog ? window.SkyCatalog.getSolarZh(enMarkerLabel) : '';
+            const initMarkerLabel = window.UI_LANG === 'zh' && zhMarkerLabel ? zhMarkerLabel : enMarkerLabel;
+            const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: getMarkerTexture(initMarkerLabel), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false }));
             marker.center.set(0.125, 0.5);
             marker.scale.set(0.16, 0.04, 1);
             marker.renderOrder = 10;
@@ -3339,7 +3406,8 @@ self.onmessage = function(e) {
                                 scene.add(orbitPivot);
                                 
                                 const asteroidRadiusMetric = asteroidVisualSize * 300;
-                                const asteroidOrbitAU = a / 30 * 3.0;
+                                // 真实主小行星带位于火星 (1.52 AU) 与木星 (5.20 AU) 之间的 2.1..3.3 AU 区间
+                                const asteroidOrbitAU = 2.1 + ((a - beltInnerRadius) / Math.max(1, beltOuterRadius - beltInnerRadius)) * 1.2;
                                 
                                 asteroid.userData = {
                                     displayName: `Asteroid ${j+1}`,
@@ -3347,7 +3415,7 @@ self.onmessage = function(e) {
                                     radius: asteroidVisualSize,
                                     radiusMetric: parseFloat(asteroidRadiusMetric.toFixed(1)),
                                     orbitRadius: parseFloat(a.toFixed(1)),
-                                    orbitSemiMajorAxisAU: parseFloat(asteroidOrbitAU.toFixed(2)),
+                                    orbitSemiMajorAxisAU: parseFloat(asteroidOrbitAU.toFixed(3)),
                                     eccentricity: parseFloat(e_val.toFixed(3))
                                 };
                                 
@@ -3355,6 +3423,7 @@ self.onmessage = function(e) {
                                     isAsteroid: true,
                                     mesh: asteroid,
                                     pivot: orbitPivot,
+                                    baseY: y_pos,
                                     speed: speed,
                                     rotationSpeed: rotationSpeed,
                                     orbitRadius: a,
@@ -3487,8 +3556,18 @@ self.onmessage = function(e) {
         // 星空与银河：真实星表的亮星 + 按银河结构分布的暗星 + 按真实银道坐标计算的银河光带（见 sky-galaxy.js）。
         // 整组每帧跟随镜头（名字仍叫 starfield），相当于在无限远处；暗星数量按画质档位调整。
         function createStarfield() {
-            const sky = SkyGalaxy.create({ radius: 6000, faintStars: Math.round(renderProfile.stars * 2.5), pixelRatio: renderer.getPixelRatio(), renderer, bakeSize: activeQuality === 'low' ? 768 : activeQuality === 'balanced' ? 1024 : 1536 });
+            const sky = SkyGalaxy.create({
+                radius: 9500,
+                faintStars: Math.round(renderProfile.stars * 2.5),
+                pixelRatio: renderer.getPixelRatio(),
+                renderer,
+                bakeSize: activeQuality === 'low' ? 768 : activeQuality === 'balanced' ? 1024 : 1536,
+                spikes: !lowDetailMode,
+                constellations: !!window.SkyCatalog,
+                constellationMode: 'off'
+            });
             sky.name = "starfield";
+            skyGalaxyObject = sky;
             starTwinkleUniforms = sky.userData.setPixelRatio;
             scene.add(sky);
         }
@@ -3535,7 +3614,7 @@ self.onmessage = function(e) {
                     scene.add(kuiperBelt);
                     // Web Worker 是异步的，柯伊伯带可能在比例模式设置之后才生成，这里补一次缩放
                     kuiperBeltObject = kuiperBelt;
-                    if (isRealDistance()) kuiperBelt.scale.setScalar(sceneRadiusToAU(200) * AU_SCENE / 200);
+                    if (isRealDistance()) kuiperBelt.scale.setScalar((40 * AU_SCENE) / 200);
                     console.log("Kuiper Belt re-initialized with " + kuiperObjectCount + " objects via Web Worker.");
                     worker.terminate();
                 }
@@ -3676,37 +3755,75 @@ self.onmessage = function(e) {
             pointerDownPosition.y = event.clientY;
         }
 
+        // 桌面端悬停在亮星上时（仅在星图开启时生效）显示当前语言的轻巧微标签，并柔和点亮所在星座
+        function clearHoveredStar() {
+            if (!hoveredSkyStar) return;
+            hoveredSkyStar = null;
+            if (skyGalaxyObject && skyGalaxyObject.userData.setHoveredSkyItem) skyGalaxyObject.userData.setHoveredSkyItem(null);
+            const hoverChip = document.getElementById('sky-hover-chip');
+            if (hoverChip) hoverChip.hidden = true;
+            if (renderer && renderer.domElement) renderer.domElement.style.cursor = '';
+        }
+
+        function onPointerMove(event) {
+            if (!starMapEnabled || !camera || !renderer || !window.SkyCatalog || isOrbitDragging || event.pointerType === 'touch') {
+                if (hoveredSkyStar) clearHoveredStar();
+                return;
+            }
+            const hoverChip = document.getElementById('sky-hover-chip');
+            if (event.target !== renderer.domElement) {
+                clearHoveredStar();
+                return;
+            }
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const d = raycaster.ray.direction;
+            const star = window.SkyCatalog.pickStarByDirection(d.x, d.y, d.z, 0.018);
+            if (star !== hoveredSkyStar) {
+                hoveredSkyStar = star;
+                if (skyGalaxyObject && skyGalaxyObject.userData.setHoveredSkyItem) {
+                    skyGalaxyObject.userData.setHoveredSkyItem(star);
+                }
+                renderer.domElement.style.cursor = star ? 'pointer' : '';
+            }
+            if (hoverChip) {
+                if (star) {
+                    const isZh = window.UI_LANG === 'zh';
+                    const nameLabel = isZh ? (star.zh || star.en) : star.en;
+                    const lyText = star.ly >= 100 ? Math.round(star.ly).toLocaleString() : star.ly;
+                    hoverChip.textContent = isZh ? `${nameLabel}  ·  ${lyText} 光年` : `${nameLabel}  ·  ${lyText} ly`;
+                    hoverChip.hidden = false;
+                    const x = Math.min(window.innerWidth - 200, Math.max(12, event.clientX + 14));
+                    const y = Math.min(window.innerHeight - 40, Math.max(12, event.clientY - 18));
+                    hoverChip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+                } else {
+                    hoverChip.hidden = true;
+                }
+            }
+        }
+
         function selectObject(tempObj, data, options = {}) {
                     // 点到的是点击辅助球或屏幕标记时，换成它代表的真正天体（镜头距离按天体本身大小算）
                     if (data && data.focusMesh && tempObj !== data.focusMesh && (tempObj.isSprite || (tempObj.name || '').endsWith('_hitzone'))) {
                         tempObj = data.focusMesh;
                     }
-                    document.getElementById('info-title').innerText = data.displayName;
-                    document.getElementById('info-name').innerText = `Name: ${data.displayName}`;
-                    document.getElementById('info-type').innerText = `Type: ${data.type || 'Unknown'}`;
-
-                    document.getElementById('info-radius-metric').innerText = `Radius (km): ${data.radiusMetric !== undefined ? data.radiusMetric.toLocaleString() : 'N/A'}`;
-                    document.getElementById('info-radius-relative').innerText = `Radius (Earth=1): ${data.radius !== undefined ? data.radius.toFixed(2) : 'N/A'}`;
-                    
-                    let orbitAUText = "Orbital Semi-Major Axis (AU): ";
-                    if (data.orbitSemiMajorAxisAU !== undefined) {
-                        if (data.orbitSemiMajorAxisAU === 0 && data.type === "Star") {
-                            orbitAUText += "Solar Center";
-                        } else {
-                            orbitAUText += data.orbitSemiMajorAxisAU.toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3});
-                            // For moons, specify parent if possible (this part is tricky without direct parent data here)
-                            // We'd need to traverse from the clicked moon mesh up to its planet parent in the scene graph
-                            // For simplicity, this is omitted for now from the generic data display.
-                        }
-                    } else {
-                        orbitAUText += 'N/A';
+                    if (skyGalaxyObject && skyGalaxyObject.userData.setLockedSkyItem) {
+                        skyGalaxyObject.userData.setLockedSkyItem(null);
                     }
-                    document.getElementById('info-orbit-au').innerText = orbitAUText;
-
-                    document.getElementById('info-orbit-scene').innerText = `Orbit (Scene Units): ${data.orbitRadius !== undefined ? (data.orbitRadius === 0 && data.type === "Star" ? "Center" : data.orbitRadius.toFixed(1)) : 'N/A'}`;
-                    document.getElementById('info-eccentricity').innerText = `Orbital Eccentricity: ${data.e !== undefined ? data.e.toFixed(4) : (data.eccentricity !== undefined ? data.eccentricity.toFixed(4) : 'N/A')}`;
-
-                    document.getElementById('info-panel').style.display = 'block';
+                    if (typeof fillObjectInfo === 'function') {
+                        fillObjectInfo(data);
+                    } else {
+                        document.getElementById('info-title').innerText = data.displayName;
+                        document.getElementById('info-name').innerText = `Name: ${data.displayName}`;
+                        document.getElementById('info-type').innerText = `Type: ${data.type || 'Unknown'}`;
+                        document.getElementById('info-radius-metric').innerText = `Radius (km): ${data.radiusMetric !== undefined ? data.radiusMetric.toLocaleString() : 'N/A'}`;
+                        document.getElementById('info-radius-relative').innerText = `Radius (Earth=1): ${data.radius !== undefined ? data.radius.toFixed(2) : 'N/A'}`;
+                        document.getElementById('info-orbit-au').innerText = `Orbital Semi-Major Axis (AU): ${data.orbitSemiMajorAxisAU !== undefined ? (data.orbitSemiMajorAxisAU === 0 && data.type === "Star" ? "Solar Center" : data.orbitSemiMajorAxisAU.toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})) : 'N/A'}`;
+                        document.getElementById('info-orbit-scene').innerText = `Orbit (Scene Units): ${data.orbitRadius !== undefined ? (data.orbitRadius === 0 && data.type === "Star" ? "Center" : data.orbitRadius.toFixed(1)) : 'N/A'}`;
+                        document.getElementById('info-eccentricity').innerText = `Orbital Eccentricity: ${data.e !== undefined ? data.e.toFixed(4) : (data.eccentricity !== undefined ? data.eccentricity.toFixed(4) : 'N/A')}`;
+                        document.getElementById('info-panel').style.display = 'block';
+                    }
                     syncFocusedView(data.displayName, 'canvas-selection');
 
                     // ✨ Phase 3.x Bug 修复：Belt 类型（Kuiper/Asteroid）是一大堆粒子的集合体，
@@ -3719,6 +3836,110 @@ self.onmessage = function(e) {
 
                     flyCameraToObject(tempObj, data, 1500);
         }
+
+        // 平滑转身仰望深空目标（恒星 / 星座 / 星群 / 星云），同时把太阳系留在画面下方余光里当参照物
+        function flyCameraToSkyItem(item, duration = 1400) {
+            if (!item || !item.vec || !camera || !controls) return;
+            trackedObject = null;
+            isTransitioningCamera = true;
+            activeCameraTweens.forEach(t => t.stop());
+            activeCameraTweens = [];
+
+            if (skyGalaxyObject && skyGalaxyObject.userData.setLockedSkyItem) {
+                skyGalaxyObject.userData.setLockedSkyItem(item);
+            }
+
+            const dir = new THREE.Vector3(item.vec[0], item.vec[1], item.vec[2]).normalize();
+            const refUp = Math.abs(dir.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+            const right = new THREE.Vector3().crossVectors(dir, refUp).normalize();
+            const screenUp = new THREE.Vector3().crossVectors(right, dir).normalize();
+
+            const viewSpan = isRealDistance() ? 320 : 155;
+            // 把旋转锚点设在太阳上方约 48 单位处，相机退后正对 dir：目标舒展悬浮于屏幕中上方，太阳系落在下方作前景剪影
+            const endTarget = screenUp.clone().multiplyScalar(viewSpan * 0.31);
+            const endCamera = endTarget.clone().sub(dir.clone().multiplyScalar(viewSpan));
+            controls.minDistance = Math.min(controls.minDistance, 10);
+
+            const startCamera = camera.position.clone();
+            const startTarget = controls.target.clone();
+            const safeSunRadius = sun ? getWorldRadius(sun, 10) * 2.8 : 28;
+            const sidePush = right.clone().multiplyScalar(safeSunRadius);
+            const flight = { t: 0 };
+
+            const camTween = new TWEEN.Tween(flight)
+                .to({ t: 1 }, duration)
+                .easing(TWEEN.Easing.Cubic.InOut)
+                .onUpdate(() => {
+                    controls.target.lerpVectors(startTarget, endTarget, flight.t);
+                    camera.position.lerpVectors(startCamera, endCamera, flight.t);
+                    // 若起止点恰好跨过太阳两侧，中段自动沿弧线绕开太阳，避免镜头穿进太阳内部
+                    const r = camera.position.length();
+                    if (r < safeSunRadius) {
+                        const arc = Math.sin(flight.t * Math.PI);
+                        camera.position.addScaledVector(sidePush, arc).setLength(safeSunRadius);
+                    }
+                })
+                .onComplete(() => {
+                    controls.target.copy(endTarget);
+                    camera.position.copy(endCamera);
+                    isTransitioningCamera = false;
+                })
+                .start();
+            activeCameraTweens.push(camTween);
+        }
+
+        window.focusSkyObject = function (targetOrName, options = {}) {
+            if (!window.SkyCatalog) return false;
+            const item = typeof targetOrName === 'string' ? window.SkyCatalog.findSkyTarget(targetOrName) : targetOrName;
+            if (!item) return false;
+            if (typeof fillSkyObjectInfo === 'function') fillSkyObjectInfo(item);
+            flyCameraToSkyItem(item, options.duration !== undefined ? options.duration : 1400);
+            if (options.updateUrl !== false && typeof syncFocusedView === 'function') {
+                syncFocusedView(item.id || item.en, options.source || 'sky-explorer');
+            }
+            return true;
+        };
+
+        window.SKY_EXPLORER = {
+            getCatalog: () => window.SkyCatalog || null,
+            getCelestialObjects: () => sun && sun.userData ? [{ displayName: 'Sun', name: 'Sun', type: 'Star', mesh: sun }, ...celestialObjects] : celestialObjects,
+            isStarMapEnabled: () => starMapEnabled,
+            getStarMapStyle: () => starMapStyle,
+            setStarMapEnabled: (enabled, style) => {
+                starMapEnabled = Boolean(enabled);
+                if (style === 'focus' || style === 'all') starMapStyle = style;
+                if (!starMapEnabled) clearHoveredStar();
+                if (skyGalaxyObject && skyGalaxyObject.userData.setConstellationMode) {
+                    skyGalaxyObject.userData.setConstellationMode(starMapEnabled ? starMapStyle : 'off');
+                }
+                return starMapEnabled;
+            },
+            setConstellationStyle: (style) => {
+                if (style === 'focus' || style === 'all') starMapStyle = style;
+                if (starMapEnabled && skyGalaxyObject && skyGalaxyObject.userData.setConstellationMode) {
+                    skyGalaxyObject.userData.setConstellationMode(starMapStyle);
+                }
+                return starMapStyle;
+            },
+            clearSkySelection: () => { if (skyGalaxyObject && skyGalaxyObject.userData.setLockedSkyItem) skyGalaxyObject.userData.setLockedSkyItem(null); },
+            refreshLocale: () => {
+                if (refreshScaleLocale) refreshScaleLocale();
+                if (refreshTimeLocale) refreshTimeLocale();
+                updateOrbitGlowLabel();
+                updateMusicButtonLabel();
+                planetMarkers.forEach(m => {
+                    const d = m.userData || {};
+                    const en = d.displayName || d.name || '';
+                    const zh = window.SkyCatalog ? window.SkyCatalog.getSolarZh(en) : '';
+                    const nextLabel = window.UI_LANG === 'zh' && zh ? zh : en;
+                    if (m.material && m.material.map) m.material.map.dispose();
+                    if (m.material) {
+                        m.material.map = getMarkerTexture(nextLabel);
+                        m.material.needsUpdate = true;
+                    }
+                });
+            }
+        };
 
         // 聚焦时如果顺着当前视线停在背光面，行星只剩环境光，看起来像没贴图。
         // 保留视线里绕太阳的那一侧，把相位角收到约 60°（大约四分之三被照亮）。
@@ -3808,6 +4029,7 @@ self.onmessage = function(e) {
         }
 
         function onPointerUp(event) { // Updated to show more specific data
+            if (renderer && event.target !== renderer.domElement) return;
             // Ignore if it's a drag (10px tolerance)
             const deltaX = Math.abs(event.clientX - pointerDownPosition.x);
             const deltaY = Math.abs(event.clientY - pointerDownPosition.y);
@@ -3865,6 +4087,17 @@ self.onmessage = function(e) {
                     bestScore = score;
                     tempObj = candidate;
                     clickedObjectData = candidate.userData;
+                }
+            }
+
+            // 星图开启时，点击空白深空中的亮星可直接聚焦该恒星
+            if (!clickedObjectData && starMapEnabled && window.SkyCatalog) {
+                const d = raycaster.ray.direction;
+                const tol = event.pointerType === 'touch' ? 0.036 : 0.022;
+                const pickedStar = window.SkyCatalog.pickStarByDirection(d.x, d.y, d.z, tol);
+                if (pickedStar && typeof window.focusSkyObject === 'function') {
+                    window.focusSkyObject(pickedStar, { source: 'canvas-star-pick' });
+                    return;
                 }
             }
 
@@ -3949,9 +4182,11 @@ self.onmessage = function(e) {
  
         }
 
-        // 根据 pivot 的轨道角度把一个天体摆到当前轨道位置上（animate 每帧调用，初始化聚焦前也会先用一次）
+        // 根据平近点角把天体摆到椭圆轨道真实位置上（不旋转父节点 pivot.rotation.y，从而保持行星地轴北极指向、
+        // 光环平面空间姿态恒定，且不把公转角速度错误叠加到恒星自转或潮汐锁定卫星上）
         function updateOrbitalPosition(obj) {
-            const M = obj.pivot.rotation.y; // Mean Anomaly
+            if (obj.meanAnomaly === undefined) obj.meanAnomaly = 0;
+            const M = obj.meanAnomaly;
             const e = obj.eccentricity || 0;
             const a = obj.orbitRadius; // Scene orbit radius
 
@@ -3966,12 +4201,12 @@ self.onmessage = function(e) {
                 r = a * (1 - e * Math.cos(E));
                 trueAnomaly = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
             }
+            obj.trueAnomaly = trueAnomaly;
 
-            // 真实物理还原：由于 pivot 随着 M 旋转，我们算出基于焦点真实极坐标的偏差来放置对象
             const positionedObject = obj.axialTiltGroup || obj.mesh;
             if (positionedObject) {
-                positionedObject.position.x = r * Math.cos(trueAnomaly - M);
-                positionedObject.position.z = -r * Math.sin(trueAnomaly - M);
+                positionedObject.position.x = r * Math.cos(trueAnomaly);
+                positionedObject.position.z = -r * Math.sin(trueAnomaly);
             }
         }
 
@@ -3993,18 +4228,31 @@ self.onmessage = function(e) {
                 shaderUniforms.time.value = elapsedTime;
             }
 
+            // 太阳自转：真实模式下按 25.38 地球日的恒星周期自转；艺术模式下保持轻柔自转
+            if (sun) {
+                const sunSpinRate = realDaysPerSecond > 0
+                    ? clampVisualRate((2 * Math.PI / (REAL_PERIODS.Sun.spinHours / 24)) * realDaysPerSecond)
+                    : 0.004 * ARTISTIC_SPIN_MULTIPLIER;
+                sun.rotation.y += sunSpinRate * delta;
+            }
 
             celestialObjects.forEach(obj => {
-                obj.pivot.rotation.y += orbitRateFor(obj) * delta;
+                if (obj.meanAnomaly === undefined) obj.meanAnomaly = 0;
+                obj.meanAnomaly += orbitRateFor(obj) * delta;
                 updateOrbitalPosition(obj);
 
-
                 if (obj.mesh) { // Self-rotation
-                    const spinRate = spinRateFor(obj);
-                    obj.mesh.rotation.y += spinRate * delta;
-                    // ✨ Phase 3.2：地球云层相对地表缓慢飘移（真实速度模式下飘得更慢，免得跟着高速自转乱转）
-                    if (obj.mesh.userData && obj.mesh.userData.earthCloudsMesh) {
-                        obj.mesh.userData.earthCloudsMesh.rotation.y += spinRate * delta * (realDaysPerSecond > 0 ? 0.03 : 0.25);
+                    const rates = realRates(obj);
+                    if (rates.tidallyLocked) {
+                        // 潮汐锁定卫星（月球、木卫、土卫、海卫一、冥卫一等）：正面中心始终精确朝向母星
+                        obj.mesh.rotation.y = (obj.trueAnomaly || 0) + Math.PI;
+                    } else {
+                        const spinRate = spinRateFor(obj);
+                        obj.mesh.rotation.y += spinRate * delta;
+                        // ✨ Phase 3.2：地球云层相对地表缓慢飘移（真实速度模式下飘得更慢，免得跟着高速自转乱转）
+                        if (obj.mesh.userData && obj.mesh.userData.earthCloudsMesh) {
+                            obj.mesh.userData.earthCloudsMesh.rotation.y += spinRate * delta * (realDaysPerSecond > 0 ? 0.03 : 0.25);
+                        }
                     }
                 }
 
@@ -4080,8 +4328,8 @@ self.onmessage = function(e) {
 
                     if (intersects.length > 0) {
                         const distanceToSun = cameraWorldPosition.distanceTo(sunWorldPosition);
-                        // Ensure sun.geometry exists before accessing parameters
-                        const effectiveSunRadius = (sun.geometry && sun.geometry.parameters) ? sun.geometry.parameters.radius : sunRadiusVisual;
+                        // 按缩放后的真实世界半径做遮挡判定（真实大小模式下太阳半径远小于默认的 8）
+                        const effectiveSunRadius = getWorldRadius(sun, sunRadiusVisual);
                         if (intersects[0].distance < distanceToSun - effectiveSunRadius) {
                             sunOccluded = true;
                         }
@@ -4098,17 +4346,61 @@ self.onmessage = function(e) {
             updateScaleViewHelpers();
             updateEclipseShadows();
             if (starTwinkleUniforms) starTwinkleUniforms(renderer.getPixelRatio());
+            if (skyGalaxyObject && skyGalaxyObject.userData.updateConstellations) {
+                camera.getWorldDirection(_skyViewDir);
+                // 正对太阳中心（夹角 < ~15°）俯瞰太阳系时抑制自动聚光灯，保持初始太阳系画面纯净；视线移向周围星空时自动浮现
+                const camLen = camera.position.length() || 1;
+                const toSunDot = -(_skyViewDir.x * camera.position.x + _skyViewDir.y * camera.position.y + _skyViewDir.z * camera.position.z) / camLen;
+                const gazeForSpotlight = toSunDot > 0.966 ? null : _skyViewDir;
+                skyGalaxyObject.userData.updateConstellations(delta, gazeForSpotlight, isOrbitDragging);
+                const labelEl = document.getElementById('sky-constellation-label');
+                if (labelEl) {
+                    const info = skyGalaxyObject.userData.getActiveOverlayInfo();
+                    const activeGroup = (info.locked && (info.locked.kind === 'constellation' || info.locked.kind === 'asterism'))
+                        ? info.locked
+                        : (info.locked && info.locked.con && window.SkyCatalog ? window.SkyCatalog.getConstellation(info.locked.con) : (info.hovered && info.hovered.con && window.SkyCatalog ? window.SkyCatalog.getConstellation(info.hovered.con) : info.spotlight));
+                    if (activeGroup && activeGroup.vec && !isOrbitDragging) {
+                        _skyProjectVec.set(
+                            camera.position.x + activeGroup.vec[0] * 1000,
+                            camera.position.y + activeGroup.vec[1] * 1000,
+                            camera.position.z + activeGroup.vec[2] * 1000
+                        ).project(camera);
+                        if (_skyProjectVec.z < 1 && Math.abs(_skyProjectVec.x) < 0.82 && Math.abs(_skyProjectVec.y) < 0.82) {
+                            const lx = (_skyProjectVec.x * 0.5 + 0.5) * window.innerWidth;
+                            const ly = (-_skyProjectVec.y * 0.5 + 0.5) * window.innerHeight;
+                            const isZh = window.UI_LANG === 'zh';
+                            const text = isZh ? (activeGroup.zh || activeGroup.en) : activeGroup.en.toUpperCase();
+                            if (labelEl.textContent !== text) labelEl.textContent = text;
+                            labelEl.style.transform = `translate3d(${Math.round(lx)}px, ${Math.round(ly)}px, 0) translate(-50%, -50%)`;
+                            labelEl.classList.add('visible');
+                        } else {
+                            labelEl.classList.remove('visible');
+                        }
+                    } else {
+                        labelEl.classList.remove('visible');
+                    }
+                }
+            }
             renderer.render(scene, camera);
  
+        }
+
+        function updateOrbitGlowLabel() {
+            const button = document.getElementById('orbit-glow-button');
+            if (!button) return;
+            const isZh = window.UI_LANG === 'zh';
+            button.textContent = orbitGlowEnabled
+                ? (isZh ? '轨道发光：开' : 'Orbit glow: On')
+                : (isZh ? '轨道发光：关' : 'Orbit glow: Off');
         }
 
         // Toggle orbit glow function
         function toggleOrbitGlow() {
             orbitGlowEnabled = !orbitGlowEnabled;
             const button = document.getElementById('orbit-glow-button');
+            updateOrbitGlowLabel();
             
             if (orbitGlowEnabled) {
-                button.textContent = 'Orbit glow: On';
                 button.style.borderColor = '#9966ff';
                 button.style.boxShadow = '0 0 10px rgba(153,102,255,0.5)';
                 
@@ -4125,7 +4417,6 @@ self.onmessage = function(e) {
                     }
                 });
             } else {
-                button.textContent = 'Orbit glow: Off';
                 button.style.borderColor = '#444';
                 button.style.boxShadow = 'none';
                 
@@ -4147,6 +4438,15 @@ self.onmessage = function(e) {
         // Music control functionality
         let musicEnabled = false;
         const backgroundMusic = document.getElementById('background-music');
+
+        function updateMusicButtonLabel() {
+            const button = document.getElementById('music-button');
+            if (!button) return;
+            const isZh = window.UI_LANG === 'zh';
+            button.textContent = musicEnabled
+                ? (isZh ? '音乐：开' : 'Music: On')
+                : (isZh ? '音乐：关' : 'Music: Off');
+        }
         
         function toggleMusic() {
             const button = document.getElementById('music-button');
@@ -4155,20 +4455,19 @@ self.onmessage = function(e) {
                 // Turn off music
                 backgroundMusic.pause();
                 musicEnabled = false;
-                button.textContent = 'Music: Off';
+                updateMusicButtonLabel();
                 button.style.borderColor = '#444';
                 button.style.boxShadow = 'none';
             } else {
                 // Turn on music
                 backgroundMusic.play().then(() => {
                     musicEnabled = true;
-                    button.textContent = 'Music: On';
+                    updateMusicButtonLabel();
                     button.style.borderColor = '#c0c0c0';
                     button.style.boxShadow = '0 0 10px rgba(192,192,192,0.7)';
                 }).catch(error => {
                     console.log('Music autoplay prevented by browser:', error);
-                    // Show user-friendly message
-                    button.textContent = 'Click to play music';
+                    button.textContent = window.UI_LANG === 'zh' ? '点击播放音乐' : 'Click to play music';
                     button.style.borderColor = '#ffaa00';
                 });
             }
@@ -4182,14 +4481,16 @@ self.onmessage = function(e) {
             const statuses = [document.getElementById('time-status'), document.getElementById('time-jump-status')].filter(Boolean);
             if (!select) return;
             const describe = () => {
-                let text = 'Compressed for viewing';
+                const isZh = window.UI_LANG === 'zh';
+                let text = isZh ? '视觉加速演示' : 'Compressed for viewing';
                 if (realDaysPerSecond > 0) {
                     const yearSeconds = 365.256 / realDaysPerSecond;
                     const fmt = s => s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
-                    text = `Real ratios · Earth year ≈ ${fmt(yearSeconds)}`;
+                    text = isZh ? `真实周期 · 地球年 ≈ ${fmt(yearSeconds)}` : `Real ratios · Earth year ≈ ${fmt(yearSeconds)}`;
                 }
                 statuses.forEach(el => { el.textContent = text; });
             };
+            refreshTimeLocale = describe;
             const apply = value => {
                 const next = Array.from(select.options).some(option => option.value === value) ? value : 'artistic';
                 realDaysPerSecond = next === 'artistic' ? 0 : Math.max(0, parseFloat(next) || 0);
@@ -4211,11 +4512,11 @@ self.onmessage = function(e) {
 
         function initializeMusicButton() {
             const button = document.getElementById('music-button');
-            // Keep initial state as Music Off
             musicEnabled = false;
-            button.textContent = 'Music: Off';
+            updateMusicButtonLabel();
             button.style.borderColor = '#444';
             button.style.boxShadow = 'none';
+            updateOrbitGlowLabel();
             console.log('Music button initialized - user can click to start music');
         }
         

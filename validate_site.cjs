@@ -14,6 +14,17 @@ function loadBrowserModule(file, name) {
   return context[name];
 }
 const qualityPolicy = loadBrowserModule('quality-policy.js', 'SolarQualityPolicy');
+const skyCatalog = loadBrowserModule('sky-catalog.js', 'SkyCatalog');
+assert.equal(skyCatalog.CONSTELLATIONS.length, 88, 'All 88 IAU constellations must be present');
+assert.ok(skyCatalog.STARS.length >= 400, 'Bright star catalog must include major visible stars');
+const sirius = skyCatalog.findSkyTarget('天狼星');
+assert.ok(sirius && sirius.en === 'Sirius' && Math.abs(sirius.ly - 8.6) < 0.2, 'Sirius bilingual lookup and distance must match Hipparcos');
+const proxima = skyCatalog.findSkyTarget('Proxima Centauri');
+assert.ok(proxima && Math.abs(proxima.ly - 4.25) < 0.05, 'Proxima Centauri must sit at ~4.25 light-years');
+assert.equal(skyCatalog.search('射手座')[0].id, 'Sgr', 'Common Chinese zodiac alias must resolve to Sagittarius');
+assert.equal(skyCatalog.search('土卫六', [{ displayName: 'Titan', type: 'Moon' }])[0].id, 'Titan', 'Chinese moon search must match Titan');
+assert.equal(skyCatalog.pickStarByDirection(...sirius.vec).id, 'Sirius', 'Directional star picker must hit Sirius');
+assert.ok(skyCatalog.describeLightTravel(2540000).eraZh.includes('石器'), 'Light-travel capsule must contextualize extragalactic distances');
 const lunar = loadBrowserModule('lunar-terrain.js', 'LunarTerrain');
 const surface = lunar.createSurface(960, 192);
 assert.equal(lunar.noise(12.5, -9.1), lunar.noise(12.5, -9.1));
@@ -782,7 +793,7 @@ for (const [slug, name] of distanceBodies) {
   }
 }
 
-const sky = require('./sky-ephemeris.js');
+const sky = loadBrowserModule('sky-ephemeris.js', 'SkyEphemeris');
 const fixedJd = sky.julianDate(new Date('2026-11-11T00:00:00Z'));
 const marsFixed = sky.motion('Mars', fixedJd);
 const plutoFixed = sky.motion('Pluto', fixedJd);
