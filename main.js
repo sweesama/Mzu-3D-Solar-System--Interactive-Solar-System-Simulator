@@ -197,6 +197,9 @@
                     const au = data.orbitSemiMajorAxisAU || sceneRadiusToAU(obj.baseOrbitRadius);
                     orbit = au * AU_SCENE;
                 }
+                if (obj.isComet && obj.trueEccentricity !== undefined) {
+                    obj.eccentricity = realDistance ? obj.trueEccentricity : obj.visualEccentricity;
+                }
                 obj.orbitRadius = orbit;
                 const orbitFactor = obj.baseOrbitRadius > 0 ? orbit / obj.baseOrbitRadius : 1;
                 if (obj.orbitLine) {
@@ -609,28 +612,33 @@ self.onmessage = function(e) {
             updateProgress("Creating Comets...", 90);
             await yieldThread();
             // --- Create Comets with Metric Data ---
+            // 真实彗星大部分时间都在寒冷的外太阳系休眠（无彗尾），只有进入内太阳系水冰升华线（< ~3.5 AU）才长出彗发与双尾。
+            // 这里让三颗彗星初始处在不同轨道阶段：哈雷型刚过近日点展现柔和双尾，另外两颗在外太阳系安静巡航。
             createComet({
                 name: "HalleyTypeComet", displayName: "Halley-type Comet", type: "Comet",
-                orbitRadius: 200, orbitSemiMajorAxisAU: 17.834, e: 0.967,
-                coreRadius: 0.1, coreRadiusMetric: 5.5, // Approx Halley nucleus radius in km
-                speed: 0.0020, rotationSpeed: 0.005, coreColor: 0x4b4740, coreEmissive: 0x080706, coreEmissiveIntensity: 0.04, tailColor: 0xb0c0ff, coreShape: "elongated",
-                initialOrbitRotationX: Math.PI / 4, initialOrbitRotationY: Math.PI / 3, tailInitialLengthFactor: 5
+                orbitRadius: 112, visualEccentricity: 0.80, orbitSemiMajorAxisAU: 17.834, e: 0.9671,
+                coreRadius: 0.12, coreRadiusMetric: 5.5,
+                speed: 0.0016, rotationSpeed: 0.005, coreColor: 0x4b4740, coreEmissive: 0x080706, coreEmissiveIntensity: 0.04,
+                ionColor: 0x78c4ff, dustColor: 0xfbe9cf, coreShape: "elongated",
+                initialOrbitRotationX: 0.48, initialOrbitRotationY: 0.85, initialMeanAnomaly: 0.06, maxTailLength: 13
             });
 
             createComet({
                 name: "LongPeriodExampleComet", displayName: "Long-period Comet (LP-1)", type: "Comet",
-                orbitRadius: 450, orbitSemiMajorAxisAU: 85, e: 0.965,
-                coreRadius: 0.30, coreRadiusMetric: 10,
-                speed: 0.0007, rotationSpeed: 0.003, coreColor: 0x3f3b34, coreEmissive: 0x070605, coreEmissiveIntensity: 0.04, tailColor: 0xa0d0b0, coreShape: "bilobed",
-                tailParticleCount: 1000, initialOrbitRotationX: Math.PI / 2.5, initialOrbitRotationY: Math.PI * 1.2, tailInitialLengthFactor: 6.5
+                orbitRadius: 240, visualEccentricity: 0.89, orbitSemiMajorAxisAU: 85, e: 0.965,
+                coreRadius: 0.24, coreRadiusMetric: 10,
+                speed: 0.00055, rotationSpeed: 0.003, coreColor: 0x3f3b34, coreEmissive: 0x070605, coreEmissiveIntensity: 0.04,
+                ionColor: 0x82d2ff, dustColor: 0xfff0d8, coreShape: "bilobed",
+                initialOrbitRotationX: 0.95, initialOrbitRotationY: 3.6, initialMeanAnomaly: 3.2, maxTailLength: 16
             });
 
             createComet({
                 name: "ShortPeriodExampleComet", displayName: "Short-period Comet (SP-1)", type: "Comet",
-                orbitRadius: 90, orbitSemiMajorAxisAU: 3.5, e: 0.75,
-                coreRadius: 0.18, coreRadiusMetric: 2,
-                speed: 0.0045, rotationSpeed: 0.007, coreColor: 0x5a5044, coreEmissive: 0x090705, coreEmissiveIntensity: 0.04, tailColor: 0xd0b090, coreShape: "irregular",
-                tailParticleCount: 600, initialOrbitRotationX: -Math.PI / 8, initialOrbitRotationY: Math.PI * 0.5, tailInitialLengthFactor: 4
+                orbitRadius: 50, visualEccentricity: 0.34, orbitSemiMajorAxisAU: 3.46, e: 0.641,
+                coreRadius: 0.15, coreRadiusMetric: 2,
+                speed: 0.0042, rotationSpeed: 0.007, coreColor: 0x5a5044, coreEmissive: 0x090705, coreEmissiveIntensity: 0.04,
+                ionColor: 0x7cc0f5, dustColor: 0xf4dfc4, coreShape: "irregular",
+                initialOrbitRotationX: -0.22, initialOrbitRotationY: 2.1, initialMeanAnomaly: 2.4, maxTailLength: 9
             });
 
             updateProgress("Finalizing Simulation...", 95);
@@ -2554,10 +2562,17 @@ self.onmessage = function(e) {
             scene.add(orbitPivot);
             orbitPivot.add(axialTiltGroup);
 
+            // 给每颗行星与卫星一个确定性、错落自然的初始平近点角，避免每次刷新八大行星全排在 +X 轴一条直线上
+            let phaseHash = 0;
+            const nameStr = planetData.name || '';
+            for (let c = 0; c < nameStr.length; c++) phaseHash = (phaseHash * 31 + nameStr.charCodeAt(c)) % 10007;
+            const initialPlanetM = ((phaseHash * 2.399963) % (Math.PI * 2));
+
             celestialObjects.push({ /* ... NO CHANGE ... */
                 isPlanet: true,
                 mesh: planetMesh,
                 pivot: orbitPivot,
+                meanAnomaly: initialPlanetM,
                 speed: planetData.speed,
                 rotationSpeed: planetData.rotationSpeed,
                 axialTiltGroup: axialTiltGroup,
@@ -2829,10 +2844,14 @@ self.onmessage = function(e) {
                     moonHitMesh.name = moonData.name + '_hitzone';
                     moonMesh.add(moonHitMesh);
 
+                    let moonHash = 0;
+                    const mStr = moonData.name || '';
+                    for (let c = 0; c < mStr.length; c++) moonHash = (moonHash * 37 + mStr.charCodeAt(c)) % 10007;
                     celestialObjects.push({
                         isMoon: true,
                         mesh: moonMesh,
                         pivot: moonOrbitPivot,
+                        meanAnomaly: (moonHash * 2.399963) % (Math.PI * 2),
                         speed: moonData.speed,
                         rotationSpeed: moonData.rotationSpeed || 0.001,
                         orbitRadius: moonData.orbitRadius, // Scene orbit radius
@@ -3659,21 +3678,51 @@ self.onmessage = function(e) {
             return geometry;
         }
 
-        function createComet(cometData) { // Added metric data to userData
-            const defaults = { /* ... NO CHANGE, but ensure it includes type, orbitSemiMajorAxisAU, coreRadiusMetric ... */
+        const cometPlumeVertex = `
+            attribute float aAlpha;
+            attribute float aSize;
+            attribute vec3 aColor;
+            uniform float uPixelRatio;
+            varying float vAlpha;
+            varying vec3 vColor;
+            void main() {
+                vAlpha = aAlpha;
+                vColor = aColor;
+                vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                gl_PointSize = clamp(aSize * 220.0 / max(3.5, -mv.z), 1.4, 26.0) * uPixelRatio;
+                gl_Position = projectionMatrix * mv;
+            }`;
+        const cometPlumeFragment = `
+            uniform float uActivity;
+            varying float vAlpha;
+            varying vec3 vColor;
+            void main() {
+                vec2 uv = (gl_PointCoord - 0.5) * 2.0;
+                float r2 = dot(uv, uv);
+                if (r2 > 1.0) discard;
+                float soft = exp(-r2 * 3.6) * (1.0 - r2);
+                float a = soft * vAlpha * uActivity;
+                if (a < 0.004) discard;
+                gl_FragColor = vec4(vColor * a, 1.0);
+                #include <encodings_fragment>
+            }`;
+
+        function createComet(cometData) {
+            const defaults = {
                 name: "Comet", displayName: "Comet", type: "Comet",
-                orbitRadius: 250, orbitSemiMajorAxisAU: 50, 
-                eccentricity: 0.95, speed: 0.0015, rotationSpeed: 0.005,
-                coreRadius: 0.25, coreRadiusMetric: 5, 
-                coreColor: 0xe0e0ff, coreEmissive: 0xccccff, coreEmissiveIntensity: 0.4,
-                tailColor: 0xb0c0ff, tailParticleCount: 800, tailBaseOpacity: 0.2,
-                tailSize: 0.1, tailInitialLengthFactor: 5, coreShape: "irregular",
-                initialOrbitRotationX: Math.PI / 3, initialOrbitRotationY: Math.random() * Math.PI * 2,
+                orbitRadius: 120, visualEccentricity: 0.8, orbitSemiMajorAxisAU: 18,
+                e: 0.95, speed: 0.0015, rotationSpeed: 0.005,
+                coreRadius: 0.16, coreRadiusMetric: 5,
+                coreColor: 0x4b4740, coreEmissive: 0x080706, coreEmissiveIntensity: 0.04,
+                ionColor: 0x78c4ff, dustColor: 0xfbe9cf, maxTailLength: 12, coreShape: "irregular",
+                initialOrbitRotationX: 0.4, initialOrbitRotationY: 1.0, initialMeanAnomaly: 1.8
             };
             const data = { ...defaults, ...cometData };
+            const trueEcc = data.e !== undefined ? data.e : data.eccentricity;
+            const visEcc = data.visualEccentricity !== undefined ? data.visualEccentricity : Math.min(0.85, trueEcc);
 
-            const coreGeometry = createCometCoreGeometry(data.coreRadius, data.coreShape); // Use visual coreRadius
-            const coreMaterial = new THREE.MeshStandardMaterial({ /* ... NO CHANGE ... */
+            const coreGeometry = createCometCoreGeometry(data.coreRadius, data.coreShape);
+            const coreMaterial = new THREE.MeshStandardMaterial({
                 color: data.coreColor,
                 map: createSmallBodySurfaceTexture(data.coreColor),
                 roughness: 0.96,
@@ -3682,71 +3731,105 @@ self.onmessage = function(e) {
                 emissiveIntensity: data.coreEmissiveIntensity
             });
             const core = new THREE.Mesh(coreGeometry, coreMaterial);
-            core.name = data.name + "Core";
-            core.userData = { // Ensure all necessary fields for info panel are here
-                displayName: data.displayName,
-                type: data.type, // Should be "Comet"
-                radius: data.coreRadius,         // Visual radius for scene scale
-                radiusMetric: data.coreRadiusMetric,   // Actual core radius in km
-                orbitRadius: data.orbitRadius, // Scene units for semi-major axis (visual)
-                orbitSemiMajorAxisAU: data.orbitSemiMajorAxisAU, // Actual semi-major axis in AU
-                eccentricity: data.eccentricity
-            };
-            core.castShadow = true;
-            
- 
-
-            const tailMaterial = new THREE.PointsMaterial({
-                color: data.tailColor,
-                map: getSoftDotTexture(),
-                size: data.tailSize,
-                transparent: true,
-                opacity: data.tailBaseOpacity,
-                blending: THREE.AdditiveBlending,
-                depthWrite: false,
-                sizeAttenuation: true,
-            });
-            tailMaterial.userData = { baseOpacity: data.tailBaseOpacity };
-
-
-            const tailPositions = []; /* ... NO CHANGE ... */
-            for (let i = 0; i < data.tailParticleCount; i++) {
-                const r = Math.random();
-                tailPositions.push(
-                    (Math.random() - 0.5) * 0.3 * (1 + r),
-                    (Math.random() - 0.5) * 0.3 * (1 + r),
-                    -Math.random() * data.tailInitialLengthFactor * (1 + r * 2)
-                );
-            }
-            const tailGeometry = new THREE.BufferGeometry(); /* ... NO CHANGE ... */
-            tailGeometry.setAttribute('position', new THREE.Float32BufferAttribute(tailPositions, 3));
-            const tail = new THREE.Points(tailGeometry, tailMaterial); /* ... NO CHANGE ... */
-            tail.name = data.name + "Tail";
-            tail.userData = { baseScaleZ: data.tailInitialLengthFactor };
-            core.add(tail);
-
-            const orbitPivot = new THREE.Object3D(); /* ... NO CHANGE ... */
-            orbitPivot.add(core);
-            orbitPivot.rotation.x = data.initialOrbitRotationX;
-            orbitPivot.rotation.y = data.initialOrbitRotationY;
-
-            scene.add(orbitPivot);
-
-            celestialObjects.push({ /* ... NO CHANGE in structure, data comes from cometData via core.userData ... */
-                isComet: true,
-                mesh: core, // core mesh has the rich userData
-                pivot: orbitPivot,
-                speed: data.speed,
-                rotationSpeed: data.rotationSpeed,
-                orbitRadius: data.orbitRadius, // Scene units for positioning
-                eccentricity: data.eccentricity,
-                tail: tail,
-                // Redundant, but can be useful for quick checks without traversing to mesh.userData
+            core.name = data.name;
+            core.userData = {
                 displayName: data.displayName,
                 type: data.type,
-                radius: data.coreRadius // Visual radius
+                radius: data.coreRadius,
+                radiusMetric: data.coreRadiusMetric,
+                orbitRadius: data.orbitRadius,
+                orbitSemiMajorAxisAU: data.orbitSemiMajorAxisAU,
+                eccentricity: trueEcc
+            };
+            core.castShadow = false;
+
+            // 真实彗星羽流：彗发（Coma）+ 严格背日的淡蓝离子尾（Ion tail）+ 向轨道后方微弯扩散的暖白尘埃尾（Dust tail）
+            // 归一化空间中 +Z 为严格背日方向，+X 为轨道运动滞后方向；实际长度仅在 animate() 中缩放一次，绝不双重相乘
+            const positions = [], alphas = [], sizes = [], colors = [];
+            const ionCol = new THREE.Color(data.ionColor);
+            const dustCol = new THREE.Color(data.dustColor);
+            const comaCol = ionCol.clone().lerp(dustCol, 0.55);
+            let cSeed = 0;
+            for (let k = 0; k < data.name.length; k++) cSeed = (cSeed * 33 + data.name.charCodeAt(k)) % 99991;
+            const crand = () => (cSeed = (cSeed * 16807 + 11) % 2147483647) / 2147483647;
+
+            // 1. 彗发（包裹在彗核四周的柔和气体晕）
+            for (let i = 0; i < 55; i++) {
+                const u = crand() * 2 - 1, phi = crand() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+                const rad = Math.pow(crand(), 0.7) * (data.coreRadius * 2.6 + 0.25);
+                positions.push(s * Math.cos(phi) * rad, u * rad, s * Math.sin(phi) * rad + rad * 0.35);
+                alphas.push(0.20 * (1 - rad / (data.coreRadius * 2.6 + 0.3)));
+                sizes.push(0.45 + crand() * 0.55);
+                colors.push(comaCol.r, comaCol.g, comaCol.b);
+            }
+            // 2. 离子尾（窄束、笔直沿 +Z 背向太阳、末端按幂律柔和消散）
+            for (let i = 0; i < 190; i++) {
+                const t = Math.pow(crand(), 1.45);
+                const spread = (0.025 + 0.09 * t) * Math.sqrt(-2 * Math.log(Math.max(1e-4, crand()))) * 0.5;
+                const ang = crand() * Math.PI * 2;
+                positions.push(Math.cos(ang) * spread, Math.sin(ang) * spread, t);
+                alphas.push(0.24 * Math.pow(1 - t, 2.35));
+                sizes.push(0.32 + 1.15 * t);
+                colors.push(ionCol.r, ionCol.g, ionCol.b);
+            }
+            // 3. 尘埃尾（受辐射压与轨道惯性共同作用，向 +X 滞后侧优雅弯曲并呈扇形散开）
+            for (let i = 0; i < 240; i++) {
+                const t = Math.pow(crand(), 1.3);
+                const fan = 0.035 + 0.22 * t;
+                const bend = 0.22 * Math.pow(t, 1.65);
+                positions.push(bend + (crand() - 0.5) * fan * 1.3, (crand() - 0.5) * fan * 0.85, t * 0.86);
+                alphas.push(0.22 * Math.pow(1 - t, 2.15));
+                sizes.push(0.42 + 1.45 * t);
+                colors.push(dustCol.r, dustCol.g, dustCol.b);
+            }
+
+            const tailGeometry = new THREE.BufferGeometry();
+            tailGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            tailGeometry.setAttribute('aAlpha', new THREE.Float32BufferAttribute(alphas, 1));
+            tailGeometry.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
+            tailGeometry.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3));
+
+            const plumeUniforms = {
+                uActivity: { value: 0 },
+                uPixelRatio: { value: renderer ? renderer.getPixelRatio() : 1 }
+            };
+            const tail = new THREE.Points(tailGeometry, new THREE.ShaderMaterial({
+                vertexShader: cometPlumeVertex,
+                fragmentShader: cometPlumeFragment,
+                uniforms: plumeUniforms,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            }));
+            tail.name = data.name + "Tail";
+            tail.frustumCulled = false;
+            tail.userData = { maxTailLength: data.maxTailLength, uniforms: plumeUniforms };
+
+            const orbitPivot = new THREE.Object3D();
+            orbitPivot.rotation.x = data.initialOrbitRotationX;
+            orbitPivot.rotation.y = data.initialOrbitRotationY;
+            orbitPivot.add(core);
+            // 彗尾直接挂在轨道平面容器下（不挂在每帧自转的 core 上，避免彗尾随彗核自转乱甩）
+            orbitPivot.add(tail);
+            scene.add(orbitPivot);
+
+            celestialObjects.push({
+                isComet: true,
+                mesh: core,
+                pivot: orbitPivot,
+                meanAnomaly: data.initialMeanAnomaly,
+                speed: data.speed,
+                rotationSpeed: data.rotationSpeed,
+                orbitRadius: data.orbitRadius,
+                eccentricity: isRealDistance() ? trueEcc : visEcc,
+                trueEccentricity: trueEcc,
+                visualEccentricity: visEcc,
+                tail: tail,
+                displayName: data.displayName,
+                type: data.type,
+                radius: data.coreRadius
             });
-            console.log(`${data.displayName} initialized: a_scene=${data.orbitRadius}, a_AU=${data.orbitSemiMajorAxisAU}, e=${data.eccentricity}, r_visual=${data.coreRadius}, r_metric=${data.coreRadiusMetric}km`);
+            console.log(`${data.displayName} initialized: a_scene=${data.orbitRadius}, a_AU=${data.orbitSemiMajorAxisAU}, e=${trueEcc}, M0=${data.initialMeanAnomaly}`);
         }
 
 
@@ -4256,27 +4339,53 @@ self.onmessage = function(e) {
                     }
                 }
 
-                if (obj.isComet && obj.tail) { /* ... NO CHANGE IN TAIL LOGIC ... */
-                    const sunPosition = new THREE.Vector3(0,0,0); 
+                if (obj.isComet && obj.tail) {
+                    // 同步彗尾起点到彗核局部位置
+                    obj.tail.position.copy(obj.mesh.position);
+                    obj.pivot.updateMatrixWorld();
+
                     const cometWorldPosition = new THREE.Vector3();
-                    obj.mesh.getWorldPosition(cometWorldPosition); 
-
-                    const directionToSun = sunPosition.clone().sub(cometWorldPosition).normalize();
-                    obj.tail.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1), directionToSun); 
-
+                    obj.mesh.getWorldPosition(cometWorldPosition);
                     const distToSun = cometWorldPosition.length();
-                    const maxDist = obj.orbitRadius * (1 + obj.eccentricity); 
-                    const minDist = obj.orbitRadius * (1 - obj.eccentricity); 
 
-                    let tailFactor = 1.0 - THREE.MathUtils.smoothstep(distToSun, minDist * 1.1, maxDist * 0.9);
-                    tailFactor = Math.max(0.01, Math.pow(tailFactor, 1.5)); 
+                    // 换算成等效日心天文单位（AU）：真实彗星在进入水冰升华线（~3.5–4.2 AU）以内才挥发产生彗发与彗尾
+                    const equivAU = isRealDistance() ? (distToSun / AU_SCENE) : sceneRadiusToAU(distToSun);
+                    const frostFade = 1.0 - THREE.MathUtils.smoothstep(equivAU, 1.8, 4.2);
+                    const activity = THREE.MathUtils.clamp(Math.pow(1.25 / Math.max(0.5, equivAU), 1.75) * frostFade, 0, 1);
 
-                    const baseOpacity = obj.tail.material.userData.baseOpacity || 0.2;
-                    obj.tail.material.opacity = Math.min(baseOpacity * 0.1 + tailFactor * baseOpacity * 4.0, baseOpacity * 5.0);
+                    if (activity < 0.008 || distToSun < 1e-3) {
+                        obj.tail.visible = false;
+                    } else {
+                        obj.tail.visible = true;
+                        // 世界空间严格背日向量 (+Z) 与轨道运动滞后方向 (+X)
+                        const antiSunWorld = cometWorldPosition.clone().divideScalar(distToSun);
+                        const nu = obj.trueAnomaly || 0;
+                        const ecc = obj.eccentricity || 0;
+                        const sign = (obj.speed || 0) < 0 ? -1 : 1;
+                        // 局部轨道平面内的瞬时速度切向：dr/dν = r·e·sin(ν)/(1+e·cos(ν))，转换到 (x=r cos ν, z=-r sin ν)
+                        const denom = Math.max(0.02, 1 + ecc * Math.cos(nu));
+                        const vxLocal = (-Math.sin(nu) + (ecc * Math.sin(nu) * Math.cos(nu)) / denom) * sign;
+                        const vzLocal = (-Math.cos(nu) - (ecc * Math.sin(nu) * Math.sin(nu)) / denom) * sign;
+                        const parentWorldQuat = obj.pivot.getWorldQuaternion(new THREE.Quaternion());
+                        const velWorld = new THREE.Vector3(vxLocal, 0, vzLocal).applyQuaternion(parentWorldQuat).normalize();
+                        const lagWorld = velWorld.negate().addScaledVector(antiSunWorld, -velWorld.dot(antiSunWorld));
+                        if (lagWorld.lengthSq() < 1e-5) {
+                            lagWorld.crossVectors(new THREE.Vector3(0, 1, 0), antiSunWorld);
+                        }
+                        lagWorld.normalize();
+                        const upWorld = new THREE.Vector3().crossVectors(antiSunWorld, lagWorld).normalize();
+                        const basisMat = new THREE.Matrix4().makeBasis(lagWorld, upWorld, antiSunWorld);
+                        const worldQuat = new THREE.Quaternion().setFromRotationMatrix(basisMat);
+                        // 转换到父容器 orbitPivot 的局部空间，100% 消除父容器倾角与彗核自转带来的方向偏差
+                        obj.tail.quaternion.copy(parentWorldQuat).invert().multiply(worldQuat);
 
-                    const baseScaleZ = obj.tail.userData.baseScaleZ || 5; 
-                    const scaleZ = (0.2 + tailFactor * 1.5) * (baseScaleZ + Math.log1p(obj.orbitRadius/80));
-                    obj.tail.scale.set(1, 1, Math.max(0.1, scaleZ));
+                        const maxLen = (obj.tail.userData.maxTailLength || 12) * (isRealDistance() ? 1.35 : 1.0);
+                        const tailLen = maxLen * (0.22 + 0.78 * activity);
+                        const tailWidth = tailLen * 0.22;
+                        obj.tail.scale.set(tailWidth, tailWidth, tailLen);
+                        obj.tail.userData.uniforms.uActivity.value = activity;
+                        obj.tail.userData.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+                    }
                 }
             });
 
