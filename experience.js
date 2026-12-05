@@ -405,12 +405,17 @@ function findCelestialObject(name) {
     }) || null;
 }
 
+function buildCurrentViewUrl() {
+    const url = new URL(window.location.href);
+    if (window.CURRENT_FOCUS) url.searchParams.set('focus', window.CURRENT_FOCUS);
+    return url;
+}
+
 function syncFocusedView(name, source = 'unknown') {
     if (!name) return;
     window.CURRENT_FOCUS = name;
-    const url = new URL(window.location.href);
-    url.searchParams.set('focus', name);
-    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    // 不再用 history.replaceState 改写 ?focus=：否则 GA4 增强型衡量会把每次点选行星/恒星都重复计成一次 page_view，
+    // 导致首页浏览量虚高近 10 倍。分享和复制嵌入时由 buildCurrentViewUrl() 动态拼出 ?focus= 链接。
     document.querySelectorAll('[data-focus]').forEach(link => {
         if (link.getAttribute('data-focus').toLowerCase() === String(name).toLowerCase()) {
             link.dataset.selected = 'true';
@@ -480,7 +485,7 @@ async function shareCurrentView() {
     const shareData = {
         title: `${focusName} — 3D Solar System`,
         text: `Explore ${focusName} in this interactive 3D Solar System visualization.`,
-        url: window.location.href
+        url: buildCurrentViewUrl().toString()
     };
     try {
         if (navigator.share) {
@@ -519,7 +524,7 @@ function saveSceneImage() {
 }
 
 async function copyEmbedCode() {
-    const url = new URL(window.location.href);
+    const url = buildCurrentViewUrl();
     url.searchParams.set('embed', '1');
     url.searchParams.delete('quality');
     const code = `<iframe src="${url.toString()}" title="Interactive 3D Solar System" loading="lazy" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px"></iframe>`;
@@ -999,6 +1004,17 @@ function setupExperienceUi() {
             });
         });
     }
+
+    // 统计首页/行星页导向第一人称探索页、引力沙盒与科普工具页的真实点击，方便评估各模块受欢迎程度
+    document.querySelectorAll('.expedition-tile, .expedition-entry, .planet-links a:not([data-focus])').forEach(link => {
+        link.addEventListener('click', () => {
+            const href = link.getAttribute('href') || '';
+            const section = link.classList.contains('expedition-tile') || link.classList.contains('expedition-entry')
+                ? 'expedition'
+                : (href.includes('gravity-sandbox') ? 'sandbox' : 'sky-tool');
+            trackExperienceEvent('solar_module_click', { module_type: section, target_path: href });
+        });
+    });
 
     document.addEventListener('keydown', event => {
         if (event.key.toLowerCase() !== 'g' || event.target.matches('input, textarea, select, button')) return;

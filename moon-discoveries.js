@@ -169,6 +169,17 @@
             const note = getNotes()[index];
             $('discovery-label').textContent = `${text(alreadyFound ? 'journal' : 'recorded')} · ${found.length} / ${model.discoveries.length}`;
             if (!alreadyFound && onDiscover) onDiscover();
+            if (!alreadyFound && typeof root.gtag === 'function') {
+                const expId = String(model.STORAGE_KEY || 'expedition');
+                root.gtag('event', 'expedition_discovery', {
+                    expedition_id: expId,
+                    discovery_id: target.id,
+                    found_count: found.length
+                });
+                if (found.length === model.discoveries.length) {
+                    root.gtag('event', 'expedition_complete', { expedition_id: expId });
+                }
+            }
             $('discovery-title').textContent = note[0];
             $('discovery-description').textContent = note[1];
             $('discovery-detail').textContent = text('details')[index];

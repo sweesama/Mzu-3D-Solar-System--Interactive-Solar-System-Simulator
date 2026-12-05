@@ -27,6 +27,7 @@
     let running = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let trailsOn = true;
     let colorIndex = 0;
+    let launchedTotal = 0;
     let accumulator = 0;
     let trailTick = 0;
     let drag = null;
@@ -203,6 +204,10 @@
             trail: []
         });
         colorIndex += 1;
+        launchedTotal += 1;
+        if (typeof window.gtag === 'function' && (launchedTotal === 1 || launchedTotal === 3 || launchedTotal === 10)) {
+            window.gtag('event', 'sandbox_planet_launch', { milestone: launchedTotal, active_planets: planetCount() });
+        }
         const speed = Math.hypot(vx, vy);
         setStatus('Planet launched at ' + Math.round(speed) + ' pixels per second. ' + planetCount() + ' planets.');
     }
