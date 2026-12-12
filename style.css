@@ -622,6 +622,36 @@ body.embed-mode .collapsed-bar { display: none !important; }
     color: #ffe09a;
     font-size: 12.5px;
 }
+.info-solar-actions {
+    margin-top: 10px;
+}
+.info-expedition-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid rgba(255, 202, 75, 0.58);
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(255, 202, 75, 0.2), rgba(255, 168, 40, 0.09));
+    color: #fff2c8;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+.info-expedition-cta:hover {
+    border-color: rgba(255, 214, 110, 0.92);
+    background: linear-gradient(135deg, rgba(255, 202, 75, 0.3), rgba(255, 168, 40, 0.16));
+    transform: translateY(-1px);
+}
+.info-expedition-cta small {
+    display: block;
+    color: #d7c7a2;
+    font-size: 11px;
+    font-weight: 450;
+}
 .info-sky-subtitle {
     margin: -4px 0 10px !important;
     color: #aab7cf;

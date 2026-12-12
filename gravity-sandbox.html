@@ -119,24 +119,52 @@
         <p><a class="cta" href="./">Open the Solar System Simulator</a></p>
 
         <h2>Play</h2>
-        <div class="sandbox-wrap">
-            <div class="sandbox-toolbar">
-                <button id="sandbox-pause" type="button">Pause</button>
-                <button id="sandbox-reset" type="button">Reset</button>
-                <button id="sandbox-trails" type="button" aria-pressed="true">Trails: on</button>
+        <div class="sandbox-wrap sandbox-stage-wide">
+            <div class="sandbox-presets" role="group" aria-label="Starter system presets">
+                <span class="sandbox-group-label">Presets</span>
+                <button type="button" class="sandbox-pill active" data-preset="demo">Starter</button>
+                <button type="button" class="sandbox-pill" data-preset="binary">Binary stars</button>
+                <button type="button" class="sandbox-pill" data-preset="slingshot">Slingshot</button>
+                <button type="button" class="sandbox-pill" data-preset="harmonic">6-planet ring</button>
+                <button type="button" class="sandbox-pill" data-preset="empty">Empty Sun</button>
             </div>
-            <canvas id="sandbox" width="800" height="480" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun."></canvas>
-            <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to launch a planet.</p>
+            <div class="sandbox-toolbar">
+                <div class="sandbox-spawn-group" role="group" aria-label="Body to launch">
+                    <span class="sandbox-group-label">Launch</span>
+                    <button type="button" class="sandbox-pill active" data-body-kind="rocky">Rocky</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="giant">Gas giant</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="comet">Comet</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="star">Companion star</button>
+                </div>
+                <label class="sandbox-slider" for="sandbox-sun-mass">
+                    <span>Sun mass <strong id="sandbox-sun-mass-val">1.0×</strong></span>
+                    <input id="sandbox-sun-mass" type="range" min="0.25" max="3" step="0.05" value="1">
+                </label>
+            </div>
+            <div class="sandbox-canvas-shell">
+                <canvas id="sandbox" width="960" height="576" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun."></canvas>
+                <div id="sandbox-hud" class="sandbox-hud" aria-hidden="true">4 bodies · Sun 1.0×</div>
+            </div>
+            <div class="sandbox-toolbar sandbox-bottom-bar">
+                <button id="sandbox-pause" type="button">Pause</button>
+                <button id="sandbox-speed" type="button" title="Cycle simulation speed">Speed: 1×</button>
+                <button id="sandbox-assist" type="button" aria-pressed="false" title="Click anywhere to auto-launch into a neat circular orbit">Auto-orbit: off</button>
+                <button id="sandbox-trails" type="button" aria-pressed="true">Trails: on</button>
+                <button id="sandbox-zoom-out" type="button" aria-label="Zoom out">−</button>
+                <button id="sandbox-zoom-in" type="button" aria-label="Zoom in">+</button>
+                <button id="sandbox-reset" type="button">Reset</button>
+            </div>
+            <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to preview an orbit and launch a planet.</p>
         </div>
 
         <h2>How to play</h2>
         <ul>
-            <li><strong>Launch:</strong> press on an empty part of the canvas and drag. The planet appears where you press. The dashed arrow is the distance it will travel in one second.</li>
-            <li><strong>Let go</strong> to set that velocity. A short drag is a slow planet. A long drag is a fast one. Too close to the Sun, the launch is refused.</li>
-            <li><strong>Pause</strong> freezes the motion. You can still place a planet while paused.</li>
-            <li><strong>Reset</strong> clears added planets and restores the Sun with three starter planets.</li>
-            <li><strong>Trails</strong> draw the recent path of each planet. Turn them off if the view gets busy.</li>
-            <li>The sandbox keeps up to 40 planets. There is no score, no account and nothing to install.</li>
+            <li><strong>Launch with live orbit preview:</strong> press on an empty part of the canvas and drag. A dashed preview curve predicts the path your body will follow — gold for a stable bound orbit, cyan for escape speed, red if it plunges near the Sun.</li>
+            <li><strong>Pick what to launch:</strong> drop rocky worlds, ringed gas giants that tug neighboring orbits, fast eccentric comets, or a companion star to build a binary system.</li>
+            <li><strong>Auto-orbit assist:</strong> turn on <strong>Auto-orbit</strong> (or hold <kbd>Shift</kbd> while clicking) to spawn planets directly onto neat circular orbits.</li>
+            <li><strong>Tune gravity live:</strong> drag the <strong>Sun mass</strong> slider from 0.25× (red dwarf) to 3.0× (hot blue star) and watch every orbit expand or tighten in real time.</li>
+            <li><strong>Presets, zoom &amp; speed:</strong> switch between five starter systems, scroll to zoom in or out, toggle trails, or pause to place multiple worlds before pressing Play.</li>
+            <li>The sandbox keeps up to 40 orbiting bodies. There is no score, no account and nothing to install.</li>
         </ul>
 
         <h2>What the physics actually does</h2>

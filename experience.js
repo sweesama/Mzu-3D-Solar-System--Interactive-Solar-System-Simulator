@@ -86,6 +86,19 @@ const EXPEDITION_LABELS = {
     'neptune-expedition.html': { en: ['Fly Neptune’s storms', 'Storm flight'], zh: ['飞入海王星风暴', '风暴层飞行'] }
 };
 
+// 点中对应行星/月球时，在右下角详情卡直接提供第一人称实景探索直达入口
+const BODY_EXPEDITIONS = {
+    Moon: { href: 'moon.html', en: ['Walk on the Moon', 'First-person lunar surface walk'], zh: ['漫步月球表面', '进入第一人称登月探索'] },
+    Earth: { href: 'moon.html', en: ['Walk on Earth’s Moon', 'First-person lunar surface walk'], zh: ['前往月球漫步', '进入第一人称登月探索'] },
+    Mars: { href: 'mars-expedition.html', en: ['Walk on Mars', 'First-person Jezero crater walk'], zh: ['漫步火星地表', '进入第一人称火星探索'] },
+    Venus: { href: 'venus-expedition.html', en: ['Walk on Venus', 'Volcanic plain under thick clouds'], zh: ['漫步金星地表', '进入 465°C 金星火山平原'] },
+    Mercury: { href: 'mercury-expedition.html', en: ['Walk on Mercury', 'Cratered plain beside a huge Sun'], zh: ['漫步水星地表', '进入第一人称水星探索'] },
+    Jupiter: { href: 'jupiter-expedition.html', en: ['Descend into Jupiter', 'Drop through ammonia clouds'], zh: ['潜入木星云层', '进入第一人称大气下降'] },
+    Saturn: { href: 'saturn-expedition.html', en: ['Fly Saturn’s rings', 'Cruise alongside Cassini'], zh: ['穿越土星光环', '与卡西尼号同游冰环'] },
+    Uranus: { href: 'uranus-expedition.html', en: ['Fly Uranus’s rings', 'Drift through dark tilted rings'], zh: ['飞越天王星暗环', '与旅行者2号同行侧立暗环'] },
+    Neptune: { href: 'neptune-expedition.html', en: ['Fly Neptune’s storms', 'Soar over the Great Dark Spot'], zh: ['飞入海王星风暴', '穿越超声速蓝色风暴层'] }
+};
+
 function trackExperienceEvent(eventName, parameters = {}) {
     if (typeof window.gtag === 'function') window.gtag('event', eventName, parameters);
 }
@@ -221,6 +234,36 @@ function fillObjectInfo(data) {
             lightEl.hidden = false;
         } else {
             lightEl.hidden = true;
+        }
+    }
+
+    const solarActions = document.getElementById('info-solar-actions');
+    if (solarActions) {
+        const exp = BODY_EXPEDITIONS[enName];
+        if (exp) {
+            const pair = zh ? exp.zh : exp.en;
+            solarActions.innerHTML = '';
+            const a = document.createElement('a');
+            a.className = 'info-expedition-cta';
+            a.href = exp.href;
+            const left = document.createElement('span');
+            const title = document.createElement('span');
+            title.textContent = pair[0];
+            const sub = document.createElement('small');
+            sub.textContent = pair[1];
+            left.append(title, sub);
+            const arrow = document.createElement('span');
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '↗';
+            a.append(left, arrow);
+            a.addEventListener('click', () => {
+                trackExperienceEvent('solar_module_click', { module_type: 'expedition', target_path: exp.href, source: 'info-panel' });
+            });
+            solarActions.appendChild(a);
+            solarActions.hidden = false;
+        } else {
+            solarActions.innerHTML = '';
+            solarActions.hidden = true;
         }
     }
     document.getElementById('info-panel').style.display = 'block';
