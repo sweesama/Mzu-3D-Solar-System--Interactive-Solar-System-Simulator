@@ -199,12 +199,20 @@ function buildArticle(planet) {
   const data = articles[planet.name];
   const homeAnchor = homeAnchors[planet.name] || 'solar system simulator';
   return `<!-- PLANET-ARTICLE:START -->
-        <section class="planet-article" aria-labelledby="about-title">
-            <h2 id="about-title">About ${planet.name}</h2>
-${data.about.map(p => `            <p>${escapeHtml(p)}</p>`).join('\n')}
-            <h2>${planet.name}: frequently asked questions</h2>
-${data.faq.map(([q, a]) => `            <h3>${escapeHtml(q)}</h3>\n            <p>${escapeHtml(a)}</p>`).join('\n')}
-            <p>Open the <a href="./">${homeAnchor}</a> to see ${planet.name} beside the other planets.</p>
+        <section class="planet-article" aria-label="About ${planet.name} and FAQ">
+            <details class="panel-accordion">
+                <summary class="panel-accordion-summary"><span id="about-title">About ${planet.name}</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <div class="panel-accordion-body">
+${data.about.map(p => `                    <p>${escapeHtml(p)}</p>`).join('\n')}
+                    <p>Open the <a href="./">${homeAnchor}</a> to see ${planet.name} beside the other planets.</p>
+                </div>
+            </details>
+            <details class="panel-accordion">
+                <summary class="panel-accordion-summary"><span>${planet.name}: frequently asked questions (${data.faq.length})</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <div class="panel-accordion-body faq-list">
+${data.faq.map(([q, a]) => `                    <details class="faq-item"><summary><h3>${escapeHtml(q)}</h3></summary><p>${escapeHtml(a)}</p></details>`).join('\n')}
+                </div>
+            </details>
             <p class="planet-sources">Sources: ${sourceHtml(planet)}.</p>
         </section>
         <!-- PLANET-ARTICLE:END -->`;

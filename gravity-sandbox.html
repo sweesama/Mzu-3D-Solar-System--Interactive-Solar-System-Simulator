@@ -103,7 +103,7 @@
     <link rel="stylesheet" href="article.css">
     <script src="analytics.js"></script>
 </head>
-<body>
+<body class="sandbox-page">
     <header class="site-header">
         <a class="brand" href="./">3D Solar System</a>
         <a href="./">Open the 3D explorer</a>
@@ -113,20 +113,31 @@
         <a href="embed.html">Embed</a>
     </header>
     <main>
-        <p class="eyebrow">Free · online · no sign-up</p>
-        <h1>Gravity Sandbox</h1>
-        <p class="lead">A free solar system sandbox you can play in the browser. Click and drag to launch planets around a Sun. This is a 2D gravity simulator, separate from the <a href="./">Solar System Simulator</a>, and it is not a model of the real planets.</p>
-        <p><a class="cta" href="./">Open the Solar System Simulator</a></p>
+        <section class="sandbox-hero">
+            <div class="sandbox-hero-copy">
+                <p class="eyebrow">Free · online · no sign-up</p>
+                <h1>Gravity Sandbox</h1>
+                <p class="lead">A free solar system sandbox you can play in the browser. Click and drag to launch planets around a Sun, test binary stars, and share your custom system. Separate from the <a href="./">Solar System Simulator</a>.</p>
+            </div>
+            <div class="sandbox-hero-actions">
+                <a class="cta" href="./">Open the Solar System Simulator</a>
+            </div>
+        </section>
 
-        <h2>Play</h2>
-        <div class="sandbox-wrap sandbox-stage-wide">
-            <div class="sandbox-presets" role="group" aria-label="Starter system presets">
-                <span class="sandbox-group-label">Presets</span>
-                <button type="button" class="sandbox-pill active" data-preset="demo">Starter</button>
-                <button type="button" class="sandbox-pill" data-preset="binary">Binary stars</button>
-                <button type="button" class="sandbox-pill" data-preset="slingshot">Slingshot</button>
-                <button type="button" class="sandbox-pill" data-preset="harmonic">6-planet ring</button>
-                <button type="button" class="sandbox-pill" data-preset="empty">Empty Sun</button>
+        <section class="sandbox-wrap sandbox-stage-wide" aria-label="Interactive gravity sandbox">
+            <div class="sandbox-top-row">
+                <div class="sandbox-presets" role="group" aria-label="Starter system presets">
+                    <span class="sandbox-group-label">Presets</span>
+                    <button type="button" class="sandbox-pill active" data-preset="demo">Starter</button>
+                    <button type="button" class="sandbox-pill" data-preset="binary">Binary stars</button>
+                    <button type="button" class="sandbox-pill" data-preset="slingshot">Slingshot</button>
+                    <button type="button" class="sandbox-pill" data-preset="harmonic">6-planet ring</button>
+                    <button type="button" class="sandbox-pill" data-preset="empty">Empty Sun</button>
+                </div>
+                <div class="sandbox-share-group">
+                    <button id="sandbox-share" type="button" class="sandbox-pill sandbox-share-btn">Share system</button>
+                    <button id="sandbox-snapshot" type="button" class="sandbox-pill">Save image</button>
+                </div>
             </div>
             <div class="sandbox-toolbar">
                 <div class="sandbox-spawn-group" role="group" aria-label="Body to launch">
@@ -142,8 +153,9 @@
                 </label>
             </div>
             <div class="sandbox-canvas-shell">
-                <canvas id="sandbox" width="960" height="576" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun."></canvas>
-                <div id="sandbox-hud" class="sandbox-hud" aria-hidden="true">4 bodies · Sun 1.0×</div>
+                <canvas id="sandbox" width="1120" height="630" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun."></canvas>
+                <div id="sandbox-hud" class="sandbox-hud" aria-hidden="true">4 bodies · Sun 1.0× · 1×</div>
+                <div id="sandbox-shared-banner" class="sandbox-shared-banner" hidden>Viewing a shared star system · Drag to remix</div>
             </div>
             <div class="sandbox-toolbar sandbox-bottom-bar">
                 <button id="sandbox-pause" type="button">Pause</button>
@@ -155,32 +167,76 @@
                 <button id="sandbox-reset" type="button">Reset</button>
             </div>
             <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to preview an orbit and launch a planet.</p>
-        </div>
+        </section>
 
-        <h2>How to play</h2>
-        <ul>
-            <li><strong>Launch with live orbit preview:</strong> press on an empty part of the canvas and drag. A dashed preview curve predicts the path your body will follow — gold for a stable bound orbit, cyan for escape speed, red if it plunges near the Sun.</li>
-            <li><strong>Pick what to launch:</strong> drop rocky worlds, ringed gas giants that tug neighboring orbits, fast eccentric comets, or a companion star to build a binary system.</li>
-            <li><strong>Auto-orbit assist:</strong> turn on <strong>Auto-orbit</strong> (or hold <kbd>Shift</kbd> while clicking) to spawn planets directly onto neat circular orbits.</li>
-            <li><strong>Tune gravity live:</strong> drag the <strong>Sun mass</strong> slider from 0.25× (red dwarf) to 3.0× (hot blue star) and watch every orbit expand or tighten in real time.</li>
-            <li><strong>Presets, zoom &amp; speed:</strong> switch between five starter systems, scroll to zoom in or out, toggle trails, or pause to place multiple worlds before pressing Play.</li>
-            <li>The sandbox keeps up to 40 orbiting bodies. There is no score, no account and nothing to install.</li>
-        </ul>
+        <section class="sandbox-section" aria-labelledby="how-to-play-title">
+            <h2 id="how-to-play-title">How to play</h2>
+            <div class="sandbox-cards-grid">
+                <article class="sandbox-info-card">
+                    <h3>Live orbit preview</h3>
+                    <p>Press and drag anywhere in space. The dashed curve predicts your future path — gold for a bound orbit, cyan for escape speed, red if it plunges near the Sun.</p>
+                </article>
+                <article class="sandbox-info-card">
+                    <h3>Four body types</h3>
+                    <p>Launch rocky planets, ringed gas giants that noticeably tug neighbors, light comets, or a companion star to create a binary star system.</p>
+                </article>
+                <article class="sandbox-info-card">
+                    <h3>Auto-orbit assist</h3>
+                    <p>Toggle <strong>Auto-orbit</strong> (or hold <kbd>Shift</kbd> while clicking) to drop worlds directly onto neat circular orbits around the Sun.</p>
+                </article>
+                <article class="sandbox-info-card">
+                    <h3>Tune Sun mass live</h3>
+                    <p>Slide <strong>Sun mass</strong> from 0.25× (dim red dwarf) to 3.0× (hot blue star) and watch every orbit expand or tighten immediately.</p>
+                </article>
+                <article class="sandbox-info-card">
+                    <h3>Presets, zoom &amp; speed</h3>
+                    <p>Switch between five starter systems, scroll to zoom, change speed, or pause while placing up to 40 orbiting bodies.</p>
+                </article>
+                <article class="sandbox-info-card">
+                    <h3>Share your creation</h3>
+                    <p>Click <strong>Share system</strong> to copy a link that rebuilds your exact custom star system for anyone, or <strong>Save image</strong> to export a PNG.</p>
+                </article>
+            </div>
+        </section>
 
-        <h2>What the physics actually does</h2>
-        <p>Every body is a point mass in a flat plane, including the Sun. The Sun starts at the center with a mass of 20,000 in these play units. That mass is not a solar mass. The three starter planets have masses 6, 12 and 20, and a planet you launch has mass 8. Their drawn circles are only so you can see them. The physics does not use those radii, and bodies do not bounce or merge. They can pass through each other.</p>
-        <p>The acceleration of body A toward body B follows a softened form of Newton’s inverse-square law. With <em>r</em> the distance and a softening length <em>ε</em>, the magnitude is G times B’s mass times <em>r</em>, divided by (<em>r</em>² + <em>ε</em>²) to the power 1.5. Far from another body this is very close to G·M / <em>r</em>². Here G is 100 in pixel-and-second units, not the SI gravitational constant, and the softening length is 8 pixels. That cap is why the acceleration stays finite when two bodies overlap.</p>
-        <p>Positions are updated with the velocity Verlet method, in fixed steps of 1/120 second. The starter planets begin at 90, 150 and 220 pixels from the Sun, with a speed of √(G·M<sub>Sun</sub> / distance). That is the circular-orbit speed around a Sun that does not move. The other planets pull too, and the Sun itself moves when they tug on it, so the paths are not perfect circles. The view stays centered on the Sun, which is why it remains in the middle of the canvas even if the whole system drifts.</p>
-        <p class="note">This page is a toy. It does not use an ephemeris, and it does not show where Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus or Neptune are. Those worlds are in the <a href="./">interactive solar system</a>.</p>
+        <section class="sandbox-section" aria-labelledby="physics-title">
+            <h2 id="physics-title">What the physics actually does</h2>
+            <div class="sandbox-metrics-grid" aria-label="Simulation constants">
+                <div class="sandbox-metric-card"><span>Gravitational constant</span><strong>G = 100</strong><small>pixel-and-second units</small></div>
+                <div class="sandbox-metric-card"><span>Default Sun mass</span><strong>20,000</strong><small>adjustable 0.25× – 3.0×</small></div>
+                <div class="sandbox-metric-card"><span>Softening length</span><strong>ε = 8 px</strong><small>keeps overlap force finite</small></div>
+                <div class="sandbox-metric-card"><span>Velocity Verlet step</span><strong>1/120 s</strong><small>fixed symplectic integration</small></div>
+            </div>
+            <details class="sandbox-accordion">
+                <summary><span>Read the full physics &amp; integration notes</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <div class="sandbox-accordion-body">
+                    <p>Every body is a point mass in a flat plane, including the Sun. The Sun starts at the center with a mass of 20,000 in these play units. That mass is not a solar mass. The three starter planets have masses 6, 12 and 20, and a rocky planet you launch has mass 8. Their drawn circles are only so you can see them. The physics does not use those radii, and bodies do not bounce or merge. They can pass through each other.</p>
+                    <p>The acceleration of body A toward body B follows a softened form of Newton’s inverse-square law. With <em>r</em> the distance and a softening length <em>ε</em>, the magnitude is G times B’s mass times <em>r</em>, divided by (<em>r</em>² + <em>ε</em>²) to the power 1.5. Far from another body this is very close to G·M / <em>r</em>². Here G is 100 in pixel-and-second units, not the SI gravitational constant, and the softening length is 8 pixels. That cap is why the acceleration stays finite when two bodies overlap.</p>
+                    <p>Positions are updated with the velocity Verlet method, in fixed steps of 1/120 second. The starter planets begin at 90, 150 and 220 pixels from the Sun, with a speed of √(G·M<sub>Sun</sub> / distance). That is the circular-orbit speed around a Sun that does not move. The other planets pull too, and the Sun itself moves when they tug on it, so the paths are not perfect circles. The view stays centered on the Sun, which is why it remains in the middle of the canvas even if the whole system drifts.</p>
+                    <p class="note">This page is a toy. It does not use an ephemeris, and it does not show where Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus or Neptune are. Those worlds are in the <a href="./">interactive solar system</a>.</p>
+                </div>
+            </details>
+        </section>
 
-        <h2>Frequently asked questions</h2>
-        <h3>What gravity does this sandbox use?</h3>
-        <p>Each body is a point mass. It accelerates toward every other body by G times that body's mass, along the line between them, using a softened inverse-square law. G is 100 in pixel-and-second units, not the SI constant. A softening length of 8 pixels keeps the acceleration finite when bodies overlap. The motion uses the velocity Verlet method in steps of 1/120 second. Drawn sizes are only visual: bodies do not collide, and they can pass through each other.</p>
-        <h3>How do I launch a planet?</h3>
-        <p>Click or touch the canvas and drag. The planet starts where you press. The arrow is the distance it will travel in one second, and letting go sets that velocity. Pause freezes the integration. Reset puts back the Sun and three starter planets. Trails can be switched off. The view stays centered on the Sun.</p>
-        <h3>Is this a free solar system game of the real planets?</h3>
-        <p>It is free and runs online in your browser, with no download and no sign-up. It is a toy gravity sandbox, not a model of the real Solar System and not a live sky map. There is no score and no account. For the Sun and eight planets in 3D, open the <a href="./">Solar System Simulator</a>.</p>
+        <section class="sandbox-section" aria-labelledby="sandbox-faq-title">
+            <h2 id="sandbox-faq-title">Frequently asked questions</h2>
+            <div class="sandbox-faq-list">
+                <details class="sandbox-faq-item">
+                    <summary><h3>What gravity does this sandbox use?</h3></summary>
+                    <p>Each body is a point mass. It accelerates toward every other body by G times that body's mass, along the line between them, using a softened inverse-square law. G is 100 in pixel-and-second units, not the SI constant. A softening length of 8 pixels keeps the acceleration finite when bodies overlap. The motion uses the velocity Verlet method in steps of 1/120 second. Drawn sizes are only visual: bodies do not collide, and they can pass through each other.</p>
+                </details>
+                <details class="sandbox-faq-item">
+                    <summary><h3>How do I launch a planet?</h3></summary>
+                    <p>Click or touch the canvas and drag. The planet starts where you press. The arrow is the distance it will travel in one second, and letting go sets that velocity. Pause freezes the integration. Reset puts back the Sun and three starter planets. Trails can be switched off. The view stays centered on the Sun.</p>
+                </details>
+                <details class="sandbox-faq-item">
+                    <summary><h3>Is this a free solar system game of the real planets?</h3></summary>
+                    <p>It is free and runs online in your browser, with no download and no sign-up. It is a toy gravity sandbox, not a model of the real Solar System and not a live sky map. There is no score and no account. For the Sun and eight planets in 3D, open the Solar System Simulator.</p>
+                </details>
+            </div>
+        </section>
     </main>
+    <div id="sandbox-toast" class="sandbox-toast" role="status" aria-live="polite"></div>
     <footer class="site-footer">
         <p>Explore a planet: <a href="mercury.html">Mercury</a> · <a href="venus.html">Venus</a> · <a href="earth.html">Earth</a> · <a href="mars.html">Mars</a> · <a href="jupiter.html">Jupiter</a> · <a href="saturn.html">Saturn</a> · <a href="uranus.html">Uranus</a> · <a href="neptune.html">Neptune</a></p>
         <p>Sky and compare: <a href="distance/">Distances now</a> · <a href="visible-tonight/">Visible tonight</a> · <a href="moon-phase/">Moon phase</a> · <a href="gas-giants/">Gas giants</a> · <a href="size-comparison/">Size comparison</a></p>

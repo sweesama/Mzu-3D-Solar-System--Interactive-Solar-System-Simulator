@@ -416,7 +416,73 @@ body.embed-mode #embed-badge { display: block; }
 }
 #experience-panel .planet-article ul { margin: 0 0 10px; padding-left: 18px; color: #d6dbe6; font-size: 13.5px; line-height: 1.55; }
 #experience-panel .planet-article li { margin: 0 0 6px; }
-#experience-panel .planet-article h2:not(:first-child) { margin-top: 16px; }
+#experience-panel .planet-article h2:not(:first-child) { margin-top: 14px; }
+.panel-accordion {
+    margin: 0 0 8px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.03);
+    overflow: hidden;
+}
+.panel-accordion[open] {
+    border-color: rgba(160, 190, 240, 0.28);
+    background: rgba(14, 20, 34, 0.55);
+}
+.panel-accordion-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    color: #e9eef9;
+    font-size: 13px;
+    font-weight: 620;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+.panel-accordion-summary::-webkit-details-marker { display: none; }
+.panel-accordion-summary:hover { background: rgba(255, 255, 255, 0.05); }
+.accordion-caret {
+    color: var(--muted);
+    font-size: 12px;
+    transition: transform 0.18s ease;
+}
+.panel-accordion[open] > .panel-accordion-summary .accordion-caret {
+    transform: rotate(180deg);
+    color: var(--accent);
+}
+.panel-accordion-body {
+    padding: 4px 12px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.faq-list { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
+.faq-item {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.025);
+}
+.faq-item > summary {
+    padding: 8px 10px;
+    cursor: pointer;
+    list-style: none;
+}
+.faq-item > summary::-webkit-details-marker { display: none; }
+#experience-panel .planet-article .faq-item > summary h3 {
+    display: inline;
+    margin: 0;
+    color: #f0e6cc;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.faq-item > p {
+    margin: 0 10px 9px !important;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    color: #cfd6e5 !important;
+    font-size: 12.5px !important;
+}
 
 /* ---------- Cosmos Search, Sky Chips & Deep-Space Info Card ---------- */
 .cosmos-search {

@@ -12,8 +12,21 @@
     const sunMassSlider = document.getElementById('sandbox-sun-mass');
     const sunMassVal = document.getElementById('sandbox-sun-mass-val');
     const hud = document.getElementById('sandbox-hud');
+    const sharedBanner = document.getElementById('sandbox-shared-banner');
+    const shareButton = document.getElementById('sandbox-share');
+    const snapshotButton = document.getElementById('sandbox-snapshot');
+    const toastEl = document.getElementById('sandbox-toast');
     const status = document.getElementById('sandbox-status');
     if (!canvas || !pauseButton || !resetButton || !trailsButton || !status || !window.GravitySandbox) return;
+
+    let toastTimer = null;
+    function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('visible'); }, 2600);
+    }
 
     const sandbox = window.GravitySandbox;
     const MAX_PLANETS = 40;
@@ -65,9 +78,10 @@
 
     function starColorForMass(mass) {
         const ratio = mass / sandbox.SUN_MASS;
-        if (ratio < 0.55) return { core: '#fff1df', mid: '#ff9654', glow: 'rgba(255, 110, 48, 0.42)' };
-        if (ratio > 1.8)  return { core: '#ffffff', mid: '#a8d4ff', glow: 'rgba(130, 195, 255, 0.45)' };
-        return { core: '#fff9e6', mid: '#ffca4b', glow: 'rgba(255, 186, 56, 0.42)' };
+        if (ratio < 0.55) return { core: '#ffe8d2', mid: '#e85a24', rim: '#8a1e08', glow: 'rgba(235, 86, 30, 0.45)' };
+        if (ratio > 1.8)  return { core: '#ffffff', mid: '#92c7ff', rim: '#3d7ad6', glow: 'rgba(110, 180, 255, 0.48)' };
+        // 与主页 304Å 炽热太阳一致的橙金火焰色系
+        return { core: '#fff5cc', mid: '#ff961c', rim: '#d93806', glow: 'rgba(255, 130, 32, 0.48)' };
     }
 
     function radiusForBody(body) {
@@ -284,23 +298,22 @@
     }
 
     function drawStar(body, pulse) {
-        const pal = body.sun ? starColorForMass(body.m) : { core: '#ffffff', mid: body.color, glow: 'rgba(155, 205, 255, 0.42)' };
+        const pal = body.sun ? starColorForMass(body.m) : { core: '#ffffff', mid: body.color, rim: '#4d7ac4', glow: 'rgba(155, 205, 255, 0.44)' };
         const r = body.radius;
-        // 外层日冕辉光
-        const corona = ctx.createRadialGradient(body.x, body.y, r * 0.4, body.x, body.y, r * (3.1 + 0.15 * pulse));
+        // 与主页一致的多层炽热日冕辉光
+        const corona = ctx.createRadialGradient(body.x, body.y, r * 0.45, body.x, body.y, r * (3.4 + 0.16 * pulse));
         corona.addColorStop(0, pal.glow);
-        corona.addColorStop(0.45, 'rgba(255, 190, 95, 0.10)');
+        corona.addColorStop(0.4, 'rgba(255, 110, 24, 0.14)');
         corona.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = corona;
         ctx.beginPath();
-        ctx.arc(body.x, body.y, r * 3.3, 0, Math.PI * 2);
+        ctx.arc(body.x, body.y, r * 3.6, 0, Math.PI * 2);
         ctx.fill();
 
-        // 恒星本体临边昏暗渐变
-        const disc = ctx.createRadialGradient(body.x - r * 0.15, body.y - r * 0.15, r * 0.1, body.x, body.y, r);
+        const disc = ctx.createRadialGradient(body.x - r * 0.12, body.y - r * 0.12, r * 0.08, body.x, body.y, r);
         disc.addColorStop(0, pal.core);
-        disc.addColorStop(0.65, pal.mid);
-        disc.addColorStop(1, body.sun && body.m / sandbox.SUN_MASS < 0.55 ? '#c7451c' : '#d8821c');
+        disc.addColorStop(0.58, pal.mid);
+        disc.addColorStop(1, pal.rim);
         ctx.fillStyle = disc;
         ctx.beginPath();
         ctx.arc(body.x, body.y, r, 0, Math.PI * 2);
@@ -358,23 +371,41 @@
         const height = rect.height;
         ctx.clearRect(0, 0, width, height);
 
-        // 深空星云底色
-        const bg = ctx.createRadialGradient(width * 0.5, height * 0.5, 20, width * 0.5, height * 0.5, Math.max(width, height) * 0.78);
-        bg.addColorStop(0, '#0d152a');
-        bg.addColorStop(0.45, '#070b16');
-        bg.addColorStop(1, '#03050a');
-        ctx.fillStyle = bg;
+        // 与主页一致的纯黑深空 + 斜向柔和银河光带 + 带微星芒的一等背景星
+        ctx.fillStyle = '#020308';
         ctx.fillRect(0, 0, width, height);
 
-        // 柔和闪烁背景星空
+        ctx.save();
+        ctx.translate(width * 0.5, height * 0.5);
+        ctx.rotate(-0.46);
+        const mw = ctx.createLinearGradient(0, -height * 0.42, 0, height * 0.42);
+        mw.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        mw.addColorStop(0.32, 'rgba(82, 96, 134, 0.055)');
+        mw.addColorStop(0.5, 'rgba(135, 146, 178, 0.105)');
+        mw.addColorStop(0.68, 'rgba(82, 96, 134, 0.05)');
+        mw.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = mw;
+        ctx.fillRect(-width, -height * 0.45, width * 2, height * 0.9);
+        ctx.restore();
+
         for (let i = 0; i < stars.length; i++) {
             const star = stars[i];
-            const twinkle = 0.78 + 0.22 * Math.sin(simClock * 1.4 + star.phase);
+            const sx = star.x * width, sy = star.y * height;
+            const twinkle = 0.82 + 0.18 * Math.sin(simClock * 1.3 + star.phase);
             ctx.globalAlpha = star.a * twinkle;
             ctx.fillStyle = star.color;
             ctx.beginPath();
-            ctx.arc(star.x * width, star.y * height, star.r, 0, Math.PI * 2);
+            ctx.arc(sx, sy, star.r, 0, Math.PI * 2);
             ctx.fill();
+            if (i % 19 === 0) {
+                ctx.globalAlpha = star.a * 0.38;
+                ctx.strokeStyle = star.color;
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(sx - 5.5, sy); ctx.lineTo(sx + 5.5, sy);
+                ctx.moveTo(sx, sy - 5.5); ctx.lineTo(sx, sy + 5.5);
+                ctx.stroke();
+            }
         }
         ctx.globalAlpha = 1;
 
@@ -577,7 +608,10 @@
         updatePauseButton();
         setStatus(running ? 'Running.' : 'Paused. You can still place bodies and inspect predicted paths.');
     });
-    resetButton.addEventListener('click', function () { loadPreset(currentPreset, false); });
+    resetButton.addEventListener('click', function () {
+        if (sharedBanner) sharedBanner.hidden = true;
+        loadPreset(currentPreset === 'shared' ? 'demo' : currentPreset, false);
+    });
     trailsButton.addEventListener('click', function () {
         trailsOn = !trailsOn;
         trailsButton.textContent = trailsOn ? 'Trails: on' : 'Trails: off';
@@ -618,9 +652,97 @@
         });
     }
 
+    // 把当前自建星系压缩编码进 ?sys= 参数，支持分享链接原样复现
+    function encodeSystem() {
+        const sun = sunBody();
+        const r1 = function (n) { return Math.round(n * 10) / 10; };
+        const rows = bodies.slice(1, 25).map(function (b) {
+            const k = b.isStar ? 's' : b.ringed ? 'g' : b.isComet ? 'c' : 'r';
+            return [k, r1(b.x - sun.x), r1(b.y - sun.y), r1(b.vx - sun.vx), r1(b.vy - sun.vy), r1(b.m)].join(',');
+        });
+        return r1(sunMassFactor) + ';' + rows.join('|');
+    }
+
+    function tryLoadSharedSystem() {
+        const raw = new URLSearchParams(window.location.search).get('sys');
+        if (!raw) return false;
+        const parts = raw.split(';');
+        const factor = parseFloat(parts[0]);
+        if (!Number.isFinite(factor) || factor < 0.2 || factor > 3.5) return false;
+        const list = [{ x: 0, y: 0, vx: 0, vy: 0, m: sandbox.SUN_MASS * factor }];
+        const rows = (parts[1] || '').split('|').filter(Boolean).slice(0, MAX_PLANETS);
+        for (let i = 0; i < rows.length; i++) {
+            const cols = rows[i].split(',');
+            if (cols.length < 6) continue;
+            const kind = cols[0];
+            const x = parseFloat(cols[1]), y = parseFloat(cols[2]);
+            const vx = parseFloat(cols[3]), vy = parseFloat(cols[4]), m = parseFloat(cols[5]);
+            if (![x, y, vx, vy, m].every(Number.isFinite)) continue;
+            if (Math.abs(x) > 4000 || Math.abs(y) > 4000 || Math.abs(vx) > 2000 || Math.abs(vy) > 2000 || m <= 0 || m > 100000) continue;
+            list.push({
+                x: x, y: y, vx: vx, vy: vy, m: m,
+                isStar: kind === 's', ringed: kind === 'g', isComet: kind === 'c',
+                color: kind === 's' ? '#9ed0ff' : kind === 'g' ? '#e6c28b' : kind === 'c' ? '#8de2ff' : PALETTE[i % PALETTE.length]
+            });
+        }
+        if (list.length < 1) return false;
+        currentPreset = 'shared';
+        bodies = decorate(list);
+        sunMassFactor = factor;
+        if (sunMassSlider) sunMassSlider.value = String(Math.max(0.25, Math.min(3, factor)));
+        if (sunMassVal) sunMassVal.textContent = factor.toFixed(2).replace(/0$/, '') + '×';
+        colorIndex = bodies.length;
+        document.querySelectorAll('[data-preset]').forEach(function (btn) { btn.classList.remove('active'); });
+        if (sharedBanner) sharedBanner.hidden = false;
+        updateHud();
+        setStatus('Loaded a shared star system (' + planetCount() + ' orbiting bodies). Drag anywhere to remix it.');
+        return true;
+    }
+
+    async function shareSystem() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('sys', encodeSystem());
+        const href = url.toString();
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: 'My Gravity Sandbox Star System', text: 'Watch or remix the custom solar system I built in Gravity Sandbox!', url: href });
+                showToast('Share sheet opened.');
+            } else if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(href);
+                showToast('Shareable star-system link copied!');
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = href; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+                showToast('Shareable star-system link copied!');
+            }
+            sendEvent('sandbox_share', { body_count: bodies.length, sun_mass: sunMassFactor });
+        } catch (err) {
+            if (err && err.name !== 'AbortError') showToast('Could not copy link in this browser.');
+        }
+    }
+
+    function saveSandboxImage() {
+        try {
+            draw();
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL('image/png');
+            link.download = 'mzu-gravity-sandbox.png';
+            link.click();
+            showToast('Star system PNG saved.');
+            sendEvent('sandbox_snapshot', { body_count: bodies.length });
+        } catch (err) {
+            showToast('Could not save image in this browser.');
+        }
+    }
+
+    if (shareButton) shareButton.addEventListener('click', shareSystem);
+    if (snapshotButton) snapshotButton.addEventListener('click', saveSandboxImage);
+
     document.querySelectorAll('[data-preset]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const p = btn.getAttribute('data-preset');
+            if (sharedBanner) sharedBanner.hidden = true;
             loadPreset(p, true);
             sendEvent('sandbox_preset', { preset: p });
         });
@@ -656,7 +778,7 @@
 
     window.addEventListener('resize', resize);
     resize();
-    loadPreset('demo', false);
+    if (!tryLoadSharedSystem()) loadPreset('demo', false);
     updatePauseButton();
     window.requestAnimationFrame(frame);
 }());

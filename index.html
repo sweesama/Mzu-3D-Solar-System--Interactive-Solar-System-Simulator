@@ -167,24 +167,8 @@
         <section class="experience-copy">
             <p class="eyebrow">Free · online · no sign-up</p>
             <h1>Solar System Simulator: Interactive 3D Model</h1>
-            <p>This free interactive 3D solar system runs in your browser. There is no download and no sign-up. Drag to orbit the camera, scroll or pinch to zoom, and select a world to inspect it.</p>
-            <section class="time-jump" aria-labelledby="time-intro-title">
-                <h2 id="time-intro-title">Speed up time</h2>
-                <label class="quality-control time-control time-jump-control" for="time-jump-select">
-                    <span>Speed</span>
-                    <select id="time-jump-select" aria-describedby="time-jump-status">
-                        <option value="artistic">Artistic</option>
-                        <option value="0.0416667">Real · 1 hour/s</option>
-                        <option value="1">Real · 1 day/s</option>
-                        <option value="7">Real · 1 week/s</option>
-                        <option value="30.4375">Real · 1 month/s</option>
-                        <option value="365.25">Real · 1 year/s</option>
-                    </select>
-                    <small id="time-jump-status" aria-live="polite"></small>
-                </label>
-                <p>This control, and the Speed menu in the corner, run the orbits faster. Artistic time is compressed so the planets stay easy to see. Real speed uses true orbital and rotation periods: one hour, one day, one week, one month, or one year of motion per second. Spins faster than two turns per second are capped so the view does not flicker. You cannot set a calendar date. Starting positions are not taken from a live ephemeris, so this is not where the planets are tonight or on a chosen day.</p>
-            </section>
-            <p class="model-note"><strong>Model note:</strong> This is an artistic educational visualization. Sizes, distances, and time are compressed for visibility; it is not a live ephemeris or a professional astronomy tool.</p>
+            <p>This free interactive 3D solar system runs in your browser. There is no download and no sign-up. Drag to orbit the camera, scroll or pinch to zoom, and select a world to inspect it. Use <strong>Speed</strong> and <strong>Scale</strong> in the top corner to switch orbital periods or true proportions.</p>
+            <p class="model-note"><strong>Model note:</strong> Artistic educational view — sizes, distances and time are compressed by default, and you cannot set a calendar date.</p>
         </section>
         <!-- PAGE-CONTENT:END -->
 
@@ -253,49 +237,50 @@
         </nav>
 
         <!-- PLANET-ARTICLE:START -->
-        <section class="planet-article" aria-labelledby="online-title">
-            <h2 id="online-title">Free online, with no download</h2>
-            <p>This Solar System Simulator runs online in the browser on a desktop, phone or tablet. It is free. You do not download an app, and you do not sign up or create an account. A current browser with WebGL is enough. Sizes and distances stay compressed for viewing unless you choose a real scale mode, and the clock is not a live sky map.</p>
-            <p>To place worlds yourself, open the <a href="gravity-sandbox.html">Gravity Sandbox</a>. It is a simple 2D solar system sandbox: click and drag to launch planets around a Sun. That page is a gravity toy, separate from this 3D model.</p>
-            <h2 id="features-title">What this Solar System Simulator includes</h2>
-            <p>These controls and objects are in the scene. The default view compresses sizes, distances and time so the planets stay visible, and the clock is not a live sky map.</p>
-            <ul>
-                <li><strong>Sun, planets, moons and dwarf planets.</strong> All eight planets are here, with moons such as the Moon, Phobos, Deimos, the Galilean moons, Titan and Triton, plus Pluto, Ceres, Eris, Makemake and Haumea. Click one for its radius, orbital semi-major axis and eccentricity.</li>
-                <li><strong>Belts, rings and two example comets.</strong> A visual asteroid belt sits between Mars and Jupiter, and a Kuiper belt lies farther out. Saturn has the broad rings; Jupiter, Uranus and Neptune have thinner ones. A Halley-type comet and a long-period comet are examples, not a live comet catalog. High and Balanced quality also load shape models of Bennu and Itokawa.</li>
-                <li><strong>Scale and speed.</strong> Artistic is the default. <strong>Real distances</strong>, <strong>Real sizes</strong> and <strong>True scale</strong> are in the Scale menu. The Speed control at the top of this guide uses real orbital and rotation periods, from one hour to one year of simulated time per second. Spins faster than two turns per second are capped so the view does not flicker. It cannot set a calendar date.</li>
-                <li><strong>A short tour, then closer visits.</strong> Start planet tour visits the eight planets with a fact card. You can also walk on the Moon, Mars, Venus and Mercury, descend into Jupiter, or fly through the rings of Saturn and Uranus and the storms of Neptune.</li>
-                <li><strong>Share the view.</strong> Share view copies a link, Save image downloads a PNG, and Copy embed copies an iframe. Links such as <code>/?focus=Saturn</code> open on that planet. The <a href="embed.html">embed page</a> has a ready-made iframe. Music and orbit glow are optional toggles, and Quality can stay on Auto.</li>
-            </ul>
-            <h2>How to use the 3D solar system</h2>
-            <p>Drag to rotate the view, scroll or pinch to zoom, and click or tap a planet to focus on it. Press <kbd>G</kbd> to hide this guide and see the whole scene. The <strong>Speed</strong>, <strong>Scale</strong> and <strong>Quality</strong> menus are in the corner of the screen. Read the <a href="space-explorer-guide.html">guide to exploring space online</a> for the controls, scale modes and expeditions.</p>
-            <h2 id="sky-pages-title">Distances, tonight’s sky and sizes</h2>
-            <p>These pages run in your browser. They are separate from the 3D scene, which does not use a live ephemeris.</p>
-            <ul>
-                <li><a href="distance/">How far away are the planets right now?</a></li>
-                <li><a href="visible-tonight/">Planets visible tonight</a></li>
-                <li><a href="moon-phase/">Moon phase tonight</a></li>
-                <li><a href="gas-giants/">Jupiter, Saturn, Uranus and Neptune</a></li>
-                <li><a href="size-comparison/">Which planet is bigger?</a> The <a href="planet-sizes-and-distances.html">sizes and distances</a> page keeps the full scale-model tables.</li>
-            </ul>
-            <h2 id="faq-title">Frequently asked questions</h2>
-            <h3>What is a solar system simulator?</h3>
-            <p>A solar system simulator is an interactive model of the Sun and planets that you can move through. This one is a free 3D solar system in the browser: orbit the camera, select a world, change scale and speed, follow a short tour, and open first-person expeditions. It is an artistic educational view, not a live ephemeris or a professional astronomy tool.</p>
-            <h3>Is this Solar System Simulator free?</h3>
-            <p>Yes. It runs online in your browser and is free. There is no download, no sign-up, no account and no plug-in. You need a current browser with WebGL, on a desktop, phone or tablet.</p>
-            <h3>Can I see planet positions on a specific date?</h3>
-            <p>No. The Speed control can run orbital motion faster, from one hour to one year of real periods per second, but you cannot set a calendar date. Starting positions are not taken from a live ephemeris, so this 3D view is not where the planets are tonight or on a past or future day. Separate pages, computed in your browser, estimate <a href="distance/">centre-to-centre distances</a>, the <a href="moon-phase/">Moon’s phase</a>, and whether the naked-eye planets are in the <a href="visible-tonight/">evening sky, the morning sky, or lost in the Sun’s glare</a>. Those pages are not this 3D scene, and they are not telescope-grade.</p>
-            <h3>Is this 3D solar system to scale?</h3>
-            <p>Not by default. Real distances are so large that the planets would be invisible dots, so sizes and distances are compressed for viewing. Open the <strong>Scale</strong> menu and choose <strong>Real distances</strong>, <strong>Real sizes</strong> or <strong>True scale</strong> to see the real proportions. The Speed menu switches motion to real orbital and rotation periods. The numbers are on the <a href="planet-sizes-and-distances.html">planet sizes and distances</a> page.</p>
-            <h3>Does it work on phones and tablets?</h3>
-            <p>Yes. Drag with one finger to orbit, pinch to zoom and tap a planet to select it. On older devices, set <strong>Quality</strong> to Low or leave it on Auto, which lowers the detail if the frame rate drops.</p>
-            <h3>Can I explore the surface of other planets?</h3>
-            <p>Yes. The first-person expeditions let you walk on the Moon, Mars, Venus and Mercury, sink into Jupiter's clouds, and fly through the rings of Saturn and Uranus and the storms of Neptune.</p>
-            <h3>Can I use it in a classroom or embed it on my website?</h3>
-            <p>Yes. Use <strong>Share view</strong> to copy a link that opens on the planet you are looking at, or <strong>Copy embed</strong> to get an iframe snippet for a class page or blog. Links such as <code>/?focus=Saturn</code> open straight on a planet. The <a href="embed.html">embed page</a> has a ready-made iframe.</p>
-            <h3>What does this solar system 3D simulator include?</h3>
-            <p>The Sun, the eight planets, many of their moons, and the dwarf planets Pluto, Ceres, Eris, Makemake and Haumea. You can switch scale and speed, follow a guided tour, turn on music or orbit glow, save or embed the view, and open a first-person expedition. A visual asteroid belt and a Kuiper belt are part of the scene. It does not show where the planets are tonight.</p>
-            <h3>Is there a solar system sandbox or gravity game?</h3>
-            <p>Yes. The <a href="gravity-sandbox.html">Gravity Sandbox</a> is a separate free page. Click and drag to launch planets around a Sun in a 2D toy. It uses softened Newtonian gravity between point masses. It is not the real Solar System, and it is not this 3D model. There is no score and no sign-up.</p>
+        <section class="planet-article" aria-label="Simulator guide and FAQ">
+            <details class="panel-accordion">
+                <summary class="panel-accordion-summary"><span>About this simulator &amp; controls</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <div class="panel-accordion-body">
+                    <h2 id="online-title">Free online, with no download</h2>
+                    <p>This Solar System Simulator runs online in the browser on a desktop, phone or tablet. It is free. You do not download an app, and you do not sign up or create an account. A current browser with WebGL is enough. Sizes and distances stay compressed for viewing unless you choose a real scale mode, and the clock is not a live sky map.</p>
+                    <p>To place worlds yourself, open the <a href="gravity-sandbox.html">Gravity Sandbox</a>. It is a simple 2D solar system sandbox: click and drag to launch planets around a Sun. That page is a gravity toy, separate from this 3D model.</p>
+                    <h2 id="features-title">What this Solar System Simulator includes</h2>
+                    <p>These controls and objects are in the scene. The default view compresses sizes, distances and time so the planets stay visible, and the clock is not a live sky map.</p>
+                    <ul>
+                        <li><strong>Sun, planets, moons and dwarf planets.</strong> All eight planets are here, with moons such as the Moon, Phobos, Deimos, the Galilean moons, Titan and Triton, plus Pluto, Ceres, Eris, Makemake and Haumea. Click one for its radius, orbital semi-major axis and eccentricity.</li>
+                        <li><strong>Belts, rings and example comets.</strong> A visual asteroid belt sits between Mars and Jupiter, and a Kuiper belt lies farther out. Saturn has the broad rings; Jupiter, Uranus and Neptune have thinner ones. Example comets show how dust and ion tails grow near the Sun. High and Balanced quality also load shape models of Bennu and Itokawa.</li>
+                        <li><strong>Scale and speed.</strong> Artistic is the default. <strong>Real distances</strong>, <strong>Real sizes</strong> and <strong>True scale</strong> are in the Scale menu. The Speed menu in the corner uses real orbital and rotation periods, from one hour to one year of simulated time per second. It cannot set a calendar date.</li>
+                        <li><strong>A short tour, then closer visits.</strong> Start planet tour visits the eight planets with a fact card. You can also walk on the Moon, Mars, Venus and Mercury, descend into Jupiter, or fly through the rings of Saturn and Uranus and the storms of Neptune.</li>
+                        <li><strong>Share the view.</strong> Share view copies a link, Save image downloads a PNG, and Copy embed copies an iframe. Links such as <code>/?focus=Saturn</code> open on that planet. The <a href="embed.html">embed page</a> has a ready-made iframe.</li>
+                    </ul>
+                    <h2>How to use the 3D solar system</h2>
+                    <p>Drag to rotate the view, scroll or pinch to zoom, and click or tap a planet to focus on it. Press <kbd>G</kbd> to hide this guide or <kbd>H</kbd> for clean full-screen view. Read the <a href="space-explorer-guide.html">guide to exploring space online</a> for controls, scale modes and expeditions.</p>
+                    <h2 id="sky-pages-title">Distances, tonight’s sky and sizes</h2>
+                    <p>These pages run in your browser. They are separate from the 3D scene, which does not use a live ephemeris.</p>
+                    <ul>
+                        <li><a href="distance/">How far away are the planets right now?</a></li>
+                        <li><a href="visible-tonight/">Planets visible tonight</a></li>
+                        <li><a href="moon-phase/">Moon phase tonight</a></li>
+                        <li><a href="gas-giants/">Jupiter, Saturn, Uranus and Neptune</a></li>
+                        <li><a href="size-comparison/">Which planet is bigger?</a> The <a href="planet-sizes-and-distances.html">sizes and distances</a> page keeps the full scale-model tables.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="panel-accordion">
+                <summary class="panel-accordion-summary"><span id="faq-title">Frequently asked questions (9)</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <div class="panel-accordion-body faq-list">
+                    <details class="faq-item"><summary><h3>What is a solar system simulator?</h3></summary><p>A solar system simulator is an interactive model of the Sun and planets that you can move through. This one is a free 3D solar system in the browser: orbit the camera, select a world, change scale and speed, follow a short tour, and open first-person expeditions. It is an artistic educational view, not a live ephemeris or a professional astronomy tool.</p></details>
+                    <details class="faq-item"><summary><h3>Is this Solar System Simulator free?</h3></summary><p>Yes. It runs online in your browser and is free. There is no download, no sign-up, no account and no plug-in. You need a current browser with WebGL, on a desktop, phone or tablet.</p></details>
+                    <details class="faq-item"><summary><h3>Can I see planet positions on a specific date?</h3></summary><p>No. The Speed control can run orbital motion faster, from one hour to one year of real periods per second, but you cannot set a calendar date. Starting positions are not taken from a live ephemeris, so this 3D view is not where the planets are tonight or on a past or future day. Separate pages, computed in your browser, estimate <a href="distance/">centre-to-centre distances</a>, the <a href="moon-phase/">Moon’s phase</a>, and whether the naked-eye planets are in the <a href="visible-tonight/">evening sky, the morning sky, or lost in the Sun’s glare</a>. Those pages are not this 3D scene, and they are not telescope-grade.</p></details>
+                    <details class="faq-item"><summary><h3>Is this 3D solar system to scale?</h3></summary><p>Not by default. Real distances are so large that the planets would be invisible dots, so sizes and distances are compressed for viewing. Open the <strong>Scale</strong> menu and choose <strong>Real distances</strong>, <strong>Real sizes</strong> or <strong>True scale</strong> to see the real proportions. The Speed menu switches motion to real orbital and rotation periods. The numbers are on the <a href="planet-sizes-and-distances.html">planet sizes and distances</a> page.</p></details>
+                    <details class="faq-item"><summary><h3>Does it work on phones and tablets?</h3></summary><p>Yes. Drag with one finger to orbit, pinch to zoom and tap a planet to select it. On older devices, set <strong>Quality</strong> to Low or leave it on Auto, which lowers the detail if the frame rate drops.</p></details>
+                    <details class="faq-item"><summary><h3>Can I explore the surface of other planets?</h3></summary><p>Yes. The first-person expeditions let you walk on the Moon, Mars, Venus and Mercury, sink into Jupiter's clouds, and fly through the rings of Saturn and Uranus and the storms of Neptune.</p></details>
+                    <details class="faq-item"><summary><h3>Can I use it in a classroom or embed it on my website?</h3></summary><p>Yes. Use <strong>Share view</strong> to copy a link that opens on the planet you are looking at, or <strong>Copy embed</strong> to get an iframe snippet for a class page or blog. Links such as <code>/?focus=Saturn</code> open straight on a planet. The <a href="embed.html">embed page</a> has a ready-made iframe.</p></details>
+                    <details class="faq-item"><summary><h3>What does this solar system 3D simulator include?</h3></summary><p>The Sun, the eight planets, many of their moons, and the dwarf planets Pluto, Ceres, Eris, Makemake and Haumea. You can switch scale and speed, follow a guided tour, turn on music or orbit glow, save or embed the view, and open a first-person expedition. A visual asteroid belt and a Kuiper belt are part of the scene. It does not show where the planets are tonight.</p></details>
+                    <details class="faq-item"><summary><h3>Is there a solar system sandbox or gravity game?</h3></summary><p>Yes. The <a href="gravity-sandbox.html">Gravity Sandbox</a> is a separate free page. Click and drag to launch planets around a Sun in a 2D toy. It uses softened Newtonian gravity between point masses. It is not the real Solar System, and it is not this 3D model. There is no score and no sign-up.</p></details>
+                </div>
+            </details>
             <p class="planet-sources">Planet data: <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" rel="noopener" target="_blank">NASA Planetary Fact Sheet</a>.</p>
         </section>
         <!-- PLANET-ARTICLE:END -->
