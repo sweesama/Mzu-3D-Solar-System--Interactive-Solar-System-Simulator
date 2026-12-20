@@ -26,7 +26,12 @@
         function gtag() { root.dataLayer.push(arguments); }
         root.gtag = gtag;
         gtag('js', new Date());
-        gtag('config', MEASUREMENT_ID);
+        // Keep shared systems and user-supplied names out of the analytics page URL.
+        if (root.location.pathname === '/gravity-sandbox.html' && /[?&]sys=/.test(root.location.search)) {
+            gtag('config', MEASUREMENT_ID, { page_location: root.location.origin + root.location.pathname });
+        } else {
+            gtag('config', MEASUREMENT_ID);
+        }
         return true;
     }
 

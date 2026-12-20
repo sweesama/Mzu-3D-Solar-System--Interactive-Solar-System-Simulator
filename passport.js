@@ -426,6 +426,7 @@
     function refresh() {
         snapshot = makeSnapshot();
         renderSummary(); renderResume(); renderCards(); renderOptions(); renderPostcard();
+        root.PassportMissions?.render(language, snapshot);
     }
     function setSelected(key, fromCard = false) {
         if (!expeditions.some(expedition => expedition.key === key)) return;

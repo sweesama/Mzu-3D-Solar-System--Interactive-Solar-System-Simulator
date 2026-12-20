@@ -40,6 +40,11 @@ run(async (browser, baseURL) => {
     });
     const overview = await measure();
     console.log(profile, 'overview', overview);
+    const maps = new Set(resources.filter(url=>url.startsWith('/textures/overview/')));
+    assert.equal(maps.size,15,'Preview all planet maps on startup');
+    assert.deepEqual(resources.filter(url=>/^\/textures\/(?:2k_(?:earth|mars|venus|mercury|jupiter|saturn\.|uranus|neptune|makemake|ceres|haumea|eris)|pluto_)/.test(url)),[]);
+    const batches = await page.evaluate(()=>scene.children.filter(o=>o.name==='Belt batch').map(o=>o.count));
+    assert.ok(batches.length && batches.length<=10 && batches.some(Boolean),'Belt should render using shared instance buffers');
     assert.equal(overview.tiles,8,'All eight expeditions should be reachable without scrolling at 1366x768');
     assert.deepEqual(resources.filter(url=>/\/(moon_|2k_moon|previews\/)/.test(url)),[]);
     if (profile === 'low') {
@@ -80,7 +85,12 @@ run(async (browser, baseURL) => {
     assert.ok(titan.some(url=>url.includes('/previews/')));
     assert.equal(titan.filter(url=>!url.includes('/previews/')).length,previewOnly?0:1);
     assert.deepEqual(errors,[]);
-    console.log('Passed',profile, 'Titan',titan);
+    await page.evaluate(()=>focusCelestialObject('Earth',{duration:50,source:'cosmos-search'}));
+    await page.waitForFunction(()=>!isTransitioningCamera);
+    if(profile==='saveData') assert.ok(!resources.includes('/textures/2k_earth_daymap.jpg'));
+    else await page.waitForFunction(()=>findCelestialObject('Earth').mesh.material.userData.fullMap);
+    assert.deepEqual(errors,[]);
+    console.log('Passed',profile,'Titan',titan,'belt groups',batches.length);
     await context.close();
   }
 });

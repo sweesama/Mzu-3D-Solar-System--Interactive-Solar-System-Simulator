@@ -54,6 +54,66 @@
   background: #020308;
 }
 .sandbox-save-note { grid-column: 1 / -1; min-height: 1.3em; margin: 1px 0 0; color: #8f9bb3; font-size: 11.5px; line-height: 1.4; }
+.sandbox-share-card {
+  margin: 0 0 11px;
+  padding: 14px;
+  border: 1px solid rgba(255, 202, 75, 0.34);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 202, 75, 0.12), transparent 43%),
+    linear-gradient(145deg, rgba(15, 23, 39, 0.96), rgba(7, 11, 20, 0.97));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+}
+.sandbox-share-card[hidden] { display: none; }
+.sandbox-share-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 11px;
+}
+.sandbox-share-card-head .eyebrow { margin: 0 0 3px; color: #ffca4b; font-size: 10px; letter-spacing: .12em; }
+.sandbox-share-card-head h2 { margin: 0; color: #f4e9c4; font-size: clamp(18px, 3vw, 23px); }
+.sandbox-share-card-name,
+.sandbox-share-card-link { display: flex; min-width: 0; flex-direction: column; gap: 5px; color: #b8c0d1; font-size: 11px; font-weight: 650; }
+.sandbox-share-card-name input,
+.sandbox-share-card-link input {
+  width: 100%;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 8px;
+  background: #060a13;
+  color: #edf1fa;
+  font: inherit;
+  font-size: 13px;
+}
+.sandbox-share-card-name input:focus,
+.sandbox-share-card-link input:focus { border-color: rgba(255, 202, 75, .74); outline: 2px solid rgba(255, 202, 75, .16); }
+.sandbox-share-card-preview {
+  display: grid;
+  grid-template-columns: minmax(150px, 240px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin: 11px 0;
+}
+.sandbox-share-card-preview img {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 9px;
+  background: #020308;
+  object-fit: cover;
+}
+.sandbox-share-card-meta { min-width: 0; }
+.sandbox-share-card-meta strong { display: block; margin-bottom: 5px; color: #fff2c4; font-size: 13px; }
+.sandbox-share-card-meta p { margin: 0; color: #aeb8cc; font-size: 12px; line-height: 1.48; }
+.sandbox-share-card-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.sandbox-share-card-actions .sandbox-pill { min-height: 38px; padding-inline: 12px; }
+.sandbox-share-card-note { margin-bottom: 0; }
 .sandbox-view-toggle { border-color: rgba(128, 209, 255, 0.42) !important; }
 .sandbox-tilt-control {
   display: flex;
@@ -80,6 +140,9 @@
 }
 #sandbox-3d[hidden] { display: none; }
 .sandbox-hud, .sandbox-shared-banner { z-index: 2; }
+.sandbox-shared-banner { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; }
+.sandbox-shared-banner[hidden] { display: none; }
+.sandbox-shared-banner .sandbox-pill { min-height: 30px; padding: 4px 10px; pointer-events: auto; }
 .sandbox-save-thumb[hidden], .sandbox-save-actions [hidden] { display: none; }
 .sandbox-save-actions { min-width: 0; }
 .sandbox-saves, .sandbox-canvas-shell { scroll-margin-top: 84px; }
@@ -112,6 +175,7 @@
     background: #0b101b;
     backdrop-filter: none;
   }
+  .sandbox-shared-banner { gap: 5px; }
   .sandbox-presets, .sandbox-share-group, .sandbox-spawn-group {
     width: 100%;
     display: grid;
@@ -131,6 +195,12 @@
   }
   .sandbox-spawn-group .sandbox-group-label { align-self: center; }
   html[lang="zh-CN"] .sandbox-presets .sandbox-pill { word-break: keep-all; }
+}
+@media (max-width: 480px) {
+  .sandbox-share-card-preview { grid-template-columns: 1fr; }
+  .sandbox-share-card-preview img { max-width: 260px; }
+  .sandbox-share-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sandbox-share-card-actions .sandbox-pill { width: 100%; }
 }
 /* The English and Chinese physics/share blocks are alternate copies. Latin
    locales keep the English markup visible so SiteLanguage can translate its

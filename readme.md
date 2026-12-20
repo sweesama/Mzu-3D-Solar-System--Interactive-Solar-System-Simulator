@@ -18,6 +18,9 @@ The initial view compresses sizes, distances and time. Calendar uses the existin
 - The distance table and individual planet readouts can open today’s model with `/?focus=Mars&date=now`. In Calendar mode the seven other planets show their approximate distance from Earth on the object card. Both pages use the same orbital calculation and rounding, independent of the visual scale. The Moon and Pluto have separate distance estimates and illustrative 3D orbits.
 - Voyage visits Earth, Mars, an illustrative belt rock, Jupiter and Saturn using a frozen snapshot. The route distance sums the approximate straight segments at departure. The countdown tracks playback time. Speech uses the browser's available voices on request. Captions are always visible.
 - `experiments.html` contains gravity, light travel, solar mass, eclipse, season and volume models. `passport.html` shows local progress across eight expeditions and offers souvenir postcards.
+- `today.html` groups Moon phases and planet distances with the 2026–2028 event calendar. Eclipse dates follow the [NASA solar](https://eclipse.gsfc.nasa.gov/SEcat5/SE2001-2100.html) and [lunar](https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html) catalogs. Opposition dates use daily samples near maximum geocentric elongation. Links open a noon UTC snapshot. Visibility depends on location.
+- `cosmic-journey.html` uses approximate distances and a logarithmic scale from Earth to Andromeda. Deep links select a stop with `?stop=proxima`.
+- `orbit-progress.js` tracks activities in this browser. `orbit-missions.js` defines a 17-day rotation by local date. The passport combines activity records and existing field notes into nine badges. Sharing a sandbox system sends its snapshot in the link. Its optional name stays in the URL fragment.
 - Sandbox motion remains planar in the optional tilted view. Browser saves and discovery progress are device and browser specific. Storage may be unavailable in private or restricted contexts.
 - `site-language.js` checks the link’s `?lang=en|zh|pt|es`, then an explicit saved choice, then browser preferences in order. The picker supports English, Simplified Chinese, Brazilian Portuguese and Spanish. Unmatched preferences fall back to English. Only an explicit switch saves a choice.
 - Pages load page-specific phrase files from `locales/` for Portuguese and Spanish. Keep new labels, descriptions, dynamic messages and accessibility attributes in sync with the source. The switcher restores the original text when changing language and ignores code and elements with `translate="no"`.
@@ -32,6 +35,12 @@ For browser acceptance, install `playwright-core` in your development environmen
 
 ```bash
 node scripts/check-startup.cjs
+node scripts/check-picking.cjs
+node scripts/check-mobile.cjs
+node scripts/check-today.cjs
+node scripts/check-cosmic.cjs
+node scripts/check-missions.cjs
+node scripts/check-sandbox-share-card.cjs
 node scripts/check-explorer.cjs
 node scripts/check-expeditions.cjs
 node scripts/check-sandbox.cjs
@@ -40,6 +49,8 @@ node scripts/check-latin.cjs
 node scripts/check-planet-languages.cjs
 node scripts/check-surfaces.cjs
 ```
+
+Use `WEBKIT_BIN` to point the mobile and mission checks at a matching Playwright WebKit executable. The separate `node scripts/check-production.cjs '/?quality=low' '/today.html'` check requests the live site with third-party traffic blocked. Timing includes the test machine and network. Rebuild the compact overview maps with `node scripts/build-overview.cjs` after changing source textures.
 
 The expedition test exposes a movement hook only in the in-memory copy sent to its test browser. It steers along route directions using the normal physics step and scene obstacles, presses the discovery controls, checks local journal entries and event counts, and downloads all eight postcards. It does not prefill the journal. These tests do not measure performance on physical phones or receipt of analytics by GA4.
 

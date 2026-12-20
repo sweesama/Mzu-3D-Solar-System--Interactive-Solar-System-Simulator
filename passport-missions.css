@@ -1,0 +1,41 @@
+.resume-panel { margin-bottom: 20px; }
+#daily, #badges, #expeditions-title { scroll-margin-top: 24px; }
+#daily {
+    display: grid; grid-template-columns: 1fr 38%; gap: 32px; align-items: center;
+    margin-bottom: clamp(58px, 8vw, 92px); padding: clamp(18px, 3vw, 36px);
+    border: 1px solid #98bfd635; border-radius: 7px;
+    background: radial-gradient(ellipse at top right,#23364790,transparent 68%), #0c141ae8;
+}
+#daily h2 { font-size: clamp(26px, 3vw, 38px); margin: 10px 0; line-height: 1.1; letter-spacing: -.02em; }
+.mission-body { font-size: 14px; color: #c3d1d8; line-height: 1.6; max-width: 46ch; margin: 0 0 18px; }
+.mission-week { text-align: center; font-size: 14px; }
+.mission-week ol { display: flex; justify-content: space-between; max-width: 330px; margin: 16px auto 12px; list-style: none; padding: 0; }
+.mission-week li { width: 13.3%; color: #b5c8d0; font: 12px/1.1 system-ui,sans-serif; }
+.mission-week b { display: grid; place-items: center; aspect-ratio: 1; max-width: 35px; margin: 7px auto; border: 1px solid #8eafbc45; border-radius: 50%; font-weight: 500; }
+.mission-week .checked b { background: #a2d6de; color: #071715; }
+.mission-week [aria-current] b { outline: 1px solid var(--accent); outline-offset: 2px; }
+.mission-week a { display: inline-block; color: var(--accent-bright); padding: 9px; }
+.mission-week a:hover { text-decoration: underline; }
+#badges { margin-top: clamp(58px, 8vw, 92px); }
+.medal-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.medal-grid a { display: flex; align-items: center; gap: 18px; padding: 22px 15px; color: #c1cdd4;
+    border-radius: 7px; border: 1px solid #96adbc26; background: #10171bcd; line-height: 1.4; }
+.medal-grid svg { flex: 0 0 52px; width: 52px; height: 52px; padding: 1px; color: #90a4b2;
+    border: 1px dashed currentColor; border-radius: 50%; stroke: currentColor; stroke-width: 1.7;
+    stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.medal-grid strong { font-size: 15px; }
+.medal-grid span,.medal-grid small { display: block; margin-top: 4px; font-size: 12px; }
+.medal-grid small { color: #a4cddf; }
+.medal-grid .earned { background: linear-gradient(120deg,#30251d,#161917); border-color: #dfb88945; color: #f1e8db; }
+.medal-grid .earned small,.medal-grid .earned svg { color: var(--accent); }
+.medal-grid .earned svg { border-style: double; border-width: 3px; background: #dfb8890c; }
+.medal-grid a:hover { border-color: var(--accent); }
+@media (max-width: 940px) { .medal-grid { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 720px) {
+    #daily { grid-template-columns: 1fr; gap: 25px; }
+    .mission-week { padding-top: 20px; border-top: 1px solid #a7c6db26; }
+}
+@media (max-width: 570px) {
+    .medal-grid { grid-template-columns: 1fr; }
+    .medal-grid a { padding: 14px 16px; }
+}

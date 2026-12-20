@@ -223,6 +223,7 @@
             $('discovery-detail').textContent = text('details')[index];
             $('specimen-view').hidden = index !== 1;
             $('discovery-dialog').showModal();
+            root.OrbitProgress?.record('note', expeditionId.split('-')[1]);
             update(0);
             if (index === 1) prepareSpecimen();
         }

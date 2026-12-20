@@ -416,6 +416,7 @@
         if (playing) frameId = requestAnimationFrame(tick);
     }
     byId('run').onclick = () => {
+        if (!playing || key === 'volume' || key === 'eclipse') window.OrbitProgress?.record('lab', key);
         if (key === 'volume') {
             [state.first,state.second] = [state.second,state.first];
             build(); refresh();

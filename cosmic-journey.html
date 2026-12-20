@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cosmic Scale Journey | From Earth to Andromeda</title>
+    <meta name="description" content="Travel through the scale of space, from Earth and the Solar System to the Milky Way and Andromeda, with distances explained in an interactive visual journey.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#050814">
+    <link rel="canonical" href="https://www.3dsolarsystem.net/cosmic-journey.html">
+    <link rel="icon" href="favicon_io/favicon-32x32.png">
+    <link rel="stylesheet" href="site-language.css">
+    <link rel="stylesheet" href="orbit-progress.css">
+    <link rel="stylesheet" href="cosmic-journey.css">
+    <script src="analytics.js"></script>
+</head>
+<body class="cosmic-page">
+    <header class="cosmic-top">
+        <a class="cosmic-home" href="./" aria-label="3D Solar System"><span aria-hidden="true">←</span> <span data-cosmic="brand">3D Solar System</span></a>
+        <nav class="cosmic-nav" aria-label="Page navigation">
+            <a href="passport.html" data-cosmic="passport">Space passport</a>
+            <button id="lang-toggle" type="button" aria-label="Switch interface language">中文</button>
+        </nav>
+    </header>
+
+    <main>
+        <section class="cosmic-hero" aria-labelledby="cosmic-title">
+            <p class="cosmic-eyebrow" data-cosmic="eyebrow">BEYOND THE SOLAR SYSTEM</p>
+            <h1 id="cosmic-title" data-cosmic="title">Cosmic scale journey</h1>
+            <p class="cosmic-lead" data-cosmic="lead">Pull back from our blue planet and feel the distances change. This guided scale model crosses the Solar System, the space between stars, and the neighbourhood of galaxies.</p>
+        </section>
+
+        <section class="cosmic-layout" aria-label="Cosmic scale journey">
+            <aside class="cosmic-panel" aria-labelledby="route-heading">
+                <div class="panel-heading">
+                    <p class="cosmic-eyebrow" data-cosmic="routeEyebrow">THE ROUTE</p>
+                    <h2 id="route-heading" data-cosmic="routeHeading">Eight distances</h2>
+                </div>
+                <div id="cosmic-stop-list" class="cosmic-stop-list"></div>
+                <div class="cosmic-panel-note">
+                    <strong data-cosmic="scaleNoteTitle">A logarithmic view</strong>
+                    <p data-cosmic="scaleNote">Each step is compressed so that a human lifetime can hold the Solar System, the Milky Way and the next galaxy in one readable route.</p>
+                </div>
+            </aside>
+
+            <section class="cosmic-stage-shell" aria-labelledby="stage-heading">
+                <div class="cosmic-stage-head">
+                    <div>
+                        <p class="cosmic-eyebrow" data-cosmic="stageEyebrow">READ THE DISTANCE</p>
+                        <h2 id="stage-heading" data-cosmic="stageHeading">From a world to a galaxy</h2>
+                    </div>
+                    <span id="cosmic-stage-status" class="cosmic-status" role="status" aria-live="polite"></span>
+                </div>
+                <div class="cosmic-canvas-wrap">
+                    <canvas id="cosmic-canvas" width="1200" height="620" role="img" aria-label="Interactive cosmic scale map"></canvas>
+                    <div class="cosmic-canvas-caption" aria-hidden="true">
+                        <span id="cosmic-current-name"></span>
+                        <span id="cosmic-current-distance"></span>
+                    </div>
+                </div>
+                <div class="cosmic-readout" aria-live="polite">
+                    <div><span data-cosmic="distanceLabel">Distance from Earth</span><strong id="cosmic-distance">—</strong></div>
+                    <div><span data-cosmic="lightLabel">Light travel time</span><strong id="cosmic-light">—</strong></div>
+                    <div><span data-cosmic="contextLabel">What you are seeing</span><strong id="cosmic-context">—</strong></div>
+                </div>
+                <div class="cosmic-controls">
+                    <button id="cosmic-prev" type="button" data-cosmic="previous">Previous</button>
+                    <button id="cosmic-play" type="button" class="cosmic-primary" data-cosmic="play">Play journey</button>
+                    <button id="cosmic-next" type="button" data-cosmic="next">Next</button>
+                    <label class="cosmic-speed"><span data-cosmic="speedLabel">Speed</span><select id="cosmic-speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+                </div>
+                <label class="cosmic-progress-label" for="cosmic-progress"><span data-cosmic="progressLabel">Journey progress</span><output id="cosmic-progress-value">1 / 8</output></label>
+                <input id="cosmic-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Journey progress">
+            </section>
+        </section>
+
+        <section class="cosmic-facts" aria-labelledby="facts-heading">
+            <div>
+                <p class="cosmic-eyebrow" data-cosmic="factsEyebrow">WHY THESE STOPS</p>
+                <h2 id="facts-heading" data-cosmic="factsHeading">A scale you can hold in your head</h2>
+            </div>
+            <p data-cosmic="factsText">The first few stops use astronomical units. Once the route leaves the Sun, light-years become the useful language. The map is logarithmic, while every number in the readout is the published distance scale.</p>
+        </section>
+
+        <footer class="cosmic-footer">
+            <span data-cosmic="sourcesLabel">Sources</span>
+            <a href="https://science.nasa.gov/solar-system/" target="_blank" rel="noopener" data-cosmic="sourceSolar">NASA Solar System</a>
+            <a href="https://science.nasa.gov/mission/voyager/voyager-fast-facts/" target="_blank" rel="noopener" data-cosmic="sourceVoyager">NASA Voyager facts</a>
+            <a href="https://science.nasa.gov/universe/galaxies/andromeda-galaxy/" target="_blank" rel="noopener" data-cosmic="sourceAndromeda">NASA Andromeda Galaxy</a>
+            <span class="cosmic-source-note" data-cosmic="sourceNote">Distances are rounded teaching values. The route is a visual scale model, not a navigational ephemeris.</span>
+        </footer>
+    </main>
+
+    <script src="site-language.js"></script>
+    <script src="orbit-progress.js"></script>
+    <script src="cosmic-journey.js"></script>
+</body>
+</html>

@@ -605,6 +605,11 @@ for (const host of ['www.3dsolarsystem.net', '3dsolarsystem.net', 'mzu-git-previ
   assert.equal(page.dataLayer[1][0], 'config');
   assert.equal(page.dataLayer[1][1], 'G-783407FTTB');
   assert.equal(page.dataLayer[1].length, 2);
+  page.location.origin = 'https://' + host;
+  page.location.pathname = '/gravity-sandbox.html';
+  page.location.search = '?sys=example';
+  siteAnalytics.install(page);
+  assert.equal(page.dataLayer[3][2].page_location, 'https://' + host + '/gravity-sandbox.html');
 }
 for (const host of ['localhost', '127.0.0.1', '::1', '0.0.0.0', 'studio.local']) {
   const page = {
@@ -848,7 +853,7 @@ if (sandboxCanonical !== 'https://www.3dsolarsystem.net/gravity-sandbox.html') e
 if (capture(sandboxHtml, /<meta property="og:url" content="([^"]+)">/i, 'og:url', 'gravity-sandbox.html') !== sandboxCanonical) {
   errors.push('gravity-sandbox.html: og:url does not match canonical');
 }
-if (!sandboxHtml.includes('<script src="analytics.js"></script>')) errors.push('gravity-sandbox.html: missing site analytics tag');
+if (!/<script src="analytics\.js(?:\?v=\d+)?"><\/script>/.test(sandboxHtml)) errors.push('gravity-sandbox.html: missing site analytics tag');
 if (sandboxHtml.includes('googletagmanager.com/gtag')) errors.push('gravity-sandbox.html: direct gtag load bypasses the local-host guard');
 if (!/gravity-sandbox\.js[\s\S]+gravity-sandbox-state\.js[\s\S]+sandbox-surfaces\.js[\s\S]+gravity-sandbox-ui\.js/.test(sandboxHtml)) errors.push('gravity-sandbox.html: sandbox scripts missing or out of order');
 if (!sandboxHtml.includes('id="faq-structured-data"') || !sandboxHtml.includes('"@type": "FAQPage"')) errors.push('gravity-sandbox.html: missing FAQPage structured data');
@@ -876,7 +881,7 @@ if (/cannot set a calendar date|cannot jump to a calendar date|does not show whe
 if (!homeHtml.includes('id="calendar-input"') || !homeHtml.includes('Open Calendar and choose a UTC date')) {
   errors.push('index.html: missing calendar control or matching FAQ');
 }
-for (const link of ['experiments.html', 'passport.html']) {
+for (const link of ['experiments.html', 'passport.html', 'today.html', 'cosmic-journey.html', 'passport.html#daily']) {
   if (!homeHtml.includes('href="' + link + '"')) errors.push('index.html: missing ' + link);
 }
 if (!homeHtml.includes('What is a solar system simulator?')) errors.push('index.html: missing simulator FAQ');
@@ -1028,7 +1033,40 @@ for (const row of Object.values(lab.bodies)) {
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const publicPages = [...sitemap.matchAll(/<loc>https:\/\/www\.3dsolarsystem\.net\/([^<]*)<\/loc>/g)]
   .map(([, route]) => !route || route.endsWith('/') ? route + 'index.html' : route);
-for (const file of ['passport.html','experiments.html']) assert.ok(publicPages.includes(file), file + ' needs a sitemap entry');
+for (const file of ['passport.html','experiments.html','today.html','cosmic-journey.html']) assert.ok(publicPages.includes(file), file + ' needs a sitemap entry');
+// Local day rotation, one credit per day, complete translations and reachable destinations.
+{
+  let now = new Date(2026,11,20,0,1);
+  const store = new Map();
+  const localStorage = { getItem:k=>store.get(k) || null, setItem:(k,v)=>store.set(k,v) };
+  const clock = class extends Date {
+    constructor(...args) { super(...(args.length ? args : [now.getTime()])); }
+  };
+  const activity = loadBrowserModule('orbit-progress.js','OrbitProgress',{Date:clock,localStorage});
+  const tasks = loadBrowserModule('orbit-missions.js','OrbitMissions',{OrbitProgress:activity});
+  const seen = new Set();
+  localStorage.setItem(activity.key,'invalid');
+  for (let i=0; i<17; i++) {
+    const before = activity.snapshot();
+    assert.equal(before.run,i);
+    assert.equal(before.done,false);
+    assert.equal(activity.task(before.today-17),before.task);
+    for (const language of ['zh','en','pt','es']) {
+      const mission = tasks.get(language);
+      assert.ok(mission.title && mission.body && publicPages.includes(mission.href.split('#')[0]),before.task);
+    }
+    seen.add(before.task);
+    assert.equal(activity.record('invalid','id'),false);
+    assert.equal(activity.record(...before.task.split(':')),true);
+    assert.equal(activity.record(...before.task.split(':')),false);
+    assert.equal(activity.snapshot().run,i+1);
+    now.setDate(now.getDate()+1);
+  }
+  assert.equal(seen.size,17);
+  assert.equal(activity.snapshot().labs,6);
+  now.setDate(now.getDate()+1);
+  assert.equal(activity.snapshot().run,0);
+}
 const checkedScripts = new Set();
 const ephemerisSrc = capture(homeHtml, /src="(sky-ephemeris\.js\?v=\d+)"/, 'versioned calendar script', 'index.html');
 for (const file of publicPages) {

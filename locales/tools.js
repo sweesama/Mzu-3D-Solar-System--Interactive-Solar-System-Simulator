@@ -250,6 +250,22 @@
         'Import failed. Choose a valid Gravity Sandbox JSON file.': ['Falha na importação. Escolha um arquivo JSON válido do Sandbox gravitacional.', 'La importación falló. Elige un archivo JSON válido del Sandbox gravitacional.'],
         'Your unfinished draft was recovered.': ['Seu rascunho inacabado foi recuperado.', 'Se recuperó tu borrador sin terminar.'],
         'Incomplete or invalid system link. Showing the starter system instead.': ['Link do sistema incompleto ou inválido. Exibindo o sistema inicial.', 'El enlace del sistema está incompleto o no es válido. Se muestra el sistema inicial.'],
+        'Make share card': ['Criar cartão de compartilhamento', 'Crear tarjeta para compartir'],
+        'SHAREABLE CREATION': ['CRIAÇÃO COMPARTILHÁVEL', 'CREACIÓN COMPARTIBLE'],
+        'Name your star system': ['Dê um nome ao seu sistema estelar', 'Ponle nombre a tu sistema estelar'],
+        'Creation name': ['Nome da criação', 'Nombre de la creación'],
+        'Preview of the shared star system': ['Prévia do sistema estelar compartilhado', 'Vista previa del sistema estelar compartido'],
+        'Recipients can preview this creation and continue editing with one click. Your local draft is never overwritten.': ['Quem receber pode visualizar esta criação e continuar editando com um clique. Seu rascunho local nunca é substituído.', 'Quien lo reciba puede previsualizar esta creación y seguir editando con un clic. Tu borrador local nunca se sobrescribe.'],
+        'Share link': ['Link de compartilhamento', 'Enlace para compartir'],
+        'Copy link': ['Copiar link', 'Copiar enlace'],
+        'Download card': ['Baixar cartão', 'Descargar tarjeta'],
+        'Continue editing': ['Continuar editando', 'Seguir editando'],
+        'A link is generated on this device. No account is needed.': ['O link é gerado neste dispositivo. Não é necessária uma conta.', 'El enlace se genera en este dispositivo. No necesitas una cuenta.'],
+        'Share link copied.': ['Link de compartilhamento copiado.', 'Enlace para compartir copiado.'],
+        'Select the link above to copy it.': ['Selecione o link acima para copiá-lo.', 'Selecciona el enlace de arriba para copiarlo.'],
+        'Share card downloaded.': ['Cartão de compartilhamento baixado.', 'Tarjeta para compartir descargada.'],
+        'Could not create the card in this browser.': ['Não foi possível criar o cartão neste navegador.', 'No se pudo crear la tarjeta en este navegador.'],
+        'You are editing a shared copy. Your local draft stays separate.': ['Você está editando uma cópia compartilhada. Seu rascunho local permanece separado.', 'Estás editando una copia compartida. Tu borrador local permanece separado.'],
     };
 
     const names = {

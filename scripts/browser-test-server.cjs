@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { once } = require('node:events');
-const { chromium } = require('playwright-core');
+const { chromium, webkit } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const mime = { '.html':'text/html; charset=utf-8', '.js':'application/javascript', '.css':'text/css', '.webp':'image/webp',
   '.png':'image/png', '.jpg':'image/jpeg', '.wasm':'application/wasm', '.json':'application/json', '.glb':'model/gltf-binary' };
@@ -23,7 +23,9 @@ async function launch(verify) {
   await once(server,'listening');
   let browser;
   try {
-    browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || 'chrome',headless:true,
+    browser = process.env.WEBKIT_BIN
+      ? await webkit.launch({executablePath:process.env.WEBKIT_BIN, headless:true})
+      : await chromium.launch({channel: process.env.BROWSER_CHANNEL || 'chrome',headless:true,
       args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-background-networking','--no-first-run']});
     await verify(browser,'http://127.0.0.1:'+server.address().port);
   } finally {

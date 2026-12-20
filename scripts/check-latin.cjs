@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const urls = [...fs.readFileSync('sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map(m => new URL(m[1]).pathname);
-assert.equal(urls.length,38);
+assert.equal(urls.length,40);
 
 function inspect() {
     const leftovers = new Set();

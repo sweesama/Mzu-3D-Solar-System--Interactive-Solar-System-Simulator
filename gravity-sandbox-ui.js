@@ -15,6 +15,8 @@
     const sunMassVal = document.getElementById('sandbox-sun-mass-val');
     const hud = document.getElementById('sandbox-hud');
     const sharedBanner = document.getElementById('sandbox-shared-banner');
+    const sharedLabel = document.getElementById('sandbox-shared-label');
+    const sharedRemixButton = document.getElementById('sandbox-shared-remix');
     const shareButton = document.getElementById('sandbox-share');
     const snapshotButton = document.getElementById('sandbox-snapshot');
     const saveButton = document.getElementById('sandbox-save');
@@ -32,6 +34,17 @@
     const saveThumb = document.getElementById('sandbox-save-thumb');
     const linkField = document.getElementById('sandbox-link-field');
     const linkInput = document.getElementById('sandbox-link');
+    const shareCard = document.getElementById('sandbox-share-card');
+    const shareCardOpen = document.getElementById('sandbox-share-card-open');
+    const shareCardClose = document.getElementById('sandbox-share-card-close');
+    const shareCardTitle = document.getElementById('sandbox-share-title');
+    const shareCardPreview = document.getElementById('sandbox-share-preview');
+    const shareCardSummary = document.getElementById('sandbox-share-summary');
+    const shareCardURL = document.getElementById('sandbox-share-card-url');
+    const shareCardCopy = document.getElementById('sandbox-share-card-copy');
+    const shareCardDownload = document.getElementById('sandbox-share-card-download');
+    const shareCardRemix = document.getElementById('sandbox-share-card-remix');
+    const shareCardNote = document.getElementById('sandbox-share-card-note');
     const toastEl = document.getElementById('sandbox-toast');
     const status = document.getElementById('sandbox-status');
     if (!canvas || !pauseButton || !resetButton || !trailsButton || !status || !window.GravitySandbox) return;
@@ -188,6 +201,31 @@
         'Comet': ['Cometa', 'Cometa'],
         'Companion star': ['Estrela companheira', 'Estrella compañera']
     };
+    const SHARE_CARD_COPY = {
+        en: {
+            fallback: 'My star system', brand: 'MZU · GRAVITY SANDBOX', remix: 'Open the link to remix this creation',
+            body: 'body', bodies: 'bodies', view2d: '2D view', view25: '2.5D view',
+            note: 'A link is generated on this device. No account is needed.', copied: 'Share link copied.', downloaded: 'Share card downloaded.'
+        },
+        zh: {
+            fallback: '我的星系', brand: 'MZU · 引力沙盒', remix: '打开链接继续创作',
+            body: '个天体', bodies: '个天体', view2d: '2D 视角', view25: '2.5D 视角',
+            note: '链接在此设备生成，无需账号。', copied: '分享链接已复制。', downloaded: '分享卡片已下载。'
+        },
+        pt: {
+            fallback: 'Meu sistema estelar', brand: 'MZU · SANDBOX GRAVITACIONAL', remix: 'Abra o link para continuar criando',
+            body: 'corpo', bodies: 'corpos', view2d: 'vista 2D', view25: 'vista 2,5D',
+            note: 'O link é gerado neste dispositivo. Não é preciso ter uma conta.', copied: 'Link de compartilhamento copiado.', downloaded: 'Cartão de compartilhamento baixado.'
+        },
+        es: {
+            fallback: 'Mi sistema estelar', brand: 'MZU · SANDBOX GRAVITACIONAL', remix: 'Abre el enlace para seguir creando',
+            body: 'cuerpo', bodies: 'cuerpos', view2d: 'vista 2D', view25: 'vista 2,5D',
+            note: 'El enlace se genera en este dispositivo. No necesitas una cuenta.', copied: 'Enlace para compartir copiado.', downloaded: 'Tarjeta para compartir descargada.'
+        }
+    };
+    function shareCardLocale() {
+        return SHARE_CARD_COPY[SiteLanguage.read()] || SHARE_CARD_COPY.en;
+    }
     const kindName = value => {
         const language = SiteLanguage.read();
         return language === 'zh' ? value.zh : language === 'pt' ? BODY_KIND_LOCAL[value.label]?.[0] || value.label
@@ -224,6 +262,13 @@
     let draftTimer = null;
     // Simply opening a shared URL or a fresh tab must not overwrite another draft.
     let draftChanged = false;
+    // A share-card edit is a presentation change, not a new simulation state.
+    // Keep the encoded system and pixels captured when the card opened stable
+    // while the author is typing a title or the animation continues.
+    let shareCardSnapshot = '';
+    let cardView = null;
+    let shareCardPreviewCanvas = null;
+    let sharedBannerDismissed = false;
     let threeLoadPromise = null;
     let threeView = null;
     let colorIndex = 0;
@@ -393,7 +438,7 @@
         colorIndex = bodies.length;
         accumulator = trailTick = 0;
         hoverWorld = drag = null;
-        sharedBanner.hidden = currentPreset !== 'shared';
+        sharedBanner.hidden = currentPreset !== 'shared' || sharedBannerDismissed;
         linkField.hidden = true;
         updateControls();
     }
@@ -1089,6 +1134,12 @@
         return encode({ bodies, speedIndex, selectedKind, running, trailsOn, autoOrbit, viewRadius });
     }
 
+    function fitImage(target, source, x, y, width, height) {
+        const scale = Math.min(width/source.width, height/source.height);
+        const w = source.width*scale, h = source.height*scale;
+        target.drawImage(source, x+(width-w)/2, y+(height-h)/2, w, h);
+    }
+
     function makeThumbnail() {
         try {
             if (needsFrame || lastMapRevision !== surfaces.revision) renderFrame();
@@ -1099,10 +1150,31 @@
             thumbCtx.fillStyle = '#020308';
             thumbCtx.fillRect(0, 0, thumb.width, thumb.height);
             const source = perspectiveMode && threeView && threeCanvas && !threeCanvas.hidden ? threeCanvas : canvas;
-            thumbCtx.drawImage(source, 0, 0, thumb.width, thumb.height);
+            fitImage(thumbCtx, source, 0, 0, thumb.width, thumb.height);
             return thumb.toDataURL('image/jpeg', 0.58);
         } catch {
             return '';
+        }
+    }
+
+    function makeSharePreviewCanvas() {
+        try {
+            if (needsFrame || lastMapRevision !== surfaces.revision) renderFrame();
+            const source = perspectiveMode && threeView && threeCanvas && !threeCanvas.hidden ? threeCanvas : canvas;
+            const sourceWidth = Math.max(1, Number(source.width) || 1);
+            const sourceHeight = Math.max(1, Number(source.height) || 1);
+            const preview = document.createElement('canvas');
+            const scale = Math.min(1200/sourceWidth, 1080/sourceHeight);
+            preview.width = Math.round(sourceWidth * scale);
+            preview.height = Math.round(sourceHeight * scale);
+            const previewCtx = preview.getContext('2d');
+            previewCtx.fillStyle = '#020308';
+            previewCtx.fillRect(0, 0, preview.width, preview.height);
+            previewCtx.imageSmoothingEnabled = true;
+            previewCtx.drawImage(source, 0, 0, sourceWidth, sourceHeight, 0, 0, preview.width, preview.height);
+            return preview;
+        } catch {
+            return null;
         }
     }
 
@@ -1271,6 +1343,7 @@
         renderSaveList(records);
         showSaveControls();
         showToast(previous ? 'Star system updated.' : 'New star system saved.', previous ? '星系存档已更新。' : '已新建星系存档。');
+        window.OrbitProgress?.record?.('sandbox', 'save');
         return true;
     }
 
@@ -1433,14 +1506,179 @@
         scheduleDraft();
     });
 
-    async function shareSystem() {
+    function shareURL(name, snapshotValue) {
         const url = new URL(window.location.pathname, window.location.href);
-        url.searchParams.set('sys', encodeSystem());
-        if (perspectiveMode) {
+        url.searchParams.set('sys', snapshotValue || encodeSystem());
+        const view = snapshotValue && cardView;
+        if (view ? view.perspective : perspectiveMode) {
             url.searchParams.set('view', '25');
-            url.searchParams.set('tilt', String(perspectiveTilt));
+            url.searchParams.set('tilt', String(view ? view.tilt : perspectiveTilt));
         }
-        const href = url.toString();
+        const title = String(name || '').trim().slice(0, 48);
+        // Keep the system payload in the query for compatibility, but put the
+        // human title in the fragment so it is never sent to the server.
+        url.hash = title ? new URLSearchParams({name:title}).toString() : '';
+        return url.toString();
+    }
+
+    function currentCreationName() {
+        const name = String(shareCardTitle?.value || saveNameInput?.value || '')
+            .replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 48);
+        return name || shareCardLocale().fallback;
+    }
+
+    function enteredCreationName() {
+        return String(shareCardTitle?.value || saveNameInput?.value || '').trim().slice(0, 48);
+    }
+
+    function sharedText(name) {
+        const language = SiteLanguage.read();
+        if (!name) return copy('Viewing a shared star system · Drag to remix', '正在查看分享的星系 · 拖动即可继续创作');
+        if (language === 'zh') return '正在查看“' + name + '” · 拖动即可继续创作';
+        if (language === 'pt') return 'Vendo “' + name + '” · arraste para remixar';
+        if (language === 'es') return 'Viendo “' + name + '” · arrastra para remezclar';
+        return 'Viewing “' + name + '” · Drag to remix';
+    }
+
+    function updateSharedLabel(name) {
+        // The shared title is user-authored and intentionally bypasses the
+        // phrase translator. It is still safe because textContent is used.
+        if (sharedLabel) sharedLabel.textContent = sharedText(String(name || '').trim().slice(0, 48));
+        if (sharedBanner && sharedBannerDismissed) sharedBanner.hidden = true;
+    }
+
+    function updateShareCardSummary() {
+        if (!shareCardSummary) return;
+        const locale = shareCardLocale();
+        const count = cardView?.count ?? bodies.length;
+        const unit = count === 1 ? locale.body : locale.bodies;
+        const view = (cardView?.perspective ?? perspectiveMode) ? locale.view25 : locale.view2d;
+        shareCardSummary.textContent = count + ' ' + unit + ' · ' + view;
+    }
+
+    function openShareCard() {
+        if (!shareCard) return;
+        const name = currentCreationName();
+        shareCardSnapshot = encodeSystem();
+        cardView = { count:bodies.length, perspective:perspectiveMode, tilt:perspectiveTilt };
+        shareCardPreviewCanvas = makeSharePreviewCanvas();
+        if (shareCardTitle) shareCardTitle.value = name;
+        if (shareCardPreview) {
+            shareCardPreview.src = shareCardPreviewCanvas ? shareCardPreviewCanvas.toDataURL('image/png') : makeThumbnail();
+            shareCardPreview.alt = copy('Preview of “' + name + '”', '“' + name + '”的预览图');
+        }
+        updateShareCardSummary();
+        if (shareCardURL) shareCardURL.value = shareURL(name, shareCardSnapshot);
+        if (shareCardNote) shareCardNote.textContent = shareCardLocale().note;
+        shareCard.hidden = false;
+        shareCard.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
+        shareCardTitle?.focus({ preventScroll: true });
+    }
+
+    function closeShareCard() {
+        if (shareCard) shareCard.hidden = true;
+    }
+
+    async function copyShareCardLink() {
+        if (!shareCardURL) return;
+        const href = shareCardURL.value || shareURL(currentCreationName(), shareCardSnapshot || encodeSystem());
+        try {
+            await navigator.clipboard.writeText(href);
+            if (shareCardNote) shareCardNote.textContent = shareCardLocale().copied;
+            showToast('Shareable star-system link copied!', '已复制星系分享链接。');
+            window.OrbitProgress?.record?.('sandbox', 'share');
+        } catch {
+            shareCardURL.value = href;
+            shareCardURL.focus();
+            shareCardURL.select();
+            if (shareCardNote) shareCardNote.textContent = copy('Select the link above to copy it.', '请选中上方链接进行复制。');
+        }
+    }
+
+    function drawWrappedText(context, value, x, y, maxWidth, lineHeight, maxLines) {
+        const chars = Array.from(String(value || ''));
+        const lines = [];
+        let line = '';
+        chars.forEach(function (char) {
+            const next = line + char;
+            if (line && context.measureText(next).width > maxWidth) {
+                lines.push(line);
+                line = char;
+            } else {
+                line = next;
+            }
+        });
+        if (line || !lines.length) lines.push(line);
+        if (lines.length > maxLines) {
+            lines.length = maxLines;
+            let last = lines[maxLines - 1];
+            while (last && context.measureText(last + '…').width > maxWidth) last = Array.from(last).slice(0, -1).join('');
+            lines[maxLines - 1] = last + '…';
+        }
+        lines.forEach(function (text, index) { context.fillText(text, x, y + index * lineHeight); });
+        return lines.length;
+    }
+
+    function downloadShareCard() {
+        try {
+            const name = currentCreationName();
+            const image = shareCardPreviewCanvas || makeSharePreviewCanvas();
+            const card = document.createElement('canvas');
+            card.width = 1200;
+            card.height = 675;
+            const c = card.getContext('2d');
+            const gradient = c.createLinearGradient(0, 0, card.width, card.height);
+            gradient.addColorStop(0, '#101a32');
+            gradient.addColorStop(1, '#020308');
+            c.fillStyle = gradient;
+            c.fillRect(0, 0, card.width, card.height);
+            // Keep the source aspect ratio. A phone's square orbit must stay circular on a wide card.
+            c.fillStyle = '#020308';
+            c.fillRect(0,0,678,675);
+            if (image) fitImage(c,image,0,0,678,675);
+            c.strokeStyle = '#e5c89030';
+            c.lineWidth = 2;
+            for (const r of [142,194,248]) {
+                c.beginPath();
+                c.ellipse(1180,0,r*1.6,r,-.38,0,Math.PI*2);
+                c.stroke();
+            }
+            c.fillStyle = '#ffca79';
+            c.font = '600 20px system-ui, sans-serif';
+            c.fillText(shareCardLocale().brand, 724, 112, 438);
+            c.fillStyle = '#fff0d6';
+            c.font = '700 43px system-ui, sans-serif';
+            const lines = drawWrappedText(c, name, 724, 204, 432, 54, 3);
+            c.fillStyle = '#b7d8ff';
+            c.font = '500 24px system-ui, sans-serif';
+            c.fillText(shareCardSummary.textContent, 724, 210+lines*54, 430);
+            c.fillStyle = '#d2dceb';
+            c.font = '400 21px system-ui, sans-serif';
+            drawWrappedText(c, shareCardLocale().remix, 724, 478, 419, 32, 2);
+            c.fillStyle = '#ffca79';
+            c.font = '600 23px system-ui, sans-serif';
+            c.fillText('3dsolarsystem.net', 724, 596);
+            const link = document.createElement('a');
+            link.href = card.toDataURL('image/png');
+            const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'star-system';
+            link.download = 'mzu-gravity-' + slug + '.png';
+            link.click();
+            if (shareCardNote) shareCardNote.textContent = shareCardLocale().downloaded;
+        } catch {
+            if (shareCardNote) shareCardNote.textContent = copy('Could not create the card in this browser.', '当前浏览器无法制作分享卡片。');
+        }
+    }
+
+    function remixSharedSystem() {
+        sharedBannerDismissed = true;
+        if (sharedBanner) sharedBanner.hidden = true;
+        canvas.focus({ preventScroll: true });
+        setStatus('You are editing a shared copy. Your local draft stays separate.', '你正在编辑分享副本，本机草稿保持不变。');
+    }
+
+    async function shareSystem() {
+        const name = enteredCreationName();
+        const href = shareURL(name);
         linkField.hidden = true;
         let method = '';
         if (navigator.share) {
@@ -1471,6 +1709,7 @@
         if (method === 'native') showToast('Share sheet opened.', '已打开分享菜单。');
         else showToast('Shareable star-system link copied!', '已复制星系分享链接。');
         sendEvent('sandbox_share', { method, body_count: bodies.length, sun_mass: sunFactor() });
+        window.OrbitProgress?.record?.('sandbox', 'share');
     }
 
     function saveSandboxImage() {
@@ -1489,6 +1728,19 @@
     }
 
     if (shareButton) shareButton.addEventListener('click', shareSystem);
+    if (shareCardOpen) shareCardOpen.addEventListener('click', openShareCard);
+    if (shareCardClose) shareCardClose.addEventListener('click', closeShareCard);
+    if (shareCardCopy) shareCardCopy.addEventListener('click', copyShareCardLink);
+    if (shareCardDownload) shareCardDownload.addEventListener('click', downloadShareCard);
+    if (shareCardRemix) shareCardRemix.addEventListener('click', remixSharedSystem);
+    if (sharedRemixButton) sharedRemixButton.addEventListener('click', remixSharedSystem);
+    if (shareCardTitle) shareCardTitle.addEventListener('input', function () {
+        if (!shareCard?.hidden) {
+            const name = currentCreationName();
+            if (shareCardURL) shareCardURL.value = shareURL(name, shareCardSnapshot || encodeSystem());
+            if (shareCardSummary) shareCardSummary.dataset.name = name;
+        }
+    });
     if (snapshotButton) snapshotButton.addEventListener('click', saveSandboxImage);
 
     document.querySelectorAll('[data-preset]').forEach(function (btn) {
@@ -1551,9 +1803,16 @@
     const params = new URLSearchParams(window.location.search);
     const raw = params.get('sys');
     const snapshot = decode(raw);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    // New links keep the title in the fragment; ?name remains a read-only
+    // fallback for links created before named sharing moved out of the query.
+    const sharedName = String(hashParams.get('name') || params.get('name') || '').trim().slice(0, 48);
     perspectiveMode = params.get('view') === '25';
     perspectiveTilt = safeTilt(params.get('tilt'));
-    if (snapshot) restoreSystem(snapshot, 'shared', { perspectiveMode: perspectiveMode, perspectiveTilt: perspectiveTilt });
+    if (snapshot) {
+        restoreSystem(snapshot, 'shared', { perspectiveMode: perspectiveMode, perspectiveTilt: perspectiveTilt });
+        updateSharedLabel(sharedName);
+    }
     else if (raw === null) {
         const draft = readDraft();
         if (draft) {
@@ -1574,7 +1833,13 @@
         status.textContent = copy(...statusCopy);
         updateControls();
         showSaveControls();
+        if (currentPreset === 'shared') updateSharedLabel(sharedName);
+        if (shareCard && !shareCard.hidden) {
+            updateShareCardSummary();
+            if (shareCardNote) shareCardNote.textContent = shareCardLocale().note;
+        }
         resize();
     });
+    if (snapshot && sharedName) window.setTimeout(() => updateSharedLabel(sharedName), 0);
     window.requestAnimationFrame(frame);
 }());

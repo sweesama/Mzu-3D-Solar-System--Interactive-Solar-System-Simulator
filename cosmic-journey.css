@@ -1,0 +1,118 @@
+:root {
+    color-scheme: dark;
+    --cosmic-bg: #050814;
+    --cosmic-panel: rgba(12, 18, 35, .88);
+    --cosmic-line: rgba(176, 203, 255, .17);
+    --cosmic-muted: #aebbd5;
+    --cosmic-text: #f5f7ff;
+    --cosmic-gold: #ffd16a;
+    --cosmic-blue: #79baff;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { min-height: 100%; background: var(--cosmic-bg); }
+body.cosmic-page {
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    color: var(--cosmic-text);
+    background: radial-gradient(ellipse 82% 50% at 50% -10%, #203866 0, transparent 70%), radial-gradient(ellipse 60% 60% at 90% 40%, #251d4b44, transparent 75%), var(--cosmic-bg);
+    font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.cosmic-page a { color: inherit; text-decoration: none; }
+.cosmic-page button, .cosmic-page select { font: inherit; }
+.cosmic-page :focus-visible { outline: 3px solid #93c8ff; outline-offset: 3px; }
+.cosmic-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1420px; margin: auto; padding: 20px clamp(16px, 4vw, 54px) 8px; }
+.cosmic-home { display: inline-flex; align-items: center; gap: 9px; color: #dfe8fa; font-size: 14px; font-weight: 650; }
+.cosmic-home > span:first-child { color: var(--cosmic-gold); font-size: 23px; }
+.cosmic-nav { display: flex; align-items: center; gap: 16px; }
+.cosmic-nav a { color: var(--cosmic-muted); font-size: 13px; }
+.cosmic-nav a:hover { color: var(--cosmic-gold); }
+#lang-toggle { min-height: 42px; padding: 8px 13px; border: 1px solid var(--cosmic-line); border-radius: 10px; color: #f7f8ff; background: #101a30; cursor: pointer; }
+main { max-width: 1420px; margin: auto; padding: 0 clamp(16px, 4vw, 54px) 38px; }
+.cosmic-hero { padding: clamp(44px, 8vh, 92px) 0 36px; max-width: 800px; }
+.cosmic-eyebrow { margin: 0 0 8px; color: var(--cosmic-gold); font: 700 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; }
+.cosmic-hero h1 { margin: 0; font-size: clamp(38px, 7vw, 78px); line-height: .98; letter-spacing: -.055em; font-weight: 690; }
+.cosmic-lead { max-width: 680px; margin: 20px 0 0; color: #c3cfe3; font-size: clamp(16px, 1.8vw, 20px); line-height: 1.6; }
+.cosmic-layout { display: grid; grid-template-columns: minmax(220px, 278px) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.cosmic-panel, .cosmic-stage-shell { border: 1px solid var(--cosmic-line); border-radius: 20px; background: var(--cosmic-panel); box-shadow: 0 25px 80px #0005; backdrop-filter: blur(18px); }
+.cosmic-panel { display: flex; flex-direction: column; min-height: 640px; padding: 22px 16px 16px; }
+.panel-heading { padding: 0 8px 12px; }
+.panel-heading h2, .cosmic-stage-head h2, .cosmic-facts h2 { margin: 0; font-size: clamp(20px, 2.7vw, 30px); letter-spacing: -.035em; line-height: 1.12; }
+.cosmic-stop-list { display: grid; gap: 4px; }
+.cosmic-stop { display: grid; grid-template-columns: 34px 1fr; gap: 7px; width: 100%; padding: 10px 9px; border: 1px solid transparent; border-radius: 11px; color: #c5d0e4; background: transparent; text-align: left; cursor: pointer; }
+.cosmic-stop:hover { background: #ffffff0a; border-color: #ffffff14; }
+.cosmic-stop[aria-current="step"] { color: #fff5d1; background: linear-gradient(110deg, #4a39214d, #13244366); border-color: #ffcf6a70; }
+.cosmic-stop-index { color: #8897b4; font: 600 11px/1.7 ui-monospace, monospace; }
+.cosmic-stop[aria-current="step"] .cosmic-stop-index { color: var(--cosmic-gold); }
+.cosmic-stop-name { display: block; font-size: 14px; font-weight: 650; line-height: 1.25; }
+.cosmic-stop-distance { display: block; margin-top: 2px; color: #8999b7; font-size: 11px; line-height: 1.3; }
+.cosmic-panel-note { margin: auto 8px 0; padding-top: 15px; border-top: 1px solid var(--cosmic-line); }
+.cosmic-panel-note strong { color: #ecf2ff; font-size: 13px; }
+.cosmic-panel-note p { margin: 5px 0 0; color: var(--cosmic-muted); font-size: 12px; line-height: 1.55; }
+.cosmic-stage-shell { min-width: 0; overflow: hidden; padding: 22px; }
+.cosmic-stage-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 0 2px 16px; }
+.cosmic-status { color: var(--cosmic-gold); font-size: 12px; text-align: right; }
+.cosmic-canvas-wrap { position: relative; overflow: hidden; min-height: 390px; border: 1px solid #a9c6ff1c; border-radius: 14px; background: #02040c; }
+#cosmic-canvas { display: block; width: 100%; min-height: 390px; aspect-ratio: 1.9; cursor: crosshair; touch-action: manipulation; }
+.cosmic-canvas-caption { position: absolute; top: 14px; left: 16px; display: grid; gap: 2px; pointer-events: none; }
+.cosmic-canvas-caption span:first-child { color: #fff2c7; font-size: 15px; font-weight: 700; }
+.cosmic-canvas-caption span:last-child { color: #9cadc9; font-size: 12px; }
+.cosmic-readout { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; border: 1px solid var(--cosmic-line); border-radius: 12px; background: #ffffff05; }
+.cosmic-readout > div { min-width: 0; padding: 12px 14px; }
+.cosmic-readout > div + div { border-left: 1px solid var(--cosmic-line); }
+.cosmic-readout span { display: block; color: var(--cosmic-muted); font-size: 11px; }
+.cosmic-readout strong { display: block; margin-top: 3px; overflow: hidden; color: #eff4ff; font-size: clamp(13px, 1.7vw, 18px); font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.cosmic-readout > div:last-child { grid-column: 1 / -1; border-top: 1px solid var(--cosmic-line); border-left: 0; }
+.cosmic-readout > div:last-child strong { font-size: 14px; line-height: 1.45; font-weight: 450; }
+.cosmic-readout > div:first-child strong { color: var(--cosmic-gold); }
+.cosmic-controls { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.cosmic-controls button { min-height: 42px; padding: 8px 14px; border: 1px solid var(--cosmic-line); border-radius: 9px; color: #eff4ff; background: #17233b; cursor: pointer; }
+.cosmic-controls button:hover:not(:disabled) { border-color: #acc9ff80; background: #203252; }
+.cosmic-controls button:disabled { opacity: .4; cursor: default; }
+.cosmic-controls .cosmic-primary { border-color: transparent; color: #281c03; background: var(--cosmic-gold); font-weight: 700; }
+.cosmic-speed { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: var(--cosmic-muted); font-size: 12px; }
+.cosmic-speed select { min-height: 42px; padding: 7px 10px; border: 1px solid var(--cosmic-line); border-radius: 9px; color: #e9f0ff; background: #101a2d; }
+.cosmic-progress-label { display: flex; justify-content: space-between; margin: 14px 0 2px; color: var(--cosmic-muted); font-size: 12px; }
+.cosmic-progress-label output { color: #dce7ff; font-variant-numeric: tabular-nums; }
+#cosmic-progress { display: block; width: 100%; margin: 0; accent-color: var(--cosmic-gold); cursor: pointer; }
+.cosmic-facts { display: grid; grid-template-columns: minmax(240px, .65fr) 1fr; gap: 30px; margin-top: 16px; padding: 23px 24px; border: 1px solid var(--cosmic-line); border-radius: 18px; background: linear-gradient(110deg, #12223d8a, #0b1121c9); }
+.cosmic-facts > p { align-self: center; margin: 0; color: #c4d0e4; line-height: 1.6; }
+.cosmic-footer { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin-top: 26px; padding: 18px 3px 0; border-top: 1px solid var(--cosmic-line); color: var(--cosmic-muted); font-size: 12px; }
+.cosmic-footer a { color: #c6d9ff; text-decoration: underline; text-underline-offset: 3px; }
+.cosmic-footer a:hover { color: var(--cosmic-gold); }
+.cosmic-source-note { flex: 1 1 100%; color: #7f8da8; }
+@media (max-width: 960px) {
+    .cosmic-layout { grid-template-columns: 1fr; }
+    .cosmic-stage-shell { grid-row: 1; }
+    .cosmic-panel { min-height: 0; }
+    .cosmic-stop-list { grid-template-columns: repeat(4, 1fr); }
+    .cosmic-panel-note { margin-top: 15px; }
+}
+@media (max-width: 640px) {
+    .cosmic-top { padding-top: 12px; }
+    main { padding-bottom: 25px; }
+    .cosmic-hero { padding-top: 23px; padding-bottom: 18px; }
+    .cosmic-hero h1 { font-size: clamp(34px, 9vw, 45px); }
+    .cosmic-lead { font-size: 15px; line-height: 1.55; }
+    .cosmic-panel, .cosmic-stage-shell { border-radius: 15px; }
+    .cosmic-panel { padding: 16px 10px 13px; }
+    .panel-heading { padding-inline: 7px; }
+    .cosmic-stop-list { grid-template-columns: repeat(2, 1fr); }
+    .cosmic-stop { padding: 8px 7px; }
+    .cosmic-stop-name { font-size: 13px; }
+    .cosmic-stage-shell { padding: 14px; }
+    .cosmic-stage-head { align-items: start; flex-direction: column; gap: 7px; padding-bottom: 11px; }
+    .cosmic-status { text-align: left; }
+    .cosmic-canvas-wrap, #cosmic-canvas { min-height: 250px; }
+    .cosmic-readout { grid-template-columns: 1fr 1fr; }
+    .cosmic-readout > div { padding: 10px 11px; }
+    .cosmic-controls { display: grid; grid-template-columns: 1fr 1.5fr 1fr; }
+    .cosmic-controls button { padding-inline: 7px; font-size: 13px; }
+    .cosmic-speed { grid-column: 1 / -1; justify-self: end; margin-left: 0; }
+    .cosmic-facts { grid-template-columns: 1fr; gap: 15px; padding: 18px; }
+    .cosmic-footer { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

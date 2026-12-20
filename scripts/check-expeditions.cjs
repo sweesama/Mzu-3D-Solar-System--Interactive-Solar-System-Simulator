@@ -130,6 +130,8 @@ run(async (browser,baseURL) => {
   await page.goto('/passport.html');
   assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN');
   assert.equal(await page.textContent('#total-found'),'40 / 40');
+  assert.equal(await page.evaluate(()=>OrbitProgress.snapshot().activities.filter(id=>id.startsWith('note:')).length),8);
+  assert.equal(await page.locator('.medal-grid a.earned').count() >= 3,true);
   assert.equal(await page.textContent('#worlds-complete'),'8 / 8');
   assert.equal(await page.locator('#postcard-select option').count(),8);
   for (let index=0;index<8;index++) {

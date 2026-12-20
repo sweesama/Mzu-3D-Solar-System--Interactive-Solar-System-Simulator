@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    <meta name="referrer" content="strict-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Gravity Sandbox | Solar System Gravity Simulator</title>
     <meta name="description" content="Free online gravity sandbox. Click and drag to launch planets around a Sun in this 2D solar system toy. No download or sign-up. It is not a model of the real planets.">
@@ -101,9 +102,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="article.css?v=20261220">
-    <link rel="stylesheet" href="sandbox.css?v=20261220b">
-    <script src="analytics.js"></script>
+    <link rel="stylesheet" href="sandbox.css?v=20261221">
+    <script src="analytics.js?v=20261221"></script>
     <link rel="stylesheet" href="site-language.css">
+    <link rel="stylesheet" href="orbit-progress.css">
 </head>
 <body class="sandbox-page">
     <header class="site-header">
@@ -139,6 +141,7 @@
                 </div>
                 <div class="sandbox-share-group">
                     <button id="sandbox-share" type="button" class="sandbox-pill sandbox-share-btn" data-zh="分享星系">Share system</button>
+                    <button id="sandbox-share-card-open" type="button" class="sandbox-pill" data-zh="制作分享卡片">Make share card</button>
                     <button id="sandbox-snapshot" type="button" class="sandbox-pill" data-zh="保存图片">Save image</button>
                     <button id="sandbox-save" type="button" class="sandbox-pill" data-zh="保存星系">Save system</button>
                 </div>
@@ -168,6 +171,36 @@
             <label id="sandbox-link-field" hidden><span data-zh="复制星系链接">Copy this system link</span>
                 <input id="sandbox-link" type="text" readonly>
             </label>
+            <section id="sandbox-share-card" class="sandbox-share-card" hidden aria-labelledby="sandbox-share-card-title">
+                <div class="sandbox-share-card-head">
+                    <div>
+                        <p class="eyebrow" data-zh="可分享作品">SHAREABLE CREATION</p>
+                        <h2 id="sandbox-share-card-title" data-zh="给你的星系命名">Name your star system</h2>
+                    </div>
+                    <button id="sandbox-share-card-close" type="button" class="sandbox-pill" data-zh="关闭">Close</button>
+                </div>
+                <label class="sandbox-share-card-name" for="sandbox-share-title">
+                    <span data-zh="作品名称">Creation name</span>
+                    <input id="sandbox-share-title" type="text" maxlength="48" placeholder="My star system" data-zh-placeholder="我的星系">
+                </label>
+                <div class="sandbox-share-card-preview">
+                    <img id="sandbox-share-preview" alt="Preview of the shared star system" data-zh-alt="分享星系的预览图">
+                    <div class="sandbox-share-card-meta">
+                        <strong id="sandbox-share-summary">4 bodies · 2D view</strong>
+                        <p data-zh="收件人打开链接后可以预览这个作品，再一键继续编辑。你的本机草稿不会被覆盖。">Recipients can preview this creation and continue editing with one click. Your local draft is never overwritten.</p>
+                    </div>
+                </div>
+                <label class="sandbox-share-card-link" for="sandbox-share-card-url">
+                    <span data-zh="分享链接">Share link</span>
+                    <input id="sandbox-share-card-url" type="text" readonly>
+                </label>
+                <div class="sandbox-share-card-actions">
+                    <button id="sandbox-share-card-copy" type="button" class="sandbox-pill" data-zh="复制链接">Copy link</button>
+                    <button id="sandbox-share-card-download" type="button" class="sandbox-pill" data-zh="下载分享卡片">Download card</button>
+                    <button id="sandbox-share-card-remix" type="button" class="sandbox-pill" data-zh="继续编辑">Continue editing</button>
+                </div>
+                <p id="sandbox-share-card-note" class="sandbox-save-note" role="status"></p>
+            </section>
             <div class="sandbox-toolbar">
                 <div class="sandbox-spawn-group" role="group" aria-label="Body to launch" data-zh-label="发射天体类型">
                     <span class="sandbox-group-label" data-zh="发射">Launch</span>
@@ -185,7 +218,10 @@
                 <canvas id="sandbox" width="1120" height="630" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun." data-zh-label="引力沙盒。按住并拖动，松手向太阳周围发射天体。"></canvas>
                 <canvas id="sandbox-3d" aria-label="Optional 2.5D gravity sandbox view" data-zh-label="可选的 2.5D 引力沙盒视角" hidden></canvas>
                 <div id="sandbox-hud" class="sandbox-hud" aria-hidden="true">4 bodies · Sun 1.0× · 1×</div>
-                <div id="sandbox-shared-banner" class="sandbox-shared-banner" data-zh="正在查看分享的星系 · 拖动即可继续创作" hidden>Viewing a shared star system · Drag to remix</div>
+                <div id="sandbox-shared-banner" class="sandbox-shared-banner" hidden>
+                    <span id="sandbox-shared-label" data-zh="正在查看分享的星系 · 拖动即可继续创作">Viewing a shared star system · Drag to remix</span>
+                    <button id="sandbox-shared-remix" type="button" class="sandbox-pill" data-zh="继续编辑">Continue editing</button>
+                </div>
             </div>
             <div class="sandbox-toolbar sandbox-bottom-bar">
                 <button id="sandbox-pause" type="button">Pause</button>
@@ -283,10 +319,11 @@
         <p data-zh="三维太阳系是免费的科普可视化作品，并非实时星历。">3D Solar System is a free, artistic educational visualization. It is not a live ephemeris.</p>
     </footer>
     <script src="site-language.js"></script>
-    <script src="locales/tools.js"></script>
+    <script src="locales/tools.js?v=20261221"></script>
     <script src="gravity-sandbox.js"></script>
     <script src="gravity-sandbox-state.js"></script>
     <script src="sandbox-surfaces.js"></script>
-    <script src="gravity-sandbox-ui.js?v=20261220b"></script>
+    <script src="orbit-progress.js"></script>
+    <script src="gravity-sandbox-ui.js?v=20261221"></script>
 </body>
 </html>

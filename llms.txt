@@ -6,7 +6,9 @@
 
 - [Solar System Simulator: Interactive 3D Model](https://www.3dsolarsystem.net/) runs in a WebGL browser. Orbit the Sun and planets, return to the overview, share a target, compare scales, or take a narrated Earth-to-Saturn voyage. Calendar estimates eight heliocentric planet positions for a UTC date. Use /?date=now for the current time.
 - [Space science lab](https://www.3dsolarsystem.net/experiments.html) offers six interactive experiments on gravity, light, solar mass, eclipses, seasons and volume.
-- [Exploration passport](https://www.3dsolarsystem.net/passport.html) uses this browser’s discovery progress for eight expeditions, forty stops and souvenir postcards.
+- [Exploration passport](https://www.3dsolarsystem.net/passport.html) tracks eight expeditions, forty stops, daily missions and badges on this device.
+- [Today’s sky](https://www.3dsolarsystem.net/today.html) shows approximate distances, Moon phase and an astronomy calendar with eclipse dates and estimated oppositions.
+- [Cosmic journey](https://www.3dsolarsystem.net/cosmic-journey.html) explores the scale of distances from Earth to the Andromeda Galaxy.
 - [Gravity Sandbox](https://www.3dsolarsystem.net/gravity-sandbox.html): Planar gravity simulation with local saves and an optional tilted view. Click and drag to launch planets around a Sun. Point masses, softened Newtonian gravity (G = 100 in pixel-and-second units, softening length 8 pixels), velocity Verlet at 1/120 second. The Sun's play mass is 20,000, not a solar mass. Not the real Solar System and not an ephemeris. No download or sign-up. WebGL is not required on this page.
 - [Explore space online in 3D](https://www.3dsolarsystem.net/space-explorer-guide.html): step-by-step guide to the controls, scale and speed menus, tour, expeditions and embedding.
 - [Planet sizes and distances compared](https://www.3dsolarsystem.net/planet-sizes-and-distances.html): NASA diameters, distances, periods and a 1-metre-Sun scale model.

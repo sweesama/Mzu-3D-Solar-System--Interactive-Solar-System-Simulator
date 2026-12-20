@@ -1,0 +1,22 @@
+a.daily-award {
+    position: fixed;
+    inset: auto auto max(18px, env(safe-area-inset-bottom)) 50%;
+    transform: translateX(-50%);
+    z-index: 10010;
+    display: block;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    box-sizing: border-box;
+    text-align: center;
+    padding: 13px 19px;
+    border: 1px solid #efcb96;
+    border-radius: 24px;
+    background: #f7dbac;
+    color: #151a20;
+    text-decoration: none;
+    box-shadow: 0 5px 24px #0009;
+    font: 600 13px/1.4 system-ui, sans-serif;
+    pointer-events: auto;
+}
+dialog[open] a.daily-award { position: static; transform: none; margin: 12px auto; }
+a.daily-award:focus-visible { outline: 2px solid white; outline-offset: 4px; }

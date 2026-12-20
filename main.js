@@ -290,7 +290,7 @@
         let activeCameraTweens = [];
 
         // --- 真实贴图配置表（来自 Solar System Scope，CC-BY 4.0）---
-        // Planet maps load at startup. Moon maps are promoted from small previews on demand.
+        // Both planets and moons use progressive maps. Originals are for close views.
         const REAL_TEXTURES = {
             'Mercury': 'textures/2k_mercury.jpg',
             'Venus':   'textures/2k_venus_atmosphere.jpg',
@@ -1083,7 +1083,7 @@ self.onmessage = function(e) {
                 material.map = map;
                 material.color.setHex(0xffffff);
                 material.needsUpdate = true;
-                if (!preview && data.type === 'Moon') {
+                if (!preview) {
                     material.userData.fullMap = true;
                     if (data.surfaceFallback) {
                         data.surfaceFallback = false;
@@ -1092,6 +1092,10 @@ self.onmessage = function(e) {
                 }
             }, undefined, () => {
                 if (preview && material.userData.fullMap) return;
+                if (preview && url.startsWith('textures/overview/')) {
+                    loadSurfaceMap(material, data, REAL_TEXTURES[data.name]);
+                    return;
+                }
                 console.warn(`Surface map unavailable, keeping fallback: ${url}`);
                 data.surfaceFallback = true;
                 refreshAssetNote();
@@ -1126,7 +1130,34 @@ self.onmessage = function(e) {
             };
         }
 
+        function overviewURL(url) {
+            return url.replace('textures/', 'textures/overview/').replace(/\.\w+$/, '.webp');
+        }
+
+        // Keep samplers stable when replacing the two Earth overlay maps.
+        // The cloud and night shaders retain references to the original texture.
+        function earthLayer(url, upgrades) {
+            const texture = new THREE.Texture();
+            let detailed = false;
+            function load(src, high) {
+                surfaceLoader.load(src, decoded => {
+                    if (high || !detailed) {
+                        texture.image = decoded.image;
+                        texture.needsUpdate = true;
+                        detailed = high;
+                    }
+                    decoded.dispose();
+                }, undefined, () => {
+                    if (!high && !detailed) load(url, true);
+                });
+            }
+            load(overviewURL(url),false);
+            upgrades.push(() => { if (!detailed) load(url, true); });
+            return texture;
+        }
+
         function createPlanet(planetData) { // userData now includes metric data from planetData
+            const upgrades = [];
             let planetMaterial;
             let texture;
             // Use planetData.radius for geometry (visual radius)
@@ -1137,16 +1168,16 @@ self.onmessage = function(e) {
             const realTextureUrl = REAL_TEXTURES[planetData.name];
             if (realTextureUrl) {
                 planetMaterial = new THREE.MeshStandardMaterial({ color: planetData.color, ...planetData.materialProps });
-                loadSurfaceMap(planetMaterial, planetData, realTextureUrl);
+                loadSurfaceMap(planetMaterial, planetData, overviewURL(realTextureUrl), true);
+                upgrades.push(() => {
+                    if (!planetMaterial.userData.fullMap) loadSurfaceMap(planetMaterial, planetData, realTextureUrl);
+                });
 
                 // ✨ Phase 3.1：地球昼夜 Shader
                 // 思路：太阳在世界原点 (0,0,0)。对每个像素计算它的世界法线和"指向太阳"方向的夹角，
                 // 夹角 > 0 = 朝阳的白天侧（用日间贴图），夹角 < 0 = 背阳的夜晚侧（叠加城市灯光自发光）。
                 if (planetData.isEarth) {
-                    const nightTex = new THREE.TextureLoader().load(EXTRA_TEXTURES.earthNight,
-                        undefined, undefined,
-                        (err) => { console.warn('地球夜晚贴图加载失败:', err); }
-                    );
+                    const nightTex = earthLayer(EXTRA_TEXTURES.earthNight, upgrades);
                     nightTex.encoding = THREE.sRGBEncoding;
                     nightTex.wrapS = THREE.RepeatWrapping;
                     nightTex.wrapT = THREE.RepeatWrapping;
@@ -2521,6 +2552,16 @@ self.onmessage = function(e) {
             const planetGeometry = lowDetailMode ? new THREE.SphereGeometry(visualRadius, 48, 48) : new THREE.SphereGeometry(visualRadius, 96, 64);
             const planetMesh = new THREE.Mesh(planetGeometry, planetMaterial);
             planetMesh.name = planetData.name;
+            if (upgrades.length && !saveDataEnabled) {
+                planetMesh.onBeforeRender = () => {
+                    const distance = moonPosition.setFromMatrixPosition(planetMesh.matrixWorld).distanceTo(camera.position);
+                    const radius = visualRadius * planetMesh.matrixWorld.getMaxScaleOnAxis();
+                    const pixels = innerHeight * camera.projectionMatrix.elements[5] * radius / distance;
+                    if (trackedObject !== planetMesh && (isTransitioningCamera || pixels < 180)) return;
+                    delete planetMesh.onBeforeRender;
+                    for (const upgrade of upgrades) upgrade();
+                };
+            }
             planetMesh.userData = planetData; // This now contains metric data if available in planetData
             // 行星表面接收自己卫星的影子（如木卫一投在木星上的黑点）；卫星创建时会加入这个数组
             const planetOccluders = [];
@@ -2538,10 +2579,7 @@ self.onmessage = function(e) {
             // 地球独立云层（Phase 2）：在地球本体外套一个稍大一点的透明球，贴上 2k_earth_clouds.jpg
             // 云层会随地球本体一起旋转（因为是 planetMesh 的子物体）
             if (planetData.isEarth) {
-                const cloudsTex = new THREE.TextureLoader().load(EXTRA_TEXTURES.earthClouds,
-                    undefined, undefined,
-                    (err) => { console.warn(`地球云层贴图加载失败:`, err); }
-                );
+                const cloudsTex = earthLayer(EXTRA_TEXTURES.earthClouds, upgrades);
                 cloudsTex.encoding = THREE.sRGBEncoding;
                 cloudsTex.wrapS = THREE.RepeatWrapping;
                 cloudsTex.wrapT = THREE.RepeatWrapping;
@@ -2568,21 +2606,8 @@ self.onmessage = function(e) {
             axialTiltGroup.rotation.z = planetData.axialTilt;
             axialTiltGroup.add(planetMesh);
 
-            // 为小行星/矮行星添加透明点击辅助球，提高远距离点击命中率
-            if (visualRadius < 1.5) {
-                const hitRadius = Math.max(visualRadius * 6, 2.5);
-                const hitGeometry = new THREE.SphereGeometry(hitRadius, 8, 8);
-                const hitMaterial = new THREE.MeshBasicMaterial({
-                    transparent: true,
-                    opacity: 0,
-                    depthWrite: false,
-                    side: THREE.FrontSide
-                });
-                const hitMesh = new THREE.Mesh(hitGeometry, hitMaterial);
-                hitMesh.userData = planetData; // 点击时透传行星数据
-                hitMesh.name = planetData.name + '_hitzone';
-                axialTiltGroup.add(hitMesh);
-            }
+            // A numeric tap target needs no transparent mesh or draw call.
+            if (visualRadius < 1.5) planetData.pickRadius = Math.max(visualRadius * 6, 2.5);
 
 
             const orbitPivot = new THREE.Object3D();  /* ... NO CHANGE ... */
@@ -2836,16 +2861,8 @@ self.onmessage = function(e) {
 
                     moonOrbitPivot.add(moonMesh);
 
-                    // 卫星体积小、移动快，加一个小号透明点击辅助球（挂在 moonMesh 上随它移动），
-                    // 半径限制在轨道半径的 35% 以内，避免遮住行星或相邻卫星的点击
-                    const moonHitRadius = Math.min(Math.max(moonVisualRadius * 6, 0.15), (moonData.orbitRadius || 1) * 0.35);
-                    const moonHitMesh = new THREE.Mesh(
-                        new THREE.SphereGeometry(moonHitRadius, 8, 8),
-                        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.FrontSide })
-                    );
-                    moonHitMesh.userData = moonData;
-                    moonHitMesh.name = moonData.name + '_hitzone';
-                    moonMesh.add(moonHitMesh);
+                    // Cap the tap target at 35% of the moon's orbital radius.
+                    moonData.pickRadius = Math.min(Math.max(moonVisualRadius * 6, 0.15), (moonData.orbitRadius || 1) * 0.35);
 
                     let moonHash = 0;
                     const mStr = moonData.name || '';
@@ -3333,6 +3350,7 @@ self.onmessage = function(e) {
                 positionAttribute.setXYZ(vertexIndex, vertex.x, vertex.y, vertex.z);
             }
             baseGeometry.computeVertexNormals();
+            baseGeometry.computeBoundingSphere();
             
             return baseGeometry;
         }
@@ -3358,6 +3376,50 @@ self.onmessage = function(e) {
                 roughness: 0.92 + random() * 0.06,
                 metalness: 0.0 + random() * 0.03,
             });
+        }
+
+        // Retain each orbit pivot and mesh as a queryable object. Only rendering
+        // is batched, so camera tracking, calendar and shared IDs stay unchanged.
+        const beltGroups = [];
+        function batchBelt() {
+            if (!renderer.capabilities.isWebGL2 && !renderer.extensions.has('ANGLE_instanced_arrays')) return;
+            // Quality relief can shrink the belt twice. Release only the old instance
+            // buffers here. Geometry and material still belong to the source meshes.
+            for (const {instances} of beltGroups) {
+                scene.remove(instances);
+                instances.dispose();
+            }
+            beltGroups.length = 0;
+            const pools = new Map();
+            for (const {mesh,pivot} of celestialObjects) {
+                if (!mesh?.userData.simulated) continue;
+                if (!pools.has(mesh.geometry)) pools.set(mesh.geometry, []);
+                pools.get(mesh.geometry).push(mesh);
+                pivot.visible = false;
+            }
+            for (const [geometry, members] of pools) {
+                const instances = new THREE.InstancedMesh(geometry, members[0].material, members.length);
+                instances.name = 'Belt batch';
+                instances.frustumCulled = false;
+                instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                scene.add(instances);
+                beltGroups.push({members,instances});
+            }
+            const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
+            // This callback runs after Three updates world matrices, before sorting.
+            scene.onBeforeRender = (_renderer,_scene,view) => {
+                frustum.setFromProjectionMatrix(projection.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
+                for (const {members,instances} of beltGroups) {
+                    let count=0;
+                    for (const mesh of members) {
+                        if (mesh.parent?.parent !== scene || !frustum.intersectsObject(mesh)) continue;
+                        instances.setMatrixAt(count++,mesh.matrixWorld);
+                    }
+                    instances.count = count;
+                    instances.visible = count > 0;
+                    if (count) instances.instanceMatrix.needsUpdate = true;
+                }
+            };
         }
 
         async function createAsteroidBeltAsync() {
@@ -3474,7 +3536,7 @@ self.onmessage = function(e) {
                             updateProgress(isZh() ? `正在生成小行星（${progress}%）…` : `Creating asteroids (${progress}%)…`, pct);
                             await yieldThread();
                         }
-                        console.log("Asteroids instantiation complete.");
+                        batchBelt();
                         worker.terminate();
                         resolve();
                     }
@@ -3933,7 +3995,7 @@ self.onmessage = function(e) {
                         // GLB child meshes can have offset origins. Track the centred model root.
                         tempObj = findCelestialObject(data.displayName)?.mesh || tempObj;
                     }
-                    if (data && data.focusMesh && tempObj !== data.focusMesh && (tempObj.isSprite || (tempObj.name || '').endsWith('_hitzone'))) {
+                    if (data?.focusMesh && tempObj.isSprite) {
                         tempObj = data.focusMesh;
                     }
                     if (skyGalaxyObject && skyGalaxyObject.userData.setLockedSkyItem) {
@@ -4152,56 +4214,41 @@ self.onmessage = function(e) {
             mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
 
             raycaster.setFromCamera(mouse, camera);
-            // 先过滤掉轨道圆环（isMoonOrbit/isPlanetOrbit），否则聚焦状态下圆环会把前 10 个命中名额占满，点击永远落空
-            const intersects = raycaster.intersectObjects(scene.children, true)
-                .filter(hit => !(hit.object.userData && (hit.object.userData.isMoonOrbit || hit.object.userData.isPlanetOrbit)));
-
-            // 瞄准精度评分：射线离天体中心越近（相对它的点击半径）越优先。
-            // 这样点到卫星旁边的小目标时，不会被行星的大体积/大辅助球抢先。
-            let clickedObjectData = null;
+            // Pick solid bodies directly. Bright stars, orbit paths, decorative
+            // particles and clouds must never compete for the first few hits.
             let tempObj = null;
             let bestScore = Infinity;
-            let beltPick = null;
-            const pickCenter = new THREE.Vector3();
-
-            for (let ii = 0; ii < Math.min(intersects.length, 20); ii++) {
-                const hitObject = intersects[ii].object;
-                let candidate = hitObject;
-                let zoneRadius = 0;
-                while (candidate && candidate !== scene) {
-                    if (candidate.name === 'sunGlowSprite' || (candidate.parent && candidate.parent.type === 'Lensflare')) {
-                        candidate = null; // skip glow/lens
-                        break;
-                    }
-                    // 透明点击辅助球：相机在球内时跳过，否则聚焦状态下每次点击都会先命中它、镜头被拉回当前天体
-                    if (candidate.name && candidate.name.endsWith('_hitzone')) {
-                        zoneRadius = (candidate.geometry && candidate.geometry.parameters) ? candidate.geometry.parameters.radius : 0;
-                        candidate.getWorldPosition(pickCenter);
-                        if (camera.position.distanceTo(pickCenter) < zoneRadius) {
-                            candidate = null;
-                            break;
-                        }
-                    }
-                    if (candidate.userData && candidate.userData.displayName) break;
-                    candidate = candidate.parent;
-                }
-                if (!candidate || !candidate.userData || !candidate.userData.displayName) continue;
-
-                // 小行星带/柯伊伯带的粒子点没有明确"中心"，只在没有更好候选时兜底
-                if (hitObject.isPoints) {
-                    if (!beltPick) beltPick = { mesh: candidate, data: candidate.userData };
-                    continue;
-                }
-
-                candidate.getWorldPosition(pickCenter);
-                const clickRadius = Math.max(zoneRadius || candidate.userData.radius || 1, 0.05);
-                const score = raycaster.ray.distanceSqToPoint(pickCenter) / (clickRadius * clickRadius);
-                if (score < bestScore) {
-                    bestScore = score;
-                    tempObj = candidate;
-                    clickedObjectData = candidate.userData;
+            const center = new THREE.Vector3();
+            function consider(mesh, bodyRadius, hitRadius = 0, irregular = false) {
+                center.setFromMatrixPosition(mesh.matrixWorld);
+                const d2 = raycaster.ray.distanceSqToPoint(center);
+                const radius = Math.max(bodyRadius, camera.position.distanceToSquared(center) > hitRadius*hitRadius ? hitRadius : 0);
+                if (d2 > radius*radius || radius <= 0) return;
+                const score = d2 / (radius*radius);
+                if (score >= bestScore) return;
+                if (irregular && !raycaster.intersectObject(mesh, true).length) return;
+                tempObj = mesh;
+                bestScore = score;
+            }
+            if (sun) consider(sun, sunRadiusVisual * sun.matrixWorld.getMaxScaleOnAxis());
+            for (const obj of celestialObjects) {
+                const mesh = obj.mesh;
+                if (!mesh?.visible || !mesh.userData.displayName) continue;
+                const scale = mesh.matrixWorld.getMaxScaleOnAxis();
+                const data = mesh.userData;
+                if (obj.isMoon || obj.isPlanet) {
+                    const radius = obj.radius * scale * (data.atmosphereScale || 1);
+                    consider(mesh, radius, (data.pickRadius || 0) * scale);
+                } else {
+                    const radius = mesh.geometry?.boundingSphere?.radius * scale || data.radius * 1.8;
+                    consider(mesh, radius, 0, true);
                 }
             }
+            if (!tempObj) {
+                const markers = planetMarkers.filter(m=>m.visible);
+                tempObj = raycaster.intersectObjects(markers,false)[0]?.object;
+            }
+            let clickedObjectData = tempObj?.userData;
 
             // 星图开启时，点击空白深空中的亮星可直接聚焦该恒星
             if (!clickedObjectData && starMapEnabled && window.SkyCatalog) {
@@ -4214,9 +4261,9 @@ self.onmessage = function(e) {
                 }
             }
 
-            if (!clickedObjectData && beltPick) {
-                tempObj = beltPick.mesh;
-                clickedObjectData = beltPick.data;
+            if (!clickedObjectData && kuiperBeltObject?.visible && raycaster.intersectObject(kuiperBeltObject,false).length) {
+                tempObj = kuiperBeltObject;
+                clickedObjectData = tempObj.userData;
             }
 
             if (clickedObjectData) selectObject(tempObj, clickedObjectData);
@@ -4243,6 +4290,7 @@ self.onmessage = function(e) {
             for (let index = celestialObjects.length - 1; index >= 0; index--) {
                 if (removableSet.has(celestialObjects[index])) celestialObjects.splice(index, 1);
             }
+            if (removable.length && beltGroups.length) batchBelt();
             return removable.length;
         }
 
