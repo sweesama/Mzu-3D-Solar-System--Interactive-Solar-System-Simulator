@@ -86,7 +86,7 @@
       "name": "Does it show where the planets are tonight?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. The 3D planets move on their orbits, but their starting positions are not taken from a live ephemeris, and the Speed menu cannot set a calendar date. For a rough evening-or-morning guide, open Planets visible tonight. It uses an approximate Keplerian model in your browser and is not a telescope ephemeris."
+        "text": "The default 3D scene is an artistic educational view, so its starting positions are not a live ephemeris. To estimate the eight planets on a UTC date, open Planet calendar: it uses JPL approximate orbital elements for years 1 to 3000 in your browser. Moons, rotation and other bodies remain illustrative. For a rough evening-or-morning guide, open Planets visible tonight. It is not a telescope ephemeris."
       }
     },
     {
@@ -124,8 +124,12 @@
     <link rel="icon" type="image/png" sizes="16x16" href="favicon_io/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="article.css">
+    <link rel="stylesheet" href="article.css?v=20261220">
     <script src="analytics.js"></script>
+    <script src="site-language.js"></script>
+    <script src="locales/articles.js"></script>
+    <script src="auxiliary-i18n.js"></script>
+    <link rel="stylesheet" href="site-language.css">
 </head>
 <body>
     <header class="site-header">
@@ -153,6 +157,7 @@
 
         <h2>2. Take the guided planet tour</h2>
         <p>If you are not sure where to start, press <strong>Start planet tour</strong>. The camera visits each planet in turn and shows a short fact card. For more detail, open a planet’s own page, such as <a href="jupiter.html">Jupiter in 3D</a> or <a href="uranus.html">Uranus in 3D</a>, which add facts, a short article and frequently asked questions.</p>
+        <p>For a shorter trip, choose <strong>Voyage</strong> on the <a href="./">simulator home page</a>. Fly from Earth to Saturn in five stops, with captions and optional narration.</p>
 
         <h2>3. Switch to real scale</h2>
         <p>The default <strong>Artistic</strong> view compresses sizes and distances so that everything fits on screen. The <strong>Scale</strong> menu has three other settings:</p>
@@ -163,14 +168,21 @@
         </ul>
         <p>The numbers behind these views are summarised in <a href="planet-sizes-and-distances.html">planet sizes and distances compared</a>.</p>
 
-        <h2>4. Run time at real speed</h2>
-        <p>The <strong>Speed</strong> menu switches from artistic motion to real orbital and rotation periods, from one hour to one year of simulated time per second. At “1 year/s”, Earth completes an orbit every second while Neptune barely moves. It cannot set a calendar date, and the starting positions are not a live ephemeris. On the <a href="./">solar system simulator</a> the same control sits at the top of the guide. For an approximate “where are they” guide computed in the browser, see <a href="distance/">distances right now</a>, <a href="visible-tonight/">planets visible tonight</a> and the <a href="moon-phase/">Moon’s phase</a>.</p>
+        <h2>4. Change speed or choose a date</h2>
+        <p>Use <strong>Speed</strong> to accelerate the demonstration. At one year per second, Earth circles the Sun while Neptune moves only a few degrees.</p>
+        <p>Open the <a href="/?date=now">Planet calendar</a> for the current positions. Choose a UTC date in years 1–3000 or press <strong>Now</strong> to return to the present. The eight planets follow approximate JPL orbits. Moons, spin and other bodies remain illustrative.</p>
+        <p>Compare <a href="distance/">distances right now</a>, <a href="visible-tonight/">planets visible tonight</a> and the <a href="moon-phase/">Moon’s phase</a>.</p>
 
         <h2>5. Leave orbit: first-person expeditions</h2>
         <p>Eight expeditions let you explore worlds up close: <a href="moon.html">walk on the Moon</a>, <a href="mars-expedition.html">Mars</a>, <a href="venus-expedition.html">Venus</a> and <a href="mercury-expedition.html">Mercury</a>, <a href="jupiter-expedition.html">descend into Jupiter</a>, or fly through the rings of <a href="saturn-expedition.html">Saturn</a> and <a href="uranus-expedition.html">Uranus</a> and the storms of <a href="neptune-expedition.html">Neptune</a>.</p>
+        <p>Your <a href="passport.html">Space Passport</a> records discoveries in this browser. Find all five landmarks in one world to unlock its postcard.</p>
 
         <h2>6. Share, save and embed a view</h2>
         <p><strong>Share view</strong> copies a link that reopens the planet you are looking at, <strong>Save image</strong> downloads a picture of the scene, and <strong>Copy embed</strong> gives you an iframe snippet for a class page or blog.</p>
+
+        <h2>7. Try a science experiment</h2>
+        <p>How high could you jump on Mars? What happens if the Sun loses half its mass? The <a href="experiments.html">Science lab</a> lets you test both ideas and explore light travel, eclipses, seasons and planet sizes.</p>
+        <p>Build an orbit in the <a href="gravity-sandbox.html">Gravity Sandbox</a>. Drag to launch a planet, tilt the 2.5D view to inspect the orbit, then save your system or pause and share it. The motion stays in one plane.</p>
 
         <h2>Performance tips</h2>
         <p>Leave <strong>Quality</strong> on Auto, which lowers the detail if the frame rate drops, or choose Low on older phones and laptops. Turn <strong>Orbit glow</strong> on to make orbits easier to follow.</p>
@@ -181,7 +193,7 @@
         <h3>Is the 3D solar system to scale?</h3>
         <p>Not by default. Sizes and distances are compressed so every planet stays visible. Choose Real distances, Real sizes or True scale in the Scale menu to see the real proportions.</p>
         <h3>Does it show where the planets are tonight?</h3>
-        <p>No. The 3D planets move on their orbits, but their starting positions are not taken from a live ephemeris, and the Speed menu cannot set a calendar date. For a rough evening-or-morning guide, open <a href="visible-tonight/">Planets visible tonight</a>. It uses an approximate Keplerian model in your browser and is not a telescope ephemeris.</p>
+        <p>The default 3D scene is artistic and does not start from a live ephemeris. Yes, for an educational date estimate: open <strong>Planet calendar</strong> and choose a UTC date from year 1 to 3000. The browser estimates the eight planets with JPL approximate Keplerian elements; moons, rotation and other bodies are illustrative. For a rough evening-or-morning guide, open <a href="visible-tonight/">Planets visible tonight</a>. None of these pages is a telescope ephemeris.</p>
         <h3>Can I link straight to one planet?</h3>
         <p>Yes. Every planet has its own page, such as saturn.html, and links such as /?focus=Saturn open the explorer focused on that planet.</p>
         <p class="note">This is an artistic educational visualization. Sizes, distances and time are compressed in the default view; it is not a professional astronomy tool.</p>

@@ -3,7 +3,7 @@
     const $ = id => document.getElementById(id);
     const parameters = new URLSearchParams(location.search);
     const expedition = window.MercuryExpedition;
-    if (!expedition) { $('loading-label').textContent = 'The expedition guide could not load. Please reload this page.'; return; }
+    if (!expedition || !window.THREE || !window.SiteLanguage) return;
     const dictionary = {
         en: {
             expeditions: 'EXPEDITIONS', fullscreen: 'Full screen', return: 'Return to orbit', destination: 'MERCURY', surfaceMode: 'SURFACE EXPLORATION',
@@ -12,7 +12,7 @@
             walkingHint: 'W A S D to walk · drag to look · Space to jump · G gravity · M sound', touchHint: 'Arrows to walk · drag to look · tap Jump to leap', station0: 'Arrival plain', station1: 'Crater approach', station2: 'Hollows rim',
             astronaut: 'ASTRONAUT', jump: 'Jump', grounded: 'On the surface', airborne: 'Airborne', motionOn: 'Camera motion: On', motionOff: 'Camera motion: Off', motionHint: 'Disable head motion for a steadier view.',
             guide: 'Field guide', photo: 'Photo mode', quality: 'Quality', auto: 'Auto', high: 'High', balanced: 'Balanced', low: 'Low', artNote: 'SCIENCE-INSPIRED ARTISTIC RECONSTRUCTION · NOT A SCANNED LANDING SITE',
-            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the Mercurian landscape…', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'Where the Sun looms.',
+            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the Mercurian landscape…', loadingFailed: 'This expedition could not load. Check your connection and retry.', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'Where the Sun looms.',
             guideIntro: 'This is a small, freely explorable cratered plain, not a whole-planet simulation. The five observation points are different views of the same place; two of them can only be reached on foot.', controlsTitle: 'Moving around',
             gravityCompare: 'Compare Earth gravity · G', gravityMercury: 'Back to Mercury gravity · G', gravityHint: 'Same takeoff push, different fall. Mercury gravity is 3.7 m/s² — almost exactly the same as Mars, on a much smaller world.', soundOn: 'Suit sounds: On', soundOff: 'Suit sounds: Off', soundHint: 'Inside the suit: fan hum and conducted footfalls. Outside, total silence — Mercury has no air to carry sound. M toggles.', gravityMercuryTag: 'Mercury gravity — 3.7 m/s², Mars-like.', gravityEarth: 'Earth gravity — 9.8 m/s². Same push, far less height.', mercuryTag: 'MERCURY', earthTag: 'EARTH',
             controlsText: 'You are exploring on foot as an astronaut. Walk with W A S D or the arrow keys; Shift gives a brisker pace. Press Space to jump, then wait to land before jumping again. Momentum carries you forward in the air. Drag to look, including down at your boots. Touchscreens have direction and Jump buttons. G compares Earth gravity; M toggles suit sounds. H hides notes; P opens photo mode; Esc closes it.',
@@ -49,7 +49,7 @@
             gravity: '水星重力', atmosphere: '大气环境', vacuum: '接近真空', temperature: '表面温度', tempValue: '白天 430°C / 夜 −180°C', distance: '距抵达点', walkingHint: 'W A S D 行走 · 拖动转头 · 空格跳跃 · G 重力 · M 声音', touchHint: '方向按钮行走 · 拖动画面转头 · 点击跳跃',
             astronaut: '宇航员视角', jump: '跳跃', grounded: '双脚着地', airborne: '腾空中', motionOn: '镜头起伏：开', motionOff: '镜头起伏：关', motionHint: '关闭头部起伏可获得更平稳的视角。',
             station0: '抵达平原', station1: '陨坑外围', station2: '凹陷区边缘', guide: '探索指南', photo: '摄影模式', quality: '画质', auto: '自动', high: '高', balanced: '均衡', low: '低',
-            artNote: '科学启发的艺术重建 · 非真实着陆点扫描', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备水星风景…', fieldGuide: '水星探索指南', guideTitle: '太阳高悬之地。',
+            artNote: '科学启发的艺术重建 · 非真实着陆点扫描', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备水星风景…', loadingFailed: '探索场景未能加载，请检查网络后重试。', fieldGuide: '水星探索指南', guideTitle: '太阳高悬之地。',
             guideIntro: '这是一片可以自由漫游的陨击平原，而非完整水星。五个观察点都位于同一个场景，其中两个只能徒步走到。', controlsTitle: '如何探索',
             gravityCompare: '对比地球重力 · G', gravityMercury: '恢复水星重力 · G', gravityHint: '同样的起跳力度，不同的下落感受。水星重力 3.7 m/s²——和火星几乎一模一样，但它比火星小得多。', soundOn: '宇航服声音：开', soundOff: '宇航服声音：关', soundHint: '宇航服内的风扇低鸣与经身体传导的脚步声；外部一片死寂——水星没有空气传声。M 切换。', gravityMercuryTag: '水星重力 — 3.7 m/s²，和火星相近。', gravityEarth: '地球重力 — 9.8 m/s²。同样的起跳，高度骤减。', mercuryTag: '水星', earthTag: '地球',
             controlsText: '你是一位徒步探索的宇航员。W A S D 或方向键行走，Shift 快步，空格跳跃，落地后才能再次起跳。腾空时保留起跳时的水平惯性，不能像飞行器一样转向。拖动画面观察，也可以低头看看自己的靴子。触屏有方向按钮和跳跃键。G 对比地球重力，M 开关宇航服声音。H 隐藏手记，P 进入摄影，Esc 退出摄影。',
@@ -95,7 +95,9 @@
             details: ['中央峰的形成原理是：撞击瞬间坑底被压缩，随后像慢动作的回弹一样隆起——整座坑底仿佛一朵被冻住的浪花。这座陨坑是艺术示例，不对应某个真实命名地貌。', '溅射岩块是挖掘陨坑的那次撞击抛出的碎片。在没有大气的星球上，它们的锋利棱角能保存几十亿年——没有任何东西磨圆它们。可以旋转这块代表性岩石，仔细观察表面。', '水星从来没有迎来过着陆器——抵达它难，活下来更难。信使号在 2011 至 2015 年间环绕它测绘；2018 年发射的欧日联合任务贝皮科伦坡号，也将从轨道上研究它。这台模型来自 NASA 开放三维模型库，落在表面是艺术创作，并非真实任务。', '信使号发现了这些明亮的浅坑并命名为"凹陷"——可能是阳光把岩石中的挥发性物质烤了出来。从地质尺度看，它们很年轻，至今仍在形成。', '叶状悬崖是水星的招牌：行星巨大的内核冷却收缩，地壳开裂、一侧推覆到另一侧之上——绵延数百公里的断崖。这道山脊是朴素的艺术再现。']
         }
     };
-    let language = parameters.get('lang') === 'zh' ? 'zh' : 'en';
+    const englishTitle = document.title;
+    if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'mercury');
+    let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false;
     let renderer, scene, camera, surface, sunlight, walker, astronaut, animationId = null;
     let jumpRequested = false, motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,7 +117,7 @@
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
 
     let skyPivot = null, earthPivot = null;
-    const isDialogOpen = () => $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
+    const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
     const policy = window.SolarQualityPolicy;
@@ -133,15 +135,15 @@
         low: { segments: 192, rocks: 600, gravel: 1400, texture: 512, shadows: 512, ratio: 1 }
     };
     const profile = profiles[quality];
-    const t = key => dictionary[language][key];
-    function applyLanguage() {
-        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    const t = key => (dictionary[language] || dictionary.en)[key];
+    function applyLanguage(value) {
+        language = value;
+        document.title = language === 'en' ? englishTitle : t('title').replace(/\s+/g, ' ');
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const value = t(element.dataset.i18n);
             if (value) element.textContent = value;
         });
         document.querySelector('h1').style.whiteSpace = 'pre-line';
-        $('language-button').textContent = language === 'zh' ? 'EN' : '中文';
         $('walking-hint').textContent = t(touchDevice ? 'touchHint' : 'walkingHint');
         updateMotionButton();
         updateGravityButton();
@@ -158,6 +160,11 @@
             }
         }
         updateNotes();
+        const skyBody = $('moonlet-dialog').dataset.body;
+        if (skyBody) {
+            $('moonlet-title').textContent = t(`${skyBody}Name`);
+            $('moonlet-text').textContent = t(`${skyBody}Text`);
+        }
     }
     function updateNotes() {
         if (discoveryUI) discoveryUI.setLanguage(language);
@@ -173,8 +180,9 @@
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
         $('loading-overlay').hidden = false;
+        $('loading-overlay').dataset.state = 'failed';
+        $('loading-label').dataset.i18n = key;
         $('loading-label').textContent = t(key);
-        document.querySelector('.loading-orbit').style.animation = 'none';
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Mercury expedition:', error);
     }
@@ -329,7 +337,7 @@
         const loader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+            draco.setDecoderPath('vendor/draco/');
             loader.setDRACOLoader(draco);
         }
         return loader;
@@ -429,7 +437,7 @@
             rocks.frustumCulled = false;
             scene.add(rocks);
         }
-        const heroes = [[-37, -16, 2.6], [-42, -22, 1.2], [-26, -34, 1.5], [-52, -8, 0.9], [14, 30, 1.8], [8, -14, 0.9], [70, 42, 1.4], [-90, 20, 1.9], [50, -58, 1.2], [-12, 44, 1.1]];
+        const heroes = [[-37, -16, 2.6], [-42, -22, 1.2], [-26, -34, 1.5], [-52, -8, 0.9], [14, 30, 1.8], [8, -14, 0.9], [75, 42, 1.4], [-90, 20, 1.9], [50, -58, 1.2], [-12, 44, 1.1]];
         for (const [x, z, size] of heroes) {
             const model = rockModels && rockModels.length ? rockModels[Math.floor(rand() * rockModels.length)] : null;
             let rock;
@@ -718,10 +726,11 @@
     }
     function showMoonlet(body) {
         clearMovement();
+        $('moonlet-dialog').dataset.body = body;
         $('moonlet-title').textContent = t(`${body}Name`);
         $('moonlet-text').textContent = t(`${body}Text`);
         const focusNames = { sun: 'Sun', earth: 'Earth', venus: 'Venus' };
-        $('moonlet-link').href = `index.html?focus=${focusNames[body] || 'Mercury'}`;
+        $('moonlet-link').href = `/?focus=${focusNames[body] || 'Mercury'}`;
         $('moonlet-dialog').showModal();
     }
     function updateCamera() {
@@ -765,6 +774,7 @@
     function enter() {
         if (!ready) return;
         exploring = true;
+        if (discoveryUI?.start) discoveryUI.start();
         $('visor').hidden = false;
         if (audio) audio.start();
         $('arrival-card').hidden = true;
@@ -1022,7 +1032,6 @@
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }
-    $('language-button').addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; applyLanguage(); });
     $('begin-button').addEventListener('click', enter);
     document.querySelectorAll('[data-station]').forEach(button => button.addEventListener('click', () => relocate(Number(button.dataset.station))));
     $('help-button').addEventListener('click', () => { clearMovement(); $('guide-dialog').showModal(); });
@@ -1056,7 +1065,7 @@
         } catch (error) { notify('saveFailed'); }
     });
     $('moon-quality').value = preference;
-    $('return-orbit').href = `index.html?focus=Mercury&quality=${preference}`;
+    $('return-orbit').href = `/?focus=Mercury&quality=${preference}`;
     $('moon-quality').addEventListener('change', event => {
         try { localStorage.setItem(policy?.QUALITY_STORAGE_KEY || 'mzu-solar-quality', event.target.value); } catch (error) { savedQuality = ''; }
         const url = new URL(location.href);
@@ -1067,6 +1076,7 @@
     audio = window.MercuryAudio ? window.MercuryAudio.create() : null;
     try { soundEnabled = localStorage.getItem('mzu-mercury-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
-    applyLanguage();
+    SiteLanguage.bind('language-button', applyLanguage);
+    $('loading-overlay').dataset.state = 'initialized';
     init();
 }());

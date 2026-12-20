@@ -62,11 +62,6 @@
             signals: { ...qualitySignals, viewportPixels: Math.round(viewportPixels) }
         };
 
-        const requestedFocus = pageParameters.get('focus');
-        if (!window.INITIAL_PLANET && requestedFocus) {
-            window.INITIAL_PLANET = requestedFocus;
-        }
-        
         // Store all orbit lines for glow toggle
         const orbitLines = [];
         let orbitGlowEnabled = false;
@@ -273,15 +268,10 @@
                 applyScaleMode();
                 if (!reframe) return;
                 if (trackedObject && trackedObject.userData && trackedObject.userData.displayName) {
-                    selectObject(trackedObject, trackedObject.userData);
+                    flyCameraToObject(trackedObject, trackedObject.userData);
                     return;
                 }
-                activeCameraTweens.forEach(t => t.stop());
-                const overview = isRealDistance() ? new THREE.Vector3(0, 900, 1700) : new THREE.Vector3(0, 100, 200);
-                activeCameraTweens = [
-                    new TWEEN.Tween(camera.position).to({ x: overview.x, y: overview.y, z: overview.z }, 1500).easing(TWEEN.Easing.Quadratic.InOut).start(),
-                    new TWEEN.Tween(controls.target).to({ x: 0, y: 0, z: 0 }, 1500).easing(TWEEN.Easing.Quadratic.InOut).start()
-                ];
+                flyToOverview();
             };
             let saved = null;
             try { saved = localStorage.getItem(SCALE_MODE_STORAGE_KEY); } catch (error) { saved = null; }
@@ -300,9 +290,7 @@
         let activeCameraTweens = [];
 
         // --- 真实贴图配置表（来自 Solar System Scope，CC-BY 4.0）---
-        // 如果某个行星/卫星在这里有对应贴图，createPlanet() 会优先加载真实贴图，
-        // 否则 fallback 到原来的程序化（Canvas 2D 画的）贴图。
-        // 阶段一：只做基础颜色贴图。地球的法线/镜面/云层/夜晚留到阶段二。
+        // Planet maps load at startup. Moon maps are promoted from small previews on demand.
         const REAL_TEXTURES = {
             'Mercury': 'textures/2k_mercury.jpg',
             'Venus':   'textures/2k_venus_atmosphere.jpg',
@@ -319,7 +307,6 @@
             'Haumea':   'textures/2k_haumea_fictional.jpg',
             'Makemake': 'textures/2k_makemake_fictional.webp',
             // ✨ 卫星贴图（来自 stevealbers.net，基于 NASA Voyager/Galileo/Cassini/Juno 公开域素材）
-            // 注意：必须先跑 download_textures.ps1 把文件下载下来，否则会显示原色球（fallback）。
             // 木星卫星：
             'Io':       'textures/moon_io.webp',
             'Europa':   'textures/moon_europa.webp',
@@ -363,7 +350,8 @@
         // radius: visual radius relative to Earth=1 for scene display
         // radiusMetric: actual radius in kilometers
         // orbitRadius: visual orbit radius in scene units for display
-        // orbitSemiMajorAxisAU: actual semi-major axis in Astronomical Units (AU)
+        // Moon semi-major axes are relative to the parent, not the Sun. Keep the
+        // JPL values in km at source: ssd.jpl.nasa.gov/sats/{elem,phys_par}/.
         // e: eccentricity
         // speed: factor for orbital speed in animation (arbitrary)
         // rotationSpeed: factor for self-rotation speed in animation (arbitrary)
@@ -382,7 +370,7 @@
                 speed: 0.0298, rotationSpeed: 0.020, axialTilt: 0.4091, materialProps: { roughness: 0.5, metalness: 0.15 }, isEarth: true, hasAtmosphere: true, atmosphereColor: 0x87ceeb, atmosphereScale: 1.025,
                 moons: [
                     { name: 'Moon', displayName: 'Moon', type: "Moon", e: 0.0549,
-                      radius: 0.27, radiusMetric: 1737.4, orbitRadius: 2.5, orbitSemiMajorAxisAU: 0.002569, // Around Earth
+                      radius: 0.27, radiusMetric: 1737.4, orbitRadius: 2.5, orbitSemiMajorAxisAU: 384400 / KM_PER_AU,
                       speed: 0.1022, color: 0xbbbbbb, materialProps: { roughness: 0.9, metalness: 0.05 }, isMoon: true, rotationSpeed: 0.0027 } // Moon's rotation is tidally locked
                 ]
             },
@@ -391,8 +379,8 @@
                 radius: 0.53, radiusMetric: 3389.5, orbitRadius: 38, orbitSemiMajorAxisAU: 1.523680,
                 speed: 0.0241, rotationSpeed: 0.018, axialTilt: 0.4396, materialProps: { roughness: 0.85, metalness: 0.15 }, isMars: true,
                  moons: [
-                    { name: 'Phobos', displayName: 'Phobos', type: "Moon", e: 0.0151, radius: 0.06, radiusMetric: 11.26, orbitRadius: 0.9, orbitSemiMajorAxisAU: 0.000062668, speed: 0.47, color: 0x554433, materialProps: { roughness: 0.95, metalness: 0.0 }, rotationSpeed: 0.01 }, // Actual speeds are much faster
-                    { name: 'Deimos', displayName: 'Deimos', type: "Moon", e: 0.0002, radius: 0.04, radiusMetric: 6.2, orbitRadius: 1.5, orbitSemiMajorAxisAU: 0.0001563, speed: 0.23, color: 0x605040, materialProps: { roughness: 0.95, metalness: 0.0 }, rotationSpeed: 0.008 }
+                    { name: 'Phobos', displayName: 'Phobos', type: "Moon", e: 0.0151, radius: 0.06, radiusMetric: 11.08, orbitRadius: 0.9, orbitSemiMajorAxisAU: 9375 / KM_PER_AU, speed: 0.47, color: 0x554433, materialProps: { roughness: 0.95, metalness: 0.0 }, rotationSpeed: 0.01 },
+                    { name: 'Deimos', displayName: 'Deimos', type: "Moon", e: 0.0002, radius: 0.04, radiusMetric: 6.2, orbitRadius: 1.5, orbitSemiMajorAxisAU: 23457 / KM_PER_AU, speed: 0.23, color: 0x605040, materialProps: { roughness: 0.95, metalness: 0.0 }, rotationSpeed: 0.008 }
                 ]
             },
             {
@@ -400,10 +388,10 @@
                 radius: 4.2, radiusMetric: 69911, orbitRadius: 65, orbitSemiMajorAxisAU: 5.2044,
                 speed: 0.0131, rotationSpeed: 0.045, axialTilt: 0.0547, materialProps: { roughness: 0.7, metalness: 0.0 }, isJupiter: true, hasRings: true, ringType: "jupiter",
                 moons: [
-                    { name: 'Io', displayName: 'Io', type: "Moon", e: 0.0041, radius: 0.45, radiusMetric: 1821.6, orbitRadius: 7, orbitSemiMajorAxisAU: 0.002819, speed: 0.173, color: 0xfdd835, materialProps: { roughness: 0.7, metalness: 0.1 }, isIo: true, rotationSpeed: 0.015 },
-                    { name: 'Europa', displayName: 'Europa', type: "Moon", e: 0.0094, radius: 0.38, radiusMetric: 1560.8, orbitRadius: 10, orbitSemiMajorAxisAU: 0.004486, speed: 0.137, color: 0xeeeeee, materialProps: { roughness: 0.6, metalness: 0.05 }, isEuropa: true, rotationSpeed: 0.012 },
-                    { name: 'Ganymede', displayName: 'Ganymede', type: "Moon", e: 0.0013, radius: 0.65, radiusMetric: 2631.2, orbitRadius: 14, orbitSemiMajorAxisAU: 0.007155, speed: 0.108, color: 0xa0a0a0, materialProps: { roughness: 0.8, metalness: 0.1 }, isGanymede: true, rotationSpeed: 0.01 },
-                    { name: 'Callisto', displayName: 'Callisto', type: "Moon", e: 0.0074, radius: 0.60, radiusMetric: 2410.3, orbitRadius: 19, orbitSemiMajorAxisAU: 0.012585, speed: 0.082, color: 0x606060, materialProps: { roughness: 0.9, metalness: 0.05 }, isCallisto: true, rotationSpeed: 0.009 }
+                    { name: 'Io', displayName: 'Io', type: "Moon", e: 0.0041, radius: 0.45, radiusMetric: 1821.49, orbitRadius: 7, orbitSemiMajorAxisAU: 421800 / KM_PER_AU, speed: 0.173, color: 0xfdd835, materialProps: { roughness: 0.7, metalness: 0.1 }, isIo: true, rotationSpeed: 0.015 },
+                    { name: 'Europa', displayName: 'Europa', type: "Moon", e: 0.0094, radius: 0.38, radiusMetric: 1560.8, orbitRadius: 10, orbitSemiMajorAxisAU: 671100 / KM_PER_AU, speed: 0.137, color: 0xeeeeee, materialProps: { roughness: 0.6, metalness: 0.05 }, isEuropa: true, rotationSpeed: 0.012 },
+                    { name: 'Ganymede', displayName: 'Ganymede', type: "Moon", e: 0.0013, radius: 0.65, radiusMetric: 2631.2, orbitRadius: 14, orbitSemiMajorAxisAU: 1070400 / KM_PER_AU, speed: 0.108, color: 0xa0a0a0, materialProps: { roughness: 0.8, metalness: 0.1 }, isGanymede: true, rotationSpeed: 0.01 },
+                    { name: 'Callisto', displayName: 'Callisto', type: "Moon", e: 0.0074, radius: 0.60, radiusMetric: 2410.3, orbitRadius: 19, orbitSemiMajorAxisAU: 1882700 / KM_PER_AU, speed: 0.082, color: 0x606060, materialProps: { roughness: 0.9, metalness: 0.05 }, isCallisto: true, rotationSpeed: 0.009 }
                 ]
             },
             {
@@ -411,32 +399,32 @@
                 radius: 3.8, radiusMetric: 58232, orbitRadius: 95, orbitSemiMajorAxisAU: 9.5826,
                 speed: 0.0097, rotationSpeed: 0.040, axialTilt: 0.4660, materialProps: { roughness: 0.75, metalness: 0.05 }, isSaturn: true, hasRings: true, ringType: "saturn",
                 moons: [
-                    { name: 'Mimas', displayName: 'Mimas', type: "Moon", e: 0.0196, radius: 0.1, radiusMetric: 198.2, orbitRadius: 6, orbitSemiMajorAxisAU: 0.001240, speed: 0.07, color: 0xbbbbbb, materialProps: { roughness: 0.85, metalness: 0.05 }, isMimas: true, rotationSpeed: 0.008 },
-                    { name: 'Titan', displayName: 'Titan', type: "Moon", e: 0.0288, radius: 0.7, radiusMetric: 2574.7, orbitRadius: 11.5, orbitSemiMajorAxisAU: 0.008168, speed: 0.017, color: 0xffa500, materialProps: { roughness: 0.6, metalness: 0.1 }, isTitan: true, hasAtmosphere: true, atmosphereColor:0xffc04d, atmosphereScale: 1.05, rotationSpeed: 0.003 },
-                    { name: 'Rhea', displayName: 'Rhea', type: "Moon", e: 0.001, radius: 0.25, radiusMetric: 763.8, orbitRadius: 9.5, orbitSemiMajorAxisAU: 0.003523, speed: 0.032, color: 0xb0b0b0, materialProps: { roughness: 0.8, metalness: 0.05 }, isRhea: true, rotationSpeed: 0.005 },
-                    { name: 'Enceladus', displayName: 'Enceladus', type: "Moon", e: 0.0047, radius: 0.11, radiusMetric: 252.1, orbitRadius: 6.6, orbitSemiMajorAxisAU: 0.001590, speed: 0.058, color: 0xe8f0f5, materialProps: { roughness: 0.6, metalness: 0.05 }, rotationSpeed: 0.007 },
-                    { name: 'Tethys', displayName: 'Tethys', type: "Moon", e: 0.0001, radius: 0.18, radiusMetric: 531.1, orbitRadius: 8.0, orbitSemiMajorAxisAU: 0.001968, speed: 0.049, color: 0xd0d0d0, materialProps: { roughness: 0.8, metalness: 0.05 }, rotationSpeed: 0.006 },
-                    { name: 'Dione', displayName: 'Dione', type: "Moon", e: 0.0022, radius: 0.19, radiusMetric: 561.4, orbitRadius: 8.6, orbitSemiMajorAxisAU: 0.002519, speed: 0.041, color: 0xc8c8c8, materialProps: { roughness: 0.8, metalness: 0.05 }, rotationSpeed: 0.005 },
-                    { name: 'Iapetus', displayName: 'Iapetus', type: "Moon", e: 0.0283, radius: 0.23, radiusMetric: 734.5, orbitRadius: 14.5, orbitSemiMajorAxisAU: 0.023743, speed: 0.0076, color: 0x7a6e60, materialProps: { roughness: 0.85, metalness: 0.05 }, rotationSpeed: 0.002 },
+                    { name: 'Mimas', displayName: 'Mimas', type: "Moon", e: 0.0196, radius: 0.1, radiusMetric: 198.2, orbitRadius: 6, orbitSemiMajorAxisAU: 186000 / KM_PER_AU, speed: 0.07, color: 0xbbbbbb, materialProps: { roughness: 0.85, metalness: 0.05 }, isMimas: true, rotationSpeed: 0.008 },
+                    { name: 'Titan', displayName: 'Titan', type: "Moon", e: 0.0288, radius: 0.7, radiusMetric: 2574.76, orbitRadius: 11.5, orbitSemiMajorAxisAU: 1221900 / KM_PER_AU, speed: 0.017, color: 0xffa500, materialProps: { roughness: 0.6, metalness: 0.1 }, isTitan: true, hasAtmosphere: true, atmosphereColor:0xffc04d, atmosphereScale: 1.05, rotationSpeed: 0.003 },
+                    { name: 'Rhea', displayName: 'Rhea', type: "Moon", e: 0.001, radius: 0.25, radiusMetric: 763.5, orbitRadius: 9.5, orbitSemiMajorAxisAU: 527200 / KM_PER_AU, speed: 0.032, color: 0xb0b0b0, materialProps: { roughness: 0.8, metalness: 0.05 }, isRhea: true, rotationSpeed: 0.005 },
+                    { name: 'Enceladus', displayName: 'Enceladus', type: "Moon", e: 0.0047, radius: 0.11, radiusMetric: 252.1, orbitRadius: 6.6, orbitSemiMajorAxisAU: 238400 / KM_PER_AU, speed: 0.058, color: 0xe8f0f5, materialProps: { roughness: 0.6, metalness: 0.05 }, rotationSpeed: 0.007 },
+                    { name: 'Tethys', displayName: 'Tethys', type: "Moon", e: 0.0001, radius: 0.18, radiusMetric: 531.1, orbitRadius: 8.0, orbitSemiMajorAxisAU: 295000 / KM_PER_AU, speed: 0.049, color: 0xd0d0d0, materialProps: { roughness: 0.8, metalness: 0.05 }, rotationSpeed: 0.006 },
+                    { name: 'Dione', displayName: 'Dione', type: "Moon", e: 0.0022, radius: 0.19, radiusMetric: 561.4, orbitRadius: 8.6, orbitSemiMajorAxisAU: 377700 / KM_PER_AU, speed: 0.041, color: 0xc8c8c8, materialProps: { roughness: 0.8, metalness: 0.05 }, rotationSpeed: 0.005 },
+                    { name: 'Iapetus', displayName: 'Iapetus', type: "Moon", e: 0.0283, radius: 0.23, radiusMetric: 734.3, orbitRadius: 14.5, orbitSemiMajorAxisAU: 3561700 / KM_PER_AU, speed: 0.0076, color: 0x7a6e60, materialProps: { roughness: 0.85, metalness: 0.05 }, rotationSpeed: 0.002 },
                 ]
             },
             { name: 'Uranus', displayName: 'Uranus', type: "Planet", e: 0.0457, color: 0xafdde9,
                 radius: 2.2, radiusMetric: 25362, orbitRadius: 125, orbitSemiMajorAxisAU: 19.2184,
                 speed: 0.0068, rotationSpeed: 0.025, axialTilt: 1.709, materialProps: { roughness: 0.7, metalness: 0.1 }, isUranus: true, hasRings: true, ringType: "uranus",
                 moons: [
-                    { name: 'Miranda', displayName: 'Miranda', type: "Moon", e: 0.0013, radius: 0.09, radiusMetric: 235.8, orbitRadius: 3.5, orbitSemiMajorAxisAU: 0.000866, speed: 0.085, color: 0x9fb3cc, materialProps: { roughness: 0.8, metalness: 0.05 }, isMiranda: true, rotationSpeed: 0.008 },
-                    { name: 'Ariel', displayName: 'Ariel', type: "Moon", e: 0.0012, radius: 0.12, radiusMetric: 578.9, orbitRadius: 4.5, orbitSemiMajorAxisAU: 0.001259, speed: 0.062, color: 0xafc3dc, materialProps: { roughness: 0.75, metalness: 0.08 }, isAriel: true, rotationSpeed: 0.006 },
-                    { name: 'Umbriel', displayName: 'Umbriel', type: "Moon", e: 0.0039, radius: 0.11, radiusMetric: 584.7, orbitRadius: 5.5, orbitSemiMajorAxisAU: 0.002661, speed: 0.048, color: 0x7f8fa0, materialProps: { roughness: 0.85, metalness: 0.06 }, isUmbriel: true, rotationSpeed: 0.005 },
-                    { name: 'Titania', displayName: 'Titania', type: "Moon", e: 0.0011, radius: 0.16, radiusMetric: 788.4, orbitRadius: 7.0, orbitSemiMajorAxisAU: 0.004363, speed: 0.035, color: 0xbfd3e0, materialProps: { roughness: 0.7, metalness: 0.1 }, isTitania: true, rotationSpeed: 0.004 },
-                    { name: 'Oberon', displayName: 'Oberon', type: "Moon", e: 0.0014, radius: 0.15, radiusMetric: 761.4, orbitRadius: 8.5, orbitSemiMajorAxisAU: 0.005834, speed: 0.028, color: 0x8fa0b0, materialProps: { roughness: 0.8, metalness: 0.07 }, isOberon: true, rotationSpeed: 0.003 }
+                    { name: 'Miranda', displayName: 'Miranda', type: "Moon", e: 0.0013, radius: 0.09, radiusMetric: 235.8, orbitRadius: 3.5, orbitSemiMajorAxisAU: 129846 / KM_PER_AU, speed: 0.085, color: 0x9fb3cc, materialProps: { roughness: 0.8, metalness: 0.05 }, isMiranda: true, rotationSpeed: 0.008 },
+                    { name: 'Ariel', displayName: 'Ariel', type: "Moon", e: 0.0012, radius: 0.12, radiusMetric: 578.9, orbitRadius: 4.5, orbitSemiMajorAxisAU: 190929 / KM_PER_AU, speed: 0.062, color: 0xafc3dc, materialProps: { roughness: 0.75, metalness: 0.08 }, isAriel: true, rotationSpeed: 0.006 },
+                    { name: 'Umbriel', displayName: 'Umbriel', type: "Moon", e: 0.0039, radius: 0.11, radiusMetric: 584.7, orbitRadius: 5.5, orbitSemiMajorAxisAU: 265986 / KM_PER_AU, speed: 0.048, color: 0x7f8fa0, materialProps: { roughness: 0.85, metalness: 0.06 }, isUmbriel: true, rotationSpeed: 0.005 },
+                    { name: 'Titania', displayName: 'Titania', type: "Moon", e: 0.0011, radius: 0.16, radiusMetric: 788.9, orbitRadius: 7.0, orbitSemiMajorAxisAU: 436298 / KM_PER_AU, speed: 0.035, color: 0xbfd3e0, materialProps: { roughness: 0.7, metalness: 0.1 }, isTitania: true, rotationSpeed: 0.004 },
+                    { name: 'Oberon', displayName: 'Oberon', type: "Moon", e: 0.0014, radius: 0.15, radiusMetric: 761.4, orbitRadius: 8.5, orbitSemiMajorAxisAU: 583511 / KM_PER_AU, speed: 0.028, color: 0x8fa0b0, materialProps: { roughness: 0.8, metalness: 0.07 }, isOberon: true, rotationSpeed: 0.003 }
                 ]
             },
             { name: 'Neptune', displayName: 'Neptune', type: "Planet", e: 0.0113, color: 0x3b5998,
                 radius: 2.1, radiusMetric: 24622, orbitRadius: 150, orbitSemiMajorAxisAU: 30.110,
                 speed: 0.0054, rotationSpeed: 0.026, axialTilt: 0.4945, materialProps: { roughness: 0.65, metalness: 0.1 }, isNeptune: true, hasRings: true, ringType: "neptune",
                 moons: [
-                    { name: 'Triton', displayName: 'Triton', type: "Moon", e: 0.000016, radius: 0.21, radiusMetric: 1353.4, orbitRadius: 4.2, orbitSemiMajorAxisAU: 0.002371, speed: -0.025, color: 0xb8c6db, materialProps: { roughness: 0.6, metalness: 0.15 }, isTriton: true, hasAtmosphere: true, atmosphereColor: 0xc8d6e8, atmosphereScale: 1.02, rotationSpeed: -0.008 },
-                    { name: 'Nereid', displayName: 'Nereid', type: "Moon", e: 0.7512, radius: 0.08, radiusMetric: 170.0, orbitRadius: 12.5, orbitSemiMajorAxisAU: 0.036087, speed: 0.003, color: 0x8a9bb0, materialProps: { roughness: 0.9, metalness: 0.05 }, isNereid: true, isTinyMoon: true, rotationSpeed: 0.002 }
+                    { name: 'Triton', displayName: 'Triton', type: "Moon", e: 0.000016, radius: 0.21, radiusMetric: 1352.6, orbitRadius: 4.2, orbitSemiMajorAxisAU: 354800 / KM_PER_AU, speed: -0.025, color: 0xb8c6db, materialProps: { roughness: 0.6, metalness: 0.15 }, isTriton: true, hasAtmosphere: true, atmosphereColor: 0xc8d6e8, atmosphereScale: 1.02, rotationSpeed: -0.008 },
+                    { name: 'Nereid', displayName: 'Nereid', type: "Moon", e: 0.7512, radius: 0.08, radiusMetric: 170, orbitRadius: 12.5, orbitSemiMajorAxisAU: 5513900 / KM_PER_AU, speed: 0.003, color: 0x8a9bb0, materialProps: { roughness: 0.9, metalness: 0.05 }, isNereid: true, isTinyMoon: true, rotationSpeed: 0.002 }
                 ]
             },
             // Dwarf Planet System
@@ -444,11 +432,11 @@
                 radius: 0.19, radiusMetric: 1188.3, orbitRadius: 260, orbitSemiMajorAxisAU: 39.482,
                 speed: 0.0047, rotationSpeed: 0.015, axialTilt: 2.1386, materialProps: { roughness: 0.85, metalness: 0.05 }, isPluto: true,
                 moons: [
-                    { name: 'Charon', displayName: 'Charon', type: "Moon", e: 0.0002, radius: 0.09, radiusMetric: 606.0, orbitRadius: 1.0, orbitSemiMajorAxisAU: 0.000196, speed: 0.112, color: 0x8b7d6b, materialProps: { roughness: 0.85, metalness: 0.05 }, isCharon: true, rotationSpeed: 0.015 },
-                    { name: 'Styx', displayName: 'Styx', type: "Moon", e: 0.0001, radius: 0.02, radiusMetric: 16.0, orbitRadius: 1.8, orbitSemiMajorAxisAU: 0.000324, speed: 0.085, color: 0x6b5d4b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, rotationSpeed: 0.01 },
-                    { name: 'Nix', displayName: 'Nix', type: "Moon", e: 0.0001, radius: 0.025, radiusMetric: 49.8, orbitRadius: 2.2, orbitSemiMajorAxisAU: 0.000396, speed: 0.072, color: 0x7b6d5b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, shapeModel: 'nix', rotationSpeed: 0.01 },
-                    { name: 'Kerberos', displayName: 'Kerberos', type: "Moon", e: 0.0001, radius: 0.015, radiusMetric: 19.0, orbitRadius: 2.6, orbitSemiMajorAxisAU: 0.000468, speed: 0.062, color: 0x5b4d3b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, rotationSpeed: 0.01 },
-                    { name: 'Hydra', displayName: 'Hydra', type: "Moon", e: 0.0001, radius: 0.03, radiusMetric: 61.0, orbitRadius: 3.0, orbitSemiMajorAxisAU: 0.000540, speed: 0.055, color: 0x7b6d5b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, shapeModel: 'hydra', rotationSpeed: 0.01 }
+                    { name: 'Charon', displayName: 'Charon', type: "Moon", e: 0.0002, radius: 0.09, radiusMetric: 606, orbitRadius: 1.0, orbitSemiMajorAxisAU: 19600 / KM_PER_AU, speed: 0.112, color: 0x8b7d6b, materialProps: { roughness: 0.85, metalness: 0.05 }, isCharon: true, rotationSpeed: 0.015 },
+                    { name: 'Styx', displayName: 'Styx', type: "Moon", e: 0.025, radius: 0.02, radiusMetric: 5.2, orbitRadius: 1.8, orbitSemiMajorAxisAU: 43200 / KM_PER_AU, speed: 0.085, color: 0x6b5d4b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, rotationSpeed: 0.01 },
+                    { name: 'Nix', displayName: 'Nix', type: "Moon", e: 0.015, radius: 0.025, radiusMetric: 18, orbitRadius: 2.2, orbitSemiMajorAxisAU: 49300 / KM_PER_AU, speed: 0.072, color: 0x7b6d5b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, shapeModel: 'nix', rotationSpeed: 0.01 },
+                    { name: 'Kerberos', displayName: 'Kerberos', type: "Moon", e: 0.01, radius: 0.015, radiusMetric: 6, orbitRadius: 2.6, orbitSemiMajorAxisAU: 58300 / KM_PER_AU, speed: 0.062, color: 0x5b4d3b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, rotationSpeed: 0.01 },
+                    { name: 'Hydra', displayName: 'Hydra', type: "Moon", e: 0.009, radius: 0.03, radiusMetric: 18.5, orbitRadius: 3.0, orbitSemiMajorAxisAU: 65200 / KM_PER_AU, speed: 0.055, color: 0x7b6d5b, materialProps: { roughness: 0.9, metalness: 0.0 }, isTinyMoon: true, shapeModel: 'hydra', rotationSpeed: 0.01 }
                 ]
             },
             { name: 'Ceres', displayName: 'Ceres', type: "Dwarf Planet", e: 0.0760, color: 0x8b7355,
@@ -465,8 +453,9 @@
                 speed: 0.0042, rotationSpeed: 0.030, axialTilt: 0.5934, materialProps: { roughness: 0.8, metalness: 0.1 }, isHaumea: true,
                 moons: [
                     // Hi'iaka: triaxial ellipsoid a x b x c = 240 x 180 x 143 km (Ortiz et al., 2025, stellar occultations); visible albedo 0.76, so icy-bright
-                    { name: 'Hiaka', displayName: 'Hiaka', type: "Moon", e: 0.0001, radius: 0.02, radiusMetric: 320.0, orbitRadius: 0.8, orbitSemiMajorAxisAU: 0.000294, speed: 0.085, color: 0xd9d3c7, materialProps: { roughness: 0.9, metalness: 0.0 }, ellipsoid: [240, 180, 143], rotationSpeed: 0.01 },
-                    { name: 'Namaka', displayName: 'Namaka', type: "Moon", e: 0.0001, radius: 0.015, radiusMetric: 170.0, orbitRadius: 1.2, orbitSemiMajorAxisAU: 0.000441, speed: 0.065, color: 0x6b5b4b, materialProps: { roughness: 0.9, metalness: 0.0 }, rotationSpeed: 0.01 }
+                    // Ragozzine & Brown (2009), Table 2. Namaka's size is only an estimate.
+                    { name: 'Hiaka', displayName: 'Hiaka', type: "Moon", e: 0.0513, radius: 0.02, radiusMetric: 185, orbitRadius: 1.2, orbitSemiMajorAxisAU: 49880 / KM_PER_AU, speed: 0.085, color: 0xd9d3c7, materialProps: { roughness: 0.9, metalness: 0.0 }, ellipsoid: [240, 180, 143], rotationSpeed: 0.01 },
+                    { name: 'Namaka', displayName: 'Namaka', type: "Moon", e: 0.249, radius: 0.015, radiusMetric: 75, estimatedRadius: true, orbitRadius: 0.8, orbitSemiMajorAxisAU: 25657 / KM_PER_AU, speed: 0.065, color: 0x6b5b4b, materialProps: { roughness: 0.9, metalness: 0.0 }, rotationSpeed: 0.01 }
                 ]
             }
         ];
@@ -475,7 +464,16 @@
         const sunDisplayName = 'Sun';
         let sun, sunGlowObject, sunLensflare;
 
+        // A numbered rock must resolve to the same mesh and orbit on another device.
+        function beltRandom(seed) {
+            return () => {
+                seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+                return seed / 4294967296;
+            };
+        }
+
         const workerCode = `
+${beltRandom.toString()}
 self.onmessage = function(e) {
     const { type, data } = e.data;
     if (type === 'GENERATE_KUIPER_BELT') {
@@ -502,15 +500,16 @@ self.onmessage = function(e) {
     }
     if (type === 'GENERATE_ASTEROID_BELT') {
         const { count, beltInnerRadius, beltOuterRadius, beltHeight, poolSize } = data;
+        const random = beltRandom(1731);
         const asteroidData = new Float32Array(count * 10);
         for (let i = 0; i < count; i++) {
-            const poolIndex = Math.floor(Math.random() * poolSize);
-            const scale = 0.8 + Math.random() * 0.4;
-            const a = beltInnerRadius + Math.random() * (beltOuterRadius - beltInnerRadius);
-            const e = Math.random() * 0.08;
-            const y_pos = (Math.random() - 0.5) * beltHeight * (1 + (Math.random()-0.5)*1.0);
-            const rotX = (Math.random() - 0.5) * 0.25; const rotZ = (Math.random() - 0.5) * 0.25; const rotY = Math.random() * Math.PI * 2;
-            const speed = 0.0015 + Math.random() * 0.008; const rotationSpeed = Math.random() * 0.02;
+            const poolIndex = Math.floor(random() * poolSize);
+            const scale = 0.8 + random() * 0.4;
+            const a = beltInnerRadius + random() * (beltOuterRadius - beltInnerRadius);
+            const e = random() * 0.08;
+            const y_pos = (random() - 0.5) * beltHeight * (1 + (random()-0.5)*1.0);
+            const rotX = (random() - 0.5) * 0.25; const rotZ = (random() - 0.5) * 0.25; const rotY = random() * Math.PI * 2;
+            const speed = 0.0015 + random() * 0.008; const rotationSpeed = random() * 0.02;
             const offset = i * 10;
             asteroidData[offset] = poolIndex; asteroidData[offset + 1] = scale;
             asteroidData[offset + 2] = a; asteroidData[offset + 3] = e;
@@ -528,20 +527,21 @@ self.onmessage = function(e) {
         const yieldThread = () => new Promise(resolve => setTimeout(resolve, 0));
         function updateProgress(text, pct) {
             const screen = document.getElementById('loading-screen');
-            if (!screen || screen.style.display === 'none') return;
+            if (!screen || screen.hidden || screen.classList.contains('failed')) return;
             const textEl = document.getElementById('loading-text');
             const barEl = document.getElementById('loading-progress-bar');
-            if (textEl) textEl.innerText = text;
+            if (textEl) textEl.innerText = SiteLanguage.t(text);
             if (barEl) barEl.style.width = Math.max(0, Math.min(100, pct)) + '%';
         }
 
         async function init() {
-            updateProgress("Initializing Environment...", 5);
+            updateProgress(isZh() ? '正在初始化场景…' : 'Initializing environment…', 5);
             await yieldThread();
             
             scene = new THREE.Scene();
             camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 12000);
             camera.position.set(0, 100, 200);
+            frameExplorerView();
 
             renderer = new THREE.WebGLRenderer({
                 antialias: !lowDetailMode,
@@ -563,13 +563,10 @@ self.onmessage = function(e) {
             controls.minDistance = 20;
             controls.maxDistance = 1500;
 
-            updateProgress("Igniting Sun...", 10);
+            updateProgress(isZh() ? '正在点亮太阳…' : 'Igniting Sun…', 10);
             await yieldThread();
             sun = createSun();
-            if (!sun) {
-                console.error('[DEBUG] CRITICAL: createSun() returned undefined or null! Aborting init.');
-                return;
-            }
+            if (!sun) throw new Error('Sun initialization failed');
             scene.add(sun);
 
             sunGlowObject = sun.getObjectByName("sunGlowSprite");
@@ -586,30 +583,29 @@ self.onmessage = function(e) {
             const totalPlanets = planetData.length;
             for (let i = 0; i < totalPlanets; i++) {
                 const data = planetData[i];
-                updateProgress(`Generating ${data.displayName}...`, 10 + (i / totalPlanets) * 40);
+                const name = isZh() && window.SkyCatalog?.getSolarZh(data.name) || data.displayName;
+                updateProgress(isZh() ? `正在生成${name}…` : `Generating ${name}…`, 10 + (i / totalPlanets) * 40);
                 await yieldThread();
                 createPlanet(data);
             }
 
-            updateProgress("Generating Asteroid Belt...", 50);
+            updateProgress(isZh() ? '正在生成小行星带…' : 'Generating asteroid belt…', 50);
             await yieldThread();
             await createAsteroidBeltAsync();
 
-            updateProgress("Loading Featured Asteroid Models...", 68);
+            updateProgress(isZh() ? '正在加载小行星模型…' : 'Loading asteroid models…', 68);
             await yieldThread();
-            if (renderProfile.featuredModels) {
-                await createFeaturedAsteroidModels();
-            }
+            await createFeaturedAsteroidModels();
 
-            updateProgress("Generating Kuiper Belt...", 70);
+            updateProgress(isZh() ? '正在生成柯伊伯带…' : 'Generating Kuiper belt…', 70);
             await yieldThread();
             createKuiperBelt();
 
-            updateProgress("Generating Milky Way...", 80);
+            updateProgress(isZh() ? '正在生成银河…' : 'Generating Milky Way…', 80);
             await yieldThread();
             createStarfield();
 
-            updateProgress("Creating Comets...", 90);
+            updateProgress(isZh() ? '正在生成彗星…' : 'Creating comets…', 90);
             await yieldThread();
             // --- Create Comets with Metric Data ---
             // 真实彗星大部分时间都在寒冷的外太阳系休眠（无彗尾），只有进入内太阳系水冰升华线（< ~3.5 AU）才长出彗发与双尾。
@@ -641,7 +637,7 @@ self.onmessage = function(e) {
                 initialOrbitRotationX: -0.22, initialOrbitRotationY: 2.1, initialMeanAnomaly: 2.4, maxTailLength: 9
             });
 
-            updateProgress("Finalizing Simulation...", 95);
+            updateProgress(isZh() ? '正在准备视角…' : 'Preparing the view…', 95);
             await yieldThread();
 
             window.addEventListener('resize', onWindowResize, false);
@@ -651,22 +647,15 @@ self.onmessage = function(e) {
             controls.addEventListener('start', () => { isOrbitDragging = true; });
             controls.addEventListener('end', () => { isOrbitDragging = false; });
 
+            window.SolarTimeline?.setup();
             const focusName = pageParameters.get('focus');
-            let focusHandled = false;
-            if (focusName) {
-                // 动画循环还没开始，天体的轨道位置尚未写入，先全部摆到初始位置再聚焦
+            if (focusName || window.INITIAL_PLANET) {
+                // Place bodies before the first animation frame. Explicit links take
+                // priority over the planet page's default, without a synthetic click.
                 celestialObjects.forEach(updateOrbitalPosition);
-                const target = celestialObjects.find(object => object.displayName && object.displayName.toLowerCase() === focusName.toLowerCase())
-                    || (focusName.toLowerCase() === 'sun' && sun && sun.userData && sun.userData.displayName ? { mesh: sun } : null);
-                if (target && target.mesh && target.mesh.userData && target.mesh.userData.displayName) {
-                    selectObject(target.mesh, target.mesh.userData);
-                    focusHandled = true;
-                } else if (window.SkyCatalog) {
-                    const skyTarget = window.SkyCatalog.findSkyTarget(focusName);
-                    if (skyTarget && typeof window.focusSkyObject === 'function') {
-                        window.focusSkyObject(skyTarget, { updateUrl: false, duration: 1500, source: 'url-focus' });
-                        focusHandled = true;
-                    }
+                const handled = focusName && focusCelestialObject(focusName, { duration: 1500, source: 'url-focus' });
+                if (!handled && window.INITIAL_PLANET) {
+                    focusCelestialObject(window.INITIAL_PLANET, { duration: 2000, source: 'initial-page-focus' });
                 }
             }
 
@@ -682,21 +671,7 @@ self.onmessage = function(e) {
                 });
             }
             console.log("太阳系模拟初始化完成 (动态小行星带, 增强柯伊伯带, 精确数据字段, 矮行星系统)。");
-            updateProgress("Initialization Complete!", 100);
-            
-            if (window.INITIAL_PLANET && !focusHandled) {
-                focusCelestialObject(window.INITIAL_PLANET, {
-                    updateUrl: false,
-                    duration: 2000,
-                    source: 'initial-page-focus'
-                });
-            }
-            
-            const screen = document.getElementById('loading-screen');
-            if (screen) {
-                screen.classList.add('fade-out');
-                setTimeout(() => screen.style.display = 'none', 1000);
-            }
+            updateProgress(isZh() ? '准备就绪' : 'Ready', 100);
         }
 
         function createProceduralTexture(width, height, drawFunction) { /* ... NO CHANGE ... */
@@ -847,7 +822,7 @@ self.onmessage = function(e) {
             if (starfieldObject) starfieldObject.position.copy(camera.position);
 
             const focusDistance = camera.position.distanceTo(controls.target);
-            const desiredNear = isRealSize() ? THREE.MathUtils.clamp(focusDistance * 0.01, 1e-5, 0.1) : 0.1;
+            const desiredNear = (isRealSize() || focusDistance < 1) ? THREE.MathUtils.clamp(focusDistance * 0.01, 1e-5, 0.1) : 0.1;
             if (Math.abs(camera.near - desiredNear) / desiredNear > 0.2) {
                 camera.near = desiredNear;
                 camera.updateProjectionMatrix();
@@ -1091,7 +1066,67 @@ self.onmessage = function(e) {
             return sunMesh;
         }
 
-        function createPlanet(planetData) { // userData now includes metric values from planetData
+        const surfaceLoader = new THREE.TextureLoader();
+        const moonPosition = new THREE.Vector3();
+
+        // Keep the current surface until a replacement has actually decoded.
+        function loadSurfaceMap(material, data, url, preview = false) {
+            surfaceLoader.load(url, map => {
+                if (preview && material.userData.fullMap) {
+                    map.dispose();
+                    return;
+                }
+                map.wrapS = map.wrapT = THREE.RepeatWrapping;
+                map.encoding = THREE.sRGBEncoding;
+                if (!lowDetailMode) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+                material.map?.dispose();
+                material.map = map;
+                material.color.setHex(0xffffff);
+                material.needsUpdate = true;
+                if (!preview && data.type === 'Moon') {
+                    material.userData.fullMap = true;
+                    if (data.surfaceFallback) {
+                        data.surfaceFallback = false;
+                        refreshAssetNote();
+                    }
+                }
+            }, undefined, () => {
+                if (preview && material.userData.fullMap) return;
+                console.warn(`Surface map unavailable, keeping fallback: ${url}`);
+                data.surfaceFallback = true;
+                refreshAssetNote();
+            });
+        }
+
+        function deferMoonMap(mesh) {
+            const data = mesh.userData;
+            const url = REAL_TEXTURES[data.name];
+            if (!url) return;
+            let previewStarted = false;
+            // Three calls this only for meshes in the view frustum. Use the actual
+            // projection and world scale so portrait and true-size modes agree.
+            mesh.onBeforeRender = () => {
+                const focused = trackedObject === mesh;
+                if (!focused && isTransitioningCamera) return;
+                const distance = moonPosition.setFromMatrixPosition(mesh.matrixWorld).distanceTo(camera.position);
+                const radius = data.radius * mesh.matrixWorld.getMaxScaleOnAxis();
+                const pixels = window.innerHeight * camera.projectionMatrix.elements[5] * radius / distance;
+                if (!focused && pixels < 16) return;
+                if (!previewStarted) {
+                    previewStarted = true;
+                    const preview = url.replace('textures/', 'textures/previews/').replace(/\.\w+$/, '.webp');
+                    loadSurfaceMap(mesh.material, data, preview, true);
+                }
+                if (!lowDetailMode && !saveDataEnabled) {
+                    if (!focused && pixels < 120) return;
+                    loadSurfaceMap(mesh.material, data, url);
+                }
+                // Restore Three's no-op; a missing file must not be retried every frame.
+                delete mesh.onBeforeRender;
+            };
+        }
+
+        function createPlanet(planetData) { // userData now includes metric data from planetData
             let planetMaterial;
             let texture;
             // Use planetData.radius for geometry (visual radius)
@@ -1101,16 +1136,8 @@ self.onmessage = function(e) {
             // 如果该行星在 REAL_TEXTURES 表中有对应贴图，使用真实贴图；否则走下面的程序化分支
             const realTextureUrl = REAL_TEXTURES[planetData.name];
             if (realTextureUrl) {
-                const loader = new THREE.TextureLoader();
-                texture = loader.load(realTextureUrl,
-                    undefined, // onLoad
-                    undefined, // onProgress
-                    (err) => { console.warn(`真实贴图加载失败: ${realTextureUrl}`, err); }
-                );
-                texture.wrapS = THREE.RepeatWrapping;
-                texture.wrapT = THREE.RepeatWrapping;
-                texture.encoding = THREE.sRGBEncoding;
-                planetMaterial = new THREE.MeshStandardMaterial({ map: texture, ...planetData.materialProps });
+                planetMaterial = new THREE.MeshStandardMaterial({ color: planetData.color, ...planetData.materialProps });
+                loadSurfaceMap(planetMaterial, planetData, realTextureUrl);
 
                 // ✨ Phase 3.1：地球昼夜 Shader
                 // 思路：太阳在世界原点 (0,0,0)。对每个像素计算它的世界法线和"指向太阳"方向的夹角，
@@ -2589,30 +2616,7 @@ self.onmessage = function(e) {
                 planetData.moons.forEach(moonData => {
                     const moonVisualRadius = moonData.radius;
                     let moonTexture;
-                    // ✨ 用闭包持有材质引用，加载失败时清掉 map 让 fallback 颜色生效（避免黑球）
-                    let __pendingMoonMat = null;
-                    const __fallbackColor = moonData.color || 0xaaaaaa;
-                    // 优先尝试加载真实卫星贴图
-                    const skipLargeMoonTexture = lowDetailMode && ['Europa', 'Rhea'].includes(moonData.name);
-                    const realMoonTextureUrl = skipLargeMoonTexture ? null : REAL_TEXTURES[moonData.name];
-                    if (realMoonTextureUrl) {
-                        const moonLoader = new THREE.TextureLoader();
-                        moonTexture = moonLoader.load(realMoonTextureUrl,
-                            undefined, undefined,
-                            (err) => {
-                                console.warn(`真实卫星贴图加载失败 -> 回退原色: ${realMoonTextureUrl}`);
-                                if (__pendingMoonMat) {
-                                    __pendingMoonMat.map = null;
-                                    __pendingMoonMat.color = new THREE.Color(__fallbackColor);
-                                    __pendingMoonMat.needsUpdate = true;
-                                }
-                            }
-                        );
-                        moonTexture.wrapS = THREE.RepeatWrapping;
-                        moonTexture.wrapT = THREE.RepeatWrapping;
-                        moonTexture.encoding = THREE.sRGBEncoding;
-                    }
-                    else if (moonData.isMoon) { moonTexture = createProceduralTexture(128,64,(ctx,w,h)=>{ctx.fillStyle = '#b0b0b0';ctx.fillRect(0,0,w,h);ctx.globalAlpha=0.7;for(let i=0;i<80;i++){const cX=Math.random()*w,cY=Math.random()*h,cR=Math.random()*(w*0.04)+w*0.01;ctx.fillStyle=(Math.random()<0.6)?'rgba(80,80,80,0.6)':'rgba(160,160,160,0.4)';ctx.beginPath();ctx.arc(cX,cY,cR,0,2*Math.PI);ctx.fill();}ctx.globalAlpha=1.0;});}
+                    if (moonData.isMoon) { moonTexture = createProceduralTexture(128,64,(ctx,w,h)=>{ctx.fillStyle = '#b0b0b0';ctx.fillRect(0,0,w,h);ctx.globalAlpha=0.7;for(let i=0;i<80;i++){const cX=Math.random()*w,cY=Math.random()*h,cR=Math.random()*(w*0.04)+w*0.01;ctx.fillStyle=(Math.random()<0.6)?'rgba(80,80,80,0.6)':'rgba(160,160,160,0.4)';ctx.beginPath();ctx.arc(cX,cY,cR,0,2*Math.PI);ctx.fill();}ctx.globalAlpha=1.0;});}
                     else if (moonData.isIo) { moonTexture = createProceduralTexture(128,64,(ctx,w,h)=>{ctx.fillStyle = '#fdd835';ctx.fillRect(0,0,w,h);for(let i=0;i<20;i++){ctx.fillStyle=(Math.random()<0.5)?'rgba(200,50,0,0.7)':'rgba(50,50,50,0.6)';ctx.beginPath();ctx.arc(Math.random()*w,Math.random()*h,Math.random()*w*0.05+w*0.02,0,2*Math.PI);ctx.fill();}}); }
                     else if (moonData.isEuropa) { moonTexture = createProceduralTexture(128,64,(ctx,w,h)=>{ctx.fillStyle = '#ddeeff';ctx.fillRect(0,0,w,h);ctx.strokeStyle='rgba(150,180,200,0.5)';ctx.lineWidth=1;for(let i=0;i<30;i++){ctx.beginPath();ctx.moveTo(Math.random()*w,Math.random()*h);ctx.lineTo(Math.random()*w,Math.random()*h);ctx.stroke();}}); }
                     else if (moonData.isGanymede) { moonTexture = createProceduralTexture(128,64,(ctx,w,h)=>{ctx.fillStyle = '#9090a0';ctx.fillRect(0,0,w,h);for(let i=0;i<40;i++){ctx.fillStyle=(Math.random()<0.6)?'rgba(60,60,70,0.5)':'rgba(150,150,160,0.3)';ctx.beginPath();ctx.arc(Math.random()*w,Math.random()*h,Math.random()*w*0.04+w*0.01,0,2*Math.PI);ctx.fill();}}); }
@@ -2790,17 +2794,15 @@ self.onmessage = function(e) {
                     }
                      else {
                         moonTexture = createProceduralTexture(64,32,(ctx,w,h)=>{
-                            ctx.fillStyle = moonData.color || '#777777'; ctx.fillRect(0,0,w,h);
+                            ctx.fillStyle = '#' + (moonData.color ?? 0x777777).toString(16).padStart(6, '0');
+                            ctx.fillRect(0,0,w,h);
                             ctx.globalAlpha = 0.5;
                             for(let i=0;i<10;i++){ ctx.fillStyle='rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.arc(Math.random()*w,Math.random()*h,Math.random()*w*0.1,0,2*Math.PI); ctx.fill(); }
                             ctx.globalAlpha = 1.0;
                         });
                     }
 
-                    // Untextured moons (Hiaka, Namaka, Styx, ...) use their designed colour instead of the default white
-                    const moonMaterial = new THREE.MeshStandardMaterial({ map: moonTexture, color: moonTexture ? 0xffffff : __fallbackColor, ...moonData.materialProps });
-                    // ✨ 把材质引用回填到 onError 闭包用的变量，让加载失败时能把 map 清掉、避免黑球
-                    __pendingMoonMat = moonMaterial;
+                    const moonMaterial = new THREE.MeshStandardMaterial({ map: moonTexture, ...moonData.materialProps });
                     const moonGeometry = new THREE.SphereGeometry(moonVisualRadius, lowDetailMode ? 16 : 40, lowDetailMode ? 16 : 28);
                     const moonMesh = new THREE.Mesh(moonGeometry, moonMaterial);
                     // Triaxial body: squash the sphere to the measured axis ratios (longest axis = the moon's radius)
@@ -2822,6 +2824,7 @@ self.onmessage = function(e) {
                     moonMesh.name = moonData.name;
                     moonMesh.userData = moonData; // Contains metric data if available
                     moonData.focusMesh = moonMesh;
+                    deferMoonMap(moonMesh);
                     // 卫星进入母星影子时会变暗（月食），同时它也会把影子投到母星上
                     addEclipseShadows(moonMaterial, [planetMesh]);
                     if (planetMesh.userData.eclipseOccluders && planetMesh.userData.eclipseOccluders.length < ECLIPSE_MAX_OCCLUDERS) planetMesh.userData.eclipseOccluders.push(moonMesh);
@@ -2951,7 +2954,17 @@ self.onmessage = function(e) {
                         // 加载真实环贴图
                         const ringTex = new THREE.TextureLoader().load(EXTRA_TEXTURES.saturnRing,
                             undefined, undefined,
-                            (err) => { console.warn(`土星环贴图加载失败: ${EXTRA_TEXTURES.saturnRing}`, err); }
+                            () => {
+                                console.warn(`Ring map unavailable: ${EXTRA_TEXTURES.saturnRing}`);
+                                const fallback = createRingMaterial('saturn', visualRadius);
+                                ringMaterial.map = fallback.map;
+                                ringMaterial.alphaMap = null;
+                                ringMaterial.needsUpdate = true;
+                                ringTex.dispose();
+                                fallback.dispose();
+                                planetData.surfaceFallback = true;
+                                refreshAssetNote();
+                            }
                         );
                         ringTex.encoding = THREE.sRGBEncoding;
                         ringMaterial = new THREE.MeshBasicMaterial({
@@ -3058,7 +3071,7 @@ self.onmessage = function(e) {
             planetData.focusMesh = planetMesh;
             const enMarkerLabel = planetData.displayName || planetData.name;
             const zhMarkerLabel = window.SkyCatalog ? window.SkyCatalog.getSolarZh(enMarkerLabel) : '';
-            const initMarkerLabel = window.UI_LANG === 'zh' && zhMarkerLabel ? zhMarkerLabel : enMarkerLabel;
+            const initMarkerLabel = window.UI_LANG === 'zh' && zhMarkerLabel ? zhMarkerLabel : SiteLanguage.t(enMarkerLabel);
             const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: getMarkerTexture(initMarkerLabel), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false }));
             marker.center.set(0.125, 0.5);
             marker.scale.set(0.16, 0.04, 1);
@@ -3249,7 +3262,7 @@ self.onmessage = function(e) {
             });
         }
 
-        function createSmallBodySurfaceTexture(baseColor, textureSize = 128) {
+        function createSmallBodySurfaceTexture(baseColor, textureSize = 128, random = Math.random) {
             const canvas = document.createElement('canvas');
             canvas.width = textureSize;
             canvas.height = textureSize;
@@ -3261,17 +3274,17 @@ self.onmessage = function(e) {
             ctx.fillStyle = `rgb(${baseR}, ${baseG}, ${baseB})`;
             ctx.fillRect(0, 0, textureSize, textureSize);
             for (let i = 0; i < 900; i++) {
-                const x = Math.random() * textureSize;
-                const y = Math.random() * textureSize;
-                const brightness = 0.55 + Math.random() * 0.75;
-                const alpha = 0.18 + Math.random() * 0.32;
+                const x = random() * textureSize;
+                const y = random() * textureSize;
+                const brightness = 0.55 + random() * 0.75;
+                const alpha = 0.18 + random() * 0.32;
                 ctx.fillStyle = `rgba(${Math.min(255, baseR * brightness)}, ${Math.min(255, baseG * brightness)}, ${Math.min(255, baseB * brightness)}, ${alpha})`;
-                ctx.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2);
+                ctx.fillRect(x, y, 1 + random() * 2, 1 + random() * 2);
             }
             for (let i = 0; i < 26; i++) {
-                const x = Math.random() * textureSize;
-                const y = Math.random() * textureSize;
-                const r = 3 + Math.random() * 13;
+                const x = random() * textureSize;
+                const y = random() * textureSize;
+                const r = 3 + random() * 13;
                 const gradient = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, r * 0.1, x, y, r);
                 gradient.addColorStop(0, `rgba(${Math.min(255, baseR * 1.35)}, ${Math.min(255, baseG * 1.35)}, ${Math.min(255, baseB * 1.35)}, 0.36)`);
                 gradient.addColorStop(0.45, `rgba(${baseR * 0.55}, ${baseG * 0.55}, ${baseB * 0.55}, 0.42)`);
@@ -3290,13 +3303,13 @@ self.onmessage = function(e) {
         }
 
         // 改进的小行星几何体生成函数
-        function createEnhancedAsteroidGeometry(size) {
+        function createEnhancedAsteroidGeometry(size, random) {
             const baseGeometry = new THREE.SphereGeometry(size, 10, 8);
             const positionAttribute = baseGeometry.getAttribute('position');
             const vertex = new THREE.Vector3();
             
             // 为每个小行星生成随机种子
-            const seed = Math.random();
+            const seed = random();
             
             for (let j = 0; j < positionAttribute.count; j++) {
                 vertex.fromBufferAttribute(positionAttribute, j);
@@ -3314,9 +3327,9 @@ self.onmessage = function(e) {
             }
             const sharpVertexCount = Math.floor(positionAttribute.count * 0.3);
             for (let i = 0; i < sharpVertexCount; i++) {
-                const vertexIndex = Math.floor(Math.random() * positionAttribute.count);
+                const vertexIndex = Math.floor(random() * positionAttribute.count);
                 vertex.fromBufferAttribute(positionAttribute, vertexIndex);
-                vertex.multiplyScalar(1.08 + Math.random() * 0.22);
+                vertex.multiplyScalar(1.08 + random() * 0.22);
                 positionAttribute.setXYZ(vertexIndex, vertex.x, vertex.y, vertex.z);
             }
             baseGeometry.computeVertexNormals();
@@ -3325,7 +3338,7 @@ self.onmessage = function(e) {
         }
         
         // 改进的小行星材质生成函数
-        function createEnhancedAsteroidMaterial(size) {
+        function createEnhancedAsteroidMaterial(size, random) {
             // 真实的小行星颜色（灰褐色系）
             const colorVariations = [
                 0x4a453f, // 深灰褐色
@@ -3337,18 +3350,22 @@ self.onmessage = function(e) {
                 0x4a4842  // 暗褐色
             ];
             
-            const baseColor = colorVariations[Math.floor(Math.random() * colorVariations.length)];
+            const baseColor = colorVariations[Math.floor(random() * colorVariations.length)];
             
             return new THREE.MeshStandardMaterial({
                 color: baseColor,
-                map: createSmallBodySurfaceTexture(baseColor),
-                roughness: 0.92 + Math.random() * 0.06,
-                metalness: 0.0 + Math.random() * 0.03,
+                map: createSmallBodySurfaceTexture(baseColor, 128, random),
+                roughness: 0.92 + random() * 0.06,
+                metalness: 0.0 + random() * 0.03,
             });
         }
 
         async function createAsteroidBeltAsync() {
-            const asteroidCount = renderProfile.asteroids;
+            const random = beltRandom(724);
+            const match = /^Asteroid ([1-9]\d{0,3})$/i.exec(pageParameters.get('focus'));
+            const requested = match && +match[1] <= SolarQualityPolicy.RENDER_PROFILES.high.asteroids ? +match[1] : 0;
+            // Only create one extra mesh if a high-detail link opens in low detail.
+            const asteroidCount = renderProfile.asteroids + Number(requested > renderProfile.asteroids);
             const beltInnerRadius = 42;
             const beltOuterRadius = 60;
             const beltHeight = 5;
@@ -3367,8 +3384,8 @@ self.onmessage = function(e) {
                 else baseSize = 0.02;
                 
                 sizePool.push(baseSize);
-                geometryPool.push(createEnhancedAsteroidGeometry(baseSize));
-                materialPool.push(createEnhancedAsteroidMaterial(baseSize));
+                geometryPool.push(createEnhancedAsteroidGeometry(baseSize, random));
+                materialPool.push(createEnhancedAsteroidMaterial(baseSize, random));
             }
 
             return new Promise((resolve) => {
@@ -3393,7 +3410,8 @@ self.onmessage = function(e) {
                         
                         for (let i = 0; i < asteroidCount; i += batchSize) {
                             for (let j = i; j < Math.min(i + batchSize, asteroidCount); j++) {
-                                const offset = j * 10;
+                                const number = j < renderProfile.asteroids ? j + 1 : requested;
+                                const offset = (number - 1) * 10;
                                 const poolIndex = dataArray[offset];
                                 const scale = dataArray[offset + 1];
                                 const a = dataArray[offset + 2];
@@ -3424,15 +3442,14 @@ self.onmessage = function(e) {
                                 
                                 scene.add(orbitPivot);
                                 
-                                const asteroidRadiusMetric = asteroidVisualSize * 300;
                                 // 真实主小行星带位于火星 (1.52 AU) 与木星 (5.20 AU) 之间的 2.1..3.3 AU 区间
                                 const asteroidOrbitAU = 2.1 + ((a - beltInnerRadius) / Math.max(1, beltOuterRadius - beltInnerRadius)) * 1.2;
                                 
                                 asteroid.userData = {
-                                    displayName: `Asteroid ${j+1}`,
+                                    displayName: `Asteroid ${number}`,
+                                    simulated: true,
                                     type: "Asteroid",
                                     radius: asteroidVisualSize,
-                                    radiusMetric: parseFloat(asteroidRadiusMetric.toFixed(1)),
                                     orbitRadius: parseFloat(a.toFixed(1)),
                                     orbitSemiMajorAxisAU: parseFloat(asteroidOrbitAU.toFixed(3)),
                                     eccentricity: parseFloat(e_val.toFixed(3))
@@ -3453,7 +3470,8 @@ self.onmessage = function(e) {
                                 });
                             }
                             const pct = 50 + ((i + batchSize) / asteroidCount) * 20;
-                            updateProgress(`Instantiating Asteroids (${Math.min(100, Math.round((i + batchSize)/asteroidCount * 100))}%)...`, pct);
+                            const progress = Math.min(100, Math.round((i + batchSize) / asteroidCount * 100));
+                            updateProgress(isZh() ? `正在生成小行星（${progress}%）…` : `Creating asteroids (${progress}%)…`, pct);
                             await yieldThread();
                         }
                         console.log("Asteroids instantiation complete.");
@@ -3462,19 +3480,15 @@ self.onmessage = function(e) {
                     }
                 };
                 
-                updateProgress("Calculating Asteroid trajectories in Worker...", 50);
+            updateProgress(isZh() ? '正在计算小行星轨道…' : 'Calculating asteroid orbits…', 50);
                 worker.postMessage({
                     type: 'GENERATE_ASTEROID_BELT',
-                    data: { count: asteroidCount, beltInnerRadius, beltOuterRadius, beltHeight, poolSize }
+                    data: { count: Math.max(asteroidCount, requested), beltInnerRadius, beltOuterRadius, beltHeight, poolSize }
                 });
             });
         }
 
         function createFeaturedAsteroidModels() {
-            if (!THREE.GLTFLoader) {
-                console.warn("GLTFLoader is unavailable; featured asteroid models were skipped.");
-                return Promise.resolve();
-            }
             const featuredAsteroids = [
                 {
                     name: "Bennu",
@@ -3505,18 +3519,31 @@ self.onmessage = function(e) {
                     initialRotationZ: 0.42
                 }
             ];
-            return Promise.all(featuredAsteroids.map(createFeaturedAsteroidModel)).then(() => undefined);
+            // Keep links from higher quality profiles usable on low-detail devices.
+            const focus = pageParameters.get('focus')?.toLowerCase();
+            const wanted = featuredAsteroids.filter(data => renderProfile.featuredModels ||
+                data.name.toLowerCase() === focus || data.displayName.toLowerCase() === focus);
+            return Promise.all(wanted.map(createFeaturedAsteroidModel));
         }
 
         function createFeaturedAsteroidModel(data) {
-            return new Promise((resolve) => {
-                const loader = new THREE.GLTFLoader();
-                loader.load(data.modelPath, (gltf) => {
-                    const model = gltf.scene;
+            // An optional GLB must not hold up the whole Solar System on a stalled connection.
+            let timer;
+            const limit = new Promise(resolve => { timer = setTimeout(resolve, 8000); });
+            const request = THREE.GLTFLoader ? new THREE.GLTFLoader().loadAsync(data.modelPath) : null;
+            return Promise.race([request, limit])
+                .catch(error => console.warn(data.displayName + ' model unavailable.', error))
+                .then(gltf => {
+                    const model = gltf?.scene || new THREE.Mesh(
+                        new THREE.IcosahedronGeometry(1, 1),
+                        new THREE.MeshStandardMaterial({ color: 0x8e8780, flatShading: true })
+                    );
                     const modelRoot = new THREE.Object3D();
                     const userData = {
+                        name: data.name,
                         displayName: data.displayName,
                         type: "Asteroid",
+                        surfaceFallback: !gltf?.scene,
                         radius: data.radius,
                         radiusMetric: data.radiusMetric,
                         orbitRadius: data.orbitRadius,
@@ -3562,13 +3589,8 @@ self.onmessage = function(e) {
                         type: "Asteroid",
                         radius: data.radius
                     });
-                    console.log(`${data.displayName} model loaded from ${data.modelPath}`);
-                    resolve();
-                }, undefined, () => {
-                    console.warn(`${data.displayName} model was not loaded; using procedural asteroid belt fallback.`);
-                    resolve();
-                });
-            });
+                })
+                .finally(() => clearTimeout(timer));
         }
 
   
@@ -3886,38 +3908,50 @@ self.onmessage = function(e) {
             }
         }
 
-        function selectObject(tempObj, data, options = {}) {
+        function releaseTracking() {
+            activeCameraTweens.forEach(tween => tween.stop());
+            activeCameraTweens = [];
+            isTransitioningCamera = false;
+            trackedObject = null;
+            window.SKY_EXPLORER.clearSkySelection();
+        }
+
+        function flyToOverview() {
+            releaseTracking();
+            controls.minDistance = 20;
+            const destination = isRealDistance() ? { x: 0, y: 900, z: 1700 } : { x: 0, y: 100, z: 200 };
+            const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1050;
+            activeCameraTweens = [
+                new TWEEN.Tween(camera.position).to(destination, duration).easing(TWEEN.Easing.Quadratic.InOut).start(),
+                new TWEEN.Tween(controls.target).to({ x: 0, y: 0, z: 0 }, duration).easing(TWEEN.Easing.Quadratic.InOut).start()
+            ];
+        }
+
+        function selectObject(tempObj, data, { source = 'canvas-selection', duration = 1500 } = {}) {
                     // 点到的是点击辅助球或屏幕标记时，换成它代表的真正天体（镜头距离按天体本身大小算）
+                    if (data?.type === 'Asteroid' && !data.simulated) {
+                        // GLB child meshes can have offset origins. Track the centred model root.
+                        tempObj = findCelestialObject(data.displayName)?.mesh || tempObj;
+                    }
                     if (data && data.focusMesh && tempObj !== data.focusMesh && (tempObj.isSprite || (tempObj.name || '').endsWith('_hitzone'))) {
                         tempObj = data.focusMesh;
                     }
                     if (skyGalaxyObject && skyGalaxyObject.userData.setLockedSkyItem) {
                         skyGalaxyObject.userData.setLockedSkyItem(null);
                     }
-                    if (typeof fillObjectInfo === 'function') {
-                        fillObjectInfo(data);
-                    } else {
-                        document.getElementById('info-title').innerText = data.displayName;
-                        document.getElementById('info-name').innerText = `Name: ${data.displayName}`;
-                        document.getElementById('info-type').innerText = `Type: ${data.type || 'Unknown'}`;
-                        document.getElementById('info-radius-metric').innerText = `Radius (km): ${data.radiusMetric !== undefined ? data.radiusMetric.toLocaleString() : 'N/A'}`;
-                        document.getElementById('info-radius-relative').innerText = `Radius (Earth=1): ${data.radius !== undefined ? data.radius.toFixed(2) : 'N/A'}`;
-                        document.getElementById('info-orbit-au').innerText = `Orbital Semi-Major Axis (AU): ${data.orbitSemiMajorAxisAU !== undefined ? (data.orbitSemiMajorAxisAU === 0 && data.type === "Star" ? "Solar Center" : data.orbitSemiMajorAxisAU.toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})) : 'N/A'}`;
-                        document.getElementById('info-orbit-scene').innerText = `Orbit (Scene Units): ${data.orbitRadius !== undefined ? (data.orbitRadius === 0 && data.type === "Star" ? "Center" : data.orbitRadius.toFixed(1)) : 'N/A'}`;
-                        document.getElementById('info-eccentricity').innerText = `Orbital Eccentricity: ${data.e !== undefined ? data.e.toFixed(4) : (data.eccentricity !== undefined ? data.eccentricity.toFixed(4) : 'N/A')}`;
-                        document.getElementById('info-panel').style.display = 'block';
-                    }
-                    syncFocusedView(data.displayName, 'canvas-selection');
+                    fillObjectInfo(data);
+                    syncFocusedView(data.displayName || data.name, source);
 
                     // ✨ Phase 3.x Bug 修复：Belt 类型（Kuiper/Asteroid）是一大堆粒子的集合体，
                     // 没有明确的 radius，位置在原点，强行移动镜头会直接钻进太阳。
                     // 这类对象只显示信息面板，不移动镜头、不追踪。
                     const isBeltType = data.type && /belt/i.test(data.type);
                     if (isBeltType) {
-                        return; // 直接结束，保持当前相机位置
+                        releaseTracking();
+                        return;
                     }
 
-                    flyCameraToObject(tempObj, data, 1500);
+                    flyCameraToObject(tempObj, data, duration);
         }
 
         // 平滑转身仰望深空目标（恒星 / 星座 / 星群 / 星云），同时把太阳系留在画面下方余光里当参照物
@@ -3977,9 +4011,7 @@ self.onmessage = function(e) {
             if (!item) return false;
             if (typeof fillSkyObjectInfo === 'function') fillSkyObjectInfo(item);
             flyCameraToSkyItem(item, options.duration !== undefined ? options.duration : 1400);
-            if (options.updateUrl !== false && typeof syncFocusedView === 'function') {
-                syncFocusedView(item.id || item.en, options.source || 'sky-explorer');
-            }
+            syncFocusedView(item.id || item.en, options.source || 'sky-explorer');
             return true;
         };
 
@@ -4014,7 +4046,7 @@ self.onmessage = function(e) {
                     const d = m.userData || {};
                     const en = d.displayName || d.name || '';
                     const zh = window.SkyCatalog ? window.SkyCatalog.getSolarZh(en) : '';
-                    const nextLabel = window.UI_LANG === 'zh' && zh ? zh : en;
+                    const nextLabel = window.UI_LANG === 'zh' && zh ? zh : SiteLanguage.t(en);
                     if (m.material && m.material.map) m.material.map.dispose();
                     if (m.material) {
                         m.material.map = getMarkerTexture(nextLabel);
@@ -4065,9 +4097,6 @@ self.onmessage = function(e) {
                     activeCameraTweens.forEach(t => t.stop());
                     activeCameraTweens = [];
 
-                    // Calculate target distance based on object size
-                    // ✨ 所有非恒星天体统一视觉大小：distance = radius * 2.5
-                    // 不论是行星、矮行星、卫星还是彗星核，点击后都填满约 40% 屏幕
                     // 按世界坐标里的实际半径算镜头距离（真实大小模式下行星会缩得很小）
                     const objectRadius = getWorldRadius(tempObj, data.radius || 1);
                     let distance;
@@ -4075,8 +4104,9 @@ self.onmessage = function(e) {
                         distance = isRealSize() ? objectRadius * 6 : Math.max(objectRadius * 4, 60); // 太阳保留较远距离
                         controls.minDistance = isRealSize() ? objectRadius * 1.5 : 20;
                     } else {
-                        distance = objectRadius * 2.5;
-                        controls.minDistance = isRealSize() ? Math.max(1e-5, objectRadius * 1.2) : Math.max(0.5, objectRadius * 1.2);
+                        const framing = data.isSaturn ? 5.5 : data.isUranus || data.isNeptune ? 4.4 : 2.5;
+                        distance = objectRadius * (compactExplorer.matches || camera.aspect < 1 ? framing : 2.5);
+                        controls.minDistance = Math.max(1e-5, objectRadius * 1.2);
                     }
 
                     // Transition camera using TWEEN
@@ -4112,7 +4142,7 @@ self.onmessage = function(e) {
         }
 
         function onPointerUp(event) { // Updated to show more specific data
-            if (renderer && event.target !== renderer.domElement) return;
+            if (window.SolarJourney?.active() || (renderer && event.target !== renderer.domElement)) return;
             // Ignore if it's a drag (10px tolerance)
             const deltaX = Math.abs(event.clientX - pointerDownPosition.x);
             const deltaY = Math.abs(event.clientY - pointerDownPosition.y);
@@ -4204,7 +4234,8 @@ self.onmessage = function(e) {
             const removeCount = Math.max(0, proceduralAsteroids.length - targetCount);
             if (removeCount === 0) return 0;
 
-            const removable = proceduralAsteroids.slice(-removeCount);
+            const removable = proceduralAsteroids.filter(object => object.mesh !== trackedObject &&
+                !window.ExplorerTools?.remembered(object.displayName)).slice(-removeCount);
             const removableSet = new Set(removable);
             for (const asteroid of removable) {
                 if (asteroid.pivot) scene.remove(asteroid.pivot);
@@ -4212,7 +4243,7 @@ self.onmessage = function(e) {
             for (let index = celestialObjects.length - 1; index >= 0; index--) {
                 if (removableSet.has(celestialObjects[index])) celestialObjects.splice(index, 1);
             }
-            return removeCount;
+            return removable.length;
         }
 
         function applyRuntimePerformanceRelief(measuredFps) {
@@ -4257,9 +4288,38 @@ self.onmessage = function(e) {
             performanceSampleFrames = 0;
         }
 
-        function onWindowResize() { /* ... NO CHANGE ... */
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
+        function frameExplorerView() {
+            // Fit the unobstructed rectangle while keeping the full canvas for
+            // rendering and picking. A landscape phone puts the card on the right.
+            const width = window.innerWidth, height = window.innerHeight;
+            camera.aspect = width / height;
+            const guide = document.getElementById('experience-panel');
+            const calendar = document.getElementById('calendar');
+            const card = calendar?.offsetHeight ? calendar : guide.classList.contains('touring') ? guide : document.getElementById('info-panel');
+            if (!card.offsetHeight) {
+                camera.zoom = Math.min(1, camera.aspect);
+                camera.clearViewOffset();
+                return;
+            }
+            let left = 0, right = width, bottom = height;
+            const toolbar = document.getElementById('scene-controls');
+            const bar = document.getElementById('view-nav');
+            const top = Math.max(toolbar.offsetTop + toolbar.offsetHeight, bar ? bar.offsetTop + bar.offsetHeight : 0);
+            if (!compactExplorer.matches) {
+                if (guide.offsetWidth) left = guide.offsetLeft + guide.offsetWidth;
+                right = card.offsetLeft;
+            } else if (card.offsetLeft >= width / 2) {
+                right = card.offsetLeft;
+                bottom = document.querySelector('.collapsed-bar').offsetTop || height;
+            } else {
+                bottom = card.offsetTop;
+            }
+            camera.zoom = Math.max(1, Math.min(right - left, bottom - top)) / height;
+            camera.setViewOffset(width, height, (width - right - left) / 2, (height - bottom - top) / 2, width, height);
+        }
+
+        function onWindowResize() {
+            frameExplorerView();
             applyRendererPixelRatio();
             renderer.setSize(window.innerWidth, window.innerHeight);
  
@@ -4268,6 +4328,7 @@ self.onmessage = function(e) {
         // 根据平近点角把天体摆到椭圆轨道真实位置上（不旋转父节点 pivot.rotation.y，从而保持行星地轴北极指向、
         // 光环平面空间姿态恒定，且不把公转角速度错误叠加到恒星自转或潮汐锁定卫星上）
         function updateOrbitalPosition(obj) {
+            if (obj.calendarOrbit && window.SolarTimeline.place(obj)) return;
             if (obj.meanAnomaly === undefined) obj.meanAnomaly = 0;
             const M = obj.meanAnomaly;
             const e = obj.eccentricity || 0;
@@ -4298,9 +4359,10 @@ self.onmessage = function(e) {
                 animationFrameId = null;
                 return;
             }
-            animationFrameId = requestAnimationFrame(animate);
             monitorRuntimePerformance(frameTimestamp);
-            const delta = clock.getDelta();
+            const frameDelta = clock.getDelta();
+            window.SolarTimeline?.advance(frameDelta);
+            const delta = window.SolarTimeline?.active() ? 0 : frameDelta;
             const elapsedTime = clock.getElapsedTime();
 
             TWEEN.update();
@@ -4451,7 +4513,8 @@ self.onmessage = function(e) {
             }
 
 
-            controls.update();
+            if (window.SolarJourney?.active()) window.SolarJourney.frame(frameDelta);
+            else controls.update();
             updateScaleViewHelpers();
             updateEclipseShadows();
             if (starTwinkleUniforms) starTwinkleUniforms(renderer.getPixelRatio());
@@ -4461,7 +4524,7 @@ self.onmessage = function(e) {
                 const camLen = camera.position.length() || 1;
                 const toSunDot = -(_skyViewDir.x * camera.position.x + _skyViewDir.y * camera.position.y + _skyViewDir.z * camera.position.z) / camLen;
                 const gazeForSpotlight = toSunDot > 0.966 ? null : _skyViewDir;
-                skyGalaxyObject.userData.updateConstellations(delta, gazeForSpotlight, isOrbitDragging);
+                skyGalaxyObject.userData.updateConstellations(frameDelta, gazeForSpotlight, isOrbitDragging);
                 const labelEl = document.getElementById('sky-constellation-label');
                 if (labelEl) {
                     const info = skyGalaxyObject.userData.getActiveOverlayInfo();
@@ -4478,7 +4541,7 @@ self.onmessage = function(e) {
                             const lx = (_skyProjectVec.x * 0.5 + 0.5) * window.innerWidth;
                             const ly = (-_skyProjectVec.y * 0.5 + 0.5) * window.innerHeight;
                             const isZh = window.UI_LANG === 'zh';
-                            const text = isZh ? (activeGroup.zh || activeGroup.en) : activeGroup.en.toUpperCase();
+                            const text = isZh ? (activeGroup.zh || activeGroup.en) : SiteLanguage.t(activeGroup.en).toUpperCase();
                             if (labelEl.textContent !== text) labelEl.textContent = text;
                             labelEl.style.transform = `translate3d(${Math.round(lx)}px, ${Math.round(ly)}px, 0) translate(-50%, -50%)`;
                             labelEl.classList.add('visible');
@@ -4491,6 +4554,7 @@ self.onmessage = function(e) {
                 }
             }
             renderer.render(scene, camera);
+            animationFrameId = requestAnimationFrame(animate);
  
         }
 
@@ -4586,8 +4650,7 @@ self.onmessage = function(e) {
         // 速度下拉框：艺术化速度 / 真实速度（多种时间倍率），并把选择记在本机
         function initializeTimeScaleControl() {
             const select = document.getElementById('time-select');
-            const mirror = document.getElementById('time-jump-select');
-            const statuses = [document.getElementById('time-status'), document.getElementById('time-jump-status')].filter(Boolean);
+            const status = document.getElementById('time-status');
             if (!select) return;
             const describe = () => {
                 const isZh = window.UI_LANG === 'zh';
@@ -4597,14 +4660,14 @@ self.onmessage = function(e) {
                     const fmt = s => s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
                     text = isZh ? `真实周期 · 地球年 ≈ ${fmt(yearSeconds)}` : `Real ratios · Earth year ≈ ${fmt(yearSeconds)}`;
                 }
-                statuses.forEach(el => { el.textContent = text; });
+                if (status) status.textContent = window.SolarTimeline?.active()
+                    ? (isZh ? '行星日历已接管时间' : 'Planet calendar active') : text;
             };
             refreshTimeLocale = describe;
             const apply = value => {
                 const next = Array.from(select.options).some(option => option.value === value) ? value : 'artistic';
                 realDaysPerSecond = next === 'artistic' ? 0 : Math.max(0, parseFloat(next) || 0);
                 select.value = next;
-                if (mirror) mirror.value = next;
                 describe();
                 return next;
             };
@@ -4616,7 +4679,6 @@ self.onmessage = function(e) {
                 try { localStorage.setItem(TIME_SCALE_STORAGE_KEY, next); } catch (error) { /* 无痕模式下不保存 */ }
             };
             select.addEventListener('change', onChange);
-            if (mirror) mirror.addEventListener('change', onChange);
         }
 
         function initializeMusicButton() {
@@ -4636,37 +4698,3 @@ self.onmessage = function(e) {
                 document.removeEventListener('click', enableMusicOnFirstClick);
             }
         });
-
-        window.onload = function() {
-            init().then(() => {
-                setupExperienceUi();
-                animate();
-                initializeMusicButton();
-                initializeTimeScaleControl();
-                initializeScaleControl();
-            }).catch(error => {
-                console.error("The 3D scene could not be initialized:", error);
-                const errorDiv = document.createElement('div');
-                errorDiv.style.position = 'fixed'; 
-                errorDiv.style.bottom = '10px';
-                errorDiv.style.left = '10px';
-                errorDiv.style.padding = '10px';
-                errorDiv.style.backgroundColor = 'rgba(255,0,0,0.7)';
-                errorDiv.style.color = "white";
-                errorDiv.style.zIndex = "1000";
-                errorDiv.textContent = "The 3D scene could not start. Please check that WebGL is enabled. Error: " + error.message;
-                document.body.appendChild(errorDiv);
-
-                if (error instanceof Error) {
-                    console.error("Error Type: ", error.name);
-                    console.error("Error Message: ", error.message);
-                    console.error("Error Stack: ", error.stack);
-                } else {
-                    try {
-                        console.error("Raw error object (attempting JSON stringify): ", JSON.stringify(error, null, 2));
-                    } catch (e) {
-                        console.error("Raw error object (could not stringify): ", error);
-                    }
-                }
-            });
-        };

@@ -95,7 +95,7 @@ const articles = {
   },
   Venus: {
     about: [
-      'Venus is the second planet from the Sun and almost Earth’s twin in size and mass, but its surface is hostile. A carbon-dioxide atmosphere about 92 times denser than Earth’s traps heat in a runaway greenhouse effect, keeping the surface near 465 °C — hotter than Mercury, even though Venus is farther from the Sun.',
+      'Venus is the second planet from the Sun and almost Earth’s twin in size and mass, but its surface is hostile. Atmospheric pressure at the surface is about 92 times that at sea level on Earth. Its thick carbon-dioxide atmosphere traps heat in a runaway greenhouse effect, keeping the surface near 465 °C — hotter than Mercury, even though Venus is farther from the Sun.',
       'Thick clouds of sulfuric acid hide the ground and reflect most sunlight, which is why Venus is the brightest planet in our night sky. It spins backwards compared with most planets, and very slowly: one rotation takes 243 Earth days, longer than its 225-day year. Soviet Venera landers photographed its basalt plains in the 1970s and 1980s, and NASA’s Magellan orbiter mapped almost the whole surface by radar.'
     ],
     faq: [
@@ -173,14 +173,149 @@ const articles = {
   }
 };
 
+// Keep the localized guide with its English source. Only the current planet's
+// text is shipped to the browser, and switching languages preserves open FAQs.
+const guideZh = {
+  Mercury: {
+    name: '水星',
+    intro: '水星是八大行星中最小、离太阳最近的一颗。它几乎没有大气，地表布满撞击坑。',
+    facts: ['公转一周：约 88 个地球日', '距太阳：约 5,800 万千米', '表面重力加速度：3.7 米/秒²'],
+    detail: '旋转视角，对比水星和其他行星的大小与轨道形状。',
+    expedition: ['漫步水星', '在黑色天幕下走过撞击坑平原，仰望比地球上大得多的太阳。'],
+    about: [
+      '水星只比月球稍大，距太阳平均约 5,800 万千米（0.39 天文单位）。它绕太阳一周只要约 88 个地球日，自转却很慢。从一次日出到下一次日出要等约 176 个地球日。',
+      '由于几乎没有大气保温，水星白天可达 430°C，夜间可降至零下 180°C。它有一个很大的铁核，冷却收缩让地壳挤出绵延的陡崖。2011 至 2015 年，NASA 的“信使号”在轨道上研究水星，在极地永久阴影坑中找到了水冰存在的证据。'
+    ],
+    faq: [
+      ['水星是最热的行星吗？', '不是。金星浓厚的二氧化碳大气能留住热量，地表约 465°C。水星白天虽然很热，夜晚却能降到零下 180°C。'],
+      ['水星上的一天有多长？', '水星自转一周约需 59 个地球日。由于公转也很快，两次日出相隔约 176 个地球日，相当于两个水星年。'],
+      ['水星有卫星吗？', '没有。八大行星中只有水星和金星没有天然卫星。']
+    ]
+  },
+  Venus: {
+    name: '金星',
+    intro: '金星与地球大小相近，地表环境却截然不同。浓厚的二氧化碳大气让它成为最热的行星，硫酸云遮住了地表。',
+    facts: ['地表温度：约 465°C', '地表气压：约为地球海平面的 92 倍', '自转一周：约 243 个地球日，方向与多数行星相反'],
+    detail: '对比金星与相邻行星的轨道，看看它的轨道有多接近圆形。',
+    expedition: ['漫步金星', '在厚重的橙色天空下，走上约 465°C 的火山平原。'],
+    about: [
+      '金星是离太阳第二近的行星，大小和质量都接近地球。它的地表气压约为地球海平面的 92 倍。浓厚的二氧化碳大气造成强烈的温室效应，地表温度约为 465°C，比离太阳更近的水星还热。',
+      '硫酸云反射了大部分阳光，让金星成为夜空中最亮的行星。它缓慢地反向自转，自转一周约 243 个地球日，比公转一周的 225 个地球日还长。苏联的“金星号”着陆器拍到了玄武岩平原，NASA 的“麦哲伦号”则用雷达测绘了几乎整个地表。'
+    ],
+    faq: [
+      ['金星为什么比水星热？', '浓厚的二氧化碳大气留住热量，让金星昼夜都维持在约 465°C。水星几乎没有大气，热量更容易散失。'],
+      ['从地球上能看到金星吗？', '可以。金星在夜空中的亮度仅次于月球，常在日出前或日落后出现，也被称为启明星或长庚星。'],
+      ['金星的一天比一年还长吗？', '如果说的是自转周期，是的：自转约 243 个地球日，公转约 225 个地球日。但由于反向自转，从一次日出到下一次日出只需约 117 个地球日。']
+    ]
+  },
+  Earth: {
+    name: '地球',
+    intro: '地球是离太阳第三近的行星，也是目前唯一已知有生命的世界。液态水覆盖了大部分地表，月球是它的天然卫星。',
+    facts: ['平均半径：约 6,371 千米', '公转一周：约 365.25 天', '地月平均距离：约 384,400 千米'],
+    detail: '依次点选地球和月球，比较它们的半径和轨道数据。',
+    expedition: ['漫步月球', '在月球重力下行走、跳跃，看地球悬在地平线上方。'],
+    about: [
+      '地球与太阳的平均距离约为 1.5 亿千米（1 天文单位）。约 71% 的地表被液态水覆盖，以氮和氧为主的大气保护生命、调节温度。地球是太阳系密度最高的行星，也是四颗岩石行星中最大的一颗。',
+      '地轴倾角约 23.4°，使地球有了四季。月球直径约为地球的四分之一，平均距离约 384,400 千米。月球的引力会引起潮汐，也有助于地轴倾角长期保持稳定。'
+    ],
+    faq: [
+      ['地球为什么有四季？', '地轴倾斜约 23.4°。地球公转时，南北半球轮流朝向和背离太阳，形成夏季和冬季。四季并不是地球与太阳距离变化造成的。'],
+      ['月球离地球有多远？', '平均约 384,400 千米。光走过这段距离大约需要 1.28 秒。'],
+      ['地球绕太阳一周要多久？', '约 365.25 天。多出的约四分之一天，是日历通常每四年增加一个闰日的原因。']
+    ]
+  },
+  Mars: {
+    name: '火星',
+    intro: '火星是一颗寒冷的岩石行星，稀薄的大气以二氧化碳为主。尘土中的氧化铁使它呈现红色。',
+    facts: ['一个火星日：约 24 小时 40 分', '表面重力加速度：3.71 米/秒²，约为地球的 38%', '卫星：火卫一和火卫二'],
+    detail: '聚焦火星，再选择火卫一和火卫二，比较这两颗小卫星。',
+    expedition: ['漫步火星', '在焦糖色的天空下，以地球约 38% 的重力走过尘土平原。'],
+    about: [
+      '火星是离太阳第四近的行星，直径约为地球的一半，距太阳约 2.28 亿千米。它的地表气压不到地球的 1%，液态水很难长期留在地表。但干涸的河谷、湖泊沉积物和水成矿物表明，这里曾有流水。',
+      '火星上有高约 22 千米的奥林匹斯山和长约 4,000 千米的水手谷。一个火星日约为 24 小时 40 分，一年约为 687 个地球日。NASA 的“好奇号”和“毅力号”火星车都曾在地表开展科学探测。'
+    ],
+    faq: [
+      ['火星为什么是红色的？', '火星表面的岩石和尘土富含氧化铁，也就是常说的铁锈，因此呈现红色。'],
+      ['人在火星上能直接呼吸吗？', '不能。火星大气很稀薄，约 95% 是二氧化碳。宇航员需要加压航天服和自己的氧气供应。'],
+      ['火星的一年有多长？', '约 687 个地球日，接近两个地球年。']
+    ]
+  },
+  Jupiter: {
+    name: '木星',
+    intro: '木星是太阳系最大的行星。它的条纹状大气里有强烈风暴，其中就有持续了很久的大红斑。',
+    facts: ['直径：约为地球的 11 倍', '自转一周：约 9 小时 56 分', '伽利略卫星：木卫一、木卫二、木卫三、木卫四'],
+    detail: '选择木星和它的卫星，看看它们的大小和轨道有什么不同。',
+    expedition: ['潜入木星云层', '乘探测器穿过氨云，下降到闪电频发的云层。'],
+    about: [
+      '木星的质量超过其余七颗行星质量总和的两倍，直径约为地球的 11 倍。它主要由氢和氦组成，没有可供站立的固体表面。快速自转帮助形成了彩色云带。木星自转一周不到 10 小时，是八大行星中最快的。',
+      '大红斑是一场比地球还宽的风暴，人类已持续观测它超过 150 年。NASA 2026 年的资料列出 115 颗获国际天文学联合会认可的木星卫星。伽利略在 1610 年发现了其中最大的四颗：火山活跃的木卫一、冰封的木卫二、太阳系最大的卫星木卫三，以及木卫四。'
+    ],
+    faq: [
+      ['能站在木星上吗？', '不能。木星没有可供站立的固体表面，越往深处，氢和氦越密集，温度也越高。'],
+      ['木星比地球大多少？', '木星直径约为地球的 11 倍，体积相当于 1,300 多个地球。'],
+      ['木星有多少颗卫星？', '据 NASA 2026 年的资料，国际天文学联合会已认可 115 颗。随着新卫星得到确认，数字还会变化。'],
+      ['大红斑是什么？', '木星南半球的一场巨型旋转风暴。它比地球还宽，人类已观测它超过 150 年，近年它正缓慢缩小。']
+    ]
+  },
+  Saturn: {
+    name: '土星',
+    intro: '土星是以宽阔光环闻名的气态巨行星。光环主要由水冰颗粒构成，还混有少量岩石和尘埃。',
+    facts: ['主环直径：约 27 万千米', '自转一周：约 10.7 小时', '平均密度：低于水'],
+    detail: '从不同角度观察土星环，再点选卫星比较它们的数据。',
+    expedition: ['穿越土星光环', '与 NASA 的“卡西尼号”一起，在冰粒组成的环面巡航。'],
+    about: [
+      '土星是离太阳第六近、体积第二大的行星，直径约为地球的九倍。它的光环主要由水冰组成，小到尘粒，大到几米宽的冰块。主环横跨约 27 万千米，许多地方却只有几十米厚。',
+      '土星的平均密度比水还低。它自转一周约需 10.7 小时，公转一周约需 29.4 个地球年。据 NASA 资料，截至 2026 年 8 月已确认 293 颗土星卫星。最大的土卫六比水星还大，拥有浓厚的氮气大气和液态甲烷湖。2004 至 2017 年，“卡西尼号”在轨道上研究了土星。'
+    ],
+    faq: [
+      ['土星环由什么组成？', '主要是水冰，小到尘粒，大到几米宽的冰块，另有少量岩石和尘埃。'],
+      ['土星能浮在水上吗？', '从平均密度来看可以，因为土星平均密度比水低。当然，并没有大到能做这个实验的海洋。'],
+      ['土星有多少颗卫星？', '据 NASA 资料，截至 2026 年 8 月已确认 293 颗，其中土卫六最大。新卫星得到确认后数字还会变化。']
+    ]
+  },
+  Uranus: {
+    name: '天王星',
+    intro: '天王星是一颗几乎侧着自转的冰巨行星。大气中的甲烷让它呈现出淡淡的蓝绿色。',
+    facts: ['自转轴倾角：约 97.8°', '公转一周：约 84 个地球年', '唯一飞掠探测器：旅行者 2 号（1986 年）'],
+    detail: '观察天王星倾斜的光环，比较它与内太阳系行星的轨道。',
+    expedition: ['飞越天王星暗环', '与“旅行者 2 号”一起，穿行于狭窄而暗淡的光环之间。'],
+    about: [
+      '天王星是离太阳第七近的行星，直径约为地球的四倍。它的自转轴倾角约 97.8°，几乎是侧着绕太阳公转。每个极点大约有 42 年的白昼，之后又有约 42 年的黑夜。上层大气中的甲烷吸收红光，让它呈现蓝绿色。',
+      '云层下方可能有由水、甲烷和氨等组成的高温高密度流体。天王星有 13 条已知光环，还有许多以文学作品角色命名的卫星。1781 年，赫歇尔用望远镜发现了天王星。1986 年 1 月，“旅行者 2 号”飞掠这里，至今仍是唯一造访过天王星的探测器。'
+    ],
+    faq: [
+      ['天王星为什么侧着转？', '一种解释是，太阳系早期的一次或多次巨大撞击改变了它的自转轴方向。确切原因仍在研究中。'],
+      ['天王星为什么呈蓝绿色？', '上层大气中的甲烷吸收红光，返回太空的光里蓝光和绿光占比更高。'],
+      ['天王星的一年有多长？', '约 84 个地球年。']
+    ]
+  },
+  Neptune: {
+    name: '海王星',
+    intro: '海王星是离太阳最远的行星。这颗寒冷的冰巨行星大气活动剧烈，拥有太阳系中数一数二的强风。',
+    facts: ['风速：最高约每小时 2,000 千米', '公转一周：约 165 个地球年', '唯一飞掠探测器：旅行者 2 号（1989 年）'],
+    detail: '查看海王星的数据，将它的轨道与另外七颗行星作比较。',
+    expedition: ['飞入海王星风暴', '与“旅行者 2 号”一起飞过风暴云层，靠近大暗斑。'],
+    about: [
+      '海王星是第八颗行星，距太阳约 45 亿千米（30 天文单位），接收到的阳光强度只有地球附近的约九百分之一。它比天王星略小，质量却更大。大气中的风速可达每小时约 2,000 千米。',
+      '海王星绕太阳一周约需 165 个地球年，直到 2011 年才完成被发现以来的第一次公转。它是第一颗通过数学预测找到的行星。最大的卫星海卫一反向公转，表面有氮气喷泉，可能来自柯伊伯带。“旅行者 2 号”在 1989 年 8 月飞掠时拍到了大暗斑。'
+    ],
+    faq: [
+      ['人类是怎样发现海王星的？', '天文学家注意到天王星偏离了预测轨道。勒维耶推算出一颗未知行星可能的位置，伽勒于 1846 年在附近找到了海王星。'],
+      ['海王星的风为什么这么强？', '科学家还没有完整答案。海王星向外辐射的能量比从太阳得到的更多，且没有固体表面来阻挡气流。风速可达每小时约 2,000 千米。'],
+      ['海王星的一年有多长？', '公转一周约需 165 个地球年。NASA 行星资料表中列出的回归周期约为 163.7 个地球年。']
+    ]
+  }
+};
+
 function sourceHtml(planet) {
   const links = [
     [`https://science.nasa.gov/${planet.name.toLowerCase()}/`, `NASA Science — ${planet.name}`]
   ];
-  if (planet.name === 'Jupiter') links.push(['https://science.nasa.gov/jupiter/moons/', 'NASA Science — Jupiter moons']);
+  if (planet.name === 'Jupiter') links.push(['https://science.nasa.gov/jupiter/jupiter-moons/', 'NASA Science — Jupiter moons']);
   if (planet.name === 'Saturn') links.push(['https://science.nasa.gov/saturn/moons/', 'NASA Science — Saturn moons']);
   if (planet.name === 'Uranus') links.push(['https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html', 'NASA Uranus Fact Sheet']);
   links.push(['https://nssdc.gsfc.nasa.gov/planetary/factsheet/', 'NASA Planetary Fact Sheet']);
+  links.push(['https://ssd.jpl.nasa.gov/sats/phys_par/', 'JPL satellite radii'], ['https://ssd.jpl.nasa.gov/sats/elem/', 'JPL satellite orbits']);
   return links.map(([href, label]) => `<a href="${href}" rel="noopener" target="_blank">${label}</a>`).join(' · ');
 }
 
@@ -197,23 +332,27 @@ const homeAnchors = {
 
 function buildArticle(planet) {
   const data = articles[planet.name];
+  const zh = guideZh[planet.name];
+  if (zh.about.length !== data.about.length || zh.faq.length !== data.faq.length || zh.facts.length !== planet.facts.length) {
+    throw new Error(`Incomplete bilingual guide: ${planet.name}`);
+  }
   const homeAnchor = homeAnchors[planet.name] || 'solar system simulator';
   return `<!-- PLANET-ARTICLE:START -->
-        <section class="planet-article" aria-label="About ${planet.name} and FAQ">
+        <section class="planet-article" aria-label="About ${planet.name} and FAQ" data-zh-label="${zh.name}介绍与常见问题">
             <details class="panel-accordion">
-                <summary class="panel-accordion-summary"><span id="about-title">About ${planet.name}</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <summary class="panel-accordion-summary"><span id="about-title" data-zh="了解${zh.name}">About ${planet.name}</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
                 <div class="panel-accordion-body">
-${data.about.map(p => `                    <p>${escapeHtml(p)}</p>`).join('\n')}
-                    <p>Open the <a href="./">${homeAnchor}</a> to see ${planet.name} beside the other planets.</p>
+${data.about.map((p, i) => `                    <p data-zh="${escapeHtml(zh.about[i])}">${escapeHtml(p)}</p>`).join('\n')}
+                    <p><span data-zh="打开">Open the</span> <a href="./" data-zh="三维太阳系">${homeAnchor}</a> <span data-zh="，对比${zh.name}和其他行星。">to see ${planet.name} beside the other planets.</span></p>
                 </div>
             </details>
             <details class="panel-accordion">
-                <summary class="panel-accordion-summary"><span>${planet.name}: frequently asked questions (${data.faq.length})</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <summary class="panel-accordion-summary"><span data-zh="${zh.name}常见问题（${data.faq.length}）">${planet.name}: frequently asked questions (${data.faq.length})</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
                 <div class="panel-accordion-body faq-list">
-${data.faq.map(([q, a]) => `                    <details class="faq-item"><summary><h3>${escapeHtml(q)}</h3></summary><p>${escapeHtml(a)}</p></details>`).join('\n')}
+${data.faq.map(([q, a], i) => `                    <details class="faq-item"><summary><h3 data-zh="${escapeHtml(zh.faq[i][0])}">${escapeHtml(q)}</h3></summary><p data-zh="${escapeHtml(zh.faq[i][1])}">${escapeHtml(a)}</p></details>`).join('\n')}
                 </div>
             </details>
-            <p class="planet-sources">Sources: ${sourceHtml(planet)}.</p>
+            <p class="planet-sources"><span data-zh="资料来源：">Sources:</span> ${sourceHtml(planet)}.</p>
         </section>
         <!-- PLANET-ARTICLE:END -->`;
 }
@@ -249,7 +388,8 @@ function buildStructuredData(planet, url, image) {
   };
 }
 
-for (const planet of planets) {
+function buildPlanetPage(planet) {
+  const zh = guideZh[planet.name];
   const slug = planet.name.toLowerCase();
   const canonical = `${SITE}${slug}.html`;
   const image = `${SITE}og/${slug}.jpg`;
@@ -284,14 +424,14 @@ for (const planet of planets) {
 
   const visibleContent = `<!-- PAGE-CONTENT:START -->
         <section class="experience-copy">
-            <p class="eyebrow">Interactive planet view</p>
-            <h1>Explore ${planet.name} in 3D</h1>
-            <p>${escapeHtml(planet.intro)}</p>
+            <p class="eyebrow" data-zh="行星互动视角">Interactive planet view</p>
+            <h1 data-zh="探索${zh.name}">Explore ${planet.name} in 3D</h1>
+            <p data-zh="${escapeHtml(zh.intro)}">${escapeHtml(planet.intro)}</p>
             <ul class="planet-facts">
-${planet.facts.map(fact => `                <li>${escapeHtml(fact)}</li>`).join('\n')}
+${planet.facts.map((fact, i) => `                <li data-zh="${escapeHtml(zh.facts[i])}">${escapeHtml(fact)}</li>`).join('\n')}
             </ul>
-            <p>${escapeHtml(planet.detail)}</p>
-            <p class="model-note"><strong>Model note:</strong> This is an artistic educational visualization. Sizes, distances, and time are compressed for visibility; it is not a live ephemeris or a professional astronomy tool.</p>
+            <p data-zh="${escapeHtml(zh.detail)}">${escapeHtml(planet.detail)}</p>
+            <p class="model-note" data-zh="默认压缩比例与时间。打开行星日历可查看指定日期的位置。">Scale and time are compressed by default. Open Calendar for planet positions by date.</p>
         </section>
         <!-- PAGE-CONTENT:END -->`;
 
@@ -320,17 +460,25 @@ ${planet.facts.map(fact => `                <li>${escapeHtml(fact)}</li>`).join(
   const tile = new RegExp(`\\s*<a class="expedition-tile" href="${href.replace('.', '\\.')}">[^\\n]*</a>`);
   if (!tile.test(html)) throw new Error(`Missing expedition tile for ${href}`);
   html = html.replace(tile, '');
-  const featured = `<a class="expedition-entry" href="${href}"><span class="eyebrow">${planet.name === 'Earth' ? 'Moon' : planet.name} expedition</span><strong>${label} <span aria-hidden="true">↗</span></strong><span>${escapeHtml(text)}</span></a>\n        <!-- EXPEDITIONS:START -->`;
+  const featured = `<a class="expedition-entry" href="${href}"><span class="eyebrow" data-zh="第一人称探索">${planet.name === 'Earth' ? 'Moon' : planet.name} expedition</span><strong><span data-zh="${escapeHtml(zh.expedition[0])}">${label}</span> <span aria-hidden="true">↗</span></strong><span data-zh="${escapeHtml(zh.expedition[1])}">${escapeHtml(text)}</span></a>\n        <!-- EXPEDITIONS:START -->`;
   html = html.replace('<!-- EXPEDITIONS:START -->', featured);
-  html = html.replace('<h2 id="expeditions-title" class="nav-label">First-person expeditions</h2>', '<h2 id="expeditions-title" class="nav-label">More first-person expeditions</h2>');
+  html = html.replace('data-zh="第一人称探索">First-person expeditions</h2>', 'data-zh="更多第一人称探索">More first-person expeditions</h2>');
 
   html = html.replace(
     new RegExp(`<a href="${slug}\\.html" data-focus="${planet.name}">`, 'i'),
     `<a href="${slug}.html" data-focus="${planet.name}" aria-current="page">`
   );
 
-  fs.writeFileSync(path.join(root, `${slug}.html`), html, 'utf8');
-  console.log(`Generated ${slug}.html`);
+  return html;
 }
 
-console.log(`Generated ${planets.length} visible, page-specific planet pages.`);
+// Let the validator render the same templates without overwriting stale output.
+module.exports = { planets, buildPlanetPage };
+if (require.main === module) {
+  for (const planet of planets) {
+    const file = planet.name.toLowerCase() + '.html';
+    fs.writeFileSync(path.join(root, file), buildPlanetPage(planet), 'utf8');
+    console.log(`Generated ${file}`);
+  }
+  console.log(`Generated ${planets.length} visible, page-specific planet pages.`);
+}

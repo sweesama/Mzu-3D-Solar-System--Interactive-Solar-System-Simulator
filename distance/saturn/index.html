@@ -89,8 +89,9 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/article.css">
+    <link rel="stylesheet" href="/article.css?v=20261220">
     <script src="/analytics.js"></script>
+    <link rel="stylesheet" href="/site-language.css">
 </head>
 <body data-sky="body-distance" data-body="Saturn">
     <header class="site-header">
@@ -107,7 +108,7 @@
         <p class="eyebrow">Live · Saturn</p>
         <h1>How far is Saturn from Earth right now?</h1>
         <p class="lead">How far Saturn is from Earth right now is the centre-to-centre distance below. NASA’s range is 1,205.5 million km to 1,658.6 million km, and even at the near end the light takes more than an hour.</p>
-        <p><a class="cta" href="/saturn.html">See Saturn in 3D</a><a class="cta secondary" href="/distance/">All distances</a></p>
+        <p><a class="cta" href="/saturn.html">Explore Saturn in 3D</a><a class="cta secondary" href="/distance/">All distances</a></p>
         <p id="sky-clock" class="note">Computing the distance from your device’s clock…</p>
         <section class="distance-now">
             <p id="dist-km" class="distance-figure">Computing…</p>
@@ -118,6 +119,7 @@
                 <dt>Motion</dt><dd id="dist-motion">…</dd>
                 <dt>Next closest approach</dt><dd id="dist-next">…</dd>
             </dl>
+            <a class="orbit-now" href="/?focus=Saturn&amp;date=now">View Saturn’s current position in 3D</a>
         </section>
         <noscript><p>These live figures need JavaScript. They are calculated in your browser from published orbital elements. Nothing is fetched from a server.</p></noscript>
 
@@ -154,9 +156,12 @@
     <footer class="site-footer">
         <p>Sky and compare: <a href="/distance/">Distances now</a> · <a href="/visible-tonight/">Visible tonight</a> · <a href="/moon-phase/">Moon phase</a> · <a href="/gas-giants/">Gas giants</a> · <a href="/size-comparison/">Size comparison</a></p>
         <p><a href="/planet-sizes-and-distances.html">Sizes &amp; distances</a> · <a href="/">Solar System Simulator</a></p>
-        <p>Live figures are computed in your browser. They are approximate, not a telescope ephemeris. The 3D model is a separate artistic view.</p>
+        <p>Your browser estimates these values. Calendar tracks the eight planets in 3D. The Moon and Pluto follow illustrative orbits in that view.</p>
     </footer>
-    <script src="/sky-ephemeris.js"></script>
-    <script src="/sky-pages.js"></script>
+    <script src="/sky-ephemeris.js?v=20261220"></script>
+    <script src="/site-language.js"></script>
+    <script src="/locales/articles.js"></script>
+    <script src="/auxiliary-i18n.js"></script>
+    <script src="/sky-pages.js?v=20261220"></script>
 </body>
 </html>

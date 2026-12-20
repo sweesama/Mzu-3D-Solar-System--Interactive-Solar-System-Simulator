@@ -1,0 +1,71 @@
+'use strict';
+
+// Verify language selection on first paint, live updates, article copy,
+// accessibility labels, hidden panels and the narrow mobile viewport.
+const {run, switchLanguage} = require('./browser-test-server.cjs');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const urls = [...fs.readFileSync('sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map(m => new URL(m[1]).pathname);
+assert.equal(urls.length,38);
+
+function inspect() {
+    const leftovers = new Set();
+    const skip = 'script,style,pre,code,textarea,noscript,.lang-zh,[translate=no],[data-language-control]';
+    const record = str => {
+        const value = str.replace(/\s+/g,' ').trim();
+        // Ignore original publication titles used as source citations.
+        const copy = value.replace(/Explanatory Supplement to the Astronomical Almanac|NASA[’'s ]*Moon Fact Sheet/g,'');
+        if (/[\u3400-\u9fff]|(?<!\p{L})(the|with|without|across|which|from|your|you|does|can|our|of|through|sunlight|open|days|years|what|how|this|where|about|not|are|into|and|using|between|closest|each|only|instead|click|drag|learn|about|worlds|saved|their|for|earth|next|select|distance|search|speed|orbit|moon|light|north)(?!\p{L})/iu.test(copy)) {
+            leftovers.add(value.slice(0,155));
+        }
+    };
+    const walker = document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) if (!node.parentElement.closest(skip)) record(node.data);
+    for (const attr of ['aria-label','title','placeholder','data-label','alt']) {
+        for (const el of document.querySelectorAll('['+attr+']')) if (!el.closest(skip)) record(el.getAttribute(attr));
+    }
+    return {
+        lang: document.documentElement.lang,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        title: document.title,
+        leftovers: [...leftovers]
+    };
+}
+
+run(async (browser,baseURL) => {
+    const ctx = await browser.newContext({baseURL,locale:'pt-BR',viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    const errors=[];
+    await ctx.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== baseURL) return route.abort();
+        if (url.pathname==='/' && url.searchParams.get('embed')==='1') return route.fulfill({contentType:'text/html',body:'<html></html>'});
+        return route.continue();
+    });
+    const page=await ctx.newPage();
+    page.on('pageerror', e => errors.push([page.url(),e.message]));
+    page.on('response', r => { if (r.status()>=400) errors.push([r.status(),r.url()]); });
+    await page.addInitScript(()=>window===window.top && localStorage.removeItem('mzu-solar-lang'));
+    const pages=urls.filter(path => !process.env.CHECK_ONLY || new RegExp(process.env.CHECK_ONLY).test(path));
+    for (const path of pages) {
+        await page.goto(path+'?quality=low',{waitUntil:'domcontentloaded',timeout:90000});
+        await page.waitForSelector('#site-language-panel',{state:'attached',timeout:90000});
+        if (await page.locator('#loading-screen').count()) await page.waitForSelector('#loading-screen',{state:'hidden',timeout:90000});
+        for (const lang of ['pt-BR','es']) {
+            if (lang==='es') await switchLanguage(page,'es');
+            await page.waitForTimeout(150);
+            const info=await page.evaluate(inspect);
+            assert.equal(info.lang,lang,path);
+            if (info.overflow>1 || info.leftovers.length) errors.push([path,info]);
+            if (path==='/distance/sun/') {
+                assert.match(await page.textContent('#dist-au'), /\d,\d+ UA/, lang+' decimal separator');
+            }
+            if (path==='/embed.html') assert.match(await page.getAttribute('#embed-preview','src'),new RegExp('lang='+lang.slice(0,2)));
+        }
+    }
+    await ctx.close();
+    if (process.env.CHECK_REPORT) fs.writeFileSync(process.env.CHECK_REPORT,JSON.stringify(errors,null,2));
+    if (errors.length) throw new Error(errors.length+' issues. First issue: '+JSON.stringify(errors[0]).slice(0,800));
+    console.log('Verified Portuguese and Spanish across',pages.length,'pages');
+});

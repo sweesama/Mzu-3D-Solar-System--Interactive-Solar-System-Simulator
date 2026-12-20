@@ -472,7 +472,7 @@ const runtimeCode = `// 宇宙探索天文目录与纯函数检索模块（由 b
     const OBLIQUITY = 23.4393 * DEG;
     const RAW_STARS = ${JSON.stringify(packedStars)};
     const STARS = RAW_STARS.map(r => ({
-        id: r[0], hip: r[1], en: r[2], zh: r[3], bayer: r[4], con: r[5],
+        id: r[0], hip: r[1], en: r[2], zh: r[3], bayer: r[4].includes('undefined') ? 'HIP ' + r[1] : r[4], con: r[5],
         ra: r[6], dec: r[7], mag: r[8], ly: r[9], temp: r[10], rSun: r[11],
         aliases: Array.isArray(r[12]) ? r[12] : undefined,
         storyEn: r[13] || undefined, storyZh: r[14] || undefined
@@ -570,8 +570,15 @@ const runtimeCode = `// 宇宙探索天文目录与纯函数检索模块（由 b
     }
 
     // 统一归一化用于快速检索
+    // Keep international names searchable even on keyboards without accents.
+    function scoreName(en, q, bonus) {
+        const names = globalThis.SiteLanguage?.aliases(en) || [];
+        let best = scoreField(en, q, bonus);
+        for (const name of names) best = Math.max(best, scoreField(name, q, bonus));
+        return best;
+    }
     function norm(s) {
-        return String(s || '').toLowerCase().replace(/[\\s·'’\\-_()+*]+/g, '');
+        return String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[\\s·'’\\-_()+*]+/g, '');
     }
 
     function scoreField(field, q, exactBonus) {
@@ -597,7 +604,7 @@ const runtimeCode = `// 宇宙探索天文目录与纯函数检索模块（由 b
             if (!en || seenSolar.has(en) || /^Asteroid \\d+$/.test(en)) continue;
             seenSolar.add(en);
             const zhList = SOLAR_NAMES[en] || [];
-            let score = Math.max(scoreField(en, q, 22), ...zhList.map((z, i) => scoreField(z, q, i === 0 ? 22 : 14)));
+            let score = Math.max(scoreName(en, q, 22), ...zhList.map((z, i) => scoreField(z, q, i === 0 ? 22 : 14)));
             if (score > 0) {
                 if (!obj.isMoon && !obj.isAsteroid) score += 6;
                 results.push({
@@ -611,7 +618,7 @@ const runtimeCode = `// 宇宙探索天文目录与纯函数检索模块（由 b
         for (const s of STARS) {
             const rankBoost = Math.max(0, 12 - (s.mag + 1.5) * 2);
             let score = Math.max(
-                scoreField(s.en, q, 18),
+                scoreName(s.en, q, 18),
                 scoreField(s.zh, q, 18),
                 scoreField(s.bayer, q, 8),
                 scoreField(s.id, q, 10),
@@ -629,7 +636,7 @@ const runtimeCode = `// 宇宙探索天文目录与纯函数检索模块（由 b
         // 3. 88 星座
         for (const c of CONSTELLATIONS) {
             let score = Math.max(
-                scoreField(c.en, q, 16),
+                scoreName(c.en, q, 16),
                 scoreField(c.zh, q, 16),
                 scoreField(c.id, q, 6),
                 scoreField(c.meaning, q, 6),
@@ -647,7 +654,7 @@ const runtimeCode = `// 宇宙探索天文目录与纯函数检索模块（由 b
         // 4. 著名星群与深空地标
         for (const a of ASTERISMS) {
             const score = Math.max(
-                scoreField(a.en, q, 17),
+                scoreName(a.en, q, 17),
                 scoreField(a.zh, q, 17),
                 scoreField(a.id, q, 12),
                 ...(a.aliases || []).map(x => scoreField(x, q, 14))
@@ -658,7 +665,7 @@ const runtimeCode = `// 宇宙探索天文目录与纯函数检索模块（由 b
         }
         for (const d of DEEP_SKY) {
             const score = Math.max(
-                scoreField(d.en, q, 17),
+                scoreName(d.en, q, 17),
                 scoreField(d.zh, q, 17),
                 scoreField(d.id, q, 14),
                 ...(d.aliases || []).map(x => scoreField(x, q, 16))

@@ -1,0 +1,182 @@
+/* Leave space for the last expedition row on a short laptop. */
+@media (min-width: 1025px) and (max-height: 825px) {
+    #experience-panel { padding: 16px 18px; }
+    #experience-panel .guide-head { margin-bottom: 10px; }
+    #experience-panel .primary-actions { margin-block: 10px; }
+    .expeditions { margin-top: 0; border-top: 0; }
+    /* A returning explorer gets a resume link in place of the generic invitation. */
+    #resume-discovery:not([hidden]) ~ .expeditions .expeditions-intro { display: none; }
+    #resume-discovery:not([hidden]) ~ .expeditions .expedition-tile { padding-block: 7px; }
+    #experience-panel #resume-discovery { margin: 5px 0; padding-block: 7px; }
+}
+.mission-links {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    border-block: 1px solid var(--line);
+    margin-top: 12px;
+}
+.mission-links > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 42px;
+    padding: 4px 1px;
+    text-align: center;
+    text-decoration: none;
+    border: 0;
+    background: none;
+    color: #c3d9ff;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+.mission-links > :disabled { opacity: .55; cursor: help; }
+.mission-links a:last-child { flex-direction: column; gap: 0; }
+.mission-links > :hover { background: #aacbff12; color: white; }
+#resume-discovery {
+    display: block;
+    margin: 8px 0;
+    padding: 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #ffdd92;
+    background: #ffca4b12;
+    text-decoration: none;
+}
+#resume-discovery:hover { background: #ffca4b21; }
+#passport-count { color: var(--accent); font: 11px/1.2 ui-monospace, monospace; }
+#simulation-note { line-height: 1.6; color: #dae6f8; }
+#view-nav, #calendar {
+    position: fixed;
+    top: var(--tools-top, 82px);
+    right: 14px;
+    z-index: 1080;
+}
+#view-nav { display: flex; gap: 6px; justify-content: center; }
+#view-nav button, .calendar-date input, #calendar button:not(.icon-button), #calendar select,
+#journey button, #journey select {
+    min-width: 0;
+    padding: 6px 11px;
+    min-height: 40px;
+    font: 500 13px/1.3 system-ui, sans-serif;
+    color: #eef4ff;
+    background: rgba(12, 18, 30, .92);
+    border: 1px solid rgba(188,211,255,.24);
+    border-radius: 9px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+#view-nav #focus-back { min-width: 40px; font-size: 18px; }
+#view-nav #focus-overview, #calendar #calendar-share { color: var(--accent); }
+#view-nav button:hover, #calendar button:hover, #journey button:hover { border-color: #ffca4b88; }
+#view-nav #calendar-status { font-variant-numeric: tabular-nums; color: #c3d9ff; }
+body:is(.clean-view-mode,.embed-mode) :is(#view-nav,#calendar),
+body.calendar-open :is(#view-nav,#info-panel) { display: none !important; }
+#calendar {
+    width: min(405px, calc(100% - 20px));
+    padding: 14px 16px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    box-shadow: 0 15px 50px #0006;
+    backdrop-filter: blur(15px);
+    background: var(--panel);
+    overflow: auto;
+    max-height: calc(100dvh - var(--tools-top, 82px) - 14px);
+    overscroll-behavior: contain;
+}
+.mission-head, .calendar-date, .calendar-play, .calendar-footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: space-between;
+}
+.mission-head h2 { margin: 0; font-size: 18px; }
+.calendar-date { margin: 10px 0 2px; font-size: 12px; color: #a8b9d3; }
+.calendar-date input { flex: 1 1 auto; width: 100%; color-scheme: dark; padding-inline: 6px; }
+.calendar-date #calendar-now { flex: none; white-space: nowrap; }
+.calendar-play > button { flex: 1; }
+.calendar-play select { flex: 2; }
+#calendar button[aria-pressed="true"], #journey button[aria-pressed="true"] {
+    background: #ffca4b24;
+    border-color: #ffca4bb3;
+    color: #ffdc84;
+}
+#calendar-scrub, #journey-progress { width: 100%; height: 34px; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: pan-y; }
+#calendar-caption { margin: 12px 0; font-size: 12px; line-height: 1.5; color: #c4cee0; }
+#calendar-caption a { color: var(--focus); }
+#time-select:disabled { opacity: .55; cursor: default; }
+@media (min-width: 1025px) {
+    body:has(#view-nav:not([hidden])) #info-panel { max-height: calc(100dvh - var(--tools-top,82px) - 66px); }
+}
+@media (max-width: 1024px) {
+    #view-nav { right: 10px; left: 10px; pointer-events: none; }
+    #view-nav button { padding-inline: 9px; pointer-events: auto; }
+    .guide-open :is(#view-nav,#calendar) { display: none !important; }
+    .mission-links > * { min-height: 44px; font-size: 12px; }
+    #calendar {
+        top: auto;
+        inset-inline: 10px;
+        margin-inline: auto;
+        bottom: calc(var(--edge-bottom) + 54px);
+        max-height: calc(100dvh - var(--tools-top,72px) - var(--edge-bottom) - 58px);
+    }
+    #calendar button:not(.icon-button), #calendar select { min-height: 44px; }
+}
+@media (max-width: 399px) {
+    #view-nav { gap: 4px; }
+    #view-nav button { font-size: 12px; padding-inline: 6px; }
+    #calendar { padding: 10px; }
+    #calendar input[type="datetime-local"] { font-size: 12px; }
+    #passport-count { font-size: 10px; }
+}
+@media (max-width: 1024px) and (orientation: landscape) {
+    #calendar { margin-right: 0; width: min(385px, 50vw); }
+    body:has(#view-nav:not([hidden])) #info-panel { max-height: calc(100dvh - var(--tools-top,72px) - var(--edge-bottom) - 100px); }
+}
+body.journey-active > :not(canvas,#journey,#action-toast,#loading-screen) { display: none !important; }
+body.journey-active canvas { pointer-events: none; }
+body.journey-active #action-toast { z-index: 1505; }
+@media (max-width: 1024px) {
+    .mission-links + .expeditions { border-top: 0; margin-top: 0; }
+}
+#journey {
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background: linear-gradient(to bottom,#030711aa,transparent 17%,transparent 48%,#020511dd 96%);
+}
+.journey-header, .journey-stats, .journey-controls { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.journey-header { margin-bottom: auto; }
+#journey-route { color: #d3dbed; font-size: 13px; letter-spacing: .025em; }
+.journey-caption { width: min(560px, 100%); margin: 0 auto 16px; text-align: center; text-shadow: 0 1px 8px #000, 0 1px 12px #000; }
+#journey-step { color: var(--accent); font-size: 12px; letter-spacing: .13em; margin: 0; text-transform: uppercase; }
+.journey-caption h2 { margin: 4px 0 8px; font-size: clamp(23px, 3vw, 38px); line-height: 1.1; }
+#journey-text { margin: 0; color: #dce4ef; font-size: clamp(14px, 1.5vw, 17px); line-height: 1.5; }
+.journey-deck { width: min(540px, 100%); margin-inline: auto; }
+.journey-stats { font-size: 13px; font-variant-numeric: tabular-nums; color: #b3c8e8; }
+.journey-controls { justify-content: center; }
+#journey button, #journey select { min-width: 44px; min-height: 44px; }
+#journey-play { min-width: 78px !important; color: var(--accent) !important; }
+#journey button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 410px), (max-height: 530px) {
+    #journey { padding: max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom)); }
+    #journey button, #journey select { padding: 4px 6px; font-size: 12px; }
+    #journey-play { min-width: 62px !important; }
+    .journey-controls { gap: 4px; }
+    .journey-stats, #journey-route { font-size: 11px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+    #journey { padding-inline: max(16px,env(safe-area-inset-left)); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 10px; }
+    .journey-header { grid-column: span 2; }
+    .journey-caption { grid-column: 2; align-self: end; text-align: left; margin: 0; }
+    .journey-deck { grid-column: 2; }
+    #journey-text { font-size: 13px; }
+    #journey-progress { height: 24px; }
+    .journey-controls { justify-content: space-between; }
+}

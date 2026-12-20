@@ -41,22 +41,12 @@ const planetTour = [
     }
 ];
 
-const LANG_STORAGE_KEY = 'mzu-solar-lang';
+const compactExplorer = window.matchMedia('(max-width: 1024px)');
 let currentTourStep = -1;
 let toastTimer = null;
 let lastInspected = null;
 
-function readInitialLang() {
-    const paramLang = typeof pageParameters !== 'undefined' ? pageParameters.get('lang') : null;
-    if (paramLang === 'zh' || paramLang === 'en') return paramLang;
-    try {
-        const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
-        if (saved === 'zh' || saved === 'en') return saved;
-    } catch (error) { /* ignore storage restrictions */ }
-    return 'en';
-}
-
-window.UI_LANG = readInitialLang();
+window.UI_LANG = SiteLanguage.read();
 const isZh = () => window.UI_LANG === 'zh';
 
 const SOLAR_TYPE_ZH = {
@@ -149,7 +139,7 @@ function changeQualityPreference(preference) {
         stored = false;
     }
 
-    const url = new URL(window.location.href);
+    const url = buildCurrentViewUrl();
     if (stored || normalized === 'auto') url.searchParams.delete('quality');
     else url.searchParams.set('quality', normalized);
     trackExperienceEvent('solar_quality_change', { quality_preference: normalized });
@@ -166,31 +156,50 @@ function kelvinToCssRgb(kelvin) {
     return `rgb(${clampByte(r)}, ${clampByte(g)}, ${clampByte(b)})`;
 }
 
-// 计算阳光从太阳到达某颗太阳系天体所需的时间（1 AU ≈ 499.005 秒）
-function formatSolarLightTime(au) {
+function lightDuration(au) {
     if (!Number.isFinite(au) || au <= 0) return '';
-    const sec = au * 499.00478;
-    if (isZh()) {
-        if (sec < 90) return `阳光到达需约 ${Math.round(sec)} 秒`;
-        if (sec < 3600) {
-            const m = Math.floor(sec / 60), s = Math.round(sec % 60);
-            return s > 0 ? `阳光到达需约 ${m} 分 ${s} 秒` : `阳光到达需约 ${m} 分钟`;
-        }
-        const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
-        return h < 48 ? `阳光到达需约 ${h} 小时 ${m} 分` : `距太阳约 ${(sec / 86400).toFixed(1)} 光日`;
+    const seconds = au * KM_PER_AU / 299792.458;
+    const zh = isZh();
+    if (seconds < 1) return `${Math.round(seconds * 1000)} ${zh ? '毫秒' : 'ms'}`;
+    if (seconds < 60) return `${Number(seconds.toFixed(2))} ${zh ? '秒' : 'sec'}`;
+    if (seconds >= 172800) return `${(seconds / 86400).toFixed(1)} ${zh ? '天' : 'days'}`;
+    const hours = seconds >= 3600;
+    const total = Math.round(hours ? seconds / 60 : seconds);
+    const units = hours ? (zh ? ['小时', '分'] : ['hr', 'min']) : (zh ? ['分', '秒'] : ['min', 'sec']);
+    const remainder = total % 60;
+    return `${Math.floor(total / 60)} ${units[0]}` + (remainder ? ` ${remainder} ${units[1]}` : '');
+}
+
+function bodyReference(data) {
+    const earth = planetData.find(planet => planet.isEarth);
+    const ratio = data.radiusMetric / earth.radiusMetric;
+    const radius = Number.isFinite(ratio) && ratio > 0
+        ? (ratio < 0.1 ? ratio.toPrecision(3) : ratio.toFixed(2)) : (isZh() ? '暂无数据' : 'N/A');
+    // Satellite axes measure the short leg from the parent, not the trip from the Sun.
+    const moon = data.type === 'Moon';
+    const parent = moon && planetData.find(planet => planet.moons?.includes(data));
+    const sunlight = lightDuration(moon ? parent?.orbitSemiMajorAxisAU : data.orbitSemiMajorAxisAU);
+    const parentLight = parent ? lightDuration(data.orbitSemiMajorAxisAU) : '';
+    return { radius, parent, sunlight, parentLight };
+}
+
+function refreshAssetNote() {
+    const note = document.getElementById('info-asset-note');
+    if (!note) return;
+    note.hidden = !(lastInspected?.kind === 'solar' && lastInspected.data.surfaceFallback);
+    if (note.hidden) {
+        note.textContent = '';
+    } else if (lastInspected.data.type === 'Asteroid') {
+        note.textContent = isZh() ? '模型未能加载，正在显示示意形状。' : 'Model unavailable. Showing an illustrative shape.';
+    } else {
+        note.textContent = isZh() ? '部分贴图未能加载，正在显示简化外观。' : 'Some textures were unavailable. Showing a simplified view.';
     }
-    if (sec < 90) return `~${Math.round(sec)} sec from the Sun at light speed`;
-    if (sec < 3600) {
-        const m = Math.floor(sec / 60), s = Math.round(sec % 60);
-        return s > 0 ? `~${m} min ${s} sec of sunlight travel` : `~${m} min of sunlight travel`;
-    }
-    const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
-    return h < 48 ? `~${h} hr ${m} min of sunlight travel` : `~${(sec / 86400).toFixed(1)} light-days from the Sun`;
 }
 
 function fillObjectInfo(data) {
     if (!data) return;
     lastInspected = { kind: 'solar', data };
+    refreshAssetNote();
     const solarFields = document.getElementById('info-solar-fields');
     const skyFields = document.getElementById('info-sky-fields');
     const badge = document.getElementById('info-badge');
@@ -198,43 +207,70 @@ function fillObjectInfo(data) {
     if (skyFields) skyFields.hidden = true;
 
     const enName = data.displayName || data.name || 'Celestial object';
+    window.SolarTimeline?.updateDistance();
+    const simulated = data.simulated === true;
+    const note = document.getElementById('simulation-note');
+    note.hidden = !simulated;
+    for (const id of ['radius-metric', 'radius-relative', 'orbit-au', 'orbit-scene', 'eccentricity']) {
+        document.getElementById('info-' + id).hidden = simulated;
+    }
+    if (simulated) {
+        const number = enName.split(' ').pop();
+        document.getElementById('info-title').textContent = isZh() ? '模拟小行星 ' + number : 'Simulated asteroid ' + number;
+        badge.textContent = isZh() ? '主小行星带 · 示意' : 'Main belt · Illustration';
+        badge.hidden = false;
+        note.textContent = isZh()
+            ? '这是模型生成的岩石。编号只用于在这里再次找到它，大小和轨道都是示意。'
+            : 'This rock was generated for the model. Its number is local to this scene. Its size and orbit are illustrative.';
+        document.getElementById('info-light-solar').hidden = true;
+        document.getElementById('info-solar-actions').hidden = true;
+        document.getElementById('info-panel').style.display = 'block';
+        return;
+    }
     const zhName = window.SkyCatalog ? window.SkyCatalog.getSolarZh(enName) : '';
     const zh = isZh();
     const rawType = data.type || 'Unknown';
     const typeLabel = zh ? (SOLAR_TYPE_ZH[rawType] || rawType) : rawType;
+    const { radius, parent, sunlight, parentLight } = bodyReference(data);
+    const parentName = parent && ((zh && window.SkyCatalog?.getSolarZh(parent.name)) || parent.name);
+    const estimate = data.estimatedRadius ? '~' : '';
 
     if (badge) {
         badge.textContent = zh ? `太阳系 · ${typeLabel}` : `Solar System · ${rawType}`;
         badge.hidden = false;
     }
     document.getElementById('info-title').innerText = zh ? (zhName || enName) : enName;
-    document.getElementById('info-name').innerText = zh ? `名称：${zhName || enName}` : `Name: ${enName}`;
-    document.getElementById('info-type').innerText = zh ? `类型：${typeLabel}` : `Type: ${rawType}`;
-    document.getElementById('info-radius-metric').innerText = zh
-        ? `半径 (km)：${data.radiusMetric !== undefined ? data.radiusMetric.toLocaleString() : 'N/A'}`
-        : `Radius (km): ${data.radiusMetric !== undefined ? data.radiusMetric.toLocaleString() : 'N/A'}`;
-    document.getElementById('info-radius-relative').innerText = zh
-        ? `相对半径 (地球=1)：${data.radius !== undefined ? data.radius.toFixed(2) : 'N/A'}`
-        : `Radius (Earth=1): ${data.radius !== undefined ? data.radius.toFixed(2) : 'N/A'}`;
-    document.getElementById('info-orbit-au').innerText = zh
-        ? `轨道半长轴 (AU)：${data.orbitSemiMajorAxisAU !== undefined ? (data.orbitSemiMajorAxisAU === 0 && data.type === 'Star' ? '太阳系中心' : data.orbitSemiMajorAxisAU.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })) : 'N/A'}`
-        : `Orbital semi-major axis (AU): ${data.orbitSemiMajorAxisAU !== undefined ? (data.orbitSemiMajorAxisAU === 0 && data.type === 'Star' ? 'Solar Center' : data.orbitSemiMajorAxisAU.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })) : 'N/A'}`;
+    const km = Number.isFinite(data.radiusMetric) ? data.radiusMetric.toLocaleString(zh ? 'zh-CN' : 'en') : (zh ? '暂无数据' : 'N/A');
+    document.getElementById('info-radius-metric').textContent = zh
+        ? `平均半径（千米）：${estimate}${km}`
+        : `Mean radius (km): ${estimate}${km}`;
+    document.getElementById('info-radius-relative').textContent = (zh ? '相对半径 (地球=1)：' : 'Radius (Earth=1): ') + estimate + radius;
+    const axis = data.orbitSemiMajorAxisAU;
+    const orbit = document.getElementById('info-orbit-au');
+    if (parent && Number.isFinite(axis)) {
+        const distance = Math.round(axis * KM_PER_AU).toLocaleString();
+        orbit.textContent = zh
+            ? `绕${parentName}轨道半长轴：${distance} 千米`
+            : `Orbit about ${parentName} (semi-major axis): ${distance} km`;
+    } else {
+        const value = rawType === 'Star' ? (zh ? '太阳系中心' : 'Solar center') : Number.isFinite(axis) ? axis.toFixed(3) : (zh ? '暂无数据' : 'N/A');
+        orbit.textContent = (zh ? '轨道半长轴 (AU)：' : 'Orbital semi-major axis (AU): ') + value;
+    }
     document.getElementById('info-orbit-scene').innerText = zh
-        ? `场景轨道半径：${data.orbitRadius !== undefined ? (data.orbitRadius === 0 && data.type === 'Star' ? '中心' : data.orbitRadius.toFixed(1)) : 'N/A'}`
+        ? `场景轨道半径：${data.orbitRadius !== undefined ? (data.orbitRadius === 0 && data.type === 'Star' ? '中心' : data.orbitRadius.toFixed(1)) : '暂无数据'}`
         : `Orbit (visual units): ${data.orbitRadius !== undefined ? (data.orbitRadius === 0 && data.type === 'Star' ? 'Centre' : data.orbitRadius.toFixed(1)) : 'N/A'}`;
     document.getElementById('info-eccentricity').innerText = zh
-        ? `轨道偏心率：${data.e !== undefined ? data.e.toFixed(4) : (data.eccentricity !== undefined ? data.eccentricity.toFixed(4) : 'N/A')}`
+        ? `轨道偏心率：${data.e !== undefined ? data.e.toFixed(4) : (data.eccentricity !== undefined ? data.eccentricity.toFixed(4) : '暂无数据')}`
         : `Orbital eccentricity: ${data.e !== undefined ? data.e.toFixed(4) : (data.eccentricity !== undefined ? data.eccentricity.toFixed(4) : 'N/A')}`;
 
     const lightEl = document.getElementById('info-light-solar');
     if (lightEl) {
-        const lt = formatSolarLightTime(data.orbitSemiMajorAxisAU);
-        if (lt) {
-            lightEl.textContent = zh ? `光速尺度：${lt}` : `Light travel: ${lt}`;
-            lightEl.hidden = false;
-        } else {
-            lightEl.hidden = true;
-        }
+        const orbitName = parentName || (zh ? zhName || enName : enName);
+        const lines = [];
+        if (sunlight) lines.push(zh ? `阳光到达${orbitName}轨道：约 ${sunlight}` : `Sunlight to ${orbitName} orbit: ~${sunlight}`);
+        if (parentLight) lines.push(zh ? `${parentName}到${zhName || enName}的光行时间：约 ${parentLight}` : `Light from ${parentName} to ${enName}: ~${parentLight}`);
+        lightEl.textContent = lines.map(line => SiteLanguage.t(line)).join('\n');
+        lightEl.hidden = !lines.length;
     }
 
     const solarActions = document.getElementById('info-solar-actions');
@@ -274,6 +310,7 @@ function fillSkyObjectInfo(item) {
     const skyFields = document.getElementById('info-sky-fields');
     if (!skyFields || !item) return;
     lastInspected = { kind: 'sky', data: item };
+    refreshAssetNote();
     if (solarFields) solarFields.hidden = true;
     skyFields.hidden = false;
 
@@ -307,7 +344,7 @@ function fillSkyObjectInfo(item) {
         }
     } else if (item.kind === 'constellation') {
         subtitleEl.textContent = zh
-            ? `${item.en} (${item.id})`
+            ? `星座缩写 ${item.id}`
             : [item.id, item.meaning ? `“${item.meaning}”` : 'Official IAU sky region'].filter(Boolean).join(' · ');
     } else {
         subtitleEl.textContent = zh
@@ -451,11 +488,30 @@ function findCelestialObject(name) {
 function buildCurrentViewUrl() {
     const url = new URL(window.location.href);
     if (window.CURRENT_FOCUS) url.searchParams.set('focus', window.CURRENT_FOCUS);
+    else {
+        url.searchParams.delete('focus');
+        if (window.INITIAL_PLANET) url.pathname = new URL('./', url).pathname;
+    }
+    if (window.SolarTimeline?.active()) url.searchParams.set('date', new Date(SolarTimeline.time()).toISOString());
+    else url.searchParams.delete('date');
+    if (url.searchParams.has('lang')) url.searchParams.set('lang', window.UI_LANG);
     return url;
+}
+
+function setDetailsExpanded(expanded) {
+    const panel = document.getElementById('info-panel');
+    const toggle = document.getElementById('info-toggle');
+    panel.classList.toggle('folded', !expanded);
+    panel.scrollTop = 0;
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.textContent = expanded ? (isZh() ? '收起' : 'Less') : (isZh() ? '详情' : 'Details');
 }
 
 function syncFocusedView(name, source = 'unknown') {
     if (!name) return;
+    if (compactExplorer.matches && source.startsWith('canvas-')) setGuideVisible(false);
+    setDetailsExpanded(true);
+    window.ExplorerTools?.visit(name, source);
     window.CURRENT_FOCUS = name;
     // 不再用 history.replaceState 改写 ?focus=：否则 GA4 增强型衡量会把每次点选行星/恒星都重复计成一次 page_view，
     // 导致首页浏览量虚高近 10 倍。分享和复制嵌入时由 buildCurrentViewUrl() 动态拼出 ?focus= 链接。
@@ -477,34 +533,100 @@ function syncFocusedView(name, source = 'unknown') {
 }
 
 function focusCelestialObject(name, options = {}) {
-    const { updateUrl = true, duration = 1300, source = 'guide' } = options;
+    const { duration = 1300, source = 'guide' } = options;
     const target = findCelestialObject(name);
     if (!target || !target.mesh) {
         if (typeof window.focusSkyObject === 'function' && window.focusSkyObject(name, options)) return true;
-        showToast(isZh() ? `未在当前场景找到 ${name}。` : `Could not find ${name} in this scene.`);
+        const label = isZh() ? (window.SkyCatalog?.getSolarZh(name) || name) : name;
+        showToast(isZh() ? `未在当前场景找到 ${label}。` : `Could not find ${name} in this scene.`);
         return false;
     }
 
-    if (window.SKY_EXPLORER) window.SKY_EXPLORER.clearSkySelection();
     const data = target.mesh.userData || target;
     if (data.type && /belt/i.test(data.type)) return false;
-
-    fillObjectInfo(data);
-    flyCameraToObject(target.mesh, data, duration);
-
-    if (updateUrl) syncFocusedView(data.displayName || data.name || name, source);
+    selectObject(target.mesh, data, { duration, source });
     return true;
 }
 
-function setGuideVisible(visible) {
+function setGuideVisible(visible, record = true) {
     const panel = document.getElementById('experience-panel');
     const openButton = document.getElementById('panel-open');
     const quickSearch = document.getElementById('quick-search-open');
     if (!panel || !openButton) return;
+    const changed = panel.hidden === visible;
+    const restoreFocus = !visible && panel.contains(document.activeElement);
+    document.body.classList.toggle('guide-open', visible);
+    panel.classList.remove('touring');
     panel.hidden = !visible;
     openButton.hidden = visible;
+    openButton.setAttribute('aria-expanded', String(visible));
     if (quickSearch) quickSearch.hidden = visible;
-    trackExperienceEvent(visible ? 'solar_guide_open' : 'solar_guide_close');
+    if (visible && changed) panel.scrollTop = 0;
+    if (restoreFocus) openButton.focus({ preventScroll: true });
+    if (record && changed) trackExperienceEvent(visible ? 'solar_guide_open' : 'solar_guide_close');
+}
+
+function updateGuideLabel() {
+    const open = document.getElementById('panel-open');
+    open.textContent = compactExplorer.matches
+        ? (isZh() ? '探索八个世界' : 'Explore 8 worlds')
+        : (isZh() ? '探索指南' : 'Explore & learn');
+}
+
+function setupGuideLayout() {
+    const controls = document.getElementById('scene-controls');
+    const settings = document.getElementById('settings-popover');
+    const bar = document.querySelector('.collapsed-bar');
+    const panel = document.getElementById('experience-panel');
+    const open = document.getElementById('panel-open');
+    const close = document.getElementById('panel-close');
+    const starMap = document.getElementById('starmap-toggle');
+    const clean = document.getElementById('clean-view-toggle');
+    const selectors = document.querySelectorAll('.time-control');
+    const actions = panel.querySelector('.primary-actions');
+    let desktopGuide = true;
+
+    // Use the same controls in the sheet and the desktop toolbar.
+    function arrange() {
+        if (compactExplorer.matches) {
+            desktopGuide = !panel.hidden;
+            settings.prepend(...selectors);
+            bar.append(starMap, clean);
+            panel.querySelector('.expeditions').after(actions);
+        } else {
+            controls.prepend(...selectors, starMap);
+            controls.append(clean);
+            panel.querySelector('.experience-copy').after(actions);
+        }
+        updateGuideLabel();
+        setGuideVisible(!compactExplorer.matches && desktopGuide, false);
+    }
+    arrange();
+    compactExplorer.addEventListener('change', arrange);
+
+    function showGuide() {
+        setGuideVisible(true);
+        close.focus({ preventScroll: true });
+    }
+    open.addEventListener('click', showGuide);
+    close.addEventListener('click', () => setGuideVisible(false));
+    const head = panel.querySelector('.guide-head');
+    for (const target of [open, head]) {
+        let startY;
+        target.addEventListener('pointerdown', event => {
+            if (!compactExplorer.matches || !event.isPrimary || event.target !== target) return;
+            startY = event.clientY;
+            target.setPointerCapture(event.pointerId);
+        });
+        target.addEventListener('pointerup', event => {
+            if (startY === undefined) return;
+            const delta = event.clientY - startY;
+            startY = undefined;
+            if (target === head && delta > 45) setGuideVisible(false);
+            if (target === open && delta < -45) showGuide();
+        });
+        target.addEventListener('pointercancel', () => { startY = undefined; });
+    }
 }
 
 async function copyText(value) {
@@ -524,10 +646,19 @@ async function copyText(value) {
 }
 
 async function shareCurrentView() {
-    const focusName = window.CURRENT_FOCUS || window.INITIAL_PLANET || 'the Solar System';
+    const focusName = window.CURRENT_FOCUS || 'the Solar System';
+    const sky = window.CURRENT_FOCUS && window.SkyCatalog?.findSkyTarget(focusName);
+    const displayName = isZh()
+        ? (/^Asteroid \d+$/.test(focusName) ? focusName.replace('Asteroid ', '模拟小行星 ')
+            : window.SkyCatalog?.getSolarZh(focusName) || sky?.zh || (window.CURRENT_FOCUS ? focusName : '太阳系'))
+        : sky?.en || focusName;
+    const lang = SiteLanguage.read();
+    const localName = window.CURRENT_FOCUS ? SiteLanguage.t(displayName.replace(/^Asteroid (\d+)$/, 'Simulated asteroid $1')) : SiteLanguage.t('Solar System');
     const shareData = {
-        title: `${focusName} — 3D Solar System`,
-        text: `Explore ${focusName} in this interactive 3D Solar System visualization.`,
+        title: lang === 'pt' || lang === 'es' ? localName + ' — ' + SiteLanguage.t('3D Solar System') : isZh() ? `${displayName} — 三维太阳系` : `${displayName} — 3D Solar System`,
+        text: lang === 'pt' ? 'Explore ' + localName + ' no Sistema Solar 3D.' :
+            lang === 'es' ? 'Explora ' + localName + ' en el sistema solar 3D.' :
+            isZh() ? `在三维太阳系中探索${displayName}。` : `Explore ${displayName} in this interactive 3D Solar System visualization.`,
         url: buildCurrentViewUrl().toString()
     };
     try {
@@ -554,7 +685,7 @@ function saveSceneImage() {
         renderer.render(scene, camera);
         const imageUrl = renderer.domElement.toDataURL('image/png');
         const link = document.createElement('a');
-        const focusName = String(window.CURRENT_FOCUS || window.INITIAL_PLANET || 'solar-system').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const focusName = String(window.CURRENT_FOCUS || 'solar-system').toLowerCase().replace(/[^a-z0-9]+/g, '-');
         link.href = imageUrl;
         link.download = `mzu-${focusName}-3d-view.png`;
         link.click();
@@ -569,12 +700,17 @@ function saveSceneImage() {
 async function copyEmbedCode() {
     const url = buildCurrentViewUrl();
     url.searchParams.set('embed', '1');
+    // An iframe is copied for another page, so preserve the language the
+    // author is currently looking at instead of relying on the embedder's
+    // local preference.
+    url.searchParams.set('lang', window.UI_LANG || SiteLanguage.read());
     url.searchParams.delete('quality');
-    const code = `<iframe src="${url.toString()}" title="Interactive 3D Solar System" loading="lazy" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px"></iframe>`;
+    const title = isZh() ? '三维太阳系互动模拟器' : SiteLanguage.t('Interactive 3D Solar System');
+    const code = `<iframe src="${url.toString().replaceAll('&', '&amp;')}" title="${title}" loading="lazy" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px"></iframe>`;
     try {
         await copyText(code);
         showToast(isZh() ? '已复制响应式嵌入代码。' : 'Responsive embed code copied.');
-        trackExperienceEvent('solar_embed_copy', { object_name: window.CURRENT_FOCUS || window.INITIAL_PLANET || 'solar-system' });
+        trackExperienceEvent('solar_embed_copy', { object_name: window.CURRENT_FOCUS || 'solar-system' });
     } catch (error) {
         showToast(isZh() ? '无法复制嵌入代码。' : 'Could not copy the embed code.');
     }
@@ -605,6 +741,10 @@ function advancePlanetTour() {
     const step = planetTour[currentTourStep];
     if (!focusCelestialObject(step.name, { source: 'guided-tour' })) return;
     renderTourStep();
+    const panel = document.getElementById('experience-panel');
+    panel.classList.toggle('touring', compactExplorer.matches);
+    if (compactExplorer.matches) panel.scrollTop = 0;
+    else document.getElementById('tour-card').scrollIntoView({ block: 'nearest' });
     trackExperienceEvent('solar_tour_step', { step_number: currentTourStep + 1, object_name: step.name });
 }
 
@@ -640,21 +780,23 @@ function setSelectOptionLabels(selectId, map) {
 }
 
 // 一键切换全站交互界面语言（严格保持英文与中文彻底分离，不混排；静态 SEO 正文在英文模式下原样不动）
-function applyInterfaceLanguage(lang) {
-    window.UI_LANG = lang === 'zh' ? 'zh' : 'en';
+function applyInterfaceLanguage(lang, manual) {
+    window.UI_LANG = lang;
+    window.ExplorerTools?.translate();
     const zh = isZh();
+    document.getElementById('loading-screen').lang = SiteLanguage.tag();
+    if (document.activeElement?.id === 'cosmos-search-input') {
+        document.activeElement.dispatchEvent(new Event('input'));
+    }
 
-    const langBtn = document.getElementById('lang-toggle');
-    if (langBtn) {
-        langBtn.textContent = zh ? 'EN' : '中文';
-        langBtn.title = zh ? 'Switch to English' : '切换为简体中文';
+    if (manual) {
+        showToast(zh ? '已切换为简体中文' : 'Switched to English');
+        trackExperienceEvent('solar_language_switch', { lang });
     }
 
     const searchInput = document.getElementById('cosmos-search-input');
     if (searchInput) {
-        searchInput.placeholder = zh
-            ? '搜索行星、卫星、恒星、星座（如 土卫六、天狼星、M31）…'
-            : 'Search planets, stars, constellations (Sirius, Titan, M31)…';
+        searchInput.placeholder = zh ? '搜索行星、卫星、恒星或星座' : 'Search planets, moons and stars';
     }
 
     const tourBtn = document.getElementById('tour-button');
@@ -665,7 +807,7 @@ function applyInterfaceLanguage(lang) {
     setTxt('share-button', 'Share view', '分享视角');
     setTxt('snapshot-button', 'Save image', '保存截图');
     setTxt('embed-button', 'Copy embed', '复制嵌入');
-    setTxt('panel-open', 'Explore & learn', '探索指南');
+    updateGuideLabel();
     setTxt('label-speed', 'Speed', '速度');
     setTxt('label-scale', 'Scale', '比例');
     setTxt('label-quality', 'Quality', '画质');
@@ -683,7 +825,6 @@ function applyInterfaceLanguage(lang) {
         ? { artistic: '艺术演示', '0.0416667': '真实 · 1 小时/秒', '1': '真实 · 1 天/秒', '7': '真实 · 1 周/秒', '30.4375': '真实 · 1 月/秒', '365.25': '真实 · 1 年/秒' }
         : { artistic: 'Artistic', '0.0416667': 'Real · 1 hour/s', '1': 'Real · 1 day/s', '7': 'Real · 1 week/s', '30.4375': 'Real · 1 month/s', '365.25': 'Real · 1 year/s' };
     setSelectOptionLabels('time-select', speedOpts);
-    setSelectOptionLabels('time-jump-select', speedOpts);
     setSelectOptionLabels('scale-select', zh
         ? { artistic: '艺术比例', distance: '真实距离', size: '真实大小', true: '完全真实比例' }
         : { artistic: 'Artistic', distance: 'Real distances', size: 'Real sizes', true: 'True scale' });
@@ -721,10 +862,12 @@ function applyInterfaceLanguage(lang) {
     updateQualityUi();
     updateStarMapUi();
     if (window.SKY_EXPLORER) window.SKY_EXPLORER.refreshLocale();
+    if (window.SolarJourney) window.SolarJourney.refreshLocale();
 
     // 若详情卡片正打开着，立即用新语言重绘卡片内容
     const infoPanel = document.getElementById('info-panel');
     if (infoPanel && infoPanel.style.display === 'block' && lastInspected) {
+        setDetailsExpanded(!infoPanel.classList.contains('folded'));
         if (lastInspected.kind === 'solar') fillObjectInfo(lastInspected.data);
         else if (lastInspected.kind === 'sky') fillSkyObjectInfo(lastInspected.data);
     }
@@ -766,7 +909,7 @@ function setupCosmosSearch() {
         if (!match) return;
         closeResults();
         input.blur();
-        if (window.matchMedia('(max-width: 720px)').matches) setGuideVisible(false);
+        if (compactExplorer.matches) setGuideVisible(false);
 
         if (match.kind === 'solar') {
             focusCelestialObject(match.id, { source: 'cosmos-search' });
@@ -871,7 +1014,7 @@ function setupCosmosSearch() {
         if (event.key === 'ArrowDown') { event.preventDefault(); highlightOption(activeIndex + 1); }
         else if (event.key === 'ArrowUp') { event.preventDefault(); highlightOption(activeIndex - 1); }
         else if (event.key === 'Enter' && activeIndex >= 0) { event.preventDefault(); activateMatch(currentMatches[activeIndex]); }
-        else if (event.key === 'Escape') { closeResults(); input.blur(); }
+        else if (event.key === 'Escape') { event.stopPropagation(); closeResults(); input.blur(); }
     });
 
     if (clearBtn) {
@@ -884,14 +1027,14 @@ function setupCosmosSearch() {
     if (quickOpen) {
         quickOpen.addEventListener('click', () => {
             setGuideVisible(true);
-            setTimeout(() => input.focus(), 40);
+            input.focus();
         });
     }
 
     document.querySelectorAll('[data-sky-focus]').forEach(btn => {
         btn.addEventListener('click', () => {
             const key = btn.getAttribute('data-sky-focus');
-            if (window.matchMedia('(max-width: 720px)').matches) setGuideVisible(false);
+            if (compactExplorer.matches) setGuideVisible(false);
             if (typeof window.focusSkyObject === 'function') {
                 window.focusSkyObject(key, { source: 'sky-quick-chip' });
             }
@@ -905,7 +1048,6 @@ function setupToolbarAndShortcuts() {
     const settingsBtn = document.getElementById('settings-toggle');
     const settingsPopover = document.getElementById('settings-popover');
     const settingsWrap = document.getElementById('settings-menu-wrap');
-    const langBtn = document.getElementById('lang-toggle');
     const cleanBtn = document.getElementById('clean-view-toggle');
     const cleanExitBtn = document.getElementById('clean-view-exit');
 
@@ -960,25 +1102,22 @@ function setupToolbarAndShortcuts() {
         });
     }
 
-    if (langBtn) {
-        langBtn.addEventListener('click', () => {
-            const next = isZh() ? 'en' : 'zh';
-            try { window.localStorage.setItem(LANG_STORAGE_KEY, next); } catch (error) { /* ignore */ }
-            applyInterfaceLanguage(next);
-            showToast(next === 'zh' ? '已切换为简体中文' : 'Switched to English');
-            trackExperienceEvent('solar_language_switch', { lang: next });
-        });
-    }
-
     if (cleanBtn) cleanBtn.addEventListener('click', () => setCleanView(!document.body.classList.contains('clean-view-mode')));
     if (cleanExitBtn) cleanExitBtn.addEventListener('click', () => setCleanView(false));
 
     document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || window.SolarJourney?.active()) return;
         if (event.key === 'Escape') {
             if (settingsPopover && !settingsPopover.hidden) { setSettingsOpen(false); return; }
             if (document.body.classList.contains('clean-view-mode')) { setCleanView(false); return; }
+            if (compactExplorer.matches && !document.getElementById('experience-panel').hidden) {
+                setGuideVisible(false);
+                return;
+            }
+            document.querySelector('#info-panel .close-button').click();
+            return;
         }
-        if (event.target.matches('input, textarea, select, button') || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.target.matches('input, textarea, select') || event.metaKey || event.ctrlKey || event.altKey) return;
         const k = event.key.toLowerCase();
         if (k === 'c') {
             toggleStarMap(true);
@@ -1007,8 +1146,17 @@ function setupExperienceUi() {
     }
     if (lowDetailMode) document.body.classList.add('low-detail-mode');
 
-    document.getElementById('panel-close').addEventListener('click', () => setGuideVisible(false));
-    document.getElementById('panel-open').addEventListener('click', () => setGuideVisible(true));
+    setupGuideLayout();
+    window.ExplorerTools?.setup();
+    const infoToggle = document.getElementById('info-toggle');
+    infoToggle.addEventListener('click', () => setDetailsExpanded(infoToggle.getAttribute('aria-expanded') !== 'true'));
+    if (window.ResizeObserver) {
+        const reframe = new ResizeObserver(frameExplorerView);
+        reframe.observe(document.getElementById('info-panel'));
+        reframe.observe(document.getElementById('experience-panel'));
+        reframe.observe(document.getElementById('calendar'));
+        reframe.observe(document.getElementById('view-nav'));
+    }
     document.querySelector('#info-panel .close-button').addEventListener('click', () => {
         document.getElementById('info-panel').style.display = 'none';
         lastInspected = null;
@@ -1026,12 +1174,28 @@ function setupExperienceUi() {
 
     setupCosmosSearch();
     setupToolbarAndShortcuts();
-    applyInterfaceLanguage(window.UI_LANG);
+    // explorer-start.js may have rendered the loading fallback in Chinese
+    // before the scene was ready. Restore its English source text before
+    // SiteLanguage snapshots data-zh nodes, otherwise a later switch back to
+    // English would keep those fallback links in Chinese.
+    const loadingEnglish = {
+        'loading-title': '3D Solar System',
+        'loading-text': 'Preparing the Solar System…',
+        'loading-help': 'Still waiting? Try reloading (Ctrl+F5 on Windows) or open a page that works without WebGL.',
+        'loading-retry': 'Retry',
+        'loading-sandbox': 'Open 2D sandbox',
+        'loading-guide': 'Read the guide'
+    };
+    for (const [id, text] of Object.entries(loadingEnglish)) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = text;
+    }
+    SiteLanguage.bind('lang-toggle', applyInterfaceLanguage);
 
     window.addEventListener('solar-quality-adjusted', event => {
         updateQualityUi();
         showToast(isZh()
-            ? `自动画质已在 ${event.detail.measuredFps} fps 后优化渲染负载。`
+            ? `检测到每秒 ${event.detail.measuredFps} 帧，已自动调整画质。`
             : `Auto quality reduced render load after ${event.detail.measuredFps} fps.`);
         trackExperienceEvent('solar_quality_auto_adjust', {
             relief_level: event.detail.level,
@@ -1043,7 +1207,10 @@ function setupExperienceUi() {
         document.querySelectorAll('[data-focus]').forEach(link => {
             link.addEventListener('click', event => {
                 if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                if (focusCelestialObject(link.dataset.focus, { source: 'planet-navigation' })) event.preventDefault();
+                if (focusCelestialObject(link.dataset.focus, { source: 'planet-navigation' })) {
+                    event.preventDefault();
+                    if (compactExplorer.matches) setGuideVisible(false);
+                }
             });
         });
     }
@@ -1060,7 +1227,7 @@ function setupExperienceUi() {
     });
 
     document.addEventListener('keydown', event => {
-        if (event.key.toLowerCase() !== 'g' || event.target.matches('input, textarea, select, button')) return;
+        if (window.SolarJourney?.active() || event.key.toLowerCase() !== 'g' || event.target.matches('input, textarea, select') || event.metaKey || event.ctrlKey || event.altKey) return;
         if (document.body.classList.contains('clean-view-mode')) return;
         setGuideVisible(document.getElementById('experience-panel').hidden);
     });
@@ -1078,10 +1245,4 @@ function setupExperienceUi() {
         }
     });
 
-    if (window.INITIAL_PLANET) {
-        window.CURRENT_FOCUS = window.INITIAL_PLANET;
-        document.querySelectorAll('[data-focus]').forEach(link => {
-            if (link.dataset.focus.toLowerCase() === String(window.INITIAL_PLANET).toLowerCase()) link.dataset.selected = 'true';
-        });
-    }
 }

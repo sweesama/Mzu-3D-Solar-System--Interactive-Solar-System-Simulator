@@ -69,7 +69,7 @@
       "name": "Is this the same as the 3D model?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. The 3D solar system does not start from a live ephemeris. This page is a separate approximate calculation of elongation, not a telescope chart."
+        "text": "The 3D calendar shows estimated orbits around the Sun. This page estimates how far each planet appears from the Sun in Earth’s sky. Local visibility depends on your location and horizon."
       }
     }
   ]
@@ -89,8 +89,9 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/article.css">
+    <link rel="stylesheet" href="/article.css?v=20261220">
     <script src="/analytics.js"></script>
+    <link rel="stylesheet" href="/site-language.css">
 </head>
 <body data-sky="visible">
     <header class="site-header">
@@ -117,7 +118,7 @@
 
         <h2>How to read it</h2>
         <p>A planet east of the Sun sets after the Sun, so it is an evening object. A planet west of the Sun rises before the Sun, so it is a morning object. Under 15° of elongation it is called lost in the Sun’s glare. Past 90° it is up for much of the night, not only in twilight. The “hours” note is elongation divided by 15, the rough spin of the sky. Your latitude and the tilt of the ecliptic move the real rise and set. This page does not ask for your location.</p>
-        <p>Positions use the same JPL approximate Keplerian elements as the <a href="/distance/">distance page</a> (Standish and Williams, 3000 BC–3000 AD). The 3D model’s orbits are a different, artistic starting point. Open a world directly: <a href="/mercury.html">Mercury</a>, <a href="/venus.html">Venus</a>, <a href="/mars.html">Mars</a>, <a href="/jupiter.html">Jupiter</a>, <a href="/saturn.html">Saturn</a>, <a href="/uranus.html">Uranus</a>, <a href="/neptune.html">Neptune</a>. The <a href="/moon-phase/">Moon’s phase</a> is on its own page.</p>
+        <p>Positions use the same JPL approximate Keplerian elements as the <a href="/distance/">distance page</a> (Standish and Williams, 3000 BC–3000 AD). Select a planet to open its 3D model. <a href="/mercury.html">Mercury</a>, <a href="/venus.html">Venus</a>, <a href="/mars.html">Mars</a>, <a href="/jupiter.html">Jupiter</a>, <a href="/saturn.html">Saturn</a>, <a href="/uranus.html">Uranus</a>, <a href="/neptune.html">Neptune</a>. The <a href="/moon-phase/">Moon’s phase</a> is on its own page.</p>
 
         <h2>Frequently asked questions</h2>
         <h3>Which planets are visible tonight?</h3>
@@ -131,16 +132,19 @@
         <h3>Can I see Uranus or Neptune without a telescope?</h3>
         <p>Uranus is at the limit of naked-eye vision and usually needs a dark sky. Neptune is too faint for the naked eye and needs binoculars or a telescope. This page does not treat either as a naked-eye target, and it does not compute a magnitude for tonight.</p>
         <h3>Is this the same as the 3D model?</h3>
-        <p>No. The <a href="/">3D solar system</a> does not start from a live ephemeris. This page is a separate approximate calculation of elongation, not a telescope chart.</p>
+        <p>The <a href="/?date=now">3D calendar</a> shows estimated orbits around the Sun. This page estimates how far each planet appears from the Sun in Earth’s sky. Local visibility depends on your location and horizon.</p>
         <p class="sources">Method: geocentric elongation from <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" rel="noopener" target="_blank">JPL’s approximate planetary elements</a> (3000 BC–3000 AD). Not a Horizons ephemeris.</p>
     </main>
     <footer class="site-footer">
         <p>Explore a planet: <a href="/mercury.html">Mercury</a> · <a href="/venus.html">Venus</a> · <a href="/earth.html">Earth</a> · <a href="/mars.html">Mars</a> · <a href="/jupiter.html">Jupiter</a> · <a href="/saturn.html">Saturn</a> · <a href="/uranus.html">Uranus</a> · <a href="/neptune.html">Neptune</a></p>
         <p>Sky and compare: <a href="/distance/">Distances now</a> · <a href="/visible-tonight/">Visible tonight</a> · <a href="/moon-phase/">Moon phase</a> · <a href="/gas-giants/">Gas giants</a> · <a href="/size-comparison/">Size comparison</a></p>
         <p><a href="/planet-sizes-and-distances.html">Sizes &amp; distances</a> · <a href="/">Solar System Simulator</a></p>
-        <p>Live figures are computed in your browser. They are approximate, not a telescope ephemeris. The 3D model is a separate artistic view.</p>
+        <p>Your browser estimates these values. Calendar tracks the eight planets in 3D. The Moon and Pluto follow illustrative orbits in that view.</p>
     </footer>
-    <script src="/sky-ephemeris.js"></script>
-    <script src="/sky-pages.js"></script>
+    <script src="/sky-ephemeris.js?v=20261220"></script>
+    <script src="/site-language.js"></script>
+    <script src="/locales/articles.js"></script>
+    <script src="/auxiliary-i18n.js"></script>
+    <script src="/sky-pages.js?v=20261220"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
     const $ = id => document.getElementById(id);
     const parameters = new URLSearchParams(location.search);
     const expedition = window.LunarExpedition;
-    if (!expedition) { $('loading-label').textContent = 'The expedition guide could not load. Please reload this page.'; return; }
+    if (!expedition || !window.THREE || !window.SiteLanguage) return;
     const dictionary = {
         en: {
             expeditions: 'EXPEDITIONS', fullscreen: 'Full screen', return: 'Return to orbit', destination: "EARTH'S MOON", surfaceMode: 'SURFACE EXPLORATION',
@@ -12,7 +12,7 @@
             walkingHint: 'W A S D to walk · drag to look · Space to jump · G gravity · M sound', touchHint: 'Arrows to walk · drag to look · tap Jump to leap', station0: 'Crater overlook', station1: 'Boulder field', station2: 'Home in the sky',
             astronaut: 'ASTRONAUT', jump: 'Jump', grounded: 'On the surface', airborne: 'Airborne', motionOn: 'Camera motion: On', motionOff: 'Camera motion: Off', motionHint: 'Disable head motion for a steadier view.',
             guide: 'Field guide', photo: 'Photo mode', quality: 'Quality', auto: 'Auto', high: 'High', balanced: 'Balanced', low: 'Low', artNote: 'SCIENCE-INSPIRED ARTISTIC RECONSTRUCTION · NOT A SCANNED LANDING SITE',
-            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the lunar landscape…', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'Take the long way home.',
+            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the lunar landscape…', loadingFailed: 'This expedition could not load. Check your connection and retry.', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'Take the long way home.',
             guideIntro: 'This is a small, freely explorable lunar landscape, not a whole-planet simulation. The five observation points are different views of the same place; two of them can only be reached on foot.', controlsTitle: 'Moving around',
             gravityCompare: 'Compare Earth gravity · G', gravityLunar: 'Back to lunar gravity · G', gravityHint: 'Same takeoff push, different fall. Feel how little height a jump gives under Earth gravity.', soundOn: 'Suit sounds: On', soundOff: 'Suit sounds: Off', soundHint: 'A quiet life-support hum, footfalls and a radio chime inside the suit — the airless surface itself is silent. M toggles.', gravityMoon: 'Lunar gravity — 1.62 m/s².', gravityEarth: 'Earth gravity — 9.8 m/s². Same push, far less height.', moonTag: 'MOON', earthTag: 'EARTH',
             controlsText: 'You are exploring on foot as an astronaut. Walk with W A S D or the arrow keys; Shift gives a brisker pace. Press Space to jump, then wait to land before jumping again. Momentum carries you forward in the air. Drag to look, including down at your boots. Touchscreens have direction and Jump buttons. G compares Earth gravity; M toggles suit sounds. H hides notes; P opens photo mode; Esc closes it.',
@@ -43,7 +43,7 @@
             gravity: '月面重力', atmosphere: '大气环境', vacuum: '接近真空', distance: '距抵达点', walkingHint: 'W A S D 行走 · 拖动转头 · 空格跳跃 · G 重力 · M 声音', touchHint: '方向按钮行走 · 拖动画面转头 · 点击跳跃',
             astronaut: '宇航员视角', jump: '跳跃', grounded: '双脚着地', airborne: '腾空中', motionOn: '镜头起伏：开', motionOff: '镜头起伏：关', motionHint: '关闭头部起伏可获得更平稳的视角。',
             station0: '环形山眺望点', station1: '岩石原野', station2: '天空中的家园', guide: '探索指南', photo: '摄影模式', quality: '画质', auto: '自动', high: '高', balanced: '均衡', low: '低',
-            artNote: '科学启发的艺术重建 · 非真实着陆点扫描', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备月面风景…', fieldGuide: '月球探索指南', guideTitle: '慢一点，看看远方。',
+            artNote: '科学启发的艺术重建 · 非真实着陆点扫描', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备月面风景…', loadingFailed: '探索场景未能加载，请检查网络后重试。', fieldGuide: '月球探索指南', guideTitle: '慢一点，看看远方。',
             guideIntro: '这是一片可以自由漫游的月面区域，而非完整月球。五个观察点都位于同一个场景，其中两个只能徒步走到。', controlsTitle: '如何探索',
             gravityCompare: '对比地球重力 · G', gravityLunar: '恢复月球重力 · G', gravityHint: '同样的起跳力度，不同的下落感受。切换到地球重力，体验跳跃高度骤减。', soundOn: '宇航服声音：开', soundOff: '宇航服声音：关', soundHint: '维生风扇的低鸣、脚步的体内传导声与发现时的无线电提示音——月面本身寂静无声。M 切换。', gravityMoon: '月球重力 — 1.62 m/s²。', gravityEarth: '地球重力 — 9.8 m/s²。同样的起跳，高度骤减。', moonTag: '月球', earthTag: '地球',
             controlsText: '你是一位徒步探索的宇航员。W A S D 或方向键行走，Shift 快步，空格跳跃，落地后才能再次起跳。腾空时保留起跳时的水平惯性，不能像飞行器一样转向。拖动画面观察，也可以低头看看自己的靴子。触屏有方向按钮和跳跃键。G 对比地球重力，M 开关宇航服声音。H 隐藏手记，P 进入摄影，Esc 退出摄影。',
@@ -69,7 +69,9 @@
             ]
         }
     };
-    let language = parameters.get('lang') === 'zh' ? 'zh' : 'en';
+    const englishTitle = document.title;
+    if (window.WorldLocales) window.WorldLocales.install(dictionary, { en: {} }, 'moon');
+    let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false;
     let renderer, scene, camera, surface, sunlight, walker, astronaut, animationId = null;
     let jumpRequested = false, motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,7 +87,7 @@
     const keys = new Set(), touchKeys = new Set(), obstacles = [];
     const stations = expedition.stations;
     let discoveryUI = null, featuredRock = null, composer = null, fxaaPass = null, cinePass = null, sunMesh = null;
-    const isDialogOpen = () => $('guide-dialog').open || $('discovery-dialog').open;
+    const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
     const policy = window.SolarQualityPolicy;
@@ -103,15 +105,15 @@
         low: { segments: 192, rocks: 600, gravel: 1400, texture: 512, shadows: 512, ratio: 1 }
     };
     const profile = profiles[quality];
-    const t = key => dictionary[language][key];
-    function applyLanguage() {
-        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    const t = key => (dictionary[language] || dictionary.en)[key];
+    function applyLanguage(value) {
+        language = value;
+        document.title = language === 'en' ? englishTitle : t('title').replace(/\s+/g, ' ');
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const value = t(element.dataset.i18n);
             if (value) element.textContent = value;
         });
         document.querySelector('h1').style.whiteSpace = 'pre-line';
-        $('language-button').textContent = language === 'zh' ? 'EN' : '中文';
         $('walking-hint').textContent = t(touchDevice ? 'touchHint' : 'walkingHint');
         updateMotionButton();
         updateGravityButton();
@@ -143,8 +145,9 @@
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
         $('loading-overlay').hidden = false;
+        $('loading-overlay').dataset.state = 'failed';
+        $('loading-label').dataset.i18n = key;
         $('loading-label').textContent = t(key);
-        document.querySelector('.loading-orbit').style.animation = 'none';
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Moon expedition:', error);
     }
@@ -417,7 +420,7 @@
         }
         const filletGeometry = new THREE.SphereGeometry(1, 14, 8);
         const filletMaterial = new THREE.MeshStandardMaterial({ map: texture, roughness: 1, color: 0xb3aea2 });
-        const heroes = [[-7, 68, 1.1], [12, 48, 2.2], [21, 50, 1.1], [-43, 13, 3.4], [-47, 8, 1.3], [-42, 18, 0.7], [90, 26, 1.5], [7, 20, 0.9], [-17, 40, 1.9]];
+        const heroes = [[-7, 68, 1.1], [12, 48, 2.2], [21, 50, 1.1], [-43, 13, 3.4], [-47, 8, 1.3], [-42, 18, 0.7], [90, 23, 1.5], [7, 20, 0.9], [-17, 40, 1.9]];
         for (const [x, z, size] of heroes) {
             const model = rockModels && rockModels.length ? rockModels[Math.floor(rand() * rockModels.length)] : null;
             let rock;
@@ -656,7 +659,7 @@
         const loader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+            draco.setDecoderPath('vendor/draco/');
             loader.setDRACOLoader(draco);
         }
         return loader;
@@ -751,6 +754,7 @@
     function enter() {
         if (!ready) return;
         exploring = true;
+        if (discoveryUI?.start) discoveryUI.start();
         $('visor').hidden = false;
         if (audio) audio.start();
         $('arrival-card').hidden = true;
@@ -993,7 +997,6 @@
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }
-    $('language-button').addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; applyLanguage(); });
     $('begin-button').addEventListener('click', enter);
     document.querySelectorAll('[data-station]').forEach(button => button.addEventListener('click', () => relocate(Number(button.dataset.station))));
     $('help-button').addEventListener('click', () => { clearMovement(); $('guide-dialog').showModal(); });
@@ -1026,7 +1029,7 @@
         } catch (error) { notify('saveFailed'); }
     });
     $('moon-quality').value = preference;
-    $('return-orbit').href = `index.html?focus=Moon&quality=${preference}`;
+    $('return-orbit').href = `/?focus=Moon&quality=${preference}`;
     $('moon-quality').addEventListener('change', event => {
         try { localStorage.setItem(policy?.QUALITY_STORAGE_KEY || 'mzu-solar-quality', event.target.value); } catch (error) { savedQuality = ''; }
         const url = new URL(location.href);
@@ -1037,6 +1040,7 @@
     audio = window.MoonAudio ? window.MoonAudio.create() : null;
     try { soundEnabled = localStorage.getItem('mzu-moon-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
-    applyLanguage();
+    SiteLanguage.bind('language-button', applyLanguage);
+    $('loading-overlay').dataset.state = 'initialized';
     init();
 }());

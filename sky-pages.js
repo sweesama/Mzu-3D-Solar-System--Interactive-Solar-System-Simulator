@@ -66,21 +66,169 @@
         while (node.firstChild) node.removeChild(node.firstChild);
     }
 
+    function zh() {
+        return window.AuxI18n && window.AuxI18n.isZh && window.AuxI18n.isZh();
+    }
+
+    function language() {
+        return window.SiteLanguage && window.SiteLanguage.read ? window.SiteLanguage.read() : (zh() ? 'zh' : 'en');
+    }
+
+    function latin() { return language() === 'pt' || language() === 'es'; }
+
+    function tr(en, cn) {
+        if (window.ArticleLocale && window.ArticleLocale.t && latin()) return window.ArticleLocale.t(en, cn);
+        return window.AuxI18n && window.AuxI18n.t ? window.AuxI18n.t(en, cn) : en;
+    }
+
+    function nameOf(name) {
+        if (latin() && window.ArticleLocale && window.ArticleLocale.t) return window.ArticleLocale.t(name, name);
+        return window.AuxI18n && window.AuxI18n.name ? window.AuxI18n.name(name) : name;
+    }
+
+    function phaseOf(name) {
+        if (latin() && window.ArticleLocale && window.ArticleLocale.t) return window.ArticleLocale.t(name, name);
+        return window.AuxI18n && window.AuxI18n.phase ? window.AuxI18n.phase(name) : name;
+    }
+
+    // The ephemeris returns pre-rounded English display strings. Preserve
+    // significant trailing zeroes and change only digit separators.
+    function localNumbers(value) {
+        return latin() ? String(value).replace(/[.,]/g, mark => mark === '.' ? ',' : '.') : value;
+    }
+
+    function valueOf(value) {
+        if ((!zh() && !latin()) || value == null) return value;
+        if (latin()) {
+            return localNumbers(value).replace(/ million miles/g, language() === 'es' ? ' millones de millas' : ' milhões de milhas')
+                .replace(/ million km/g, language() === 'es' ? ' millones de km' : ' milhões de km')
+                .replace(/ AU/g, ' UA')
+                .replace(/ miles/g, language() === 'es' ? ' millas' : ' milhas');
+        }
+        return String(value)
+            .replace(/ million miles/g, ' 百万英里')
+            .replace(/ million km/g, ' 百万千米')
+            .replace(/ km\/s/g, ' 千米/秒')
+            .replace(/ miles/g, ' 英里')
+            .replace(/ km/g, ' 千米')
+            .replace(/ min/g, ' 分钟')
+            .replace(/ h/g, ' 小时')
+            .replace(/ s/g, ' 秒');
+    }
+
+    function errorOf(sky, name) {
+        var text = sky.errorPhrase(name);
+        if (latin()) return localNumbers(text).replace('a few kilometres', language() === 'es' ? 'unos kilómetros' : 'alguns quilômetros')
+            .replace('about ', language() === 'es' ? 'aprox. ' : 'cerca de ').replace('million km', language() === 'es' ? 'millones de km' : 'milhões de km');
+        if (!zh()) return text;
+        return text
+            .replace('a few kilometres', '几千米')
+            .replace('about ', '约 ')
+            .replace('million km', '百万千米')
+            .replace(' km', ' 千米');
+    }
+
+    function findingOf(name) {
+        var text = {
+            Mercury: '水星总是离太阳不远。请在明亮的暮光中向低空寻找，并确保地平线开阔；它是最容易错过的肉眼行星。',
+            Venus: '金星是最亮的行星。傍晚时它是西方最先出现的亮点，清晨时是东方最后隐去的亮点。',
+            Mars: '火星呈红色。当它远离太阳时很醒目；距角较小时则会留在暮光中。',
+            Jupiter: '木星是明亮而稳定的光点。星星通常会闪烁，而木星一般不会。',
+            Saturn: '土星比木星暗一些，带着淡淡的金色。离开暮光后，它仍会像一颗明亮的星星。',
+            Uranus: '天王星接近肉眼可见极限，通常需要黑暗的天空。这一行用于说明背景，并不保证你能看到它。',
+            Neptune: '海王星太暗，肉眼无法看到，需要双筒望远镜或天文望远镜。距角使用同一个近似模型。'
+        };
+        if (latin()) {
+            var en = {
+                Mercury: 'Mercury is always close to the Sun. Look low in bright twilight with a clear horizon; it is the easiest naked-eye planet to miss.',
+                Venus: 'Venus is the brightest planet. In the evening it is the first bright point in the west, and in the morning the last to disappear in the east.',
+                Mars: 'Mars is red. It stands out when far from the Sun, but stays in twilight when its elongation is small.',
+                Jupiter: 'Jupiter is a bright, steady point. Stars usually twinkle, while Jupiter usually does not.',
+                Saturn: 'Saturn is dimmer than Jupiter and has a soft golden colour. After twilight it still looks like a bright star.',
+                Uranus: 'Uranus is near the naked-eye limit and usually needs a dark sky. This row is context, not a promise that you can see it.',
+                Neptune: 'Neptune is too faint for the naked eye and needs binoculars or a telescope. Its elongation uses the same approximate model.'
+            };
+            return window.ArticleLocale && window.ArticleLocale.t ? window.ArticleLocale.t(en[name], en[name]) : en[name];
+        }
+        return zh() ? (text[name] || '') : '';
+    }
+
+    const utcZh = new Intl.DateTimeFormat('zh-CN', {
+        dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC'
+    });
+    const localZh = new Intl.DateTimeFormat('zh-CN', {
+        dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23'
+    });
+    function latinLocale() {
+        return language() === 'es' ? 'es-ES' : 'pt-BR';
+    }
+    function formatLatinDate(date, seconds, timeZone) {
+        var options = {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23'
+        };
+        if (seconds) options.second = '2-digit';
+        if (timeZone) options.timeZone = timeZone;
+        return new Intl.DateTimeFormat(latinLocale(), options).format(date).replace(',', '');
+    }
+    function localClock(sky, date) {
+        if (!latin()) return sky.formatLocal(date);
+        var zone = 'local time';
+        try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || zone; } catch (err) { /* keep fallback */ }
+        return formatLatinDate(date, false) + ' · ' + zone;
+    }
+    function utc(sky, date) {
+        if (zh()) return utcZh.format(date) + ' UTC';
+        return latin() ? formatLatinDate(date, false, 'UTC') + ' UTC' : sky.formatUtc(date);
+    }
+
     function clockLine(sky, date) {
+        if (latin()) {
+            var es = language() === 'es';
+            return (es ? 'Actualizado en tu navegador para ' : 'Atualizado no navegador para ') + formatUtcSeconds(date)
+                + (es ? '. Tu dispositivo indica ' : '. Seu dispositivo marca ') + localClock(sky, date)
+                + (es ? '. Si ese reloj está equivocado, estas cifras tienen el mismo error.' : '. Se esse relógio estiver errado, estes valores terão o mesmo erro.');
+        }
+        if (zh()) {
+            return '浏览器计算时间为 ' + utc(sky, date)
+                + '，设备本地时间为 ' + localZh.format(date)
+                + '。如果设备时钟不准，数据也会按相同幅度偏移。';
+        }
         return 'Computed in your browser for ' + sky.formatUtc(date)
             + '. Your device reads ' + sky.formatLocal(date)
             + '. If that clock is wrong, these figures are wrong by the same amount.';
     }
 
     function skyLabel(info) {
-        if (info.sep < GLARE_DEG) return 'Lost in the Sun’s glare';
-        if (info.sky === 'evening') return info.sep > 90 ? 'Evening sky, up much of the night' : 'Evening sky';
-        return info.sep > 90 ? 'Morning sky, up much of the night' : 'Morning sky';
+        if (info.sep < GLARE_DEG) return tr('Lost in the Sun’s glare', '消失在太阳强光中');
+        if (info.sky === 'evening') return info.sep > 90 ? tr('Evening sky, up much of the night', '傍晚天空，夜间大部分时间可见') : tr('Evening sky', '傍晚天空');
+        return info.sep > 90 ? tr('Morning sky, up much of the night', '清晨天空，夜间大部分时间可见') : tr('Morning sky', '清晨天空');
     }
 
     function skyDetail(info) {
-        var hours = info.hours.toFixed(1).replace(/\.0$/, '');
+        var hours = localNumbers(info.hours.toFixed(1).replace(/\.0$/, ''));
         var place = 'The hour figure treats the sky as turning 15° per hour and ignores your latitude and the tilt of the ecliptic, so the real clock time depends on where you are.';
+        if (latin()) {
+            var es = language() === 'es';
+            var suffix = es ? 'La cifra de horas supone que el cielo gira 15° por hora e ignora tu latitud y la inclinación de la eclíptica, por lo que la hora real depende del lugar de observación.' : 'A estimativa de horas considera o céu girando 15° por hora e ignora sua latitude e a inclinação da eclíptica, portanto o horário real depende do local.';
+            if (info.sep < GLARE_DEG) return (es ? 'Está a solo ' : 'Está a apenas ') + info.sep.toFixed(0) + '° ' + (es ? 'del Sol, dentro del límite de brillo de ' : 'do Sol, dentro do limite de brilho de ') + GLARE_DEG + '°. ' + (es ? 'Es una regla práctica a simple vista, no una magnitud calculada.' : 'É uma regra prática a olho nu, não uma magnitude calculada.');
+            if (info.sky === 'evening' && info.sep > 90) return (es ? 'Está ' : 'Está ') + info.sep.toFixed(0) + '° ' + (es ? 'al este del Sol, ya sobre el horizonte al atardecer y se pone unas ' : 'a leste do Sol, já acima do horizonte ao anoitecer e se põe cerca de ') + hours + (es ? ' horas después. ' : ' horas depois. ') + suffix;
+            if (info.sky === 'evening') return (es ? 'Busca hacia el oeste tras la puesta de sol. Está ' : 'Procure a oeste após o pôr do sol. Está ') + info.sep.toFixed(0) + '° ' + (es ? 'al este del Sol y se pone unas ' : 'a leste do Sol e se põe cerca de ') + hours + (es ? ' horas después. ' : ' horas depois. ') + suffix;
+            if (info.sep > 90) return (es ? 'Está ' : 'Está ') + info.sep.toFixed(0) + '° ' + (es ? 'al oeste del Sol, sale unas ' : 'a oeste do Sol, nasce cerca de ') + hours + (es ? ' horas antes del amanecer y sigue visible al alba. ' : ' horas antes do amanhecer e continua visível ao amanhecer. ') + suffix;
+            return (es ? 'Busca hacia el este antes del amanecer. Está ' : 'Procure a leste antes do amanhecer. Está ') + info.sep.toFixed(0) + '° ' + (es ? 'al oeste del Sol y sale unas ' : 'a oeste do Sol e nasce cerca de ') + hours + (es ? ' horas antes. ' : ' horas antes. ') + suffix;
+        }
+        if (zh()) {
+            place = '小时数按天空每小时转过 15° 估算，忽略了你的纬度和黄赤交角，因此真实时刻取决于观测地点。';
+            if (info.sep < GLARE_DEG) return '它距太阳仅 ' + info.sep.toFixed(0) + '°，位于本页采用的 ' + GLARE_DEG + '° 强光范围内。这是肉眼观测经验规则，并非计算出的星等。';
+            if (info.sky === 'evening' && info.sep > 90) return '它位于太阳东侧 ' + info.sep.toFixed(0) + '°，日落时已经升起，约在 ' + hours + ' 小时后落下。' + place;
+            if (info.sky === 'evening') return '日落后向西方寻找。它位于太阳东侧 ' + info.sep.toFixed(0) + '°，约在太阳落下 ' + hours + ' 小时后落下。' + place;
+            if (info.sep > 90) return '它位于太阳西侧 ' + info.sep.toFixed(0) + '°，约在日出前 ' + hours + ' 小时升起，黎明时仍在天空中。' + place;
+            return '日出前向东方寻找。它位于太阳西侧 ' + info.sep.toFixed(0) + '°，约提前 ' + hours + ' 小时升起。' + place;
+        }
         if (info.sep < GLARE_DEG) {
             return 'It is only ' + info.sep.toFixed(0) + '° from the Sun, inside the ' + GLARE_DEG + '° glare limit used on this page. That is a naked-eye rule of thumb, not a computed magnitude.';
         }
@@ -107,47 +255,53 @@
         BODIES.forEach(function (item) {
             var move = sky.motion(item.name, jd);
             var next = sky.nextClosest(item.name, jd);
-            var tr = document.createElement('tr');
+            var row = document.createElement('tr');
             var nameCell = document.createElement('td');
-            nameCell.setAttribute('data-label', 'Body');
-            nameCell.appendChild(anchor(DISTANCE_PAGE[item.name] || item.href, item.name));
+            nameCell.setAttribute('data-label', tr('Body', '天体'));
+            nameCell.appendChild(anchor(DISTANCE_PAGE[item.name] || item.href, nameOf(item.name)));
             nameCell.appendChild(document.createElement('br'));
-            var viewLink = anchor(item.href, '3D view');
+            var live = sky.PLANET_ORDER.includes(item.name);
+            var viewLink = live
+                ? anchor('/?focus=' + item.name + '&date=now', tr('3D now', '当前位置'))
+                : anchor(item.href, tr('3D view', '三维视图'));
+            viewLink.setAttribute('aria-label', live
+                ? tr('View ' + item.name + ' now in 3D', '在三维太阳系中查看' + nameOf(item.name) + '的当前位置')
+                : tr('View ' + item.name + ' in 3D', '查看三维' + nameOf(item.name)));
             viewLink.className = 'muted';
             nameCell.appendChild(viewLink);
-            tr.appendChild(nameCell);
+            row.appendChild(nameCell);
 
             var distCell = document.createElement('td');
-            distCell.setAttribute('data-label', 'Distance from Earth');
-            distCell.appendChild(el('strong', null, sky.formatKm(move.distKm, item.name)));
+            distCell.setAttribute('data-label', tr('Distance from Earth', '与地球的距离'));
+            distCell.appendChild(el('strong', null, valueOf(sky.formatKm(move.distKm, item.name, zh()))));
             distCell.appendChild(document.createElement('br'));
-            distCell.appendChild(el('span', 'muted', sky.formatAU(move.distKm)));
+            distCell.appendChild(el('span', 'muted', valueOf(sky.formatAU(move.distKm))));
             distCell.appendChild(document.createElement('br'));
-            distCell.appendChild(el('span', 'muted', (item.name === 'Pluto' ? 'Approximate fit, allow ' : 'Nominal error ') + sky.errorPhrase(item.name)));
-            tr.appendChild(distCell);
+            distCell.appendChild(el('span', 'muted', (item.name === 'Pluto' ? tr('Approximate fit, allow ', '近似拟合，误差 ') : tr('Nominal error ', '名义误差 ')) + errorOf(sky, item.name)));
+            row.appendChild(distCell);
 
-            var lightCell = el('td', null, sky.formatLight(move.lightSeconds));
-            lightCell.setAttribute('data-label', 'Light-time');
-            tr.appendChild(lightCell);
+            var lightCell = el('td', null, valueOf(sky.formatLight(move.lightSeconds)));
+            lightCell.setAttribute('data-label', tr('Light-time', '光行时'));
+            row.appendChild(lightCell);
 
             var motionCell = document.createElement('td');
-            motionCell.setAttribute('data-label', 'Motion');
-            motionCell.appendChild(el('strong', null, move.approaching ? 'Approaching' : 'Receding'));
+            motionCell.setAttribute('data-label', tr('Motion', '运动状态'));
+            motionCell.appendChild(el('strong', null, move.approaching ? tr('Approaching', '正在接近') : tr('Receding', '正在远离')));
             motionCell.appendChild(document.createElement('br'));
-            motionCell.appendChild(el('span', 'muted', sky.formatSpeed(move.kms)));
-            tr.appendChild(motionCell);
+            motionCell.appendChild(el('span', 'muted', valueOf(sky.formatSpeed(move.kms))));
+            row.appendChild(motionCell);
 
             var nextCell = document.createElement('td');
-            nextCell.setAttribute('data-label', 'Next closest');
+            nextCell.setAttribute('data-label', tr('Next closest', '下次最近'));
             if (next) {
-                nextCell.appendChild(el('strong', null, sky.formatUtc(next.date)));
+                nextCell.appendChild(el('strong', null, utc(sky, next.date)));
                 nextCell.appendChild(document.createElement('br'));
-                nextCell.appendChild(el('span', 'muted', item.closest + ' · ' + sky.formatAU(next.distKm)));
+                nextCell.appendChild(el('span', 'muted', tr(item.closest, item.closest === 'Next perihelion' ? '下次近日点' : item.closest === 'Next perigee' ? '下次近地点' : '下次最近') + ' · ' + valueOf(sky.formatAU(next.distKm))));
             } else {
                 nextCell.textContent = '—';
             }
-            tr.appendChild(nextCell);
-            body.appendChild(tr);
+            row.appendChild(nextCell);
+            body.appendChild(row);
         });
     }
 
@@ -156,13 +310,13 @@
         var card = el('article', 'vis-card');
         var head = el('div', 'vis-head');
         var body = BODIES.filter(function (item) { return item.name === name; })[0];
-        head.appendChild(anchor(body ? body.href : '/', name));
+        head.appendChild(anchor(body ? body.href : '/', nameOf(name)));
         var pill = el('span', 'pill pill-' + (info.sep < GLARE_DEG ? 'glare' : info.sky), skyLabel(info));
         head.appendChild(pill);
         card.appendChild(head);
         card.appendChild(el('p', null, skyDetail(info)));
-        if (extra) card.appendChild(el('p', null, extra));
-        var meta = el('p', 'muted', info.sep.toFixed(0) + '° elongation from the Sun');
+        if (extra) card.appendChild(el('p', null, (zh() || latin()) ? findingOf(name) : extra));
+        var meta = el('p', 'muted', info.sep.toFixed(0) + '° ' + tr('elongation from the Sun', '距太阳的距角'));
         card.appendChild(meta);
         return card;
     }
@@ -266,30 +420,37 @@
         var days = Math.floor(age);
         var hours = Math.round((age - days) * 24);
         if (hours === 24) { days += 1; hours = 0; }
-        var ageLabel = days + 'd ' + hours + 'h since new moon';
+        var ageLabel = zh() ? days + ' 天 ' + hours + ' 小时（新月以来）' : latin() ? (language() === 'es' ? days + ' d ' + hours + ' h desde la luna nueva' : days + ' d ' + hours + ' h desde a lua nova') : days + 'd ' + hours + 'h since new moon';
         if (state.elong >= 350) {
             var hoursUntil = Math.round((360 - state.elong) / 12.1908 * 24);
-            ageLabel = hoursUntil <= 1 ? 'New moon within the hour' : 'New moon in about ' + hoursUntil + ' h';
+            ageLabel = zh()
+                ? (hoursUntil <= 1 ? '一小时内新月' : '约 ' + hoursUntil + ' 小时后新月')
+                : latin() ? (language() === 'es' ? (hoursUntil <= 1 ? 'Luna nueva en una hora' : 'Luna nueva en unas ' + hoursUntil + ' h') : (hoursUntil <= 1 ? 'Lua nova em uma hora' : 'Lua nova em cerca de ' + hoursUntil + ' h'))
+                : (hoursUntil <= 1 ? 'New moon within the hour' : 'New moon in about ' + hoursUntil + ' h');
         }
         clock.textContent = clockLine(sky, now);
-        nameEl.textContent = state.name;
+        nameEl.textContent = phaseOf(state.name);
         if (canvas) drawMoon(canvas, state.illum, state.waxing);
         if (caption) {
-            caption.textContent = state.name + ', ' + (state.illum * 100).toFixed(1) + '% lit. '
-                + (state.waxing ? 'Waxing: the right side is lit in this northern-hemisphere drawing.' : 'Waning: the left side is lit in this northern-hemisphere drawing.');
+            caption.textContent = zh()
+                ? phaseOf(state.name) + '，受光 ' + (state.illum * 100).toFixed(1) + '%。'
+                    + (state.waxing ? '盈月：这幅北半球视角图中右侧受光。' : '亏月：这幅北半球视角图中左侧受光。')
+                : latin() ? phaseOf(state.name) + ', ' + localNumbers((state.illum * 100).toFixed(1)) + '% ' + (language() === 'es' ? 'iluminada. ' : 'iluminada. ') + (state.waxing ? (language() === 'es' ? 'Creciente: el lado derecho está iluminado en este dibujo del hemisferio norte.' : 'Crescente: o lado direito está iluminado neste desenho do hemisfério norte.') : (language() === 'es' ? 'Menguante: el lado izquierdo está iluminado en este dibujo del hemisferio norte.' : 'Minguante: o lado esquerdo está iluminado neste desenho do hemisfério norte.'))
+                : state.name + ', ' + (state.illum * 100).toFixed(1) + '% lit. '
+                    + (state.waxing ? 'Waxing: the right side is lit in this northern-hemisphere drawing.' : 'Waning: the left side is lit in this northern-hemisphere drawing.');
         }
         clear(facts);
-        addFact(facts, 'Illumination', (state.illum * 100).toFixed(1) + '%');
-        addFact(facts, 'Age', ageLabel);
-        addFact(facts, 'Distance', sky.formatKm(state.distKm, 'Moon') + ' (' + sky.formatAU(state.distKm) + ')');
-        addFact(facts, 'Light-time', sky.formatLight(move.lightSeconds));
-        addFact(facts, 'Motion', (move.approaching ? 'Approaching' : 'Receding') + ' at ' + sky.formatSpeed(move.kms));
+        addFact(facts, tr('Illumination', '受光比例'), localNumbers((state.illum * 100).toFixed(1)) + '%');
+        addFact(facts, tr('Age', '月龄'), ageLabel);
+        addFact(facts, tr('Distance', '距离'), valueOf(sky.formatKm(state.distKm, 'Moon', zh())) + ' (' + valueOf(sky.formatAU(state.distKm)) + ')');
+        addFact(facts, tr('Light-time', '光行时'), valueOf(sky.formatLight(move.lightSeconds)));
+        addFact(facts, tr('Motion', '运动状态'), (move.approaching ? tr('Approaching', '正在接近') : tr('Receding', '正在远离')) + (zh() ? '，速度 ' : latin() ? (language() === 'es' ? ', velocidad ' : ', velocidade ') : ' at ') + valueOf(sky.formatSpeed(move.kms)));
         clear(cal);
         sky.upcomingPhases(jd, 4).forEach(function (event) {
-            var tr = document.createElement('tr');
-            tr.appendChild(el('td', null, event.name));
-            tr.appendChild(el('td', null, sky.formatUtc(event.date)));
-            cal.appendChild(tr);
+            var row = document.createElement('tr');
+            row.appendChild(el('td', null, phaseOf(event.name)));
+            row.appendChild(el('td', null, utc(sky, event.date)));
+            cal.appendChild(row);
         });
     }
 
@@ -319,21 +480,27 @@
             disc.style.background = planet.color;
             col.appendChild(disc);
             var cap = el('figcaption');
-            cap.appendChild(anchor(planet.href, planet.name));
+            cap.appendChild(anchor(planet.href, nameOf(planet.name)));
             cap.appendChild(document.createElement('br'));
-            cap.appendChild(document.createTextNode(planet.km.toLocaleString('en-US') + ' km'));
+            cap.appendChild(document.createTextNode(valueOf(planet.km.toLocaleString('en-US') + ' km')));
             col.appendChild(cap);
             stage.appendChild(col);
         });
         if (a.name === b.name) {
-            readout.textContent = a.name + ' compared with itself. Pick two different planets.';
+            readout.textContent = zh()
+                ? nameOf(a.name) + '与自身比较。请选择两颗不同的行星。'
+                : latin() ? (language() === 'es' ? nameOf(a.name) + ' comparado consigo mismo. Elige dos planetas diferentes.' : nameOf(a.name) + ' comparado consigo mesmo. Escolha dois planetas diferentes.')
+                : a.name + ' compared with itself. Pick two different planets.';
             return;
         }
         var bigger = a.km >= b.km ? a : b;
         var smaller = a.km >= b.km ? b : a;
         var ratio = bigger.km / smaller.km;
-        readout.textContent = bigger.name + ' is ' + ratio.toFixed(2) + '× wider than ' + smaller.name
-            + ' (equatorial diameter). The circles use that ratio and leave out rings.';
+        readout.textContent = zh()
+            ? nameOf(bigger.name) + '的宽度是' + nameOf(smaller.name) + '的 ' + ratio.toFixed(2) + ' 倍（赤道直径）。圆形按此比例绘制，不包含光环。'
+            : latin() ? (language() === 'es' ? nameOf(bigger.name) + ' es ' + localNumbers(ratio.toFixed(2)) + ' veces más ancho que ' + nameOf(smaller.name) + ' (diámetro ecuatorial). Los círculos usan esa proporción y no incluyen anillos.' : nameOf(bigger.name) + ' é ' + localNumbers(ratio.toFixed(2)) + ' vezes mais largo que ' + nameOf(smaller.name) + ' (diâmetro equatorial). Os círculos usam essa proporção e não incluem anéis.')
+            : bigger.name + ' is ' + ratio.toFixed(2) + '× wider than ' + smaller.name
+                + ' (equatorial diameter). The circles use that ratio and leave out rings.';
     }
 
     function renderSizes() {
@@ -342,12 +509,16 @@
         if (!aSel || !bSel) return;
         if (!aSel.options.length) {
             DIAMETERS.forEach(function (planet) {
-                aSel.appendChild(new Option(planet.name, planet.name));
-                bSel.appendChild(new Option(planet.name, planet.name));
+                aSel.appendChild(new Option(nameOf(planet.name), planet.name));
+                bSel.appendChild(new Option(nameOf(planet.name), planet.name));
             });
             aSel.value = 'Jupiter';
             bSel.value = 'Saturn';
         }
+        DIAMETERS.forEach(function (planet, index) {
+            if (aSel.options[index]) aSel.options[index].textContent = nameOf(planet.name);
+            if (bSel.options[index]) bSel.options[index].textContent = nameOf(planet.name);
+        });
         renderPair();
         if (aSel.getAttribute('data-bound') === 'yes') return;
         aSel.setAttribute('data-bound', 'yes');
@@ -364,7 +535,8 @@
     }
 
     function formatUtcSeconds(date) {
-        var text = new Intl.DateTimeFormat('en-GB', {
+        if (zh()) return date.toISOString().slice(0,19).replace('T', ' ') + ' UTC';
+        var text = new Intl.DateTimeFormat(language() === 'es' ? 'es-ES' : language() === 'pt' ? 'pt-BR' : 'en-GB', {
             timeZone: 'UTC',
             year: 'numeric',
             month: 'short',
@@ -390,20 +562,23 @@
         var now = new Date();
         var jd = sky.julianDate(now);
         var move = sky.motion(name, jd);
-        figure.textContent = sky.formatKm(move.distKm, name);
-        miles.textContent = sky.formatMiles(move.distKm, name);
-        au.textContent = sky.formatAU(move.distKm);
-        light.textContent = sky.formatLight(move.lightSeconds);
-        motionEl.textContent = (move.approaching ? 'Approaching' : 'Receding') + ' · ' + sky.formatSpeed(move.kms);
+        figure.textContent = valueOf(sky.formatKm(move.distKm, name, zh()));
+        miles.textContent = valueOf(sky.formatMiles(move.distKm, name, zh()));
+        au.textContent = valueOf(sky.formatAU(move.distKm));
+        light.textContent = valueOf(sky.formatLight(move.lightSeconds));
+        motionEl.textContent = (move.approaching ? tr('Approaching', '正在接近') : tr('Receding', '正在远离')) + ' · ' + valueOf(sky.formatSpeed(move.kms));
         if (nextEl) {
             var next = sky.nextClosest(name, jd);
             nextEl.textContent = next
-                ? sky.formatUtc(next.date) + ' · ' + sky.formatKm(next.distKm, name)
-                : 'No minimum in the search window';
+                ? utc(sky, next.date) + ' · ' + valueOf(sky.formatKm(next.distKm, name, zh()))
+                : tr('No minimum in the search window', '搜索时间范围内没有局部最小值');
         }
-        clock.textContent = 'Updated in your browser for ' + formatUtcSeconds(now)
-            + '. Your device reads ' + sky.formatLocal(now)
-            + '. If that clock is wrong, these figures are wrong by the same amount.';
+        clock.textContent = zh()
+            ? '浏览器已更新至 ' + formatUtcSeconds(now) + '。设备本地时间为 ' + localZh.format(now) + '。如果设备时钟不准，数据也会按相同幅度偏移。'
+            : latin() ? (language() === 'es' ? 'Actualizado en tu navegador para ' + formatUtcSeconds(now) + '. Tu dispositivo indica ' + localClock(sky, now) + '. Si ese reloj está equivocado, estas cifras tienen el mismo error.' : 'Atualizado no navegador para ' + formatUtcSeconds(now) + '. Seu dispositivo marca ' + localClock(sky, now) + '. Se esse relógio estiver errado, estes valores terão o mesmo erro.')
+            : 'Updated in your browser for ' + formatUtcSeconds(now)
+                + '. Your device reads ' + sky.formatLocal(now)
+                + '. If that clock is wrong, these figures are wrong by the same amount.';
     }
 
     function renderGiants(sky) {
@@ -412,16 +587,19 @@
         var now = new Date();
         var jd = sky.julianDate(now);
         clear(slot);
-        slot.appendChild(document.createTextNode('From the same in-browser model, at ' + sky.formatUtc(now) + ': '));
+        slot.appendChild(document.createTextNode(zh()
+            ? '同一浏览器模型在 ' + utc(sky,now) + ' 的结果：'
+            : latin() ? (language() === 'es' ? 'Resultado del mismo modelo del navegador a las ' : 'Resultado do mesmo modelo no navegador às ') + utc(sky,now) + ': '
+            : 'From the same in-browser model, at ' + sky.formatUtc(now) + ': '));
         ['Jupiter', 'Saturn', 'Uranus', 'Neptune'].forEach(function (name, index) {
             if (index) slot.appendChild(document.createTextNode('; '));
             var move = sky.motion(name, jd);
-            slot.appendChild(anchor('/' + name.toLowerCase() + '.html', name));
-            slot.appendChild(document.createTextNode(' ' + sky.formatKm(move.distKm, name)));
+            slot.appendChild(anchor('/' + name.toLowerCase() + '.html', nameOf(name)));
+            slot.appendChild(document.createTextNode(' ' + valueOf(sky.formatKm(move.distKm, name, zh()))));
         });
-        slot.appendChild(document.createTextNode('. '));
-        slot.appendChild(anchor('/distance/', 'Full distance table'));
-        slot.appendChild(document.createTextNode('.'));
+        slot.appendChild(document.createTextNode(zh() ? '。' : latin() ? (language() === 'es' ? '. ' : '. ') : '. '));
+        slot.appendChild(anchor('/distance/', tr('Full distance table', '完整距离表')));
+        if (!zh()) slot.appendChild(document.createTextNode('.'));
     }
 
     function tick() {
@@ -444,5 +622,8 @@
         var kind = pageKind();
         if (kind === 'sizes' || kind === 'giants') return;
         window.setInterval(tick, kind === 'body-distance' ? 1000 : 60000);
+    });
+    window.addEventListener('aux-language-change', function () {
+        tick();
     });
 })();

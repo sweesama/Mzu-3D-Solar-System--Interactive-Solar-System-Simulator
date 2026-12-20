@@ -3,7 +3,7 @@
     const $ = id => document.getElementById(id);
     const parameters = new URLSearchParams(location.search);
     const expedition = window.NeptuneExpedition;
-    if (!expedition) { $('loading-label').textContent = 'The expedition guide could not load. Please reload this page.'; return; }
+    if (!expedition || !window.THREE || !window.SiteLanguage) return;
         const dictionary = {
         en: {
             expeditions: 'EXPEDITIONS', fullscreen: 'Full screen', return: 'Return to orbit', destination: 'NEPTUNE', surfaceMode: 'STORM-LAYER FLIGHT',
@@ -12,7 +12,7 @@
             walkingHint: 'W A S D to drift · drag to look · Space to rise · C to sink · G gravity · M sound', touchHint: 'Arrows to drift · drag to look · Burn to rise', station0: 'Storm vista', station1: 'The storm wall', station2: 'Cirrus field',
             astronaut: 'PROBE', jump: 'Burn', grounded: 'Cruising', airborne: 'Cruising', motionOn: 'Camera motion: On', motionOff: 'Camera motion: Off', motionHint: 'Disable camera drift for a steadier view.',
             guide: 'Field guide', photo: 'Photo mode', quality: 'Quality', auto: 'Auto', high: 'High', balanced: 'Balanced', low: 'Low', artNote: 'SCIENCE-INSPIRED ARTISTIC RECONSTRUCTION · NOT A SURVEYED STORM SECTION',
-            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Setting course for the storm layer…', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'A deep-blue sky with a storm on the horizon.',
+            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Setting course for the storm layer…', loadingFailed: 'This expedition could not load. Check your connection and retry.', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'A deep-blue sky with a storm on the horizon.',
             guideIntro: 'This is a small, freely explorable stretch of Neptune’s upper storm layer, not a whole-atmosphere simulation. The five observation points are different views of the same flight; two of them face the Great Dark Spot.', controlsTitle: 'Moving around',
             gravityCompare: 'Compare Earth gravity · G', gravityMercury: 'Back to Neptune gravity · G', gravityHint: 'Same probe, different pull. Neptune’s gravity is 11.15 m/s² — press G and the deck’s tug eases slightly under Earth’s gentler pull.', soundOn: 'Probe sounds: On', soundOff: 'Probe sounds: Off', soundHint: 'A cabin hum under a restless wind howl, faint radio hiss, and grains ticking off the hull. M toggles.', gravityMercuryTag: 'Neptune gravity — 11.15 m/s².', gravityEarth: 'Earth gravity — 9.8 m/s². A touch softer than the deep blue giant.', mercuryTag: 'NEPTUNE', earthTag: 'EARTH',
             controlsText: 'You are a probe cruising Neptune’s storm layer — there is no ground and no falling. The probe cruises forward on its own; W A S D or the arrow keys drift you sideways and speed you up, Shift is faster still. Space rises, C sinks toward the cloud deck. Drag to look. Touchscreens have direction and Burn buttons. G compares Earth gravity; M toggles sound. H hides notes; P opens photo mode; Esc closes it.',
@@ -48,7 +48,7 @@
             gravity: '海王星引力', atmosphere: '所处环境', vacuum: '大气层 · 甲烷薄雾', temperature: '风暴层温度', tempValue: '约 −200°C', distance: '云层高度', walkingHint: 'W A S D 漂移 · 拖动转头 · 空格上升 · C 下沉 · G 引力 · M 声音', touchHint: '方向按钮漂移 · 拖动画面转头 · 点击推进上升',
             astronaut: '探测器视角', jump: '推进', grounded: '巡航中', airborne: '巡航中', motionOn: '镜头起伏：开', motionOff: '镜头起伏：关', motionHint: '关闭镜头漂移可获得更平稳的视角。',
             station0: '风暴远眺', station1: '风暴之墙', station2: '卷云场', guide: '探索指南', photo: '摄影模式', quality: '画质', auto: '自动', high: '高', balanced: '均衡', low: '低',
-            artNote: '科学启发的艺术重建 · 非真实风暴测绘', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在设定风暴层航线…', fieldGuide: '海王星探索指南', guideTitle: '深蓝色的天空，天际有一场风暴。',
+            artNote: '科学启发的艺术重建 · 非真实风暴测绘', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在设定风暴层航线…', loadingFailed: '探索场景未能加载，请检查网络后重试。', fieldGuide: '海王星探索指南', guideTitle: '深蓝色的天空，天际有一场风暴。',
             guideIntro: '这是一段可以自由漫游的海王星高层风暴切片，而非完整的大气模拟。五个观察点位于同一段航程的不同位置；其中两处正对着大黑斑。', controlsTitle: '如何移动',
             gravityCompare: '对比地球引力 · G', gravityMercury: '恢复海王星引力 · G', gravityHint: '同一台探测器，不同的引力。海王星引力 11.15 m/s²——按 G 对比地球，云层的牵引感会稍微变弱。', soundOn: '探测器声音：开', soundOff: '探测器声音：关', soundHint: '舱内低鸣之上是不安的呼啸风声、微弱的射电嘶声，以及颗粒敲击舱体的轻响。M 切换。', gravityMercuryTag: '海王星引力 — 11.15 m/s²。', gravityEarth: '地球引力 — 9.8 m/s²。比这颗深蓝巨行星稍温柔一点。', mercuryTag: '海王星', earthTag: '地球',
             controlsText: '你是一台巡航在海王星风暴层中的探测器——没有地面，也不会坠落。探测器会自行向前巡航；W A S D 或方向键控制侧向漂移和加减速，Shift 更快。空格上升，C 下沉向云层。拖动画面观察。触屏有方向按钮和推进键。G 对比地球引力，M 开关声音。H 隐藏手记，P 进入摄影，Esc 退出摄影。',
@@ -93,7 +93,9 @@
             details: ['海王星的卷云是甲烷冰——把行星染蓝的同一种气体（吸收红光）在这个高度冻成细白的丝。旅行者 2 号的照片里，它们是蓝色天幕上纤细的亮线。这里的云层布局是艺术再现，参考了真实影像。', '在旅行者 2 号的照片里，甲烷卷云会在更深处的云层上投下影子——悬浮在蓝色之上几公里高的亮线。这缕晶体是替代标本；真实的云是时速数百公里飞驰的数公里长云纱。', '大黑斑是一个比地球还宽的反气旋——约每小时 2400 公里的边缘风速让它成为测过最快的风暴。1994 年哈勃再看时它已经消失；海王星的暗斑随风型改变而生成又消散。', '海王星的风带像啮合的齿轮——赤道风逆着自转往回吹，高纬度风则向前狂奔。那朵白云标着两层之间的切变线，是旅行者 2 号命名为"飞毛腿"的真实结构。', '微缩的反气旋——真正的暗斑大约每 18 天自转一圈。这个标记转盘缓缓旋转以展示涡旋；真实的风暴比我们整颗地球还宽。']
         }
     };
-    let language = parameters.get('lang') === 'zh' ? 'zh' : 'en';
+    const englishTitle = document.title;
+    if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'neptune');
+    let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false;
     let renderer, scene, camera, sunlight, walker, probe, voyager, animationId = null;
     let motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,7 +108,7 @@
     let discoveryUI = null, featuredRock = null;
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
     let skyPivot = null, neptuneMesh = null, starField = null, ambientLight = null, thrustActive = false, iceField = [], deckSheet = null, composer = null, fxaaPass = null, cinePass = null, sunMesh = null, shaftPass = null, moonlet = null, tiltMarker = null, stormVortex = null, pingTimer = 2;
-    const isDialogOpen = () => $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
+    const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
     const policy = window.SolarQualityPolicy;
@@ -125,15 +127,15 @@
     };
     const profile = profiles[quality];
     const rand = NeptuneStorm.random(4451);
-    const t = key => dictionary[language][key];
-    function applyLanguage() {
-        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    const t = key => (dictionary[language] || dictionary.en)[key];
+    function applyLanguage(value) {
+        language = value;
+        document.title = language === 'en' ? englishTitle : t('title').replace(/\s+/g, ' ');
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const value = t(element.dataset.i18n);
             if (value) element.textContent = value;
         });
         document.querySelector('h1').style.whiteSpace = 'pre-line';
-        $('language-button').textContent = language === 'zh' ? 'EN' : '中文';
         $('walking-hint').textContent = t(touchDevice ? 'touchHint' : 'walkingHint');
         updateMotionButton();
         updateGravityButton();
@@ -150,6 +152,11 @@
             }
         }
         updateNotes();
+        const skyBody = $('moonlet-dialog').dataset.body;
+        if (skyBody) {
+            $('moonlet-title').textContent = t(`${skyBody}Name`);
+            $('moonlet-text').textContent = t(`${skyBody}Text`);
+        }
     }
     function updateNotes() {
         if (discoveryUI) discoveryUI.setLanguage(language);
@@ -165,8 +172,9 @@
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
         $('loading-overlay').hidden = false;
+        $('loading-overlay').dataset.state = 'failed';
+        $('loading-label').dataset.i18n = key;
         $('loading-label').textContent = t(key);
-        document.querySelector('.loading-orbit').style.animation = 'none';
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Neptune expedition:', error);
     }
@@ -446,7 +454,7 @@
         const loader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+            draco.setDecoderPath('vendor/draco/');
             loader.setDRACOLoader(draco);
         }
         return loader;
@@ -591,10 +599,11 @@
     }
     function showMoonlet(body) {
         clearMovement();
+        $('moonlet-dialog').dataset.body = body;
         $('moonlet-title').textContent = t(`${body}Name`);
         $('moonlet-text').textContent = t(`${body}Text`);
         const focusNames = { sun: 'Sun', earth: 'Earth', triton: 'Neptune', storm: 'Neptune' };
-        $('moonlet-link').href = `index.html?focus=${focusNames[body] || 'Neptune'}`;
+        $('moonlet-link').href = `/?focus=${focusNames[body] || 'Neptune'}`;
         $('moonlet-dialog').showModal();
     }
     function updateCamera() {
@@ -624,6 +633,7 @@
     function enter() {
         if (!ready) return;
         exploring = true;
+        if (discoveryUI?.start) discoveryUI.start();
         $('visor').hidden = false;
         if (audio) audio.start();
         $('arrival-card').hidden = true;
@@ -971,7 +981,6 @@
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }
-    $('language-button').addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; applyLanguage(); });
     $('begin-button').addEventListener('click', enter);
     document.querySelectorAll('[data-station]').forEach(button => button.addEventListener('click', () => relocate(Number(button.dataset.station))));
     $('help-button').addEventListener('click', () => { clearMovement(); $('guide-dialog').showModal(); });
@@ -1005,7 +1014,7 @@
         } catch (error) { notify('saveFailed'); }
     });
     $('moon-quality').value = preference;
-    $('return-orbit').href = `index.html?focus=Neptune&quality=${preference}`;
+    $('return-orbit').href = `/?focus=Neptune&quality=${preference}`;
     $('moon-quality').addEventListener('change', event => {
         try { localStorage.setItem(policy?.QUALITY_STORAGE_KEY || 'mzu-solar-quality', event.target.value); } catch (error) { savedQuality = ''; }
         const url = new URL(location.href);
@@ -1016,6 +1025,7 @@
     audio = window.NeptuneAudio ? window.NeptuneAudio.create() : null;
     try { soundEnabled = localStorage.getItem('mzu-neptune-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
-    applyLanguage();
+    SiteLanguage.bind('language-button', applyLanguage);
+    $('loading-overlay').dataset.state = 'initialized';
     init();
 }());

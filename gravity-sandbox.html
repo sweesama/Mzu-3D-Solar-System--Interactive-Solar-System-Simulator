@@ -62,7 +62,7 @@
       "name": "How do I launch a planet?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Click or touch the canvas and drag. The planet starts where you press. The arrow is the distance it will travel in one second, and letting go sets that velocity. Pause freezes the integration. Reset puts back the Sun and three starter planets. Trails can be switched off. The view stays centered on the Sun."
+        "text": "Click or touch the canvas and drag. The planet starts where you press. The arrow sets its initial velocity relative to the Sun. Pause stops time. Reset restores the selected preset or the snapshot you opened. Trails can be switched off. The view stays centered on the Sun."
       }
     },
     {
@@ -100,150 +100,193 @@
     <link rel="icon" type="image/png" sizes="16x16" href="favicon_io/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="article.css">
+    <link rel="stylesheet" href="article.css?v=20261220">
+    <link rel="stylesheet" href="sandbox.css?v=20261220b">
     <script src="analytics.js"></script>
+    <link rel="stylesheet" href="site-language.css">
 </head>
 <body class="sandbox-page">
     <header class="site-header">
-        <a class="brand" href="./">3D Solar System</a>
-        <a href="./">Open the 3D explorer</a>
-        <a href="space-explorer-guide.html">Guide</a>
-        <a href="planet-sizes-and-distances.html">Sizes &amp; distances</a>
-        <a href="gravity-sandbox.html" aria-current="page">Gravity sandbox</a>
-        <a href="embed.html">Embed</a>
+        <a class="brand" href="./" data-zh="三维太阳系">3D Solar System</a>
+        <a href="./" data-zh="打开三维探索">Open the 3D explorer</a>
+        <a href="space-explorer-guide.html" data-zh="探索指南">Guide</a>
+        <a href="planet-sizes-and-distances.html" data-zh="大小与距离">Sizes &amp; distances</a>
+        <a href="gravity-sandbox.html" aria-current="page" data-zh="引力沙盒">Gravity sandbox</a>
+        <a href="embed.html" data-zh="嵌入">Embed</a>
+        <button id="lang-toggle" type="button" class="sandbox-pill" aria-label="Switch interface language">中文</button>
     </header>
     <main>
         <section class="sandbox-hero">
             <div class="sandbox-hero-copy">
-                <p class="eyebrow">Free · online · no sign-up</p>
-                <h1>Gravity Sandbox</h1>
-                <p class="lead">A free solar system sandbox you can play in the browser. Click and drag to launch planets around a Sun, test binary stars, and share your custom system. Separate from the <a href="./">Solar System Simulator</a>.</p>
+                <p class="eyebrow" data-zh="免费 · 在线 · 无需注册">Free · online · no sign-up</p>
+                <h1 data-zh="引力沙盒">Gravity Sandbox</h1>
+                <p class="lead"><span data-zh="按住并拖动，松手发射天体。试试双星系统，或分享你搭建的星系。想看八大行星？打开">Launch planets with a drag, try binary stars, and share your own system. To explore the eight planets, open the</span> <a href="./" data-zh="三维太阳系">Solar System Simulator</a><span data-zh="。">.</span></p>
             </div>
             <div class="sandbox-hero-actions">
-                <a class="cta" href="./">Open the Solar System Simulator</a>
+                <a class="cta" href="./" data-zh="打开三维太阳系">Open the Solar System Simulator</a>
             </div>
         </section>
 
-        <section class="sandbox-wrap sandbox-stage-wide" aria-label="Interactive gravity sandbox">
+        <section class="sandbox-wrap sandbox-stage-wide" aria-label="Interactive gravity sandbox" data-zh-label="互动引力沙盒">
             <div class="sandbox-top-row">
-                <div class="sandbox-presets" role="group" aria-label="Starter system presets">
-                    <span class="sandbox-group-label">Presets</span>
-                    <button type="button" class="sandbox-pill active" data-preset="demo">Starter</button>
-                    <button type="button" class="sandbox-pill" data-preset="binary">Binary stars</button>
-                    <button type="button" class="sandbox-pill" data-preset="slingshot">Slingshot</button>
-                    <button type="button" class="sandbox-pill" data-preset="harmonic">6-planet ring</button>
-                    <button type="button" class="sandbox-pill" data-preset="empty">Empty Sun</button>
+                <div class="sandbox-presets" role="group" aria-label="Starter system presets" data-zh-label="星系预设">
+                    <span class="sandbox-group-label" data-zh="预设">Presets</span>
+                    <button type="button" class="sandbox-pill active" data-preset="demo" data-zh="入门星系">Starter</button>
+                    <button type="button" class="sandbox-pill" data-preset="binary" data-zh="双星系统">Binary stars</button>
+                    <button type="button" class="sandbox-pill" data-preset="slingshot" data-zh="引力弹弓">Slingshot</button>
+                    <button type="button" class="sandbox-pill" data-preset="harmonic" data-zh="六行星环">6 planets</button>
+                    <button type="button" class="sandbox-pill" data-preset="empty" data-zh="仅太阳">Empty Sun</button>
                 </div>
                 <div class="sandbox-share-group">
-                    <button id="sandbox-share" type="button" class="sandbox-pill sandbox-share-btn">Share system</button>
-                    <button id="sandbox-snapshot" type="button" class="sandbox-pill">Save image</button>
+                    <button id="sandbox-share" type="button" class="sandbox-pill sandbox-share-btn" data-zh="分享星系">Share system</button>
+                    <button id="sandbox-snapshot" type="button" class="sandbox-pill" data-zh="保存图片">Save image</button>
+                    <button id="sandbox-save" type="button" class="sandbox-pill" data-zh="保存星系">Save system</button>
                 </div>
             </div>
+            <details id="sandbox-saves" class="sandbox-saves">
+                <summary data-zh="我的星系">My systems</summary>
+                <div class="sandbox-saves-body">
+                    <label for="sandbox-save-name"><span data-zh="作品名称">System name</span>
+                        <input id="sandbox-save-name" type="text" maxlength="48" placeholder="My star system" data-zh-placeholder="我的星系">
+                    </label>
+                    <label for="sandbox-save-list"><span data-zh="已保存的星系">Saved systems</span>
+                        <select id="sandbox-save-list" aria-label="Saved systems" data-zh-label="已保存的星系"><option value="">No saved systems</option></select>
+                    </label>
+                    <div class="sandbox-save-actions">
+                        <button id="sandbox-save-new" type="button" class="sandbox-pill" data-zh="另存为">Save as</button>
+                        <button id="sandbox-save-load" type="button" class="sandbox-pill" data-zh="读取">Load</button>
+                        <button id="sandbox-load" type="button" class="sandbox-pill" data-zh="读取旧版存档" hidden>Load older save</button>
+                        <button id="sandbox-save-delete" type="button" class="sandbox-pill" data-zh="删除">Delete</button>
+                        <button id="sandbox-save-export" type="button" class="sandbox-pill" data-zh="导出">Export</button>
+                        <button id="sandbox-save-import" type="button" class="sandbox-pill" data-zh="导入">Import</button>
+                        <input id="sandbox-save-file" type="file" accept="application/json,.json" hidden>
+                    </div>
+                    <img id="sandbox-save-thumb" class="sandbox-save-thumb" alt="Saved system thumbnail" hidden>
+                    <p id="sandbox-save-note" class="sandbox-save-note" role="status"></p>
+                </div>
+            </details>
+            <label id="sandbox-link-field" hidden><span data-zh="复制星系链接">Copy this system link</span>
+                <input id="sandbox-link" type="text" readonly>
+            </label>
             <div class="sandbox-toolbar">
-                <div class="sandbox-spawn-group" role="group" aria-label="Body to launch">
-                    <span class="sandbox-group-label">Launch</span>
-                    <button type="button" class="sandbox-pill active" data-body-kind="rocky">Rocky</button>
-                    <button type="button" class="sandbox-pill" data-body-kind="giant">Gas giant</button>
-                    <button type="button" class="sandbox-pill" data-body-kind="comet">Comet</button>
-                    <button type="button" class="sandbox-pill" data-body-kind="star">Companion star</button>
+                <div class="sandbox-spawn-group" role="group" aria-label="Body to launch" data-zh-label="发射天体类型">
+                    <span class="sandbox-group-label" data-zh="发射">Launch</span>
+                    <button type="button" class="sandbox-pill active" data-body-kind="rocky" data-zh="岩石行星">Rocky</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="giant" data-zh="气态巨行星">Gas giant</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="comet" data-zh="彗星">Comet</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="star" data-zh="伴星">Companion star</button>
                 </div>
                 <label class="sandbox-slider" for="sandbox-sun-mass">
-                    <span>Sun mass <strong id="sandbox-sun-mass-val">1.0×</strong></span>
-                    <input id="sandbox-sun-mass" type="range" min="0.25" max="3" step="0.05" value="1">
+                    <span><span data-zh="太阳质量">Sun mass</span> <strong id="sandbox-sun-mass-val">1.0×</strong></span>
+                    <input id="sandbox-sun-mass" type="range" min="0.25" max="3" step="0.025" value="1">
                 </label>
             </div>
             <div class="sandbox-canvas-shell">
-                <canvas id="sandbox" width="1120" height="630" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun."></canvas>
+                <canvas id="sandbox" width="1120" height="630" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun." data-zh-label="引力沙盒。按住并拖动，松手向太阳周围发射天体。"></canvas>
+                <canvas id="sandbox-3d" aria-label="Optional 2.5D gravity sandbox view" data-zh-label="可选的 2.5D 引力沙盒视角" hidden></canvas>
                 <div id="sandbox-hud" class="sandbox-hud" aria-hidden="true">4 bodies · Sun 1.0× · 1×</div>
-                <div id="sandbox-shared-banner" class="sandbox-shared-banner" hidden>Viewing a shared star system · Drag to remix</div>
+                <div id="sandbox-shared-banner" class="sandbox-shared-banner" data-zh="正在查看分享的星系 · 拖动即可继续创作" hidden>Viewing a shared star system · Drag to remix</div>
             </div>
             <div class="sandbox-toolbar sandbox-bottom-bar">
                 <button id="sandbox-pause" type="button">Pause</button>
-                <button id="sandbox-speed" type="button" title="Cycle simulation speed">Speed: 1×</button>
-                <button id="sandbox-assist" type="button" aria-pressed="false" title="Click anywhere to auto-launch into a neat circular orbit">Auto-orbit: off</button>
+                <button id="sandbox-speed" type="button" title="Cycle simulation speed" data-zh-title="切换模拟速度">Speed: 1×</button>
+                <button id="sandbox-assist" type="button" aria-pressed="false" title="Launch at the estimated circular speed around the Sun" data-zh-title="按估算的绕日圆轨道速度发射">Auto-orbit: off</button>
                 <button id="sandbox-trails" type="button" aria-pressed="true">Trails: on</button>
-                <button id="sandbox-zoom-out" type="button" aria-label="Zoom out">−</button>
-                <button id="sandbox-zoom-in" type="button" aria-label="Zoom in">+</button>
-                <button id="sandbox-reset" type="button">Reset</button>
+                <button id="sandbox-zoom-out" type="button" aria-label="Zoom out" data-zh-label="缩小">−</button>
+                <button id="sandbox-zoom-in" type="button" aria-label="Zoom in" data-zh-label="放大">+</button>
+                <label id="sandbox-tilt-control" class="sandbox-tilt-control" for="sandbox-tilt"><span data-zh="倾角">Tilt</span><input id="sandbox-tilt" type="range" min="0.55" max="0.9" step="0.01" value="0.72" aria-label="2.5D tilt" data-zh-label="2.5D 倾角"></label>
+                <button id="sandbox-view" type="button" class="sandbox-view-toggle" aria-pressed="false" title="Tilt the system view" data-zh-title="倾斜观察星系" data-zh="2.5D 视角">2.5D view</button>
+                <button id="sandbox-reset" type="button" data-zh="重置">Reset</button>
             </div>
             <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to preview an orbit and launch a planet.</p>
         </section>
 
         <section class="sandbox-section" aria-labelledby="how-to-play-title">
-            <h2 id="how-to-play-title">How to play</h2>
+            <h2 id="how-to-play-title" data-zh="怎么玩">How to play</h2>
             <div class="sandbox-cards-grid">
                 <article class="sandbox-info-card">
-                    <h3>Live orbit preview</h3>
-                    <p>Press and drag anywhere in space. The dashed curve predicts your future path — gold for a bound orbit, cyan for escape speed, red if it plunges near the Sun.</p>
+                    <h3 data-zh="预览轨道">Live orbit preview</h3>
+                    <p data-zh="按住并拖动，虚线会预估接下来的轨迹。金色表示可能绕行，青色表示达到逃逸速度，红色表示可能逼近太阳。">Press and drag anywhere in space. The dashed curve predicts your future path — gold for a bound orbit, cyan for escape speed, red if it plunges near the Sun.</p>
                 </article>
                 <article class="sandbox-info-card">
-                    <h3>Four body types</h3>
-                    <p>Launch rocky planets, ringed gas giants that noticeably tug neighbors, light comets, or a companion star to create a binary star system.</p>
+                    <h3 data-zh="选择四种天体">Four body types</h3>
+                    <p data-zh="发射岩石行星、带环的气态巨行星或轻盈的彗星。也可以加一颗伴星，观察两颗恒星如何相互吸引。">Launch rocky planets, ringed gas giants that noticeably tug neighbors, light comets, or a companion star to create a binary star system.</p>
                 </article>
                 <article class="sandbox-info-card">
-                    <h3>Auto-orbit assist</h3>
-                    <p>Toggle <strong>Auto-orbit</strong> (or hold <kbd>Shift</kbd> while clicking) to drop worlds directly onto neat circular orbits around the Sun.</p>
+                    <h3 data-zh="自动入轨">Auto-orbit assist</h3>
+                    <p><span data-zh="开启自动入轨，或按住">Turn on Auto-orbit or hold</span> <kbd>Shift</kbd> <span data-zh="再点选位置。系统会按估算的圆轨道速度发射，其他天体的引力仍会改变轨迹。">while clicking to launch at the estimated circular speed. Other bodies can still perturb the orbit.</span></p>
                 </article>
                 <article class="sandbox-info-card">
-                    <h3>Tune Sun mass live</h3>
-                    <p>Slide <strong>Sun mass</strong> from 0.25× (dim red dwarf) to 3.0× (hot blue star) and watch every orbit expand or tighten immediately.</p>
+                    <h3 data-zh="调整太阳质量">Tune Sun mass live</h3>
+                    <p data-zh="拖动滑块，把太阳质量调到默认值的 0.25 到 3 倍，观察轨道如何变化。恒星颜色只是示意。">Slide Sun mass from 0.25× to 3.0× and watch how the orbits change. The star’s colours are illustrative.</p>
                 </article>
                 <article class="sandbox-info-card">
-                    <h3>Presets, zoom &amp; speed</h3>
-                    <p>Switch between five starter systems, scroll to zoom, change speed, or pause while placing up to 40 orbiting bodies.</p>
+                    <h3 data-zh="预设、缩放和速度">Presets, zoom &amp; speed</h3>
+                    <p data-zh="试试五种预设星系。滚动或点按加减号缩放，切换速度或暂停时间，最多可以放置 40 个环绕天体。">Switch between five starter systems, scroll to zoom, change speed, or pause while placing up to 40 orbiting bodies.</p>
                 </article>
                 <article class="sandbox-info-card">
-                    <h3>Share your creation</h3>
-                    <p>Click <strong>Share system</strong> to copy a link that rebuilds your exact custom star system for anyone, or <strong>Save image</strong> to export a PNG.</p>
+                    <h3 data-zh="分享你的作品">Share your creation</h3>
+                    <p class="lang-en"><strong>Share system</strong> sends a precise snapshot of the bodies, motion and controls. Trails build up again as it plays. <strong>My systems</strong> keeps up to 12 named snapshots and recovers a draft in this browser. Export backs up your saved systems. Switch to the 2.5D view to adjust the tilt. Dragging returns you to the flat launch view. <strong>Save image</strong> exports a PNG.</p>
+                    <p class="lang-zh"><strong>分享星系</strong>会精确保留天体、运动状态和控制设置，轨迹会随播放重新绘制。<strong>我的星系</strong>可在此浏览器保存 12 个命名存档并自动恢复草稿。点击<strong>导出</strong>备份存档。切换到 2.5D 视角可调整倾角，拖动发射时自动回到平面视角。<strong>保存图片</strong>可导出 PNG 图片。</p>
                 </article>
             </div>
         </section>
 
         <section class="sandbox-section" aria-labelledby="physics-title">
-            <h2 id="physics-title">What the physics actually does</h2>
-            <div class="sandbox-metrics-grid" aria-label="Simulation constants">
-                <div class="sandbox-metric-card"><span>Gravitational constant</span><strong>G = 100</strong><small>pixel-and-second units</small></div>
-                <div class="sandbox-metric-card"><span>Default Sun mass</span><strong>20,000</strong><small>adjustable 0.25× – 3.0×</small></div>
-                <div class="sandbox-metric-card"><span>Softening length</span><strong>ε = 8 px</strong><small>keeps overlap force finite</small></div>
-                <div class="sandbox-metric-card"><span>Velocity Verlet step</span><strong>1/120 s</strong><small>fixed symplectic integration</small></div>
+            <h2 id="physics-title" data-zh="引力是怎样计算的">What the physics actually does</h2>
+            <div class="sandbox-metrics-grid" aria-label="Simulation constants" data-zh-label="模拟参数">
+                <div class="sandbox-metric-card"><span data-zh="模拟引力常数">Gravitational constant</span><strong>G = 100</strong><small data-zh="以像素和秒计量">pixel-and-second units</small></div>
+                <div class="sandbox-metric-card"><span data-zh="默认太阳质量">Default Sun mass</span><strong>20,000</strong><small data-zh="可调范围 0.25× – 3.0×">adjustable 0.25× – 3.0×</small></div>
+                <div class="sandbox-metric-card"><span data-zh="软化长度">Softening length</span><strong data-zh="ε = 8 像素">ε = 8 px</strong><small data-zh="避免重叠时引力趋于无穷大">keeps overlap force finite</small></div>
+                <div class="sandbox-metric-card"><span data-zh="速度韦尔莱法时间步长">Velocity Verlet step</span><strong>1/120 s</strong><small data-zh="固定步长的辛积分">fixed symplectic integration</small></div>
             </div>
             <details class="sandbox-accordion">
-                <summary><span>Read the full physics &amp; integration notes</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
-                <div class="sandbox-accordion-body">
+                <summary><span data-zh="了解引力公式和轨道计算方法">Read the full physics &amp; integration notes</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <div class="sandbox-accordion-body lang-en">
                     <p>Every body is a point mass in a flat plane, including the Sun. The Sun starts at the center with a mass of 20,000 in these play units. That mass is not a solar mass. The three starter planets have masses 6, 12 and 20, and a rocky planet you launch has mass 8. Their drawn circles are only so you can see them. The physics does not use those radii, and bodies do not bounce or merge. They can pass through each other.</p>
                     <p>The acceleration of body A toward body B follows a softened form of Newton’s inverse-square law. With <em>r</em> the distance and a softening length <em>ε</em>, the magnitude is G times B’s mass times <em>r</em>, divided by (<em>r</em>² + <em>ε</em>²) to the power 1.5. Far from another body this is very close to G·M / <em>r</em>². Here G is 100 in pixel-and-second units, not the SI gravitational constant, and the softening length is 8 pixels. That cap is why the acceleration stays finite when two bodies overlap.</p>
                     <p>Positions are updated with the velocity Verlet method, in fixed steps of 1/120 second. The starter planets begin at 90, 150 and 220 pixels from the Sun, with a speed of √(G·M<sub>Sun</sub> / distance). That is the circular-orbit speed around a Sun that does not move. The other planets pull too, and the Sun itself moves when they tug on it, so the paths are not perfect circles. The view stays centered on the Sun, which is why it remains in the middle of the canvas even if the whole system drifts.</p>
                     <p class="note">This page is a toy. It does not use an ephemeris, and it does not show where Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus or Neptune are. Those worlds are in the <a href="./">interactive solar system</a>.</p>
                 </div>
+                <div class="sandbox-accordion-body lang-zh">
+                    <p>所有天体都看作平面上的质点，太阳也不例外。默认太阳质量是 20,000，这是沙盒自定的单位，不是现实中的太阳质量。入门星系中的三颗行星质量分别为 6、12 和 20，你发射的岩石行星质量为 8。画面中的大小只为方便观察，天体重叠时可以相互穿过，不会碰撞或合并。</p>
+                    <p>每对天体相互吸引。设两者相距 <em>r</em>，天体 B 的质量为 M，天体 A 受到 B 引力产生的加速度大小为 G·M·<em>r</em> / (<em>r</em>² + ε²)<sup>1.5</sup>。距离较远时，它近似于牛顿引力公式 G·M / <em>r</em>²。沙盒以像素和秒计量，取 G = 100，不是国际单位制里的引力常数。加入 8 像素的软化长度 ε，是为了让两个质点重叠时加速度仍然有限。</p>
+                    <p>模拟每 1/120 秒用速度 Verlet 法更新一次。入门星系的行星距太阳 90、150 和 220 像素，初速度按固定太阳的圆轨道速度 √(G·太阳质量 / 距离) 估算。实际上行星互相吸引，也会拉动太阳，所以轨道并不是标准圆。观察视角跟随太阳，因此它始终位于画面中心。</p>
+                    <p class="note">这是教学用的二维引力实验，不使用实时星历，也不表示八大行星的实际位置。想观察太阳和行星，请打开<a href="./">三维太阳系</a>。</p>
+                </div>
             </details>
         </section>
 
         <section class="sandbox-section" aria-labelledby="sandbox-faq-title">
-            <h2 id="sandbox-faq-title">Frequently asked questions</h2>
+            <h2 id="sandbox-faq-title" data-zh="常见问题">Frequently asked questions</h2>
             <div class="sandbox-faq-list">
                 <details class="sandbox-faq-item">
-                    <summary><h3>What gravity does this sandbox use?</h3></summary>
-                    <p>Each body is a point mass. It accelerates toward every other body by G times that body's mass, along the line between them, using a softened inverse-square law. G is 100 in pixel-and-second units, not the SI constant. A softening length of 8 pixels keeps the acceleration finite when bodies overlap. The motion uses the velocity Verlet method in steps of 1/120 second. Drawn sizes are only visual: bodies do not collide, and they can pass through each other.</p>
+                    <summary><h3 data-zh="沙盒使用哪种引力模型？">What gravity does this sandbox use?</h3></summary>
+                    <p data-zh="每个天体都是质点，按经过软化的牛顿平方反比定律相互吸引。模拟采用像素和秒，G = 100，不是国际单位制下的引力常数。8 像素的软化长度使重叠时的加速度保持有限。系统每 1/120 秒用速度 Verlet 法更新运动。画出的大小不参与计算，天体可以相互穿过。">Each body is a point mass. It accelerates toward every other body by G times that body's mass, along the line between them, using a softened inverse-square law. G is 100 in pixel-and-second units, not the SI constant. A softening length of 8 pixels keeps the acceleration finite when bodies overlap. The motion uses the velocity Verlet method in steps of 1/120 second. Drawn sizes are only visual: bodies do not collide, and they can pass through each other.</p>
                 </details>
                 <details class="sandbox-faq-item">
-                    <summary><h3>How do I launch a planet?</h3></summary>
-                    <p>Click or touch the canvas and drag. The planet starts where you press. The arrow is the distance it will travel in one second, and letting go sets that velocity. Pause freezes the integration. Reset puts back the Sun and three starter planets. Trails can be switched off. The view stays centered on the Sun.</p>
+                    <summary><h3 data-zh="怎样发射一颗行星？">How do I launch a planet?</h3></summary>
+                    <p data-zh="用鼠标或手指按住画布并拖动。按下的位置是起点，箭头决定相对太阳的初速度，松手即可发射。暂停会停止时间，重置会恢复你选中的预设或打开的存档。可以关闭轨迹，画面始终以太阳为中心。">Click or touch the canvas and drag. The planet starts where you press. The arrow sets its initial velocity relative to the Sun. Pause stops time. Reset restores the selected preset or the snapshot you opened. Trails can be switched off. The view stays centered on the Sun.</p>
                 </details>
                 <details class="sandbox-faq-item">
-                    <summary><h3>Is this a free solar system game of the real planets?</h3></summary>
-                    <p>It is free and runs online in your browser, with no download and no sign-up. It is a toy gravity sandbox, not a model of the real Solar System and not a live sky map. There is no score and no account. For the Sun and eight planets in 3D, open the Solar System Simulator.</p>
+                    <summary><h3 data-zh="免费吗？这里展示的是真实行星吗？">Is this a free solar system game of the real planets?</h3></summary>
+                    <p data-zh="免费，打开浏览器即可体验，无需下载或注册。这里没有积分，天体由你创建，并非真实太阳系或实时星图。查看太阳和八大行星的三维模型，请打开三维太阳系。">It is free and runs online in your browser, with no download and no sign-up. It is a toy gravity sandbox, not a model of the real Solar System and not a live sky map. There is no score and no account. For the Sun and eight planets in 3D, open the Solar System Simulator.</p>
                 </details>
             </div>
         </section>
     </main>
     <div id="sandbox-toast" class="sandbox-toast" role="status" aria-live="polite"></div>
     <footer class="site-footer">
-        <p>Explore a planet: <a href="mercury.html">Mercury</a> · <a href="venus.html">Venus</a> · <a href="earth.html">Earth</a> · <a href="mars.html">Mars</a> · <a href="jupiter.html">Jupiter</a> · <a href="saturn.html">Saturn</a> · <a href="uranus.html">Uranus</a> · <a href="neptune.html">Neptune</a></p>
-        <p>Sky and compare: <a href="distance/">Distances now</a> · <a href="visible-tonight/">Visible tonight</a> · <a href="moon-phase/">Moon phase</a> · <a href="gas-giants/">Gas giants</a> · <a href="size-comparison/">Size comparison</a></p>
-        <p><a href="./">Solar System Simulator</a> · <a href="space-explorer-guide.html">Guide</a> · <a href="planet-sizes-and-distances.html">Sizes &amp; distances</a></p>
-        <p>3D Solar System is a free, artistic educational visualization. It is not a live ephemeris.</p>
+        <p><span data-zh="探索行星：">Explore a planet:</span> <a href="mercury.html" data-zh="水星">Mercury</a> · <a href="venus.html" data-zh="金星">Venus</a> · <a href="earth.html" data-zh="地球">Earth</a> · <a href="mars.html" data-zh="火星">Mars</a> · <a href="jupiter.html" data-zh="木星">Jupiter</a> · <a href="saturn.html" data-zh="土星">Saturn</a> · <a href="uranus.html" data-zh="天王星">Uranus</a> · <a href="neptune.html" data-zh="海王星">Neptune</a></p>
+        <p><span data-zh="星空与对比：">Sky and compare:</span> <a href="distance/" data-zh="当前距离">Distances now</a> · <a href="visible-tonight/" data-zh="今夜可见">Visible tonight</a> · <a href="moon-phase/" data-zh="月相">Moon phase</a> · <a href="gas-giants/" data-zh="巨行星">Gas giants</a> · <a href="size-comparison/" data-zh="大小对比">Size comparison</a></p>
+        <p><a href="./" data-zh="三维太阳系">Solar System Simulator</a> · <a href="space-explorer-guide.html" data-zh="探索指南">Guide</a> · <a href="planet-sizes-and-distances.html" data-zh="大小与距离">Sizes &amp; distances</a> · <a href="embed.html" data-zh="嵌入">Embed</a></p>
+        <p data-zh="三维太阳系是免费的科普可视化作品，并非实时星历。">3D Solar System is a free, artistic educational visualization. It is not a live ephemeris.</p>
     </footer>
+    <script src="site-language.js"></script>
+    <script src="locales/tools.js"></script>
     <script src="gravity-sandbox.js"></script>
-    <script src="gravity-sandbox-ui.js"></script>
+    <script src="gravity-sandbox-state.js"></script>
+    <script src="sandbox-surfaces.js"></script>
+    <script src="gravity-sandbox-ui.js?v=20261220b"></script>
 </body>
 </html>

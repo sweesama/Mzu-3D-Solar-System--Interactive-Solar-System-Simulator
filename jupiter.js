@@ -3,7 +3,7 @@
     const $ = id => document.getElementById(id);
     const parameters = new URLSearchParams(location.search);
     const expedition = window.JupiterExpedition;
-    if (!expedition) { $('loading-label').textContent = 'The expedition guide could not load. Please reload this page.'; return; }
+    if (!expedition || !window.THREE || !window.SiteLanguage) return;
     const dictionary = {
         en: {
             expeditions: 'EXPEDITIONS', fullscreen: 'Full screen', return: 'Return to orbit', destination: 'JUPITER', surfaceMode: 'ATMOSPHERIC DESCENT',
@@ -12,7 +12,7 @@
             walkingHint: 'W A S D to drift · drag to look · Space to fire the ascent thruster · G gravity · M sound', touchHint: 'Arrows to drift · drag to look · tap Burn to rise', station0: 'Entry point', station1: 'Crystal field', station2: 'Storm rim',
             astronaut: 'PROBE', jump: 'Burn', grounded: 'Descending', airborne: 'Descending', motionOn: 'Camera motion: On', motionOff: 'Camera motion: Off', motionHint: 'Disable camera drift for a steadier view.',
             guide: 'Field guide', photo: 'Photo mode', quality: 'Quality', auto: 'Auto', high: 'High', balanced: 'Balanced', low: 'Low', artNote: 'SCIENCE-INSPIRED ARTISTIC RECONSTRUCTION · NOT A SCANNED ATMOSPHERE',
-            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the Jovian atmosphere…', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'There is no ground here.',
+            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the Jovian atmosphere…', loadingFailed: 'This expedition could not load. Check your connection and retry.', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'There is no ground here.',
             guideIntro: 'This is a small, freely explorable column of atmosphere, not a whole-planet simulation. The five observation points are different views of the same descent; two of them lie deeper and can only be reached by sinking on your own.', controlsTitle: 'Moving around',
             gravityCompare: 'Compare Earth gravity · G', gravityMercury: 'Back to Jupiter gravity · G', gravityHint: 'Same probe, different pull. Jupiter’s gravity is 24.79 m/s² — about 2.5 times Earth’s. Press G for Earth gravity and the same probe sinks noticeably slower.', soundOn: 'Probe sounds: On', soundOff: 'Probe sounds: Off', soundHint: 'Wind rushing past the hull, a deep rumble, radio static, and muffled thunder from storms below. M toggles.', gravityMercuryTag: 'Jupiter gravity — 24.79 m/s².', gravityEarth: 'Earth gravity — 9.8 m/s². The same probe sinks gentler.', mercuryTag: 'JUPITER', earthTag: 'EARTH',
             controlsText: 'You are a descending probe, not a walker — there is no surface to stand on. The probe sinks on its own; hold Space to fire the ascent thruster and climb. W A S D or the arrow keys drift sideways; Shift drifts faster. Drag to look. Touchscreens have direction and Burn buttons. G compares Earth gravity; M toggles sound. H hides notes; P opens photo mode; Esc closes it.',
@@ -48,7 +48,7 @@
             gravity: '木星引力', atmosphere: '大气环境', vacuum: '氢 / 氦', temperature: '云顶温度', tempValue: '约 −110°C', distance: '当前高度', walkingHint: 'W A S D 漂移 · 拖动转头 · 空格点火上升 · G 引力 · M 声音', touchHint: '方向按钮漂移 · 拖动画面转头 · 点击推进上升',
             astronaut: '探测器视角', jump: '推进', grounded: '下降中', airborne: '下降中', motionOn: '镜头起伏：开', motionOff: '镜头起伏：关', motionHint: '关闭镜头漂移可获得更平稳的视角。',
             station0: '进入点', station1: '冰晶区', station2: '风暴边缘', guide: '探索指南', photo: '摄影模式', quality: '画质', auto: '自动', high: '高', balanced: '均衡', low: '低',
-            artNote: '科学启发的艺术重建 · 非真实大气测绘', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备木星大气…', fieldGuide: '木星探索指南', guideTitle: '这里没有地面。',
+            artNote: '科学启发的艺术重建 · 非真实大气测绘', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备木星大气…', loadingFailed: '探索场景未能加载，请检查网络后重试。', fieldGuide: '木星探索指南', guideTitle: '这里没有地面。',
             guideIntro: '这是一段可以自由漫游的大气柱，而非完整木星。五个观察点位于同一次下降的不同高度；其中两处更深，只能靠你自己沉下去。', controlsTitle: '如何移动',
             gravityCompare: '对比地球引力 · G', gravityMercury: '恢复木星引力 · G', gravityHint: '同一台探测器，不同的引力。木星引力 24.79 m/s²——约为地球的 2.5 倍。按 G 切换到地球引力，同一台探测器会下沉得明显更慢。', soundOn: '探测器声音：开', soundOff: '探测器声音：关', soundHint: '掠过舱体的呼啸风、低沉轰鸣、射电杂音，以及深处风暴的闷雷。M 切换。', gravityMercuryTag: '木星引力 — 24.79 m/s²。', gravityEarth: '地球引力 — 9.8 m/s²。同一台探测器下沉得更缓。', mercuryTag: '木星', earthTag: '地球',
             controlsText: '你是一台正在下降的探测器，不是步行者——这里没有可以站立的表面。探测器会自行下沉；按住空格点火上升。W A S D 或方向键侧向漂移，Shift 漂得更快。拖动画面观察。触屏有方向按钮和推进键。G 对比地球引力，M 开关声音。H 隐藏手记，P 进入摄影，Esc 退出摄影。',
@@ -93,7 +93,9 @@
             details: ['木星可见的"脸"是约 −110°C 的氨冰卷云——三层叠置云带里最上面的一层。它之下是硫化铵云，再往下是水云。这片云纱是对顶层云的艺术再现。', '白色亮带里充满了氨雪和冰晶颗粒。真实的冰晶只有微米级——这一粒被放大了以便观察。旋转它，看看晶面。', '大红斑是比地球还宽的风暴，1800 年代就有记录，可能更古老。它的边缘环领高出周围云层，风速超过每小时 300 公里。这个涡旋是艺术再现，并非测绘。', '朱诺号在木星含水云层各处都探测到了闪电——浅层闪光和深层巨闪都有，有些比地球闪电强十倍。这里的明灭正是致敬那些风暴。', '1995 年伽利略大气探测器传回了约一小时的信号，然后被压力和高温终结。更深处没有"底"——霾只会越来越热、越来越稠，最终变成金属氢。这段下降是艺术演绎，不是任务回放。']
         }
     };
-    let language = parameters.get('lang') === 'zh' ? 'zh' : 'en';
+    const englishTitle = document.title;
+    if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'jupiter');
+    let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false;
     let renderer, scene, camera, surface, sunlight, walker, astronaut, orbiter, animationId = null;
     let motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,7 +108,7 @@
     let discoveryUI = null, featuredRock = null;
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
     let skyPivot = null, earthPivot = null, crystalField = [], skyMaterial = null, ambientLight = null, flashTimer = 6, thrustActive = false, stormDisc = null, bolts = [], boltTimer = 0, deckShader = null, composer = null, fxaaPass = null, cinePass = null, stormPts = null, stormVel = null, volCloud = null, sunMesh = null, shaftPass = null;
-    const isDialogOpen = () => $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
+    const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
     const policy = window.SolarQualityPolicy;
@@ -124,15 +126,15 @@
         low: { segments: 192, rocks: 600, gravel: 1400, texture: 512, shadows: 512, ratio: 1 }
     };
     const profile = profiles[quality];
-    const t = key => dictionary[language][key];
-    function applyLanguage() {
-        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    const t = key => (dictionary[language] || dictionary.en)[key];
+    function applyLanguage(value) {
+        language = value;
+        document.title = language === 'en' ? englishTitle : t('title').replace(/\s+/g, ' ');
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const value = t(element.dataset.i18n);
             if (value) element.textContent = value;
         });
         document.querySelector('h1').style.whiteSpace = 'pre-line';
-        $('language-button').textContent = language === 'zh' ? 'EN' : '中文';
         $('walking-hint').textContent = t(touchDevice ? 'touchHint' : 'walkingHint');
         updateMotionButton();
         updateGravityButton();
@@ -149,6 +151,11 @@
             }
         }
         updateNotes();
+        const skyBody = $('moonlet-dialog').dataset.body;
+        if (skyBody) {
+            $('moonlet-title').textContent = t(`${skyBody}Name`);
+            $('moonlet-text').textContent = t(`${skyBody}Text`);
+        }
     }
     function updateNotes() {
         if (discoveryUI) discoveryUI.setLanguage(language);
@@ -164,8 +171,9 @@
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
         $('loading-overlay').hidden = false;
+        $('loading-overlay').dataset.state = 'failed';
+        $('loading-label').dataset.i18n = key;
         $('loading-label').textContent = t(key);
-        document.querySelector('.loading-orbit').style.animation = 'none';
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Jupiter expedition:', error);
     }
@@ -658,7 +666,7 @@
         const loader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+            draco.setDecoderPath('vendor/draco/');
             loader.setDRACOLoader(draco);
         }
         return loader;
@@ -822,10 +830,11 @@
     }
     function showMoonlet(body) {
         clearMovement();
+        $('moonlet-dialog').dataset.body = body;
         $('moonlet-title').textContent = t(`${body}Name`);
         $('moonlet-text').textContent = t(`${body}Text`);
         const focusNames = { sun: 'Sun', earth: 'Earth', venus: 'Venus' };
-        $('moonlet-link').href = `index.html?focus=${focusNames[body] || 'Jupiter'}`;
+        $('moonlet-link').href = `/?focus=${focusNames[body] || 'Jupiter'}`;
         $('moonlet-dialog').showModal();
     }
     function updateCamera() {
@@ -854,6 +863,7 @@
     function enter() {
         if (!ready) return;
         exploring = true;
+        if (discoveryUI?.start) discoveryUI.start();
         $('visor').hidden = false;
         if (audio) audio.start();
         $('arrival-card').hidden = true;
@@ -1187,7 +1197,6 @@
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }
-    $('language-button').addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; applyLanguage(); });
     $('begin-button').addEventListener('click', enter);
     document.querySelectorAll('[data-station]').forEach(button => button.addEventListener('click', () => relocate(Number(button.dataset.station))));
     $('help-button').addEventListener('click', () => { clearMovement(); $('guide-dialog').showModal(); });
@@ -1221,7 +1230,7 @@
         } catch (error) { notify('saveFailed'); }
     });
     $('moon-quality').value = preference;
-    $('return-orbit').href = `index.html?focus=Jupiter&quality=${preference}`;
+    $('return-orbit').href = `/?focus=Jupiter&quality=${preference}`;
     $('moon-quality').addEventListener('change', event => {
         try { localStorage.setItem(policy?.QUALITY_STORAGE_KEY || 'mzu-solar-quality', event.target.value); } catch (error) { savedQuality = ''; }
         const url = new URL(location.href);
@@ -1232,6 +1241,7 @@
     audio = window.JupiterAudio ? window.JupiterAudio.create() : null;
     try { soundEnabled = localStorage.getItem('mzu-jupiter-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
-    applyLanguage();
+    SiteLanguage.bind('language-button', applyLanguage);
+    $('loading-overlay').dataset.state = 'initialized';
     init();
 }());

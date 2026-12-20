@@ -23,10 +23,14 @@
     <link rel="icon" type="image/png" sizes="16x16" href="favicon_io/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="article.css">
+    <link rel="stylesheet" href="article.css?v=20261220">
     <script src="analytics.js"></script>
+    <script src="site-language.js"></script>
+    <script src="locales/articles.js"></script>
+    <script src="auxiliary-i18n.js"></script>
+    <link rel="stylesheet" href="site-language.css">
 </head>
-<body>
+<body class="embed-page">
     <header class="site-header">
         <a class="brand" href="./">3D Solar System</a>
         <a href="./">Open the 3D explorer</a>
@@ -41,21 +45,23 @@
         <p class="lead">You can put this free <a href="./">solar system simulator</a> on a class page, blog post, school LMS or Notion-style page. It is an interactive 3D solar system. Copy the code below; no account or API key is needed.</p>
         <h2>Responsive iframe code</h2>
         <p>Paste this into any page that accepts HTML. It keeps a 16:9 shape and scales to the width of your column.</p>
-        <pre><code>&lt;div style="position:relative;width:100%;max-width:960px;aspect-ratio:16/9;"&gt;
-  &lt;iframe src="https://www.3dsolarsystem.net/" title="Interactive 3D Solar System"
+        <pre><code id="example-frame">&lt;div style="position:relative;width:100%;max-width:960px;aspect-ratio:16/9;"&gt;
+  &lt;iframe src="https://www.3dsolarsystem.net/?embed=1&amp;amp;lang=en" title="Interactive 3D Solar System"
     style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px;"
     loading="lazy" allow="fullscreen; accelerometer; gyroscope" allowfullscreen&gt;&lt;/iframe&gt;
 &lt;/div&gt;
 &lt;p style="font-size:14px;"&gt;Interactive solar system by
-  &lt;a href="https://www.3dsolarsystem.net/"&gt;3D Solar System&lt;/a&gt;&lt;/p&gt;</code></pre>
+  &lt;a href="https://www.3dsolarsystem.net/?lang=en"&gt;3D Solar System&lt;/a&gt;&lt;/p&gt;</code></pre>
+        <button class="copy-example" type="button" data-code="example-frame" data-zh="复制嵌入代码">Copy embed code</button>
         <p>Please keep the credit line under the frame. It tells your readers where the explorer comes from and helps other teachers find it.</p>
         <h2>Live preview</h2>
         <div style="position:relative;width:100%;max-width:960px;aspect-ratio:16/9;">
-            <iframe src="./" title="Interactive 3D Solar System" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px;" loading="lazy" allow="fullscreen; accelerometer; gyroscope" allowfullscreen></iframe>
+            <iframe id="embed-preview" src="./?embed=1&amp;lang=en" title="Interactive 3D Solar System" data-zh-title="互动三维太阳系" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px;" loading="lazy" allow="fullscreen; accelerometer; gyroscope" allowfullscreen></iframe>
         </div>
         <h2>Just want a link?</h2>
         <p>If your platform strips iframes (many forums and some LMS editors do), a plain link works everywhere:</p>
-        <pre><code>&lt;a href="https://www.3dsolarsystem.net/"&gt;Explore the planets in 3D (3D Solar System)&lt;/a&gt;</code></pre>
+        <pre><code id="example-link">&lt;a href="https://www.3dsolarsystem.net/?lang=en"&gt;Explore the planets in 3D (3D Solar System)&lt;/a&gt;</code></pre>
+        <button class="copy-example" type="button" data-code="example-link" data-zh="复制链接代码">Copy link code</button>
         <h2>Tips</h2>
         <ul>
             <li><strong>Performance:</strong> the explorer uses WebGL. <code>loading="lazy"</code> makes it load only when a reader scrolls to it, so it does not slow down the rest of your page.</li>
@@ -72,5 +78,6 @@
         <p><a href="gravity-sandbox.html">Gravity sandbox</a> · <a href="./">Solar System Simulator</a></p>
         <p>3D Solar System is a free, artistic educational visualization. It is not a live ephemeris.</p>
     </footer>
+    <script src="embed-code.js"></script>
 </body>
 </html>

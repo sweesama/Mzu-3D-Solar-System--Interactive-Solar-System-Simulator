@@ -9,7 +9,39 @@ A free, browser-based 3D Solar System visualization built with Three.js.
 
 The project is an artistic educational visualization. It lets visitors rotate and zoom a 3D scene, select celestial objects, view basic reference data, follow a planet tour, share focused links, save a canvas snapshot, and copy an embed snippet.
 
-It is **not** a live ephemeris or a professional astronomy simulator. Object sizes, distances, orbital periods, and animation speed are adjusted for visibility. Some textures and surface details are artistic or procedural.
+The initial view compresses sizes, distances and time. Calendar uses the existing browser-side [JPL approximate planetary elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html) for the eight planets in J2000 ecliptic coordinates. Earth represents the Earth-Moon barycentre. Other bodies, the spin phase and parts of the scenery remain illustrative. Use a precision ephemeris for observation planning.
+
+### Explorer controls
+
+- Select a target to show Overview (O), Previous target and Unfollow. Closing the card leaves tracking active. Numbered rocks in the asteroid belt are deterministic generated examples. Links still work when the target lies outside the lower-quality mesh budget.
+- Open Calendar or use `/?date=now`. Select a UTC date from years 1–3000, scrub within a year, or run forward and backward. Sharing captures an instant, for example `/?focus=Mars&date=2026-11-11T00:00:00Z`. Calendar temporarily pauses the illustrative clock. Exit Calendar restores it. Use Real distances or True scale to compare scene distances with the distance tools.
+- The distance table and individual planet readouts can open today’s model with `/?focus=Mars&date=now`. In Calendar mode the seven other planets show their approximate distance from Earth on the object card. Both pages use the same orbital calculation and rounding, independent of the visual scale. The Moon and Pluto have separate distance estimates and illustrative 3D orbits.
+- Voyage visits Earth, Mars, an illustrative belt rock, Jupiter and Saturn using a frozen snapshot. The route distance sums the approximate straight segments at departure. The countdown tracks playback time. Speech uses the browser's available voices on request. Captions are always visible.
+- `experiments.html` contains gravity, light travel, solar mass, eclipse, season and volume models. `passport.html` shows local progress across eight expeditions and offers souvenir postcards.
+- Sandbox motion remains planar in the optional tilted view. Browser saves and discovery progress are device and browser specific. Storage may be unavailable in private or restricted contexts.
+- `site-language.js` checks the link’s `?lang=en|zh|pt|es`, then an explicit saved choice, then browser preferences in order. The picker supports English, Simplified Chinese, Brazilian Portuguese and Spanish. Unmatched preferences fall back to English. Only an explicit switch saves a choice.
+- Pages load page-specific phrase files from `locales/` for Portuguese and Spanish. Keep new labels, descriptions, dynamic messages and accessibility attributes in sync with the source. The switcher restores the original text when changing language and ignores code and elements with `translate="no"`.
+
+### Maintenance
+
+Serve the project root with the local `vendor/` directory, including the Draco decoder. Critical Three.js scripts and Tween.js no longer require an external CDN. See [dependency versions and licenses](vendor/README.md). Optional music and external links may need Internet access.
+
+Edit `index.html` and `generate_seo_pages.cjs` together. Run `node generate_seo_pages.cjs` after template changes, then `node validate_site.cjs`. The checks include model calculations, public script paths, generated pages, repeatable belt IDs, six science experiments and a reference sample from [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html). These tests run locally without API calls.
+
+For browser acceptance, install `playwright-core` in your development environment and make Chrome available. Set `BROWSER_CHANNEL=chromium` for Playwright Chromium. Each script starts a temporary server bound to 127.0.0.1 and an isolated, headless browser. Run them one at a time, especially with software rendering.
+
+```bash
+node scripts/check-startup.cjs
+node scripts/check-explorer.cjs
+node scripts/check-expeditions.cjs
+node scripts/check-sandbox.cjs
+node scripts/check-languages.cjs
+node scripts/check-latin.cjs
+node scripts/check-planet-languages.cjs
+node scripts/check-surfaces.cjs
+```
+
+The expedition test exposes a movement hook only in the in-memory copy sent to its test browser. It steers along route directions using the normal physics step and scene obstacles, presses the discovery controls, checks local journal entries and event counts, and downloads all eight postcards. It does not prefill the journal. These tests do not measure performance on physical phones or receipt of analytics by GA4.
 
 ## Run locally
 
@@ -34,9 +66,10 @@ The visible quality selector stores the visitor's preference locally. Auto mode 
 
 ### Camera focus behavior
 
-- `?focus=` and the planet navigation share one focus path: the camera flies to the object and then follows it (`trackedObject`), so moving bodies stay framed. Satellites keep the same close-up framing as planets (`radius × 2.5`); there is no separate widened framing.
+- Links, navigation and canvas selections all use the same camera flight. A planet page uses its default target unless the URL specifies a valid `?focus=` target.
+- Up to 1024 CSS pixels wide, the guide opens from the bottom. The camera fits the available space above a detail card in portrait or to its left in landscape. Use the guide button or swipe up on it to open the drawer. Swipe down on its handle to close it.
 - Before the first `animate()` frame, orbital positions have not been written yet, so initial focus runs `updateOrbitalPosition()` once over all bodies to place them before computing the camera destination.
-- Camera transitions aim at where the object will be when the flight ends (`predictWorldPosition`), so fast-moving moons do not get left behind mid-flight.
+- Flights follow the live position of a moving target. The usual distance is 2.5 times its world radius. The Sun and some ring systems use wider framing.
 - Canvas clicks ignore orbit guide lines, ignore a planet's invisible click-helper sphere when the camera is inside it, and pick the candidate the ray passes closest to relative to its size. Moons also carry small click-helper spheres (capped at 35% of their orbit radius), so they can be clicked reliably even inside a planet's own helper zone. Belt particles are only a fallback when nothing else was aimed at.
 
 ## Generate planet pages
@@ -56,9 +89,9 @@ node --check main.js
 
 Never hand-edit `mercury.html` … `neptune.html`: change `index.html` or the data in `generate_seo_pages.cjs` (intro, quick facts, featured expedition card) and regenerate.
 
-## Expedition About articles (English and Chinese)
+## Expedition About articles
 
-- Each expedition page's `<article id="about">` holds two versions: `.lang-en` and `.lang-zh`. `moon.css` shows only the one matching `<html lang>`, which the page's language button sets. The arrival-card cue link has the same pair of spans.
+- Each expedition page includes English and Simplified Chinese versions of its About article. The Portuguese and Spanish versions use the English markup and translated text from the expedition locale file. The arrival card uses the same language preference.
 - Search engines read both versions in the HTML, so the English text stays crawlable. Keep the two versions in step when facts change, since they are written by hand, not generated.
 
 ## Shared expedition modules
@@ -83,7 +116,21 @@ Never hand-edit `mercury.html` … `neptune.html`: change `index.html` or the da
 - `applyScaleMode()` rescales orbit radii, orbit lines (scaled about the focus), body meshes (rings, clouds and atmospheres scale with their planet), the Sun and the Kuiper belt. Asteroids and comets keep their artistic size, or they would be invisible.
 - When any real mode is on, each planet gets a fixed-size screen marker with its name (`*_marker` sprites). Clicking a marker focuses that planet, and the marker hides once you are within about 40 radii of the planet.
 - The sky (real star catalogue + generated Milky Way, see "Real star sky and generated Milky Way" below) follows the camera, so they stay "at infinity" even with outer planets 1,200+ units away. In real-size modes the camera near plane shrinks with focus distance so tiny planets are not clipped.
-- Camera flights (`flyCameraToObject`, shared by clicks and the guided tour) interpolate toward the target's *live* position every frame instead of a predicted end point. At true scale the camera stops only thousandths of a unit from a planet, so any prediction error would otherwise strand it far away. Flight distance is always 2.5× the body's current world radius.
+- At true scale, `flyCameraToObject` uses the scaled mesh and adjusts the minimum orbit-control distance for close views of small bodies.
+
+## Reference data and moon textures
+
+Detail cards use `radiusMetric` in kilometres for comparisons with Earth. A moon's orbital semi-major axis is measured from its parent. The card shows the light time for that distance separately from sunlight travel to the parent orbit.
+
+The overview starts with procedural moon surfaces. Visible moons at least 16 pixels across request WebP previews. A selected moon or one at least 120 pixels across can also request its full map. Low quality and Save-Data use previews only. Rebuild the checked-in previews after changing source maps with `python scripts/build_moon_previews.py` (requires Pillow). The validator checks for missing maps and stale planet HTML.
+
+## Sandbox saves
+
+`gravity-sandbox-state.js` stores up to 40 orbiting bodies plus the primary, including position, velocity, mass, colour, body type and view controls. Pause before sharing to compare the exact same instant. A running snapshot resumes on load unless the browser requests reduced motion. My systems holds up to 12 named snapshots with thumbnails in `mzu-gravity-systems`. It supports additive JSON imports (2 MB per file) and export. Edits are saved to `mzu-gravity-draft` after a short delay. Shared links take priority over automatic recovery. The older single slot `mzu-gravity-system` can be loaded separately and stays untouched. Legacy links can restore only the values they originally included.
+
+The tilted view uses the same planar physics, star catalogue, galaxy shader and local maps. It loads Three.js on demand and falls back to a tilted canvas if WebGL fails. Tilt and zoom are preserved in saved snapshots and share links. A pointer press on the stage restores the flat canvas for a new launch.
+
+`sandbox-surfaces.js` maps existing colour, mass and type fields to shared 2D and 2.5D skins. Surface radii, rings, illumination and comet tails are artistic and have no effect on forces. A small generated map handles loading or missing assets. The 11 compact WebP maps in `textures/sandbox/` are downsampled from the project's own local Sun, planet and moon textures, with clouds composited on the ocean map. See `scripts/build-sandbox-maps.cjs` for the source mapping and the original texture credits below. Rebuild with `node scripts/build-sandbox-maps.cjs` using the same browser dependencies as the checks. No external downloads are needed.
 
 ## Rendering notes (main explorer)
 
@@ -95,12 +142,13 @@ Never hand-edit `mercury.html` … `neptune.html`: change `index.html` or the da
 ## SEO and sharing
 
 - **Share images** live in `og/` (1200×630 JPEG): `home.jpg`, one per planet page (`og/<planet>.jpg`) and one per expedition (`og/<planet>-expedition.jpg`). Every page uses `summary_large_image` Twitter cards, `og:image:width/height/alt`, and the same URL as `image`/`screenshot` in its JSON-LD. To refresh an image, open the page at a 1200×630 viewport, enter photo mode (expeditions) or close the guide panel (planet pages), and screenshot.
-- **Crawlable expedition text:** each expedition page ends with an `<article id="about">` (300+ words: intro, quick facts `<dl>`, five discoveries, controls, science vs. art, links to its planet page and the other seven expeditions). It sits below the full-screen scene; `expedition-about.js` lets visitors scroll to it only while the arrival card is showing and snaps back to the top when the expedition starts. The article is English only.
-- **Planet pages** feature their own expedition as a large card, list three quick facts, and link the remaining expeditions as compact tiles. Inside the guide panel each also has an "About" article and three FAQs (from `articles` in `generate_seo_pages.cjs`), citing NASA Science and the NASA Planetary Fact Sheet; the FAQs are mirrored as `FAQPage` JSON-LD. The homepage carries its own three-question FAQ between the `PLANET-ARTICLE` markers, which the generator swaps per planet.
+- Each expedition includes a bilingual About article with quick facts, discovery sites and sources. `expedition-about.js` enables scrolling on arrival and returns to full screen on entry.
+- Each planet page features its own expedition and links to the other seven. `generate_seo_pages.cjs` renders the English and Chinese guide from `articles` and `guideZh`. The English FAQ also appears in the structured data.
 - **Breadcrumbs:** planet pages (Home → Planet) and expedition pages (Home → Planet → Expedition) include `BreadcrumbList` JSON-LD.
 - **`llms.txt`** summarises every page with key facts for AI search engines; keep it in step with page content.
-- **Analytics:** all 17 pages carry the same Google Analytics tag.
-- **sitemap.xml** lists all 17 pages with `lastmod` and their share image. Update `lastmod` when a page changes; the validator rejects future dates and missing images.
+- `solar_scene_start`, `solar_scene_ready`, `solar_scene_slow` and `solar_scene_error` describe explorer startup. The slow event fires after 15 seconds and may be followed by a successful load. A lost WebGL context can also produce an error after startup.
+- For active selections, filter `solar_object_focus` by `interaction_source`. Exclude `url-focus` and `initial-page-focus` for automatic visits. `expedition_start` fires once on the first successful entry, including quick travel. `expedition_discovery` with `found_count=1` marks the first discovery in that world's journal. Localhost visits do not install GA4.
+- **sitemap.xml** lists 38 public pages with `lastmod`. Update it when a page changes. The validator rejects future dates and checks the explorer and expedition share images.
 - **IndexNow:** `8894b846bf144cbdb509ce481d85f7d9.txt` at the site root contains only that key. After a deploy, submit pages with `node scripts/indexnow.mjs --sitemap` (every `<loc>` in `sitemap.xml`; pass a path to use another file) or `node scripts/indexnow.mjs <url> [url...]`. The script POSTs to `https://api.indexnow.org/indexnow` and has no dependencies.
 - `validate_site.cjs` also fails if a page falls back to the logo as its share image, if an expedition loses its About article or planet link, or if analytics are missing.
 
@@ -120,7 +168,7 @@ The repository contains code, textures, models, and third-party runtime dependen
 
 ## Moon expedition
 
-The public page is `https://www.3dsolarsystem.net/moon.html`. It is listed in `sitemap.xml`, linked from the homepage and generated planet pages, and includes indexable robots metadata, a canonical URL, Open Graph/Twitter cards, and WebApplication JSON-LD. Query-string preferences canonicalize to the same page; there are no separately indexed language pages. Sharing cards use the existing site logo. `robots.txt` already allows crawling and advertises the sitemap. These settings enable discovery but do not guarantee search-engine indexing or ranking.
+The public page is `https://www.3dsolarsystem.net/moon.html`. It is listed in `sitemap.xml`, linked from the homepage and generated planet pages, and includes indexable robots metadata, a canonical URL, Open Graph/Twitter cards, and WebApplication JSON-LD. Query-string preferences canonicalize to the same page; there are no separately indexed language pages. The sharing image is `og/moon-expedition.jpg`. `robots.txt` already allows crawling and advertises the sitemap. These settings enable discovery but do not guarantee search-engine indexing or ranking.
 
 Open `http://localhost:8000/moon.html` or use **Step onto the Moon** in the Solar System guide. This independent page does not load the orbital simulation. It needs no account, AI service, API key, or build step.
 
@@ -137,7 +185,7 @@ Open `http://localhost:8000/moon.html` or use **Step onto the Moon** in the Sola
 - **G** or the field-guide button switches between lunar gravity (1.62 m/s²) and Earth gravity (9.8 m/s²) with the same takeoff velocity, so visitors can feel the difference in jump height. The telemetry panel and dust both follow the active gravity.
 - **Field guide** explains controls and scientific/artistic choices. Its **Camera motion** toggle disables walking sway and landing dip without disabling gravity. Motion is initially off for visitors requesting reduced motion. H toggles the field notes; Esc closes the guide and returns keyboard control to walking.
 - **Photo mode** or P hides the interface and pauses movement, including mid-jump. Save photograph exports the canvas as PNG; Esc exits photo mode.
-- English is the default, including in Chinese-language browsers. Switch manually or use `?lang=zh` to explicitly open Chinese; `?lang=en` forces English.
+- First visits follow the browser language list. The language switch saves the choice across all 38 public pages under `mzu-solar-lang`. An explicit `?lang=zh` or `?lang=en` overrides it for that visit.
 - `?quality=auto|high|balanced|low` selects a render profile. The quality preference is shared with the existing explorer. Auto mode can lower pixel resolution after sustained slow rendering; it does not promise a fixed frame rate on every device.
 - **Return to orbit** reopens the Solar System focused on the Moon.
 
@@ -192,9 +240,9 @@ The public page is `https://www.3dsolarsystem.net/jupiter-expedition.html` (the 
 - `jupiter-atmosphere.js` exposes `JupiterAtmo` — the same `createSurface`/`sampleSurface`/`createWalker`/`updateWalker` contract as the terrain modules, but `walker.y` is a free altitude clamped between `MIN_ALTITUDE` (−360) and `MAX_ALTITUDE` (420), and `walker.grounded` stays true so the shared discovery module works unchanged. Gravity is **24.79 m/s²** (G toggles Earth's 9.8 m/s², scaling the sink rate).
 - The "terrain" is a displaced cloud deck: billowing ammonia tops plus a great-storm vortex (bowl + raised rim) at `storm.x/z`, topped by a slowly rotating spiral-textured disc for the storm's churn. Vertex colours paint horizontal bands and a rust-red collar around the vortex; the ground shader adds billow shading, wind streaks, and crest brightening, plus a `uTime` vertex wobble so the deck visibly churns. Roughly 190 soft additive cloud-puff sprites fill the descent corridor (three altitude layers) so the probe flies through haze rather than over a flat plane; a slight emissive lift keeps the deck reading as sunlit cloud, not rock. Sky is a procedural banded dome (fbm turbulence + filament streaks) with a Sun about five times smaller than from Earth; small translucent drifting ice crystals replace rocks (one is the specimen-viewer target).
 - Depth drives atmosphere: a `darkening` uniform dims the banded sky as the probe sinks, fog thickens and shifts toward deep brown, sunlight and ambient fade, and random lightning events fire both a `flash` uniform and brief additive lightning-bolt sprites below the deck, paired with thunder audio.
-- All five expeditions share the post-processing pipeline introduced here: each page loads the r128 `examples/js` postprocessing modules (unpkg) and renders through `EffectComposer` — `RenderPass` → `UnrealBloomPass` (per-planet strength/threshold: Moon 0.6/0.8, Mars 0.45/0.8, Venus 0.5/0.75, Mercury 0.65/0.72, Jupiter 0.5/0.74) → `GammaCorrectionShader` → `FXAAShader` → a custom cinematic pass (vignette + animated film grain). Composer use is skipped on `low` quality or when the CDN modules fail, falling back to direct rendering.
+- All eight expeditions share the post-processing pipeline introduced here. Each page loads the local r128 `examples/js` postprocessing modules and renders through `EffectComposer` — `RenderPass` → `UnrealBloomPass` (per-planet strength/threshold: Moon 0.6/0.8, Mars 0.45/0.8, Venus 0.5/0.75, Mercury 0.65/0.72, Jupiter 0.5/0.74) → `GammaCorrectionShader` → `FXAAShader` → a custom cinematic pass (vignette + animated film grain). Composer use is skipped on `low` quality or when optional postprocessing modules fail, falling back to direct rendering.
 - **No lens flare anywhere.** The screen-space lens-flare module (flare-pass.js) was removed: its halo rings and ghost chains read as pasted stickers. Suns are bright basic spheres that the existing bloom pass softens. Atmospheric glows that model real light scattering (the Moon's horizon band, Mars's blue halo) are kept.
-- On Jupiter the chain is `RenderPass` → `UnrealBloomPass` (strength 0.5, threshold 0.74, so only the Sun, lightning, and bright cloud crests bloom) → `GammaCorrectionShader` for correct sRGB output → `FXAAShader` (composer render targets lose MSAA, so FXAA restores edge smoothing) → a custom cinematic pass adding vignette and animated film grain. A `THREE.Points` crystal storm (≈5 200 additive particles on high quality) rains slowly through the full altitude column and wraps around, so the probe visibly falls through suspended ice. The composer is skipped on `low` quality or when the CDN modules are unavailable, falling back to direct rendering; resize, pixel-ratio relief, and photo capture all route through the composer when present.
+- On Jupiter the chain is `RenderPass` → `UnrealBloomPass` (strength 0.5, threshold 0.74, so only the Sun, lightning, and bright cloud crests bloom) → `GammaCorrectionShader` for correct sRGB output → `FXAAShader` (composer render targets lose MSAA, so FXAA restores edge smoothing) → a custom cinematic pass adding vignette and animated film grain. A `THREE.Points` crystal storm (≈5 200 additive particles on high quality) rains slowly through the full altitude column and wraps around, so the probe visibly falls through suspended ice. The composer is skipped on `low` quality or when optional postprocessing modules are unavailable, falling back to direct rendering; resize, pixel-ratio relief, and photo capture all route through the composer when present.
 - A real Galileo orbiter model (NASA 3D Resources) hangs overhead at the start of the descent — the spacecraft that released the probe in 1995 — slowly rotating and receding as the visitor sinks.
 - Audio (`jupiter-audio.js`) is continuous wind rush driven by descent rate via `setDescent(vy)`, plus radio static bursts, a thruster whoosh on burn start (`jump()`), muffled `thunder()`, and the discovery `chime()`.
 - Five discoveries sit at different altitudes and require matching the layer (±42 m): ammonia cirrus veil (~190 m), ice crystal (~60 m), storm rim (~45 m), lightning shelf (−60 m), and the abyss (−150 m). Stations carry a `y` altitude used by quick travel. Progress saves under `mzu-jupiter-descent-v1`.
@@ -349,8 +397,8 @@ Checked each expedition's first-glance scene against known physics and removed p
 
 - **437 interactive bright stars + Proxima Centauri.** Positions, magnitudes, B−V colour temperatures and trigonometric parallax distances come from the ESA Hipparcos New Reduction (`public.hipparcos_newreduction`, van Leeuwen 2007) cross-matched with BSC5, with interferometric/literature values for extreme supergiants (Betelgeuse, Antares, Rigel, Deneb, Canopus, Polaris). First-magnitude stars (`V < 1.8`) render with subtle diffraction spikes (`sky-galaxy.js`, disabled automatically on Low quality).
 - **IAU 88 constellations, 8 classic asterisms & opt-in Star map (`C`).** Great-circle subdivided line segments (`constellationLines` and golden `asterismLines` such as the Big Dipper, Summer Triangle, Winter Hexagon and Sagittarius Teapot) sit behind all Solar System bodies (`renderOrder = -8`) with soft endpoint gaps so lines never pierce star cores. To keep the default Solar System view calm, **Star map** starts **Off** (no constellation lines or hover star chips until toggled on, or until a user explicitly searches/clicks a deep-space target). When on, **Constellations** inside **⚙ Settings** switches between `Spotlight` (nearby gaze) and `All 88`. Constellation/asterism line coordinates and base multilingual star designations are adapted from `d3-celestial` (Copyright (c) 2015 Olaf Frohn, BSD 3-Clause License), with Chinese names standardized to Chinese Astronomical Society simplified nomenclature.
-- **Separated English / 中文 UI, compact Settings popover & Clean View (`H`).** Static HTML stays 100% English for SEO, while the top-right **中文 / EN** button switches interactive controls, labels and info cards cleanly between pure English and pure Simplified Chinese (persisted in `localStorage`) without mixing both languages on the same label. Low-frequency controls (`Quality`, `Constellations`, `Orbit glow`, `Music`) are tucked into **⚙ Settings**, and **Clean** (`H`) hides all UI panels for an unobstructed full-screen cosmos.
-- **Unified English/Chinese/Pinyin search (`/`).** `#cosmos-search-input` searches across the Sun, major/dwarf planets, moons, 437 stars, all 88 constellations (including common Chinese zodiac aliases), 8 asterisms and 8 deep-sky landmarks (Galactic Center Sgr A*, Andromeda Galaxy M31, Orion Nebula M42, Pleiades M45, Carina Nebula, LMC, SMC, Coalsack) regardless of which display language is active. Deep-sky URLs such as `/?focus=Sirius`, `/?focus=BigDipper` or `/?focus=AndromedaGalaxy` are shareable.
+- **Language, compact Settings popover & Clean View (`H`).** The language picker updates controls, labels and info cards in all four languages. Low-frequency controls (`Quality`, `Constellations`, `Orbit glow`, `Music`) are tucked into **⚙ Settings**, and **Clean** (`H`) hides all UI panels for an unobstructed full-screen cosmos.
+- **Multilingual search including Pinyin and unaccented names (`/`).** `#cosmos-search-input` searches across the Sun, major/dwarf planets, moons, 437 stars, all 88 constellations (including common Chinese zodiac aliases), 8 asterisms and 8 deep-sky landmarks (Galactic Center Sgr A*, Andromeda Galaxy M31, Orion Nebula M42, Pleiades M45, Carina Nebula, LMC, SMC, Coalsack) regardless of which display language is active. Deep-sky URLs such as `/?focus=Sirius`, `/?focus=BigDipper` or `/?focus=AndromedaGalaxy` are shareable.
 - **Light-travel time capsule & Sun comparison.** Selecting a star or deep-sky landmark pivots the camera smoothly toward that sky direction while keeping the Sun and planetary orbits framed below as a spatial reference (arcing around the Sun if needed so the camera never passes through it). The details card translates light-years into human/historical eras alongside a 4-step light-speed ladder (`Earth 8.3 min · Neptune 4.2 hr · Proxima 4.25 yr · Selected`) and a blackbody colour/diameter comparison against the Sun.
 
 ## True-scale orbits, rings & real orbital/rotational kinematics fixes

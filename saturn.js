@@ -3,7 +3,7 @@
     const $ = id => document.getElementById(id);
     const parameters = new URLSearchParams(location.search);
     const expedition = window.SaturnExpedition;
-    if (!expedition) { $('loading-label').textContent = 'The expedition guide could not load. Please reload this page.'; return; }
+    if (!expedition || !window.THREE || !window.SiteLanguage) return;
     const dictionary = {
         en: {
             expeditions: 'EXPEDITIONS', fullscreen: 'Full screen', return: 'Return to orbit', destination: 'SATURN', surfaceMode: 'RING-PLANE CRUISE',
@@ -12,7 +12,7 @@
             walkingHint: 'W A S D to drift · drag to look · Space to rise · C to sink · G gravity · M sound', touchHint: 'Arrows to drift · drag to look · Burn to rise', station0: 'Ring approach', station1: 'Bright ring skim', station2: 'The great division',
             astronaut: 'PROBE', jump: 'Burn', grounded: 'Cruising', airborne: 'Cruising', motionOn: 'Camera motion: On', motionOff: 'Camera motion: Off', motionHint: 'Disable camera drift for a steadier view.',
             guide: 'Field guide', photo: 'Photo mode', quality: 'Quality', auto: 'Auto', high: 'High', balanced: 'Balanced', low: 'Low', artNote: 'SCIENCE-INSPIRED ARTISTIC RECONSTRUCTION · NOT A SURVEYED RING SECTION',
-            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Setting course for the rings…', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'There is no surface — only ice.',
+            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Setting course for the rings…', loadingFailed: 'This expedition could not load. Check your connection and retry.', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'There is no surface — only ice.',
             guideIntro: 'This is a small, freely explorable stretch of the ring plane, not a whole-system simulation. The five observation points are different views of the same cruise; three lie close to the glittering sheet itself.', controlsTitle: 'Moving around',
             gravityCompare: 'Compare Earth gravity · G', gravityMercury: 'Back to Saturn gravity · G', gravityHint: 'Same probe, different pull. Saturn’s gravity is 10.44 m/s² — press G and the ring’s gentle tug toward the plane eases under Earth’s gentler pull.', soundOn: 'Probe sounds: On', soundOff: 'Probe sounds: Off', soundHint: 'A quiet cabin hum, faint radio hiss, and the tick of ring grains off the hull. M toggles.', gravityMercuryTag: 'Saturn gravity — 10.44 m/s².', gravityEarth: 'Earth gravity — 9.8 m/s². The ring plane’s tug softens.', mercuryTag: 'SATURN', earthTag: 'EARTH',
             controlsText: 'You are a probe cruising the ring plane — there is no ground and no falling. The probe cruises forward on its own; W A S D or the arrow keys drift you sideways and speed you up, Shift is faster still. Space rises, C sinks below the sheet. Drag to look. Touchscreens have direction and Burn buttons. G compares Earth gravity; M toggles sound. H hides notes; P opens photo mode; Esc closes it.',
@@ -48,7 +48,7 @@
             gravity: '土星引力', atmosphere: '所处环境', vacuum: '真空 · 冰粒', temperature: '环平面温度', tempValue: '约 −180°C', distance: '环平面高度', walkingHint: 'W A S D 漂移 · 拖动转头 · 空格上升 · C 下沉 · G 引力 · M 声音', touchHint: '方向按钮漂移 · 拖动画面转头 · 点击推进上升',
             astronaut: '探测器视角', jump: '推进', grounded: '巡航中', airborne: '巡航中', motionOn: '镜头起伏：开', motionOff: '镜头起伏：关', motionHint: '关闭镜头漂移可获得更平稳的视角。',
             station0: '环面远眺', station1: '亮环掠影', station2: '大裂缝之中', guide: '探索指南', photo: '摄影模式', quality: '画质', auto: '自动', high: '高', balanced: '均衡', low: '低',
-            artNote: '科学启发的艺术重建 · 非真实环带测绘', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在设定环平面航线…', fieldGuide: '土星探索指南', guideTitle: '这里没有地面——只有冰。',
+            artNote: '科学启发的艺术重建 · 非真实环带测绘', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在设定环平面航线…', loadingFailed: '探索场景未能加载，请检查网络后重试。', fieldGuide: '土星探索指南', guideTitle: '这里没有地面——只有冰。',
             guideIntro: '这是一段可以自由漫游的环平面切片，而非完整的环系统模拟。五个观察点位于同一段航程的不同位置；其中三处紧贴波光粼粼的环面本身。', controlsTitle: '如何移动',
             gravityCompare: '对比地球引力 · G', gravityMercury: '恢复土星引力 · G', gravityHint: '同一台探测器，不同的引力。土星引力 10.44 m/s²——按 G 体验环平面的轻微牵引在地球引力下变得更缓。', soundOn: '探测器声音：开', soundOff: '探测器声音：关', soundHint: '安静的舱内低鸣、微弱的射电嘶声，以及冰粒敲击舱体的滴答声。M 切换。', gravityMercuryTag: '土星引力 — 10.44 m/s²。', gravityEarth: '地球引力 — 9.8 m/s²。环平面的牵引变缓了。', mercuryTag: '土星', earthTag: '地球',
             controlsText: '你是一台巡航在环平面上的探测器——没有地面，也不会坠落。探测器会自行向前巡航；W A S D 或方向键控制侧向漂移和加减速，Shift 更快。空格上升，C 下沉到环面之下。拖动画面观察。触屏有方向按钮和推进键。G 对比地球引力，M 开关声音。H 隐藏手记，P 进入摄影，Esc 退出摄影。',
@@ -93,7 +93,9 @@
             details: ['土星主环宽约 28 万公里，厚度却只有几十米——按比例算比一张纸还薄。从这里能看到明亮的 B 环、卡西尼缝，以及朝向行星方向的暗淡 C 环。环带布局是艺术再现，参考了真实环结构。', '环颗粒几乎是纯净的水冰——比地球上的新雪还干净——这就是环比行星本体云层更亮的原因。真实的环冰巨砾可能有几米宽；这一块被放大了以便观察。', '卡西尼缝从地球上看是空的，其实只是一片更稀薄、更浑浊的冰区。旅行者号和卡西尼号都穿越过这样的缝隙——探测器甚至直接穿过环平面本身。', '像普罗米修斯和潘多拉这样的牧羊卫星用引力驱赶环颗粒，保持边缘锋利、缝隙通畅。这颗小卫星是艺术替身——真实的内嵌小卫星通常只有几公里宽。', '卡西尼号的相机发现了数百个"螺旋桨"——几公里长的 S 形扰动，由小到无法清出整条缝隙的小卫星雕刻而成。这处涟漪正是致敬它们。']
         }
     };
-    let language = parameters.get('lang') === 'zh' ? 'zh' : 'en';
+    const englishTitle = document.title;
+    if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'saturn');
+    let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false;
     let renderer, scene, camera, sunlight, walker, probe, cassini, animationId = null;
     let motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,7 +108,7 @@
     let discoveryUI = null, featuredRock = null;
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
     let skyPivot = null, saturnMesh = null, starField = null, ambientLight = null, thrustActive = false, iceField = [], ringSheet = null, composer = null, fxaaPass = null, cinePass = null, sunMesh = null, shaftPass = null, moonlet = null, propeller = null, pingTimer = 2;
-    const isDialogOpen = () => $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
+    const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
     const policy = window.SolarQualityPolicy;
@@ -125,15 +127,15 @@
     };
     const profile = profiles[quality];
     const rand = SaturnRings.random(4451);
-    const t = key => dictionary[language][key];
-    function applyLanguage() {
-        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    const t = key => (dictionary[language] || dictionary.en)[key];
+    function applyLanguage(value) {
+        language = value;
+        document.title = language === 'en' ? englishTitle : t('title').replace(/\s+/g, ' ');
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const value = t(element.dataset.i18n);
             if (value) element.textContent = value;
         });
         document.querySelector('h1').style.whiteSpace = 'pre-line';
-        $('language-button').textContent = language === 'zh' ? 'EN' : '中文';
         $('walking-hint').textContent = t(touchDevice ? 'touchHint' : 'walkingHint');
         updateMotionButton();
         updateGravityButton();
@@ -150,6 +152,11 @@
             }
         }
         updateNotes();
+        const skyBody = $('moonlet-dialog').dataset.body;
+        if (skyBody) {
+            $('moonlet-title').textContent = t(`${skyBody}Name`);
+            $('moonlet-text').textContent = t(`${skyBody}Text`);
+        }
     }
     function updateNotes() {
         if (discoveryUI) discoveryUI.setLanguage(language);
@@ -165,8 +172,9 @@
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
         $('loading-overlay').hidden = false;
+        $('loading-overlay').dataset.state = 'failed';
+        $('loading-label').dataset.i18n = key;
         $('loading-label').textContent = t(key);
-        document.querySelector('.loading-orbit').style.animation = 'none';
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Saturn expedition:', error);
     }
@@ -487,7 +495,7 @@
         const loader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+            draco.setDecoderPath('vendor/draco/');
             loader.setDRACOLoader(draco);
         }
         return loader;
@@ -632,10 +640,11 @@
     }
     function showMoonlet(body) {
         clearMovement();
+        $('moonlet-dialog').dataset.body = body;
         $('moonlet-title').textContent = t(`${body}Name`);
         $('moonlet-text').textContent = t(`${body}Text`);
         const focusNames = { sun: 'Sun', earth: 'Earth', venus: 'Saturn' };
-        $('moonlet-link').href = `index.html?focus=${focusNames[body] || 'Saturn'}`;
+        $('moonlet-link').href = `/?focus=${focusNames[body] || 'Saturn'}`;
         $('moonlet-dialog').showModal();
     }
     function updateCamera() {
@@ -665,6 +674,7 @@
     function enter() {
         if (!ready) return;
         exploring = true;
+        if (discoveryUI?.start) discoveryUI.start();
         $('visor').hidden = false;
         if (audio) audio.start();
         $('arrival-card').hidden = true;
@@ -1011,7 +1021,6 @@
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }
-    $('language-button').addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; applyLanguage(); });
     $('begin-button').addEventListener('click', enter);
     document.querySelectorAll('[data-station]').forEach(button => button.addEventListener('click', () => relocate(Number(button.dataset.station))));
     $('help-button').addEventListener('click', () => { clearMovement(); $('guide-dialog').showModal(); });
@@ -1045,7 +1054,7 @@
         } catch (error) { notify('saveFailed'); }
     });
     $('moon-quality').value = preference;
-    $('return-orbit').href = `index.html?focus=Saturn&quality=${preference}`;
+    $('return-orbit').href = `/?focus=Saturn&quality=${preference}`;
     $('moon-quality').addEventListener('change', event => {
         try { localStorage.setItem(policy?.QUALITY_STORAGE_KEY || 'mzu-solar-quality', event.target.value); } catch (error) { savedQuality = ''; }
         const url = new URL(location.href);
@@ -1056,6 +1065,7 @@
     audio = window.SaturnAudio ? window.SaturnAudio.create() : null;
     try { soundEnabled = localStorage.getItem('mzu-saturn-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
-    applyLanguage();
+    SiteLanguage.bind('language-button', applyLanguage);
+    $('loading-overlay').dataset.state = 'initialized';
     init();
 }());

@@ -3,21 +3,21 @@
     const $ = id => document.getElementById(id);
     const parameters = new URLSearchParams(location.search);
     const expedition = window.VenusExpedition;
-    if (!expedition) { $('loading-label').textContent = 'The expedition guide could not load. Please reload this page.'; return; }
+    if (!expedition || !window.THREE || !window.SiteLanguage) return;
     const dictionary = {
         en: {
             expeditions: 'EXPEDITIONS', fullscreen: 'Full screen', return: 'Return to orbit', destination: 'VENUS', surfaceMode: 'SURFACE EXPLORATION',
             chapter: 'EXPEDITION 003 / THE BURNING PLAIN', title: 'Stand on\nVenus.', intro: 'Walk an imagined volcanic plain beneath a crushing orange sky — dim light, heavy air, and the quiet rumble of a world at 465°C.', begin: 'Step onto Venus', arrivalHint: 'No download. Just a little curiosity.',
-            fieldNotes: 'FIELD NOTES', reconstruction: 'An imagined site, informed by Venus science.', gravity: 'GRAVITY', atmosphere: 'ATMOSPHERE', vacuum: 'Dense CO₂ · 92 atm', distance: 'FROM ARRIVAL',
+            fieldNotes: 'FIELD NOTES', reconstruction: 'An imagined site, informed by Venus science.', gravity: 'GRAVITY', atmosphere: 'ATMOSPHERE', vacuum: 'Dense CO₂ · 92 bar', distance: 'FROM ARRIVAL',
             walkingHint: 'W A S D to walk · drag to look · Space to jump · G gravity · M sound', touchHint: 'Arrows to walk · drag to look · tap Jump to leap', station0: 'Fractured plain', station1: 'Boulder slabs', station2: 'Channel rim',
             astronaut: 'ASTRONAUT', jump: 'Jump', grounded: 'On the surface', airborne: 'Airborne', motionOn: 'Camera motion: On', motionOff: 'Camera motion: Off', motionHint: 'Disable head motion for a steadier view.',
             guide: 'Field guide', photo: 'Photo mode', quality: 'Quality', auto: 'Auto', high: 'High', balanced: 'Balanced', low: 'Low', artNote: 'SCIENCE-INSPIRED ARTISTIC RECONSTRUCTION · NOT A SCANNED LANDING SITE',
-            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the Venusian landscape…', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'The quietest loud place.',
+            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the Venusian landscape…', loadingFailed: 'This expedition could not load. Check your connection and retry.', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'The quietest loud place.',
             guideIntro: 'This is a small, freely explorable volcanic plain, not a whole-planet simulation. The five observation points are different views of the same place; two of them can only be reached on foot.', controlsTitle: 'Moving around',
             gravityCompare: 'Compare Earth gravity · G', gravityVenus: 'Back to Venus gravity · G', gravityHint: 'Same takeoff push, different fall. Venus gravity is 8.87 m/s² — about 91% of Earth’s, so a jump feels almost like home.', soundOn: 'Suit sounds: On', soundOff: 'Suit sounds: Off', soundHint: 'Inside the suit: fan hum and conducted footfalls. Outside, dense air carries a low rumble, slow wind swells, and rare distant thunder. M toggles.', gravityVenusTag: 'Venus gravity — 8.87 m/s², nearly Earth’s.', gravityEarth: 'Earth gravity — 9.8 m/s². Almost identical to Venus — that is the surprise.', venusTag: 'VENUS', earthTag: 'EARTH',
             controlsText: 'You are exploring on foot as an astronaut. Walk with W A S D or the arrow keys; Shift gives a brisker pace. Press Space to jump, then wait to land before jumping again. Momentum carries you forward in the air. Drag to look, including down at your boots. Touchscreens have direction and Jump buttons. G compares Earth gravity; M toggles suit sounds. H hides notes; P opens photo mode; Esc closes it.',
             scienceTitle: 'Science meets imagination', scienceText: 'Venus hides its surface under thick sulfuric-acid clouds; sunlight arrives as a dim, directionless orange glow. The Soviet Venera landers photographed flat, dark, slab-like basalt plains. The lava channel, pancake dome, and ridged tesserae here are inspired by Magellan radar maps — the terrain is procedural art, not survey data.',
-            soundText: "Venus is nearly Earth's twin in gravity: 8.87 m/s², so a jump rises only slightly higher than at home — press G to feel how small the difference is. Its atmosphere, though, is 92 times denser than Earth's and carries sound far better: expect a low rumble, slow heavy wind swells, and rare muffled thunder (lightning in the clouds is plausible but still debated). Inside the suit you hear the life-support fan and footfalls conducted through the body. Pace, takeoff strength, and camera motion are comfort settings, not a full spacesuit simulation.",
+            soundText: "Venus is nearly Earth's twin in gravity: 8.87 m/s², so a jump rises only slightly higher than at home — press G to feel how small the difference is. Surface pressure is about 92 times that at sea level on Earth. The soundscape imagines a low rumble in the dense air, slow swells of wind and occasional muffled thunder. Lightning on Venus is still debated. Inside the suit you hear the life-support fan and footfalls conducted through the body. Pace, takeoff strength, and camera motion are comfort settings, not a full spacesuit simulation.",
             assetText: 'No external imagery on this page — terrain, rock textures, and the sky are generated locally in your browser.',
             skyEyebrow: 'IN THE VENUSIAN SKY', sunName: 'The Sun',
             sunText: 'From the surface, Venus’s clouds hide the Sun completely — there is only a brighter patch of amber haze where it stands. The glow here is an artistic interpretation, not an accurate ephemeris. Nothing else — no moons, no stars, not even Earth — is visible through the overcast.',
@@ -44,15 +44,15 @@
         zh: {
             expeditions: '星际探索', fullscreen: '全屏', return: '返回太阳系', destination: '金星', surfaceMode: '金星表面探索', chapter: '探索 003 / 灼热平原', title: '站上金星。',
             intro: '走进一片艺术重建的火山平原，头顶是厚重压抑的橙色天空——昏暗的光线、沉重的空气，以及这个 465°C 世界低沉的轰鸣。', begin: '踏上金星', arrivalHint: '无需下载，带上好奇心就好。', fieldNotes: '探索手记', reconstruction: '受金星科学启发的虚构地点。',
-            gravity: '金星重力', atmosphere: '大气环境', vacuum: '稠密二氧化碳 · 92 大气压', distance: '距抵达点', walkingHint: 'W A S D 行走 · 拖动转头 · 空格跳跃 · G 重力 · M 声音', touchHint: '方向按钮行走 · 拖动画面转头 · 点击跳跃',
+            gravity: '金星重力', atmosphere: '大气环境', vacuum: '稠密二氧化碳 · 92 巴', distance: '距抵达点', walkingHint: 'W A S D 行走 · 拖动转头 · 空格跳跃 · G 重力 · M 声音', touchHint: '方向按钮行走 · 拖动画面转头 · 点击跳跃',
             astronaut: '宇航员视角', jump: '跳跃', grounded: '双脚着地', airborne: '腾空中', motionOn: '镜头起伏：开', motionOff: '镜头起伏：关', motionHint: '关闭头部起伏可获得更平稳的视角。',
             station0: '碎裂平原', station1: '石板原野', station2: '熔岩沟边缘', guide: '探索指南', photo: '摄影模式', quality: '画质', auto: '自动', high: '高', balanced: '均衡', low: '低',
-            artNote: '科学启发的艺术重建 · 非真实着陆点扫描', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备金星风景…', fieldGuide: '金星探索指南', guideTitle: '最安静的喧嚣之地。',
+            artNote: '科学启发的艺术重建 · 非真实着陆点扫描', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备金星风景…', loadingFailed: '探索场景未能加载，请检查网络后重试。', fieldGuide: '金星探索指南', guideTitle: '最安静的喧嚣之地。',
             guideIntro: '这是一片可以自由漫游的火山平原，而非完整金星。五个观察点都位于同一个场景，其中两个只能徒步走到。', controlsTitle: '如何探索',
             gravityCompare: '对比地球重力 · G', gravityVenus: '恢复金星重力 · G', gravityHint: '同样的起跳力度，不同的下落感受。金星重力 8.87 m/s²——约为地球的 91%，跳跃感觉几乎和家里一样。', soundOn: '宇航服声音：开', soundOff: '宇航服声音：关', soundHint: '宇航服内是风扇低鸣与传导的脚步声；外部稠密的大气传声很好——低沉的轰鸣、缓慢沉重的风压涌动，偶尔远处一声闷雷。M 切换。', gravityVenusTag: '金星重力 — 8.87 m/s²，几乎与地球相同。', gravityEarth: '地球重力 — 9.8 m/s²。与金星几乎一样——这正是让人意外的地方。', venusTag: '金星', earthTag: '地球',
             controlsText: '你是一位徒步探索的宇航员。W A S D 或方向键行走，Shift 快步，空格跳跃，落地后才能再次起跳。腾空时保留起跳时的水平惯性，不能像飞行器一样转向。拖动画面观察，也可以低头看看自己的靴子。触屏有方向按钮和跳跃键。G 对比地球重力，M 开关宇航服声音。H 隐藏手记，P 进入摄影，Esc 退出摄影。',
             scienceTitle: '科学与想象的交界', scienceText: '金星表面被浓厚的硫酸云完全遮蔽，阳光抵达地面时只剩昏暗、无方向感的橙色光晕。苏联金星号着陆器拍到的正是平坦、深色的板状玄武岩平原。这里的熔岩沟、薄饼穹丘和镶嵌地块（tesserae）受麦哲伦号雷达测绘启发——地形是程序创作，并非实测数据。',
-            soundText: '金星的重力几乎是地球的孪生兄弟：8.87 m/s²，跳跃只比在地球上略高一点——按 G 感受一下差别有多小。但它的大气密度是地球的 92 倍，传声能力反而很好：你会听到低沉的轰鸣、缓慢沉重的风压涌动，以及偶尔远处的闷雷（金星云中的闪电可能存在，科学上仍有争议）。宇航服内是维生风扇的低鸣和经身体传导的脚步。步速、起跳力度和镜头起伏经过舒适性设计，不是完整的宇航服物理模拟。',
+            soundText: '金星的重力加速度为 8.87 m/s²，和地球很接近。按 G 试一试，你只会比在地球上跳得稍高一点。金星地表气压约为地球海平面的 92 倍。这里的音效模拟了稠密大气中的低鸣、时强时弱的风声和偶尔传来的闷雷。金星上是否有闪电，科学界仍有争议。宇航服内是维生风扇的低鸣和经身体传导的脚步。步速、起跳力度和镜头起伏经过舒适性设计，不是完整的宇航服物理模拟。',
             assetText: '本页不使用外部影像——地形、岩石纹理和天空均由浏览器本地生成。',
             skyEyebrow: '金星天空中', sunName: '太阳',
             sunText: '在金星表面，浓云完全遮住了太阳——只能看到一片稍亮的琥珀色雾霭标记它的方位。这里的亮斑是艺术演绎，并非精确星历。除此之外什么都看不见：金星没有卫星，云层也挡住了星星和地球。',
@@ -82,16 +82,18 @@
             fieldRoute: 'YOUR FIELD ROUTE', allFound: 'All five discoveries are in your journal. Stay a little longer.', discover: 'Discover · E', review: 'Read again · E', chooseStop: 'Next stop', rotateRock: 'Drag or use arrow keys to rotate', continueRoute: 'Continue exploring', takePhoto: 'Frame a photograph', discoveryDisclaimer: 'This is an imagined site, not a surveyed landing site or an identified Venusian sample.',
             savedHere: 'Journal saved on this device.', visitOnly: 'Journal kept for this visit only.', follow: 'Follow the amber guide dots', closeEnough: 'You are here. Press E or Discover.', landFirst: 'Land before recording a discovery.', approach: 'Walk closer to this discovery.', recorded: 'DISCOVERY RECORDED', journal: 'FROM YOUR FIELD JOURNAL', away: 'm to the stop', ready: 'Ready to discover', quick: 'Quick travel — discovery not automatic', unavailable: 'The 3D specimen viewer is unavailable.', routeHelp: 'Follow the amber guide dots and distance arrow. Walk up to a stop and press E or Discover to add it to your journal. The numbered buttons offer quick travel, not automatic discoveries. Guide dots are interface aids, not structures on Venus. H hides or restores the route card.',
             teasers: ['Walk west across the plain and look down at the fractured slabs underfoot.', 'Approach the dark slab of rock, then turn it around in the specimen viewer.', 'Follow the plain south-east to a winding channel once carved by lava.', 'Walk south-east from arrival to find a small lander resting on the plain.', 'Hike north-west and climb the low dome with the flat top — a pancake dome.'],
-            details: ['The Venera landers photographed plains of flat, fractured rock — cooling lava crusts broken into plates. Thick air and heat weather the surface slowly, so these slabs stay sharp-edged for ages. This field is an artistic arrangement.', 'Most of the Venusian plains are volcanic basalt. Under this orange sky its grey rock appears amber; the colour cast is atmosphere, not mineral. Rotate the representative rock to examine its surface.', 'Magellan’s radar mapped lava channels thousands of kilometres long — the longest channels in the Solar System. They were cut by very runny lava that stayed molten far longer than water could here. This channel is a modest artistic echo.', 'Between 1970 and 1985, ten Soviet landers (Venera and Vega) sent data from the surface of Venus; none survived much beyond two hours in 465°C heat and 92 atmospheres of pressure. This lander honours them; its details are imagined, not real data.', 'Pancake domes form when thick, sticky lava erupts slowly and piles up in place instead of flowing away — several steep-sided, flat-topped domes cluster in Eistla Regio. This dome is an artistic example, not a reconstruction of a named formation.']
+            details: ['The Venera landers photographed plains of flat, fractured rock — cooling lava crusts broken into plates. Thick air and heat weather the surface slowly, so these slabs stay sharp-edged for ages. This field is an artistic arrangement.', 'Most of the Venusian plains are volcanic basalt. Under this orange sky its grey rock appears amber; the colour cast is atmosphere, not mineral. Rotate the representative rock to examine its surface.', 'Magellan’s radar mapped lava channels thousands of kilometres long — the longest channels in the Solar System. They were cut by very runny lava that stayed molten far longer than water could here. This channel is a modest artistic echo.', 'Between 1970 and 1985, ten Soviet landers (Venera and Vega) sent data from the surface of Venus; none survived much beyond two hours in 465°C heat and 92 bars of pressure. This lander honours them; its details are imagined, not real data.', 'Pancake domes form when thick, sticky lava erupts slowly and piles up in place instead of flowing away — several steep-sided, flat-topped domes cluster in Eistla Regio. This dome is an artistic example, not a reconstruction of a named formation.']
         },
         zh: {
             fieldRoute: '你的探索路线', allFound: '五个发现都已记入手记。不妨再多停留一会儿。', discover: '记录发现 · E', review: '重读手记 · E', chooseStop: '换一站', rotateRock: '拖动或使用方向键旋转岩石', continueRoute: '继续探索', takePhoto: '构图拍照', discoveryDisclaimer: '这是虚构场景，并非真实着陆点测绘，也不是已鉴定的金星样本。',
             savedHere: '手记已保存在此设备。', visitOnly: '手记仅在本次浏览中保留。', follow: '沿淡金色引导点前进', closeEnough: '已抵达，按 E 或点击记录发现。', landFirst: '请先落地，再记录发现。', approach: '请走近这个发现点。', recorded: '新的发现已记录', journal: '你的探索手记', away: '米到达此站', ready: '可以记录发现', quick: '快捷移动，不会自动完成发现', unavailable: '三维岩石查看器暂时不可用。', routeHelp: '跟随淡金色引导点和距离箭头，走近后按 E 或点击记录发现。底部编号可以快捷移动，但不会自动完成发现。引导点只是界面辅助，并非金星表面的真实设施。H 可隐藏或恢复路线卡片。',
             teasers: ['向西穿过平原，低头看看脚下碎裂的岩板。', '走近那块深色石板，在查看器中转动并观察它。', '沿平原向东南走，找一条熔岩曾经流淌过的蜿蜒沟槽。', '从抵达点向东南走，找一台静卧在平原上的小型着陆器。', '向西北徒步，爬上那座平顶的低矮穹丘——一座薄饼穹丘。'],
-            details: ['金星号着陆器拍到的平原遍布平坦的碎裂岩石——那是冷却的熔岩外壳碎成的板块。稠密的大气和高温让地表风化得很慢，这些岩板能长久保持锋利的边缘。这片区域是艺术化布置。', '金星平原大多是火山玄武岩。在这橙色天光下，灰色的岩石显出琥珀色——那是大气的颜色，不是矿物本身。可以旋转这块代表性岩石，仔细观察表面。', '麦哲伦号的雷达测绘出长达数千公里的熔岩通道——太阳系里最长的通道。切割它们的熔岩流动性极强，在这里远比水更耐久。这条沟槽是对它们的朴素艺术再现。', '1970 到 1985 年间，苏联共有十台着陆器（金星号与维加号）从金星表面传回数据；在 465°C 高温和 92 个大气压下，没有一台撑过两小时。这台着陆器致敬它们，细节是虚构的。', '薄饼穹丘形成于黏稠的熔岩缓慢喷发、流不动就原地堆积——陡峭的边缘配平顶。真实的埃斯特拉区就聚集着好几座。这座穹丘是艺术示例，不对应某个命名的真实构造。']
+            details: ['金星号着陆器拍到的平原遍布平坦的碎裂岩石——那是冷却的熔岩外壳碎成的板块。稠密的大气和高温让地表风化得很慢，这些岩板能长久保持锋利的边缘。这片区域是艺术化布置。', '金星平原大多是火山玄武岩。在这橙色天光下，灰色的岩石显出琥珀色——那是大气的颜色，不是矿物本身。可以旋转这块代表性岩石，仔细观察表面。', '麦哲伦号的雷达测绘出长达数千公里的熔岩通道——太阳系里最长的通道。切割它们的熔岩流动性极强，在这里远比水更耐久。这条沟槽是对它们的朴素艺术再现。', '1970 到 1985 年间，苏联共有十台着陆器（金星号与维加号）从金星表面传回数据；在 465°C 高温和 92 巴的气压下，没有一台撑过两小时。这台着陆器致敬它们，细节是虚构的。', '薄饼穹丘形成于黏稠的熔岩缓慢喷发、流不动就原地堆积——陡峭的边缘配平顶。真实的埃斯特拉区就聚集着好几座。这座穹丘是艺术示例，不对应某个命名的真实构造。']
         }
     };
-    let language = parameters.get('lang') === 'zh' ? 'zh' : 'en';
+    const englishTitle = document.title;
+    if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'venus');
+    let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false, onSlab = false;
     let renderer, scene, camera, surface, sunlight, hemisphereLight, walker, astronaut, animationId = null;
     let flash = 0;
@@ -112,7 +114,7 @@
     const stations = expedition.stations;
     let discoveryUI = null, featuredRock = null, composer = null, fxaaPass = null, cinePass = null, orbiter = null, orbiterAngle = 0, drizzle = null;
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
-    const isDialogOpen = () => $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
+    const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
     const policy = window.SolarQualityPolicy;
@@ -130,15 +132,15 @@
         low: { segments: 192, rocks: 600, gravel: 1400, texture: 512, shadows: 512, ratio: 1 }
     };
     const profile = profiles[quality];
-    const t = key => dictionary[language][key];
-    function applyLanguage() {
-        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    const t = key => (dictionary[language] || dictionary.en)[key];
+    function applyLanguage(value) {
+        language = value;
+        document.title = language === 'en' ? englishTitle : t('title').replace(/\s+/g, ' ');
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const value = t(element.dataset.i18n);
             if (value) element.textContent = value;
         });
         document.querySelector('h1').style.whiteSpace = 'pre-line';
-        $('language-button').textContent = language === 'zh' ? 'EN' : '中文';
         $('walking-hint').textContent = t(touchDevice ? 'touchHint' : 'walkingHint');
         updateMotionButton();
         updateGravityButton();
@@ -155,6 +157,11 @@
             }
         }
         updateNotes();
+        const skyBody = $('moonlet-dialog').dataset.body;
+        if (skyBody) {
+            $('moonlet-title').textContent = t(`${skyBody}Name`);
+            $('moonlet-text').textContent = t(`${skyBody}Text`);
+        }
     }
     function updateNotes() {
         if (discoveryUI) discoveryUI.setLanguage(language);
@@ -170,8 +177,9 @@
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
         $('loading-overlay').hidden = false;
+        $('loading-overlay').dataset.state = 'failed';
+        $('loading-label').dataset.i18n = key;
         $('loading-label').textContent = t(key);
-        document.querySelector('.loading-orbit').style.animation = 'none';
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Venus expedition:', error);
     }
@@ -466,7 +474,7 @@
             rocks.frustumCulled = false;
             scene.add(rocks);
         }
-        const heroes = [[-45, 55, 3.2], [-49, 50, 1.5], [-40, 60, 0.8], [-62, -22, 1.7], [-56, -30, 0.9], [-66, -27, 0.6], [72, -82, 1.3], [28, -48, 0.9], [-18, -14, 1.1]];
+        const heroes = [[-45, 55, 3.2], [-49, 50, 1.5], [-40, 60, 0.8], [-62, -22, 1.7], [-56, -30, 0.9], [-66, -27, 0.6], [72, -76, 1.3], [24, -48, 0.9], [-18, -14, 1.1]];
         for (const [x, z, size] of heroes) {
             const rock = new THREE.Mesh(rockGeometry(x + 100, 2), material);
             rock.scale.set(size * 2.0, size * 0.45, size * 1.35);
@@ -489,7 +497,7 @@
             scene.add(plate);
             if (!registerWalkable(plate, size * 2.2, size * 0.35, size * 1.5)) obstacles.push({ x, z, radius: size * 1.4 });
         }
-        for (const [lx, lz, lean] of [[-58.5, -28.5, 1], [-63.5, -20.5, -1], [75, -85, 1]]) {
+        for (const [lx, lz, lean] of [[-58.5, -28.5, 1], [-63.5, -20.5, -1], [73, -91, 1]]) {
             for (const side of [-1, 1]) {
                 const plate = new THREE.Mesh(rockGeometry(Math.round(lx * 7 + side * 31), 1), material);
                 plate.scale.set(1.7, 0.5, 2.3);
@@ -571,7 +579,7 @@
         const loader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+            draco.setDecoderPath('vendor/draco/');
             loader.setDRACOLoader(draco);
         }
         return loader;
@@ -829,10 +837,11 @@
     }
     function showMoonlet(body) {
         clearMovement();
+        $('moonlet-dialog').dataset.body = body;
         $('moonlet-title').textContent = t(`${body}Name`);
         $('moonlet-text').textContent = t(`${body}Text`);
         const focusNames = { sun: 'Sun' };
-        $('moonlet-link').href = `index.html?focus=${focusNames[body] || 'Venus'}`;
+        $('moonlet-link').href = `/?focus=${focusNames[body] || 'Venus'}`;
         $('moonlet-dialog').showModal();
     }
     function updateCamera() {
@@ -876,6 +885,7 @@
     function enter() {
         if (!ready) return;
         exploring = true;
+        if (discoveryUI?.start) discoveryUI.start();
         $('visor').hidden = false;
         if (audio) audio.start();
         $('arrival-card').hidden = true;
@@ -1154,7 +1164,6 @@
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }
-    $('language-button').addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; applyLanguage(); });
     $('begin-button').addEventListener('click', enter);
     document.querySelectorAll('[data-station]').forEach(button => button.addEventListener('click', () => relocate(Number(button.dataset.station))));
     $('help-button').addEventListener('click', () => { clearMovement(); $('guide-dialog').showModal(); });
@@ -1188,7 +1197,7 @@
         } catch (error) { notify('saveFailed'); }
     });
     $('moon-quality').value = preference;
-    $('return-orbit').href = `index.html?focus=Venus&quality=${preference}`;
+    $('return-orbit').href = `/?focus=Venus&quality=${preference}`;
     $('moon-quality').addEventListener('change', event => {
         try { localStorage.setItem(policy?.QUALITY_STORAGE_KEY || 'mzu-solar-quality', event.target.value); } catch (error) { savedQuality = ''; }
         const url = new URL(location.href);
@@ -1200,6 +1209,7 @@
     if (audio) audio.onThunder(() => { flash = 1; });
     try { soundEnabled = localStorage.getItem('mzu-venus-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
-    applyLanguage();
+    SiteLanguage.bind('language-button', applyLanguage);
+    $('loading-overlay').dataset.state = 'initialized';
     init();
 }());

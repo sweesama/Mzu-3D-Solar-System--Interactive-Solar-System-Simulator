@@ -6,7 +6,7 @@
     ]);
     const discoveries = Object.freeze([
         Object.freeze({ id: 'strata', x: -85, z: -69, radius: 5, node: 5, markerHeight: 2.4 }),
-        Object.freeze({ id: 'boulder', x: -43, z: 14, radius: 9.5, node: 2, markerHeight: 4.5 }),
+        Object.freeze({ id: 'boulder', x: -43, z: 14, radius: 9.5, node: 15, markerHeight: 4.5 }),
         Object.freeze({ id: 'dunes', x: -78, z: 108, radius: 6, node: 8, markerHeight: 1.6 }),
         Object.freeze({ id: 'station', x: 31, z: -63, radius: 5, node: 14, markerHeight: 1.6 }),
         Object.freeze({ id: 'crater', x: 106, z: 101, radius: 6, node: 12, markerHeight: 1.7 })
@@ -15,9 +15,10 @@
         { x: 0, z: 6 }, { x: -14, z: 4 }, { x: -45, z: 0 }, { x: -70, z: -40 }, { x: -85, z: -60 }, { x: -85, z: -69 },
         { x: -40, z: 40 }, { x: -70, z: 80 }, { x: -78, z: 108 },
         { x: 45, z: 30 }, { x: 95, z: 60 }, { x: 120, z: 85 }, { x: 104, z: 99 },
-        { x: 18, z: -24 }, { x: 30, z: -60 }
+        { x: 18, z: -24 }, { x: 30, z: -60 },
+        { x: -35, z: 12 } // Approach the basalt boulder without entering its collision volume.
     ].map(Object.freeze));
-    const edges = Object.freeze([[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14]].map(Object.freeze));
+    const edges = Object.freeze([[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [15, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [2, 15]].map(Object.freeze));
     function project(point, a, b) {
         const dx = b.x - a.x, dz = b.z - a.z;
         const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / (dx * dx + dz * dz)));

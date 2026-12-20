@@ -9,3 +9,9 @@ textures/moon_mimas.jpg
 textures/moon_rhea.jpg
 # Downloaded but not referenced by any page
 textures/download_textures.ps1
+
+# Local browser fixtures, checks and screenshots
+.playwright-mcp/
+scripts/browser-test-server.cjs
+scripts/build-sandbox-maps.cjs
+scripts/check-*.cjs

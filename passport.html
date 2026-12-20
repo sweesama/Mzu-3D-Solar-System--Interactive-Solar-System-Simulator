@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#080909">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <title>Space Passport — 3D Solar System</title>
+    <meta name="description" content="Keep a local record of your eight 3D Solar System expeditions and unlock an original commemorative postcard for every completed world.">
+    <link rel="canonical" href="https://www.3dsolarsystem.net/passport.html">
+    <meta property="og:title" content="Space Passport — 3D Solar System">
+    <meta property="og:description" content="Track eight browser-based space expeditions and create a commemorative postcard from your discoveries.">
+    <meta property="og:url" content="https://www.3dsolarsystem.net/passport.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="3D Solar System">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="stylesheet" href="passport.css?v=20261220">
+    <script src="analytics.js"></script>
+    <script src="site-language.js"></script>
+    <script src="locales/tools.js"></script>
+    <script src="passport-state.js?v=20261220"></script>
+    <link rel="stylesheet" href="site-language.css">
+</head>
+<body>
+    <header class="passport-header">
+        <a class="passport-brand" href="/" aria-label="3D Solar System" data-zh-label="3D 太阳系">
+            <span class="brand-orbit" aria-hidden="true"></span>
+            <span>MZU</span><span class="brand-divider">/</span><span class="brand-sub" data-zh="太空探索护照">SPACE PASSPORT</span>
+        </a>
+        <nav class="passport-nav" aria-label="Passport navigation" data-zh-label="护照导航">
+            <a href="/" title="Return to the 3D Solar System" data-zh="返回太阳系" data-zh-title="返回 3D 太阳系">Return to orbit</a>
+            <button id="language-button" class="language-button" type="button" aria-label="Switch language">中文</button>
+        </nav>
+    </header>
+
+    <main id="passport-main">
+        <section class="passport-hero" aria-labelledby="passport-title">
+            <div class="hero-copy">
+                <p class="eyebrow" data-zh="太空探索护照 / 探索记录">SPACE PASSPORT / EXPLORER LOG</p>
+                <h1 id="passport-title" data-zh="你的太空护照。">Your space passport.</h1>
+                <p class="hero-intro" data-zh="探索八个世界，收集四十条手记。进度保存在当前浏览器里，无需注册。">Visit eight worlds and collect forty field notes. Save your progress in this browser without an account.</p>
+            </div>
+            <div class="passport-orbit" aria-hidden="true"><span class="orbit-ring orbit-ring-a"></span><span class="orbit-ring orbit-ring-b"></span><span class="orbit-sun"></span><span class="orbit-dot orbit-dot-a"></span><span class="orbit-dot orbit-dot-b"></span></div>
+            <div class="summary-grid" aria-label="Passport summary" data-zh-label="护照概览">
+                <article class="summary-cell"><span data-zh="已记录发现">Discoveries logged</span><strong id="total-found" role="status" aria-live="polite">0 / 40</strong><small id="storage-note"></small></article>
+                <article class="summary-cell"><span data-zh="已完成世界">Worlds completed</span><strong id="worlds-complete" role="status" aria-live="polite">0 / 8</strong><small id="completion-note" data-zh="每个世界都有五个地标">Every world has five landmarks</small></article>
+                <article class="summary-cell"><span data-zh="护照状态">Passport status</span><strong id="passport-status" role="status" aria-live="polite">In progress</strong><small id="passport-status-note" data-zh="继续探索">Keep exploring</small></article>
+            </div>
+        </section>
+
+        <section id="resume-panel" class="resume-panel" aria-labelledby="resume-title">
+            <div class="resume-mark" aria-hidden="true">↗</div>
+            <div class="resume-copy">
+                <p class="eyebrow" id="resume-eyebrow" data-zh="下一条探索指令">NEXT TRANSMISSION</p>
+                <h2 id="resume-title">Continue your journey</h2>
+                <p id="resume-copy"></p>
+            </div>
+            <a id="resume-button" class="primary-button" href="moon.html"><span id="resume-button-label">Start with the Moon</span><span aria-hidden="true">→</span></a>
+        </section>
+
+        <section class="expeditions-section" aria-labelledby="expeditions-title">
+            <div class="section-heading">
+                <div><p class="eyebrow" data-zh="探索档案">THE FIELD ARCHIVE</p><h2 id="expeditions-title" data-zh="你的八次探索">Your eight expeditions</h2></div>
+                <p data-zh="在一个世界完成全部五个发现，即可获得它的纪念明信片。">Complete all five discoveries in a world to earn its postcard.</p>
+            </div>
+            <div id="expedition-grid" class="expedition-grid" aria-live="polite"></div>
+        </section>
+
+        <section id="postcard-section" class="postcard-section" aria-labelledby="postcard-title">
+            <div class="section-heading postcard-heading">
+                <div><p class="eyebrow" data-zh="探索者通讯">COMMUNITY TRANSMISSION</p><h2 id="postcard-title" data-zh="来自现场的明信片">A postcard from the field</h2></div>
+                <p data-zh="这是一张由浏览器现场绘制的原创图片。你可以下载它，也可以从设备上直接分享。">A small, original picture drawn in your browser. Download it, or share it from your device.</p>
+            </div>
+            <div class="postcard-layout">
+                <div class="postcard-stage">
+                    <canvas id="postcard-canvas" width="1200" height="750" role="img" tabindex="0" aria-label="Commemorative expedition postcard" data-zh-label="纪念探索明信片"></canvas>
+                </div>
+                <div class="postcard-controls">
+                    <label for="postcard-select" data-zh="选择明信片">Choose a postcard</label>
+                    <select id="postcard-select" aria-describedby="postcard-note"></select>
+                    <p id="postcard-note" class="postcard-note" role="status" aria-live="polite"></p>
+                    <div class="postcard-actions">
+                        <button id="download-postcard" class="primary-button" type="button"><span data-zh="下载 PNG">Download PNG</span><span aria-hidden="true">↓</span></button>
+                        <button id="share-postcard" class="secondary-button" type="button" data-zh="分享明信片">Share postcard</button>
+                    </div>
+                    <button id="copy-passport-link" class="text-button" type="button" data-zh="复制护照链接">Copy passport link</button>
+                    <p class="small-note" data-zh="此链接仅打开所选明信片的页面，不含你的手记。要分享图片，请使用上方按钮。">The link opens this postcard page without your journal. To send the image, use the buttons above.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="privacy-note" aria-labelledby="privacy-title">
+            <div class="privacy-icon" aria-hidden="true">◌</div>
+            <div><h2 id="privacy-title" data-zh="你的记录属于你。">Your log belongs to you.</h2><p data-zh="进度只保存在此浏览器中。清除网站数据、使用隐私窗口或更换设备都会开始一份新的护照。护照不通过账号同步。网站使用统计可能记录探索开始、发现地点和完成数量。">The passport is saved in this browser. Clearing site data, a private window or a different device can start a new passport. There is no account sync. Site analytics may record expedition starts, discovery IDs and counts.</p></div>
+        </section>
+    </main>
+
+    <footer class="passport-footer">
+        <span data-zh="3D 太阳系 / MZU">3D SOLAR SYSTEM / MZU</span>
+        <a href="/" data-zh="返回轨道">Back to the orbit</a>
+    </footer>
+    <noscript><div class="no-script">JavaScript is needed to read your local passport. <a href="/">Return to the Solar System</a>.</div></noscript>
+    <script src="experiment-models.js"></script>
+    <script src="planet-disc.js"></script>
+    <script src="passport.js?v=20261220"></script>
+</body>
+</html>

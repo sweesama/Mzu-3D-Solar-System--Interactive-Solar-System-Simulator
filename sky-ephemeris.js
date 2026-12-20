@@ -278,7 +278,7 @@
         return E;
     }
 
-    function heliocentric(name, jd) {
+    function heliocentric(name, jd, orbit) {
         var spec = ELEMENTS[name];
         var T = centuries(jd);
         var el = spec.el;
@@ -303,6 +303,13 @@
         var cw = Math.cos(wr), sw = Math.sin(wr);
         var cO = Math.cos(Or), sO = Math.sin(Or);
         var cI = Math.cos(Ir), sI = Math.sin(Ir);
+        // The same J2000 ecliptic basis drives the calendar's 3D orbit lines.
+        if (orbit) {
+            orbit.a = a;
+            orbit.e = e;
+            orbit.u = [cw * cO - sw * sO * cI, cw * sO + sw * cO * cI, sw * sI];
+            orbit.v = [-sw * cO - cw * sO * cI, -sw * sO + cw * cO * cI, cw * sI];
+        }
         return {
             x: (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
             y: (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
@@ -607,26 +614,33 @@
         return Math.round(km / step) * step;
     }
 
-    function formatKm(km, name) {
-        if (name === 'Moon') return Math.round(km).toLocaleString('en-US') + ' km';
+    function formatDistance(km, name, miles, chinese) {
         var step = distanceStepKm(name);
-        var rounded = roundedKm(km, name);
+        var value = roundedKm(km, name) / (miles ? KM_PER_MILE : 1);
         var digits = step >= 1000000 ? 0 : step >= 100000 ? 1 : 2;
-        return (rounded / 1000000).toLocaleString('en-US', {
+        if (chinese) {
+            var unit = miles ? '英里' : '千米';
+            if (name === 'Moon') return Math.round(value).toLocaleString('zh-CN') + ' ' + unit;
+            // Keep the same precision as the English value in millions.
+            var tenThousands = Math.round(value / step) * (step / 10000);
+            return tenThousands >= 10000
+                ? (tenThousands / 10000).toLocaleString('zh-CN', { maximumFractionDigits: 4 }) + ' 亿' + unit
+                : tenThousands.toLocaleString('zh-CN') + ' 万' + unit;
+        }
+        var suffix = miles ? ' miles' : ' km';
+        if (name === 'Moon') return Math.round(value).toLocaleString('en-US') + suffix;
+        return (value / 1000000).toLocaleString('en-US', {
             minimumFractionDigits: digits,
             maximumFractionDigits: digits
-        }) + ' million km';
+        }) + ' million' + suffix;
     }
 
-    function formatMiles(km, name) {
-        var miles = roundedKm(km, name) / KM_PER_MILE;
-        if (name === 'Moon') return Math.round(miles).toLocaleString('en-US') + ' miles';
-        var step = distanceStepKm(name);
-        var digits = step >= 1000000 ? 0 : step >= 100000 ? 1 : 2;
-        return (miles / 1000000).toLocaleString('en-US', {
-            minimumFractionDigits: digits,
-            maximumFractionDigits: digits
-        }) + ' million miles';
+    function formatKm(km, name, chinese) {
+        return formatDistance(km, name, false, chinese);
+    }
+
+    function formatMiles(km, name, chinese) {
+        return formatDistance(km, name, true, chinese);
     }
 
     function formatAU(km) {
@@ -663,11 +677,13 @@
         PLANET_ORDER: PLANET_ORDER,
         NAKED_EYE: NAKED_EYE,
         julianDate: julianDate,
+        heliocentric: heliocentric,
         dateFromJd: dateFromJd,
         moonState: moonState,
         moonAgeDays: moonAgeDays,
         upcomingPhases: upcomingPhases,
         planetElongation: planetElongation,
+        distanceKm: distanceKm,
         motion: motion,
         nextClosest: nextClosest,
         rhoErrorKm: rhoErrorKm,

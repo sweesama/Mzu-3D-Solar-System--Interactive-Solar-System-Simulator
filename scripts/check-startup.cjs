@@ -1,0 +1,86 @@
+// Local-only checks for startup performance, layout, and progressive moon maps.
+'use strict';
+const assert = require('node:assert/strict');
+const { run } = require('./browser-test-server.cjs');
+
+run(async (browser, baseURL) => {
+  for (const profile of ['low','balanced','high','auto','saveData']) {
+    const context = await browser.newContext({ baseURL, viewport:{width:1366,height:768} });
+    context.setDefaultTimeout(120000);
+    const errors = [], resources = [];
+    await context.route('**/*',route => {
+      const url = new URL(route.request().url());
+      if (!/^https?:$/.test(url.protocol) || url.origin === baseURL) return route.continue();
+      errors.push('Remote request '+url.origin);
+      return route.abort();
+    });
+    const page = await context.newPage();
+    await page.addInitScript(saveData => {
+      if (saveData) Object.defineProperty(navigator.connection, 'saveData',{ value:true });
+      // Limit software rendering while exercising the resource selection rules.
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = cb => setTimeout(() => raf(cb),140);
+    }, profile === 'saveData');
+    page.on('response',response => {
+      if (response.status() >= 400) errors.push(response.url());
+      const asset = new URL(response.url()).pathname;
+      if (/^\/(models|textures)\//.test(asset)) resources.push(asset);
+    });
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/?quality='+(profile==='saveData'?'high':profile),{waitUntil:'domcontentloaded'});
+    await page.waitForSelector('#loading-screen[hidden],#loading-screen.failed',{state:'attached'});
+    assert.ok(await page.isHidden('#loading-screen'), 'Explorer startup failed: '+errors.join(', '));
+    const measure = () => page.evaluate(() => {
+      const panel = document.querySelector('#experience-panel').getBoundingClientRect();
+      const tiles = Array.from(document.querySelectorAll('.expedition-tile'), a => a.getBoundingClientRect());
+      const visible = tiles.filter(rect => rect.height && rect.top >= panel.top && rect.bottom <= Math.min(innerHeight,panel.bottom));
+      const bytes = performance.getEntriesByType('resource').filter(r=>/\/(textures|models)\//.test(r.name))
+          .reduce((sum,r) => sum + r.decodedBodySize,0);
+      return { tiles:visible.length, bytes };
+    });
+    const overview = await measure();
+    console.log(profile, 'overview', overview);
+    assert.equal(overview.tiles,8,'All eight expeditions should be reachable without scrolling at 1366x768');
+    assert.deepEqual(resources.filter(url=>/\/(moon_|2k_moon|previews\/)/.test(url)),[]);
+    if (profile === 'low') {
+      await page.evaluate(() => {
+        localStorage.setItem('mzu-mars-discoveries-v1',JSON.stringify(['dunes','station']));
+        window.dispatchEvent(new Event('storage'));
+      });
+      assert.equal(await page.textContent('#passport-count'),'2/40');
+      assert.equal(await page.getAttribute('#resume-discovery','href'),'mars-expedition.html');
+      const returning = await measure();
+      console.log('1366x768 returning visitor', returning.tiles);
+      assert.equal(returning.tiles,8,'Returning visitor cannot see all expeditions');
+      await page.setViewportSize({width:1440,height:900});
+      await page.waitForFunction(()=>!document.querySelector('#experience-panel').hidden);
+      assert.equal((await measure()).tiles,8);
+      await page.setViewportSize({width:390,height:844});
+      await page.waitForSelector('#panel-open');
+      const usable = await page.evaluate(() => {
+        const center = Math.floor(innerWidth/2);
+        let n=0;
+        for(let y=0;y<innerHeight;y++) if(document.elementFromPoint(center,y)?.tagName==='CANVAS') n++;
+        return n;
+      });
+      console.log('390x844 central canvas height',usable);
+      assert.ok(usable >= 630,'Mobile interface covers too much of the initial view');
+      await page.mouse.move(190,410);
+      await page.mouse.wheel(0,-190);
+      await page.waitForSelector('#focus-overview');
+      await page.click('#focus-overview');
+    }
+    await page.evaluate(()=>focusCelestialObject('Titan',{duration:50,source:'cosmos-search'}));
+    const previewOnly = profile==='saveData' || await page.evaluate(()=>lowDetailMode);
+    await page.waitForFunction(preview => {
+      const mat = findCelestialObject('Titan').mesh.material;
+      return preview ? mat.map?.image?.src?.includes('/previews/') : mat.userData.fullMap;
+    },previewOnly);
+    const titan = resources.filter(path=>path.includes('titan'));
+    assert.ok(titan.some(url=>url.includes('/previews/')));
+    assert.equal(titan.filter(url=>!url.includes('/previews/')).length,previewOnly?0:1);
+    assert.deepEqual(errors,[]);
+    console.log('Passed',profile, 'Titan',titan);
+    await context.close();
+  }
+});

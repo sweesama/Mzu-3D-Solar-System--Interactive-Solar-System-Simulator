@@ -2,6 +2,7 @@
     if (typeof document === 'undefined') return;
 
     const canvas = document.getElementById('sandbox');
+    const threeCanvas = document.getElementById('sandbox-3d');
     const pauseButton = document.getElementById('sandbox-pause');
     const resetButton = document.getElementById('sandbox-reset');
     const trailsButton = document.getElementById('sandbox-trails');
@@ -9,37 +10,189 @@
     const assistButton = document.getElementById('sandbox-assist');
     const zoomInButton = document.getElementById('sandbox-zoom-in');
     const zoomOutButton = document.getElementById('sandbox-zoom-out');
+    const tiltSlider = document.getElementById('sandbox-tilt');
     const sunMassSlider = document.getElementById('sandbox-sun-mass');
     const sunMassVal = document.getElementById('sandbox-sun-mass-val');
     const hud = document.getElementById('sandbox-hud');
     const sharedBanner = document.getElementById('sandbox-shared-banner');
     const shareButton = document.getElementById('sandbox-share');
     const snapshotButton = document.getElementById('sandbox-snapshot');
+    const saveButton = document.getElementById('sandbox-save');
+    const loadButton = document.getElementById('sandbox-load');
+    const viewButton = document.getElementById('sandbox-view');
+    const saveNameInput = document.getElementById('sandbox-save-name');
+    const saveList = document.getElementById('sandbox-save-list');
+    const saveNewButton = document.getElementById('sandbox-save-new');
+    const saveLoadButton = document.getElementById('sandbox-save-load');
+    const saveDeleteButton = document.getElementById('sandbox-save-delete');
+    const saveExportButton = document.getElementById('sandbox-save-export');
+    const saveImportButton = document.getElementById('sandbox-save-import');
+    const saveFileInput = document.getElementById('sandbox-save-file');
+    const saveNote = document.getElementById('sandbox-save-note');
+    const saveThumb = document.getElementById('sandbox-save-thumb');
+    const linkField = document.getElementById('sandbox-link-field');
+    const linkInput = document.getElementById('sandbox-link');
     const toastEl = document.getElementById('sandbox-toast');
     const status = document.getElementById('sandbox-status');
     if (!canvas || !pauseButton || !resetButton || !trailsButton || !status || !window.GravitySandbox) return;
 
+    const pageTitle = document.title;
+    const copy = (en, zh) => {
+        const language = SiteLanguage.read();
+        if (language === 'zh') return zh;
+        if ((language === 'pt' || language === 'es') && typeof SiteLanguage.t === 'function') {
+            const translated = SiteLanguage.t(en, language);
+            if (translated && translated !== en) return translated;
+            const launch = String(en).match(/^(Rocky planet|Gas giant|Comet|Companion star) launched at (.+) px\/s \((\d+) orbiting\)\.$/);
+            if (launch) {
+                const label = language === 'pt' ? BODY_KIND_LOCAL[launch[1]]?.[0] : BODY_KIND_LOCAL[launch[1]]?.[1];
+                return language === 'pt' ? `${label} lançado a ${launch[2]} px/s (${launch[3]} em órbita).` : `${label} lanzado a ${launch[2]} px/s (${launch[3]} en órbita).`;
+            }
+        }
+        return en;
+    };
+    let statusCopy;
     let toastTimer = null;
-    function showToast(msg) {
+    let toastCopy;
+    function showToast(en, zh) {
         if (!toastEl) return;
-        toastEl.textContent = msg;
+        toastCopy = [en, zh];
+        toastEl.textContent = copy(...toastCopy);
         toastEl.classList.add('visible');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { toastEl.classList.remove('visible'); }, 2600);
     }
 
+    // localStorage is an optional enhancement: private browsing, a blocked
+    // origin, or a full quota must never stop the simulator or sharing links.
+    function storage() {
+        try {
+            const store = window.localStorage;
+            // A full quota can still allow reading, exporting and deleting existing systems.
+            if (storageAvailable === null) storageAvailable = true;
+            return store;
+        } catch {
+            storageAvailable = false;
+            return null;
+        }
+    }
+
+    function uid() {
+        try {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+        } catch { /* older or restricted browsers */ }
+        return 'save-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function defaultSaveName() {
+        return copy('My star system', '我的星系');
+    }
+
+    function cleanSaveName(value) {
+        const name = String(value || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 48);
+        return name || defaultSaveName();
+    }
+
+    function safeDate(value) {
+        const time = Number(value);
+        return Number.isFinite(time) && time > 0 ? time : Date.now();
+    }
+
+    function safeTilt(value) {
+        if (value == null || value === '') return DEFAULT_PERSPECTIVE_TILT;
+        const tilt = Number(value);
+        return Number.isFinite(tilt) ? Math.max(0.55, Math.min(0.9, tilt)) : DEFAULT_PERSPECTIVE_TILT;
+    }
+
+    function validRecord(record) {
+        if (!record || typeof record !== 'object' || typeof record.snapshot !== 'string') return null;
+        const snapshot = decode(record.snapshot);
+        if (!snapshot) return null;
+        return {
+            id: String(record.id || uid()).slice(0, 80),
+            name: cleanSaveName(record.name),
+            createdAt: safeDate(record.createdAt),
+            updatedAt: safeDate(record.updatedAt || record.createdAt),
+            snapshot: record.snapshot,
+            viewMode: Boolean(record.viewMode),
+            tilt: safeTilt(record.tilt),
+            thumbnail: typeof record.thumbnail === 'string' && record.thumbnail.indexOf('data:image/') === 0
+                ? record.thumbnail.slice(0, 260000) : ''
+        };
+    }
+
+    function readSaveRecords() {
+        const store = storage();
+        if (!store) return [];
+        try {
+            const parsed = JSON.parse(store.getItem(SAVE_LIST_KEY) || '[]');
+            if (!Array.isArray(parsed)) return [];
+            const seen = new Set();
+            return parsed.map(validRecord).filter(function (item) {
+                if (!item || seen.has(item.id)) return false;
+                seen.add(item.id);
+                return true;
+            }).sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, MAX_SAVED_SYSTEMS);
+        } catch {
+            return [];
+        }
+    }
+
+    function writeSaveRecords(records) {
+        const store = storage();
+        if (!store) return false;
+        try {
+            store.setItem(SAVE_LIST_KEY, JSON.stringify(records.slice(0, MAX_SAVED_SYSTEMS)));
+            storageAvailable = true;
+            return true;
+        } catch {
+            storageAvailable = false;
+            return false;
+        }
+    }
+
+    function legacySave() {
+        const store = storage();
+        if (!store) return null;
+        try { return decode(store.getItem(SAVE_KEY)); } catch { return null; }
+    }
+
+    function setSaveNote(en, zh) {
+        if (saveNote) saveNote.textContent = copy(en, zh);
+    }
+
     const sandbox = window.GravitySandbox;
-    const MAX_PLANETS = 40;
+    const { MAX_PLANETS, SPEEDS, encode, decode } = window.GravitySandboxState;
+    const SAVE_KEY = 'mzu-gravity-system';
+    const SAVE_LIST_KEY = 'mzu-gravity-systems';
+    const DRAFT_KEY = 'mzu-gravity-draft';
+    const MAX_SAVED_SYSTEMS = 12;
+    const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
     const MIN_SUN_DISTANCE = 32;
+    const DEFAULT_PERSPECTIVE_TILT = 0.72;
     const TRAIL_LIMIT = 130;
     const PALETTE = ['#d9d2c5', '#78b8ff', '#e58152', '#ebd465', '#a688ff', '#5fd6cb', '#f2a6c4'];
     const BODY_KINDS = {
-        rocky: { label: 'Rocky planet', m: 8, radius: 6.8, ringed: false, isStar: false, isComet: false },
-        giant: { label: 'Gas giant', m: 90, radius: 11.5, ringed: true, isStar: false, isComet: false, color: '#e6c28b' },
-        comet: { label: 'Comet', m: 1, radius: 4.0, ringed: false, isStar: false, isComet: true, color: '#8de2ff' },
-        star:  { label: 'Companion star', m: 5500, radius: 13.5, ringed: false, isStar: true, isComet: false, color: '#9ed0ff' }
+        rocky: { label: 'Rocky planet', zh: '岩石行星', m: 8, radius: 6.8, ringed: false, isStar: false, isComet: false },
+        giant: { label: 'Gas giant', zh: '气态巨行星', m: 90, radius: 11.5, ringed: true, isStar: false, isComet: false, color: '#e6c28b' },
+        comet: { label: 'Comet', zh: '彗星', m: 1, radius: 4.0, ringed: false, isStar: false, isComet: true, color: '#8de2ff' },
+        star:  { label: 'Companion star', zh: '伴星', m: 5500, radius: 13.5, ringed: false, isStar: true, isComet: false, color: '#9ed0ff' }
     };
-    const SPEEDS = [0.5, 1, 2];
+    const ORBIT_LABELS = {
+        plunge: ['Near Sun', '靠近太阳'], escape: ['Escape', '逃逸'],
+        circular: ['Near circular', '近圆轨道'], elliptical: ['Elliptical', '椭圆轨道']
+    };
+    const BODY_KIND_LOCAL = {
+        'Rocky planet': ['Planeta rochoso', 'Planeta rocoso'],
+        'Gas giant': ['Gigante gasoso', 'Gigante gaseoso'],
+        'Comet': ['Cometa', 'Cometa'],
+        'Companion star': ['Estrela companheira', 'Estrella compañera']
+    };
+    const kindName = value => {
+        const language = SiteLanguage.read();
+        return language === 'zh' ? value.zh : language === 'pt' ? BODY_KIND_LOCAL[value.label]?.[0] || value.label
+            : language === 'es' ? BODY_KIND_LOCAL[value.label]?.[1] || value.label : value.label;
+    };
 
     const ctx = canvas.getContext('2d');
     const starColors = ['#ffffff', '#cfe2ff', '#ffe8c2', '#ffd2a8'];
@@ -57,12 +210,22 @@
     let bodies = [];
     let currentPreset = 'demo';
     let selectedKind = 'rocky';
-    let sunMassFactor = 1.0;
+    let initialSnapshot = null;
     let speedIndex = 1;
     let viewRadius = 310;
-    let running = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let running = !reducedMotion.matches;
     let trailsOn = true;
     let autoOrbit = false;
+    let perspectiveMode = false;
+    let perspectiveTilt = DEFAULT_PERSPECTIVE_TILT;
+    let selectedSaveId = '';
+    let storageAvailable = null;
+    let draftTimer = null;
+    // Simply opening a shared URL or a fresh tab must not overwrite another draft.
+    let draftChanged = false;
+    let threeLoadPromise = null;
+    let threeView = null;
     let colorIndex = 0;
     let launchedTotal = 0;
     let accumulator = 0;
@@ -71,17 +234,21 @@
     let hoverWorld = null;
     let lastTime = 0;
     let simClock = 0;
+    let needsFrame = true;
+    let lastMapRevision = -1, lastGalaxyState;
 
     function sendEvent(name, params) {
         if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
     }
 
-    function starColorForMass(mass) {
-        const ratio = mass / sandbox.SUN_MASS;
-        if (ratio < 0.55) return { core: '#ffe8d2', mid: '#e85a24', rim: '#8a1e08', glow: 'rgba(235, 86, 30, 0.45)' };
-        if (ratio > 1.8)  return { core: '#ffffff', mid: '#92c7ff', rim: '#3d7ad6', glow: 'rgba(110, 180, 255, 0.48)' };
-        // 与主页 304Å 炽热太阳一致的橙金火焰色系
-        return { core: '#fff5cc', mid: '#ff961c', rim: '#d93806', glow: 'rgba(255, 130, 32, 0.48)' };
+    const surfaces = window.SandboxSurfaces;
+
+    // Visual size only. A small screen-space floor keeps the surface visible
+    // when zoomed out, with a cap to keep adjacent orbits distinguishable.
+    function displayRadius(body, scale) {
+        const factor = body.isStar ? 1.52 : body.ringed ? 1.85 : 2.05;
+        const floor = body.isStar ? 10 : body.ringed ? 8 : body.isComet ? 3.5 : 5;
+        return Math.max(body.radius * factor, Math.min(body.radius * 2.65, floor / scale));
     }
 
     function radiusForBody(body) {
@@ -96,8 +263,8 @@
         return raw.map(function (body, index) {
             const isPrimary = index === 0;
             const isStar = Boolean(body.isStar || isPrimary);
-            const ringed = Boolean(body.ringed || (!isStar && body.m >= 60));
-            const isComet = Boolean(body.isComet || (!isStar && body.m <= 2));
+            const ringed = body.ringed ?? (!isStar && body.m >= 60);
+            const isComet = body.isComet ?? (!isStar && body.m <= 2);
             const item = {
                 x: body.x,
                 y: body.y,
@@ -180,36 +347,75 @@
         return sandbox.createDemo();
     }
 
+    function sunFactor() { return sunBody().m / sandbox.SUN_MASS; }
+
     function updateHud() {
-        if (!hud) return;
         const speed = SPEEDS[speedIndex];
-        hud.textContent = bodies.length + ' bodies · Sun ' + sunMassFactor.toFixed(2).replace(/0$/, '') + '× · ' + speed + '×';
+        const mass = sunFactor().toFixed(3).replace(/0{1,2}$/, '') + '×';
+        sunMassSlider.value = String(sunFactor());
+        sunMassVal.textContent = mass;
+        const count = bodies.length;
+        const bodyWord = count === 1 ? copy('body', '个天体') : copy('bodies', '个天体');
+        const hudText = SiteLanguage.read() === 'zh' ? `${count} 个天体 · 太阳 ${mass}`
+            : SiteLanguage.read() === 'pt' ? `${count} ${count === 1 ? 'corpo' : 'corpos'} · Sol ${mass}`
+            : SiteLanguage.read() === 'es' ? `${count} ${count === 1 ? 'cuerpo' : 'cuerpos'} · Sol ${mass}`
+            : `${count} ${bodyWord} · Sun ${mass}`;
+        hud.textContent = hudText + ` · ${speed}×` + (perspectiveMode ? ' · 2.5D' : '');
+    }
+
+    function updateControls() {
+        needsFrame = true;
+        updateHud();
+        updatePauseButton();
+        trailsButton.textContent = trailsOn ? copy('Trails: on', '轨迹：开') : copy('Trails: off', '轨迹：关');
+        trailsButton.setAttribute('aria-pressed', String(trailsOn));
+        assistButton.textContent = autoOrbit ? copy('Auto-orbit: on', '自动入轨：开') : copy('Auto-orbit: off', '自动入轨：关');
+        assistButton.setAttribute('aria-pressed', String(autoOrbit));
+        speedButton.textContent = copy('Speed: ', '速度：') + SPEEDS[speedIndex] + '×';
+        if (viewButton) {
+            viewButton.textContent = perspectiveMode ? copy('2D view', '2D 视角') : copy('2.5D view', '2.5D 视角');
+            viewButton.setAttribute('aria-pressed', String(perspectiveMode));
+            viewButton.title = perspectiveMode ? copy('Return to the flat 2D view', '恢复平面二维视角') : copy('Tilt the system view', '倾斜观察星系');
+        }
+        if (tiltSlider) {
+            tiltSlider.value = String(perspectiveTilt);
+            tiltSlider.disabled = !perspectiveMode;
+        }
+        document.querySelectorAll('[data-preset], [data-body-kind]').forEach(btn => {
+            const active = btn.dataset.preset === currentPreset || btn.dataset.bodyKind === selectedKind;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+    }
+
+    function replaceBodies(list) {
+        bodies = decorate(list);
+        colorIndex = bodies.length;
+        accumulator = trailTick = 0;
+        hoverWorld = drag = null;
+        sharedBanner.hidden = currentPreset !== 'shared';
+        linkField.hidden = true;
+        updateControls();
     }
 
     function loadPreset(presetName, announce) {
+        initialSnapshot = null;
         currentPreset = presetName || 'demo';
-        bodies = decorate(buildPreset(currentPreset));
-        sunMassFactor = currentPreset === 'binary' ? bodies[0].m / sandbox.SUN_MASS : 1.0;
-        if (sunMassSlider) sunMassSlider.value = String(Math.max(0.25, Math.min(3, sunMassFactor)));
-        if (sunMassVal) sunMassVal.textContent = sunMassFactor.toFixed(2).replace(/0$/, '') + '×';
         viewRadius = currentPreset === 'harmonic' || currentPreset === 'binary' ? 350 : 310;
-        colorIndex = bodies.length;
-        accumulator = 0;
-        drag = null;
-        document.querySelectorAll('[data-preset]').forEach(function (btn) {
-            btn.classList.toggle('active', btn.getAttribute('data-preset') === currentPreset);
-        });
-        updateHud();
+        replaceBodies(buildPreset(currentPreset));
         if (announce) {
-            setStatus('Loaded preset: ' + currentPreset + '. Drag on the canvas to preview an orbit and launch.');
+            setStatus('Preset loaded. Drag to preview an orbit and launch.', '已载入预设。拖动预览轨道，松手发射。');
+        } else if (running) {
+            setStatus('Drag on the canvas to preview an orbit and launch a planet.', '在画布上拖动预览轨道，松手发射行星。');
         } else {
-            setStatus(running
-                ? 'Drag on the canvas to preview an orbit and launch a planet.'
-                : 'Motion is paused. Press Play, or drag on the canvas to place a planet.');
+            setStatus('Motion is paused. Press Play, or drag on the canvas to place a planet.', '已暂停。点击播放，或在画布上拖动放置天体。');
         }
     }
 
-    function setStatus(text) { status.textContent = text; }
+    function setStatus(en, zh) {
+        statusCopy = [en, zh];
+        status.textContent = copy(en, zh);
+    }
     function planetCount() { return bodies.reduce(function (c, b) { return c + (b.sun ? 0 : 1); }, 0); }
     function sunBody() { return bodies[0]; }
 
@@ -219,6 +425,7 @@
     }
 
     function resize() {
+        needsFrame = true;
         const rect = canvas.getBoundingClientRect();
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         const width = Math.max(1, Math.round(rect.width * dpr));
@@ -234,9 +441,12 @@
         const rect = canvas.getBoundingClientRect();
         const scale = viewScale(rect.width, rect.height);
         const sun = sunBody();
+        const screenX = event.clientX - rect.left - rect.width / 2;
+        const screenY = event.clientY - rect.top - rect.height / 2;
         return {
-            x: (event.clientX - rect.left - rect.width / 2) / scale + sun.x,
-            y: (event.clientY - rect.top - rect.height / 2) / scale + sun.y
+            x: screenX / scale + sun.x,
+            // 2.5D is an observation transform only; physics remains in the same plane.
+            y: (screenY / (perspectiveMode ? perspectiveTilt : 1)) / scale + sun.y
         };
     }
 
@@ -297,74 +507,6 @@
         }
     }
 
-    function drawStar(body, pulse) {
-        const pal = body.sun ? starColorForMass(body.m) : { core: '#ffffff', mid: body.color, rim: '#4d7ac4', glow: 'rgba(155, 205, 255, 0.44)' };
-        const r = body.radius;
-        // 与主页一致的多层炽热日冕辉光
-        const corona = ctx.createRadialGradient(body.x, body.y, r * 0.45, body.x, body.y, r * (3.4 + 0.16 * pulse));
-        corona.addColorStop(0, pal.glow);
-        corona.addColorStop(0.4, 'rgba(255, 110, 24, 0.14)');
-        corona.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = corona;
-        ctx.beginPath();
-        ctx.arc(body.x, body.y, r * 3.6, 0, Math.PI * 2);
-        ctx.fill();
-
-        const disc = ctx.createRadialGradient(body.x - r * 0.12, body.y - r * 0.12, r * 0.08, body.x, body.y, r);
-        disc.addColorStop(0, pal.core);
-        disc.addColorStop(0.58, pal.mid);
-        disc.addColorStop(1, pal.rim);
-        ctx.fillStyle = disc;
-        ctx.beginPath();
-        ctx.arc(body.x, body.y, r, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    function drawPlanet(body, sun) {
-        const r = body.radius;
-        const dx = sun.x - body.x, dy = sun.y - body.y;
-        const d = Math.hypot(dx, dy) || 1;
-        const lx = dx / d, ly = dy / d;
-
-        if (body.ringed) {
-            ctx.save();
-            ctx.translate(body.x, body.y);
-            ctx.rotate(-0.35);
-            ctx.strokeStyle = 'rgba(236, 212, 168, 0.52)';
-            ctx.lineWidth = Math.max(1.4, r * 0.24);
-            ctx.beginPath();
-            ctx.ellipse(0, 0, r * 1.95, r * 0.62, 0, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        if (body.isComet) {
-            const coma = ctx.createRadialGradient(body.x, body.y, 0.5, body.x, body.y, r * 3.2);
-            coma.addColorStop(0, 'rgba(180, 238, 255, 0.7)');
-            coma.addColorStop(1, 'rgba(120, 210, 255, 0)');
-            ctx.fillStyle = coma;
-            ctx.beginPath();
-            ctx.arc(body.x, body.y, r * 3.2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // 面向主恒星的实时日照亮面 + 暗面阴影
-        const grad = ctx.createRadialGradient(body.x + lx * r * 0.45, body.y + ly * r * 0.45, r * 0.12, body.x, body.y, r * 1.15);
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.28, body.color);
-        grad.addColorStop(0.85, '#182033');
-        grad.addColorStop(1, '#0b101c');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(body.x, body.y, r, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 柔和大气边光
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-    }
-
     function draw() {
         const rect = canvas.getBoundingClientRect();
         const width = rect.width;
@@ -413,6 +555,7 @@
         const scale = viewScale(width, height);
         ctx.save();
         ctx.translate(width / 2, height / 2);
+        if (perspectiveMode) ctx.scale(1, perspectiveTilt);
         ctx.scale(scale, scale);
         ctx.translate(-sun.x, -sun.y);
 
@@ -509,10 +652,10 @@
             ctx.fill();
 
             if (drag) {
-                const tag = pred.kind === 'plunge' ? 'Plunges into Sun' : pred.kind === 'escape' ? 'Escape' : pred.kind === 'circular' ? 'Circular' : 'Elliptical';
+                const tag = copy(...ORBIT_LABELS[pred.kind]);
                 ctx.font = (12 / scale) + 'px Inter, system-ui, sans-serif';
                 ctx.fillStyle = strokeColor;
-                ctx.fillText(tag + ' · ' + Math.round(pred.speed) + ' px/s', previewOrigin.x + 12 / scale, previewOrigin.y - 10 / scale);
+                ctx.fillText(tag + ' · ' + Math.round(pred.speed) + copy(' px/s', ' 像素/秒'), previewOrigin.x + 12 / scale, previewOrigin.y - 10 / scale);
             }
             ctx.restore();
         }
@@ -521,21 +664,293 @@
         const pulse = Math.sin(simClock * 2.2);
         for (let i = 0; i < bodies.length; i++) {
             const body = bodies[i];
-            if (body.isStar) drawStar(body, pulse);
-            else drawPlanet(body, sun);
+            surfaces.draw(ctx, body, sun, displayRadius(body, scale), perspectiveMode ? perspectiveTilt : 1, pulse);
         }
         ctx.restore();
+    }
+
+    // The default path stays on the 2D canvas (including browsers without WebGL).
+    // 2.5D lazily loads the same Three.js + galaxy code used by the main explorer,
+    // so the first paint and all sharing links remain lightweight and deterministic.
+    function loadSandboxScript(src) {
+        return new Promise(function (resolve, reject) {
+            const existing = document.querySelector('script[data-sandbox-src="' + src + '"]');
+            if (existing) {
+                if (existing.dataset.loaded === 'true') { resolve(); return; }
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.dataset.sandboxSrc = src;
+            const timer = setTimeout(failed, 12000);
+            function failed() {
+                clearTimeout(timer);
+                script.remove();
+                reject(new Error('Could not load ' + src));
+            }
+            script.addEventListener('load', function () {
+                clearTimeout(timer);
+                script.dataset.loaded = 'true';
+                resolve();
+            }, { once: true });
+            script.addEventListener('error', failed, { once: true });
+            document.head.appendChild(script);
+        });
+    }
+
+    function initThreeView() {
+        if (!threeCanvas || !window.THREE) throw new Error('WebGL library unavailable');
+        const THREE = window.THREE;
+        const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+        renderer.setPixelRatio(Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)));
+        renderer.setClearColor(0x020308, 1);
+        if (THREE.SRGBColorSpace && 'outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
+        else if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 6000);
+        const objects = [];
+        const bodyGroup = new THREE.Group();
+        scene.add(bodyGroup);
+        const light = new THREE.PointLight(0xfff4e3, 1.65, 2400, 1.25);
+        let galaxy;
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0x9ab0d9, 0.28));
+
+        if (window.SkyGalaxy && typeof window.SkyGalaxy.create === 'function') {
+            try {
+                const connection = navigator.connection;
+                const useGalaxyMaps = !(connection && connection.saveData) && Number(navigator.deviceMemory) >= 4;
+                galaxy = window.SkyGalaxy.create({ renderer, radius: 3200, pixelRatio: renderer.getPixelRatio(),
+                    intensity: 0.64, starGain: 0.65, faintStars: 6000, bakeSize: 256, dataMaps: useGalaxyMaps,
+                    centerToward: new THREE.Vector3(0.28, -0.56, -0.8).normalize() });
+                scene.add(galaxy);
+            } catch (error) { console.warn('Gravity Sandbox galaxy unavailable:', error); }
+        }
+
+        const sphere = new THREE.SphereGeometry(1, 56, 36);
+        const nucleus = new THREE.SphereGeometry(1, 32, 20);
+        const point = new THREE.Vector3();
+        const vertices = nucleus.attributes.position;
+        for (let i = 0; i < vertices.count; i++) {
+            point.fromBufferAttribute(vertices, i);
+            const {x,y,z} = point;
+            const relief = 1 + 0.09*Math.sin(5*x+2*y)*Math.cos(7*z-y) + 0.045*Math.cos(13*x-8*z);
+            vertices.setXYZ(i, x*relief*1.08, y*relief*0.79, z*relief*0.92);
+        }
+        nucleus.computeVertexNormals();
+        const tailMap = new THREE.CanvasTexture(surfaces.tail);
+        const ring = new THREE.RingGeometry(1.24, 2.27, 128, 4);
+        for (let i = 0; i < ring.attributes.position.count; i++) {
+            point.fromBufferAttribute(ring.attributes.position, i);
+            ring.attributes.uv.setXY(i, (point.length() - 1.24) / 1.03, 0.5);
+        }
+        const ringMap = new THREE.CanvasTexture(surfaces.ringMap);
+        ringMap.encoding = THREE.sRGBEncoding;
+        const ringMaterial = new THREE.MeshBasicMaterial({
+            map:ringMap, transparent:true, alphaTest:0.025, side:THREE.DoubleSide, depthWrite:false
+        });
+        const halo = document.createElement('canvas');
+        halo.width = halo.height = 128;
+        const glow = halo.getContext('2d');
+        const fade = glow.createRadialGradient(64,64,0,64,64,64);
+        for (const [r,a] of [[0,1],[0.24,0.69],[0.33,0.24],[0.64,0.047],[1,0]]) {
+            fade.addColorStop(r, 'rgba(255,255,255,' + a + ')');
+        }
+        glow.fillStyle = fade;
+        glow.fillRect(0,0,128,128);
+        const haloMap = new THREE.CanvasTexture(halo);
+        let rendererWidth = 0, rendererHeight = 0;
+
+        function createBody(body) {
+            const skin = surfaces.get(surfaces.key(body));
+            const map = surfaces.texture(skin);
+            const material = body.isStar ? new THREE.MeshBasicMaterial({ map })
+                : new THREE.MeshStandardMaterial({
+                    map, roughness:skin.name === 'ocean' ? 0.63 : 0.9,
+                    emissive:0xffffff, emissiveMap:map, emissiveIntensity:0.15
+                });
+            const mesh = new THREE.Mesh(body.isComet ? nucleus : sphere,material);
+            const pivot = new THREE.Group();
+            pivot.add(mesh);
+            let aura, tail;
+            if (body.isStar || body.isComet) {
+                aura = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map:haloMap, color:skin.tint, opacity:body.isStar ? 0.6 : 0.42,
+                    blending:THREE.AdditiveBlending, depthWrite:false
+                }));
+                aura.scale.setScalar(body.isStar ? 7.5 : 5.8);
+                pivot.add(aura);
+            }
+            if (body.isComet) {
+                tail = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map:tailMap, color:body.color, opacity:0.85, blending:THREE.AdditiveBlending, depthWrite:false
+                }));
+                tail.scale.set(12,3,1);
+                tail.center.set(0,0.5);
+                pivot.add(tail);
+            } else if (body.ringed) {
+                const rings = new THREE.Mesh(ring,ringMaterial);
+                rings.rotation.x = -Math.PI / 2;
+                pivot.rotation.z = skin.name === 'amber' ? -0.32 : 0.41;
+                pivot.rotation.x = -0.26;
+                pivot.add(rings);
+            } else {
+                mesh.rotation.x = -0.46;
+                mesh.rotation.z = 0.32;
+            }
+            bodyGroup.add(pivot);
+
+            let trail;
+            if (!body.sun) {
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(TRAIL_LIMIT * 3),3));
+                geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
+                geometry.setDrawRange(0,0);
+                trail = new THREE.Line(geometry, new THREE.LineBasicMaterial({
+                    color:body.color, transparent:true, opacity:0.58, blending:THREE.AdditiveBlending, depthWrite:false
+                }));
+                trail.frustumCulled = false;
+                bodyGroup.add(trail);
+            }
+            return {body, mesh, pivot, trail, skin, aura, tail};
+        }
+
+        function rebuild(list) {
+            for (const object of objects) {
+                bodyGroup.remove(object.pivot);
+                for (const child of object.pivot.children) {
+                    if (child.material !== ringMaterial) child.material.dispose();
+                }
+                if (object.trail) {
+                    bodyGroup.remove(object.trail);
+                    object.trail.geometry.dispose();
+                    object.trail.material.dispose();
+                }
+            }
+            objects.length = 0;
+            for (const body of list) objects.push(createBody(body));
+        }
+
+        function resize() {
+            const rect = threeCanvas.getBoundingClientRect();
+            const width = Math.max(1, rect.width), height = Math.max(1, rect.height);
+            if (width === rendererWidth && height === rendererHeight) return;
+            rendererWidth = width;
+            rendererHeight = height;
+            renderer.setSize(width, height, false);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+        }
+
+        function sync(list, sun, radius) {
+            if (objects.length !== list.length || objects.some((object,i) => object.body !== list[i])) rebuild(list);
+            resize();
+            const scale = Math.min(rendererWidth, rendererHeight) / (2 * radius);
+            for (const [index, object] of objects.entries()) {
+                const {body, pivot, mesh, trail} = object;
+                // Positive Y on the flat canvas is towards the observer here.
+                pivot.position.set(body.x - sun.x, 0, body.y - sun.y);
+                pivot.scale.setScalar(displayRadius(body,scale));
+                mesh.rotation.y = -Math.PI*0.6 + simClock * (body.isStar ? 0.06 : 0.2 + index * 0.012);
+                if (body.sun && object.skin.name !== surfaces.key(body)) {
+                    object.skin = surfaces.get(surfaces.key(body));
+                    mesh.material.map = surfaces.texture(object.skin);
+                    object.aura.material.color.set(object.skin.tint);
+                }
+                if (object.tail) {
+                    object.tail.material.rotation = Math.atan2(-pivot.position.z*perspectiveTilt, pivot.position.x);
+                }
+                if (!trail) continue;
+                trail.visible = trailsOn && body.trail.length > 1;
+                if (!trail.visible) continue;
+                const positions = trail.geometry.attributes.position;
+                for (let i = 0; i < body.trail.length; i++) {
+                    positions.setXYZ(i, body.trail[i].x, 0, body.trail[i].y);
+                }
+                positions.needsUpdate = true;
+                trail.geometry.setDrawRange(0,body.trail.length);
+            }
+            // Match the flat canvas scale at the centre and keep the sky centred
+            // on the observer when zooming or changing the elevation.
+            const distance = radius / (Math.tan(camera.fov * Math.PI / 360) * Math.min(1,camera.aspect));
+            camera.position.set(0, distance * perspectiveTilt, distance * Math.sqrt(1 - perspectiveTilt ** 2));
+            camera.lookAt(0,0,0);
+            if (galaxy) galaxy.position.copy(camera.position);
+            renderer.render(scene, camera);
+        }
+
+        return {
+            sync: sync,
+            get dataLoaded() { return galaxy?.userData.dataLoaded; },
+            resize: resize,
+            setVisible: function (visible) { threeCanvas.hidden = !visible; if (visible) resize(); }
+        };
+    }
+
+    function ensureThreeView() {
+        if (!threeCanvas) return Promise.reject(new Error('No 2.5D canvas'));
+        if (threeView) return Promise.resolve(threeView);
+        if (!threeLoadPromise) {
+            threeLoadPromise = Promise.resolve()
+                .then(function () { return window.THREE ? null : loadSandboxScript('vendor/three.min.js'); })
+                .then(function () { return window.SkyGalaxy ? null : loadSandboxScript('sky-galaxy.js'); })
+                .then(function () { threeView = initThreeView(); return threeView; })
+                .catch(function (error) { threeLoadPromise = null; throw error; });
+        }
+        return threeLoadPromise;
+    }
+
+    function updateThreeView() {
+        if (!perspectiveMode || !threeView || threeCanvas.hidden) return;
+        try {
+            threeView.sync(bodies, sunBody(), viewRadius);
+        } catch (error) {
+            threeView.setVisible(false);
+            setStatus('Showing the lightweight tilted view.', '正在使用轻量倾斜视角。');
+            draw();
+        }
+    }
+
+    if (threeCanvas) threeCanvas.addEventListener('webglcontextlost', function (event) {
+        event.preventDefault();
+        threeCanvas.hidden = true;
+        needsFrame = true;
+        if (perspectiveMode) setStatus('Graphics interrupted. Showing the lightweight view.', '图形连接中断，已切换到轻量视角。');
+    });
+    if (threeCanvas) threeCanvas.addEventListener('webglcontextrestored', function () {
+        if (perspectiveMode) activateThreePerspective();
+    });
+
+    function activateThreePerspective() {
+        if (!perspectiveMode || !threeCanvas) return;
+        setStatus('Loading the optional 2.5D view…', '正在加载可选的 2.5D 视角……');
+        ensureThreeView().then(function (view) {
+            if (!perspectiveMode) return;
+            view.setVisible(true);
+            updateThreeView();
+            if (threeCanvas.hidden) return;
+            setStatus('2.5D observation enabled. Physics remains in the flat simulation plane.', '已开启 2.5D 观察。物理计算仍在平面模拟中。');
+        }).catch(function () {
+            if (!perspectiveMode) return;
+            if (threeCanvas) threeCanvas.hidden = true;
+            showToast('WebGL is unavailable; using the lightweight 2.5D canvas view.', '当前无法使用 WebGL，已使用轻量 2.5D 画布视角。');
+            setStatus('2.5D canvas observation enabled. Physics remains in the flat simulation plane.', '已开启 2.5D 画布观察。物理计算仍在平面模拟中。');
+        });
     }
 
     function launch(origin, release, useCircular) {
         const sun = sunBody();
         const dist = Math.hypot(origin.x - sun.x, origin.y - sun.y);
         if (dist < MIN_SUN_DISTANCE) {
-            setStatus('That spot is too close to the Sun. Drag farther out.');
+            setStatus('That spot is too close to the Sun. Drag farther out.', '离太阳太近了，请选远一点的位置。');
             return;
         }
         if (planetCount() >= MAX_PLANETS) {
-            setStatus('This sandbox holds ' + MAX_PLANETS + ' orbiting bodies. Reset or choose Empty Sun to clear.');
+            setStatus(`Limit: ${MAX_PLANETS} orbiting bodies. Choose Empty Sun to clear.`, `最多可放置 ${MAX_PLANETS} 个环绕天体。选择“仅太阳”重新开始。`);
             return;
         }
         const spec = BODY_KINDS[selectedKind] || BODY_KINDS.rocky;
@@ -561,12 +976,21 @@
         if (launchedTotal === 1 || launchedTotal === 3 || launchedTotal === 10) {
             sendEvent('sandbox_planet_launch', { milestone: launchedTotal, body_kind: selectedKind, active_planets: planetCount() });
         }
-        const speed = Math.hypot(vx - sun.vx, vy - sun.vy);
-        setStatus(spec.label + ' launched at ' + Math.round(speed) + ' px/s (' + planetCount() + ' orbiting).');
+        const speed = Math.round(Math.hypot(vx - sun.vx, vy - sun.vy));
+        const count = planetCount();
+        setStatus(`${spec.label} launched at ${speed} px/s (${count} orbiting).`,
+            `已发射${spec.zh}，初速度 ${speed} 像素/秒。现有 ${count} 个环绕天体。`);
+        scheduleDraft();
     }
 
     canvas.addEventListener('pointerdown', function (event) {
         if (event.button != null && event.button !== 0) return;
+        if (perspectiveMode) {
+            perspectiveMode = false;
+            if (threeView) threeView.setVisible(false);
+            updateControls();
+            setStatus('Returned to the flat launch view for precise placement.', '已回到平面发射视角，方便精确投放。');
+        }
         canvas.setPointerCapture(event.pointerId);
         const point = eventToWorld(event);
         const useCircular = autoOrbit || event.shiftKey;
@@ -596,143 +1020,471 @@
         event.preventDefault();
         const factor = event.deltaY > 0 ? 1.12 : 0.89;
         viewRadius = Math.max(150, Math.min(760, viewRadius * factor));
+        scheduleDraft();
     }, { passive: false });
 
     function updatePauseButton() {
-        pauseButton.textContent = running ? 'Pause' : 'Play';
+        pauseButton.textContent = running ? copy('Pause', '暂停') : copy('Play', '播放');
         pauseButton.setAttribute('aria-pressed', running ? 'false' : 'true');
     }
 
     pauseButton.addEventListener('click', function () {
         running = !running;
         updatePauseButton();
-        setStatus(running ? 'Running.' : 'Paused. You can still place bodies and inspect predicted paths.');
+        if (running) setStatus('Running.', '正在模拟。');
+        else setStatus('Paused. You can still place bodies and inspect predicted paths.', '已暂停。仍可放置天体和预览轨道。');
+        scheduleDraft();
     });
     resetButton.addEventListener('click', function () {
-        if (sharedBanner) sharedBanner.hidden = true;
-        loadPreset(currentPreset === 'shared' ? 'demo' : currentPreset, false);
+        if (initialSnapshot) restoreSystem(initialSnapshot, currentPreset);
+        else loadPreset(currentPreset, false);
+        scheduleDraft();
     });
     trailsButton.addEventListener('click', function () {
         trailsOn = !trailsOn;
-        trailsButton.textContent = trailsOn ? 'Trails: on' : 'Trails: off';
-        trailsButton.setAttribute('aria-pressed', trailsOn ? 'true' : 'false');
+        updateControls();
         if (!trailsOn) bodies.forEach(function (body) { body.trail = []; });
+        scheduleDraft();
     });
     if (speedButton) {
         speedButton.addEventListener('click', function () {
             speedIndex = (speedIndex + 1) % SPEEDS.length;
-            speedButton.textContent = 'Speed: ' + SPEEDS[speedIndex] + '×';
-            updateHud();
+            updateControls();
+            scheduleDraft();
         });
     }
     if (assistButton) {
         assistButton.addEventListener('click', function () {
             autoOrbit = !autoOrbit;
-            assistButton.textContent = autoOrbit ? 'Auto-orbit: on' : 'Auto-orbit: off';
-            assistButton.setAttribute('aria-pressed', autoOrbit ? 'true' : 'false');
-            setStatus(autoOrbit ? 'Auto-orbit on: click anywhere to place a body in a circular orbit.' : 'Free launch: click and drag to set any orbit speed and direction.');
+            updateControls();
+            if (autoOrbit) setStatus('Auto-orbit on. Click to launch at circular speed.', '已开启自动入轨。点选位置，以圆轨道速度发射。');
+            else setStatus('Free launch: drag to set speed and direction.', '自由发射：拖动设置初速度和方向。');
+            scheduleDraft();
         });
     }
-    if (zoomInButton) zoomInButton.addEventListener('click', function () { viewRadius = Math.max(150, viewRadius * 0.82); });
-    if (zoomOutButton) zoomOutButton.addEventListener('click', function () { viewRadius = Math.min(760, viewRadius * 1.22); });
+    if (zoomInButton) zoomInButton.addEventListener('click', function () { viewRadius = Math.max(150, viewRadius * 0.82); scheduleDraft(); });
+    if (zoomOutButton) zoomOutButton.addEventListener('click', function () { viewRadius = Math.min(760, viewRadius * 1.22); scheduleDraft(); });
+    if (tiltSlider) tiltSlider.addEventListener('input', function () {
+        perspectiveTilt = safeTilt(tiltSlider.valueAsNumber);
+        updateControls();
+        if (perspectiveMode) updateThreeView();
+        scheduleDraft();
+    });
 
     if (sunMassSlider) {
         sunMassSlider.addEventListener('input', function () {
-            sunMassFactor = parseFloat(sunMassSlider.value) || 1;
             const sun = sunBody();
-            if (sun) {
-                sun.m = sandbox.SUN_MASS * sunMassFactor;
-                sun.radius = radiusForBody(sun);
-            }
-            if (sunMassVal) sunMassVal.textContent = sunMassFactor.toFixed(2).replace(/0$/, '') + '×';
+            sun.m = sandbox.SUN_MASS * sunMassSlider.valueAsNumber;
+            sun.radius = radiusForBody(sun);
             updateHud();
+            scheduleDraft();
         });
         sunMassSlider.addEventListener('change', function () {
-            sendEvent('sandbox_sun_mass', { factor: sunMassFactor });
+            sendEvent('sandbox_sun_mass', { factor: sunFactor() });
+            scheduleDraft();
         });
     }
 
-    // 把当前自建星系压缩编码进 ?sys= 参数，支持分享链接原样复现
     function encodeSystem() {
-        const sun = sunBody();
-        const r1 = function (n) { return Math.round(n * 10) / 10; };
-        const rows = bodies.slice(1, 25).map(function (b) {
-            const k = b.isStar ? 's' : b.ringed ? 'g' : b.isComet ? 'c' : 'r';
-            return [k, r1(b.x - sun.x), r1(b.y - sun.y), r1(b.vx - sun.vx), r1(b.vy - sun.vy), r1(b.m)].join(',');
-        });
-        return r1(sunMassFactor) + ';' + rows.join('|');
+        return encode({ bodies, speedIndex, selectedKind, running, trailsOn, autoOrbit, viewRadius });
     }
 
-    function tryLoadSharedSystem() {
-        const raw = new URLSearchParams(window.location.search).get('sys');
-        if (!raw) return false;
-        const parts = raw.split(';');
-        const factor = parseFloat(parts[0]);
-        if (!Number.isFinite(factor) || factor < 0.2 || factor > 3.5) return false;
-        const list = [{ x: 0, y: 0, vx: 0, vy: 0, m: sandbox.SUN_MASS * factor }];
-        const rows = (parts[1] || '').split('|').filter(Boolean).slice(0, MAX_PLANETS);
-        for (let i = 0; i < rows.length; i++) {
-            const cols = rows[i].split(',');
-            if (cols.length < 6) continue;
-            const kind = cols[0];
-            const x = parseFloat(cols[1]), y = parseFloat(cols[2]);
-            const vx = parseFloat(cols[3]), vy = parseFloat(cols[4]), m = parseFloat(cols[5]);
-            if (![x, y, vx, vy, m].every(Number.isFinite)) continue;
-            if (Math.abs(x) > 4000 || Math.abs(y) > 4000 || Math.abs(vx) > 2000 || Math.abs(vy) > 2000 || m <= 0 || m > 100000) continue;
-            list.push({
-                x: x, y: y, vx: vx, vy: vy, m: m,
-                isStar: kind === 's', ringed: kind === 'g', isComet: kind === 'c',
-                color: kind === 's' ? '#9ed0ff' : kind === 'g' ? '#e6c28b' : kind === 'c' ? '#8de2ff' : PALETTE[i % PALETTE.length]
-            });
+    function makeThumbnail() {
+        try {
+            if (needsFrame || lastMapRevision !== surfaces.revision) renderFrame();
+            const thumb = document.createElement('canvas');
+            thumb.width = 240;
+            thumb.height = 135;
+            const thumbCtx = thumb.getContext('2d');
+            thumbCtx.fillStyle = '#020308';
+            thumbCtx.fillRect(0, 0, thumb.width, thumb.height);
+            const source = perspectiveMode && threeView && threeCanvas && !threeCanvas.hidden ? threeCanvas : canvas;
+            thumbCtx.drawImage(source, 0, 0, thumb.width, thumb.height);
+            return thumb.toDataURL('image/jpeg', 0.58);
+        } catch {
+            return '';
         }
-        if (list.length < 1) return false;
-        currentPreset = 'shared';
-        bodies = decorate(list);
-        sunMassFactor = factor;
-        if (sunMassSlider) sunMassSlider.value = String(Math.max(0.25, Math.min(3, factor)));
-        if (sunMassVal) sunMassVal.textContent = factor.toFixed(2).replace(/0$/, '') + '×';
-        colorIndex = bodies.length;
-        document.querySelectorAll('[data-preset]').forEach(function (btn) { btn.classList.remove('active'); });
-        if (sharedBanner) sharedBanner.hidden = false;
-        updateHud();
-        setStatus('Loaded a shared star system (' + planetCount() + ' orbiting bodies). Drag anywhere to remix it.');
+    }
+
+    function updateSavePreview(record) {
+        if (!saveThumb) return;
+        if (record && record.thumbnail) {
+            saveThumb.src = record.thumbnail;
+            saveThumb.alt = copy(record.name + ' thumbnail', record.name + ' 缩略图');
+            saveThumb.hidden = false;
+        } else {
+            saveThumb.removeAttribute('src');
+            saveThumb.alt = '';
+            saveThumb.hidden = true;
+        }
+    }
+
+    function renderSaveList(records) {
+        if (!saveList) return;
+        const selected = records.find(function (record) { return record.id === selectedSaveId; }) || null;
+        if (!selected) selectedSaveId = '';
+        saveList.textContent = '';
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = records.length ? copy('Select a saved system', '选择已保存的星系') : copy('No saved systems', '暂无保存的星系');
+        saveList.appendChild(empty);
+        records.forEach(function (record) {
+            const option = document.createElement('option');
+            option.value = record.id;
+            const date = new Date(record.updatedAt);
+            const language = SiteLanguage.read();
+            const locale = language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : 'en-US';
+            const dateLabel = Number.isNaN(date.getTime()) ? '' : ' · ' + date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+            option.translate = false;
+            option.textContent = record.name + dateLabel;
+            saveList.appendChild(option);
+        });
+        saveList.value = selectedSaveId;
+        saveList.disabled = !records.length;
+        if (saveNameInput && selected && saveNameInput !== document.activeElement) saveNameInput.value = selected.name;
+        updateSavePreview(selected);
+        if (saveLoadButton) saveLoadButton.disabled = !selected;
+        if (saveDeleteButton) saveDeleteButton.disabled = !selected;
+    }
+
+    function clearDraft() {
+        clearTimeout(draftTimer);
+        if (!draftChanged && currentPreset !== 'draft') return;
+        draftChanged = false;
+        const store = storage();
+        if (!store) return;
+        try { store.removeItem(DRAFT_KEY); } catch { /* storage may disappear between calls */ }
+    }
+
+    function writeDraft() {
+        draftTimer = null;
+        if (!draftChanged) return;
+        const store = storage();
+        if (!store) return;
+        try {
+            store.setItem(DRAFT_KEY, JSON.stringify({
+                version: 1,
+                snapshot: encodeSystem(),
+                perspectiveMode: perspectiveMode,
+                tilt: perspectiveTilt,
+                updatedAt: Date.now()
+            }));
+        } catch {
+            storageAvailable = false;
+            setSaveNote('The draft could not be saved. Use Share system or export a copy.', '草稿未能保存，请分享星系或导出副本。');
+        }
+    }
+
+    function scheduleDraft() {
+        needsFrame = true;
+        draftChanged = true;
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(writeDraft, 650);
+    }
+
+    function readDraft() {
+        const store = storage();
+        if (!store) return null;
+        try {
+            const payload = JSON.parse(store.getItem(DRAFT_KEY) || 'null');
+            if (!payload || typeof payload.snapshot !== 'string') return null;
+            const snapshot = decode(payload.snapshot);
+            return snapshot ? { snapshot: snapshot, perspectiveMode: Boolean(payload.perspectiveMode), tilt: safeTilt(payload.tilt), updatedAt: safeDate(payload.updatedAt) } : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function restoreSystem(snapshot, source, options) {
+        if (!snapshot || !Array.isArray(snapshot.bodies)) return;
+        initialSnapshot = snapshot;
+        currentPreset = source;
+        ({ speedIndex, selectedKind, trailsOn, autoOrbit, viewRadius } = snapshot);
+        running = snapshot.running && !reducedMotion.matches;
+        if (options && Object.prototype.hasOwnProperty.call(options, 'perspectiveMode')) perspectiveMode = Boolean(options.perspectiveMode);
+        if (options && Object.prototype.hasOwnProperty.call(options, 'perspectiveTilt')) perspectiveTilt = safeTilt(options.perspectiveTilt);
+        replaceBodies(snapshot.bodies);
+        if (perspectiveMode) activateThreePerspective();
+        else if (threeView) threeView.setVisible(false);
+        const labelEn = source === 'shared' ? 'Shared system' : source === 'draft' ? 'Draft' : source === 'saved' ? 'Saved system' : 'System';
+        const labelZh = source === 'shared' ? '分享的星系' : source === 'draft' ? '自动草稿' : source === 'saved' ? '本机存档' : '星系';
+        setStatus(labelEn + ' loaded. ' +
+            (running ? 'Drag to remix it.' : 'Paused. Press Play to start.'),
+            '已载入' + labelZh + '。' +
+            (running ? '拖动即可继续创作。' : '当前已暂停，点击播放开始。'));
+        updateControls();
+    }
+
+    function readSave() {
+        return legacySave();
+    }
+
+    function showSaveControls() {
+        const records = readSaveRecords();
+        renderSaveList(records);
+        const legacy = legacySave();
+        if (saveButton) saveButton.textContent = selectedSaveId ? copy('Update system', '更新星系') : copy('Save system', '保存星系');
+        if (loadButton) loadButton.hidden = !legacy;
+        if (storageAvailable === false) {
+            setSaveNote('Browser storage is unavailable. Use Share system or Export to keep your work.', '浏览器本机存储不可用，请使用“分享星系”或“导出”保留作品。');
+        } else if (!records.length && legacy) {
+            setSaveNote('Load the older save, then name it and save a copy in My systems.', '可先读取旧版存档，再命名并保存至“我的星系”。');
+        } else if (records.length >= MAX_SAVED_SYSTEMS) {
+            setSaveNote('Storage is full (12 systems). Update or delete one before saving another.', '已达到 12 个星系的容量上限。请先更新或删除一个存档。');
+        } else {
+            setSaveNote('Drafts recover automatically on this browser. Named systems stay until you delete them.', '草稿会在此浏览器自动恢复；命名存档会一直保留，直到你删除。');
+        }
+    }
+
+    function saveCurrentSystem(asNew) {
+        const records = readSaveRecords();
+        const snapshot = encodeSystem();
+        const now = Date.now();
+        let index = asNew ? -1 : records.findIndex(function (record) { return record.id === selectedSaveId; });
+        if (index < 0 && records.length >= MAX_SAVED_SYSTEMS) {
+            showToast('Storage is full. Delete a system before saving another.', '存档数量已满，请先删除一个星系。');
+            setSaveNote('Storage is full (12 systems). Delete one before saving another.', '已达到 12 个星系的容量上限，请先删除一个存档。');
+            return false;
+        }
+        const previous = index >= 0 ? records[index] : null;
+        if (previous && !window.confirm(copy('Update “' + previous.name + '” with the current system?', '确定用当前星系更新“' + previous.name + '”吗？'))) return false;
+        const record = {
+            id: previous ? previous.id : uid(),
+            name: cleanSaveName(saveNameInput && saveNameInput.value),
+            createdAt: previous ? previous.createdAt : now,
+            updatedAt: now,
+            snapshot: snapshot,
+            viewMode: perspectiveMode,
+            tilt: perspectiveTilt,
+            thumbnail: makeThumbnail()
+        };
+        if (index >= 0) records[index] = record;
+        else records.unshift(record);
+        if (!writeSaveRecords(records)) {
+            showToast('Browser storage is unavailable. Use Share system or Export.', '浏览器本机存储不可用，请使用“分享星系”或“导出”。');
+            showSaveControls();
+            return false;
+        }
+        // Old single saves remain independently readable and are never overwritten.
+        selectedSaveId = record.id;
+        clearDraft();
+        renderSaveList(records);
+        showSaveControls();
+        showToast(previous ? 'Star system updated.' : 'New star system saved.', previous ? '星系存档已更新。' : '已新建星系存档。');
         return true;
     }
 
-    async function shareSystem() {
-        const url = new URL(window.location.href);
-        url.searchParams.set('sys', encodeSystem());
-        const href = url.toString();
-        try {
-            if (navigator.share) {
-                await navigator.share({ title: 'My Gravity Sandbox Star System', text: 'Watch or remix the custom solar system I built in Gravity Sandbox!', url: href });
-                showToast('Share sheet opened.');
-            } else if (navigator.clipboard && window.isSecureContext) {
-                await navigator.clipboard.writeText(href);
-                showToast('Shareable star-system link copied!');
-            } else {
-                const ta = document.createElement('textarea');
-                ta.value = href; ta.style.position = 'fixed'; ta.style.opacity = '0';
-                document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-                showToast('Shareable star-system link copied!');
+    function loadSelectedSystem() {
+        const records = readSaveRecords();
+        const record = records.find(function (item) { return item.id === selectedSaveId; });
+        if (record) {
+            const snapshot = decode(record.snapshot);
+            if (snapshot) {
+                restoreSystem(snapshot, 'saved', { perspectiveMode: record.viewMode, perspectiveTilt: record.tilt });
+                clearDraft();
+                showToast('Saved system loaded.', '已载入本机星系存档。');
+                return;
             }
-            sendEvent('sandbox_share', { body_count: bodies.length, sun_mass: sunMassFactor });
-        } catch (err) {
-            if (err && err.name !== 'AbortError') showToast('Could not copy link in this browser.');
         }
+        showToast('Choose a saved system first.', '请先选择一个已保存的星系。');
+    }
+
+    function loadLegacySystem() {
+        const legacy = readSave();
+        if (legacy) {
+            selectedSaveId = '';
+            showSaveControls();
+            restoreSystem(legacy, 'saved', { perspectiveMode:false, perspectiveTilt:DEFAULT_PERSPECTIVE_TILT });
+            scheduleDraft();
+            showToast('Older local save loaded.', '已载入旧版本本机存档。');
+        } else showToast('Local save unavailable.', '无法读取本机存档。');
+    }
+
+    function deleteSelectedSystem() {
+        const records = readSaveRecords();
+        const record = records.find(function (item) { return item.id === selectedSaveId; });
+        if (!record) return;
+        if (!window.confirm(copy('Delete “' + record.name + '”? This cannot be undone.', '确定删除“' + record.name + '”吗？删除后无法恢复。'))) return;
+        const next = records.filter(function (item) { return item.id !== record.id; });
+        if (!writeSaveRecords(next)) {
+            showToast('Could not update browser storage.', '无法更新浏览器存储。');
+            return;
+        }
+        selectedSaveId = '';
+        updateSavePreview(null);
+        renderSaveList(next);
+        showSaveControls();
+        showToast('System deleted.', '星系存档已删除。');
+    }
+
+    function exportSystems() {
+        const records = readSaveRecords();
+        if (!records.length || !storageAvailable) {
+            const legacy = readSave();
+            const now = Date.now();
+            // Include the current creation when saves are blocked. Old plain-text
+            // slots have no colour fields, so normalise them just as Load does.
+            if (legacy && !records.length) records.push({
+                id: uid(), name: copy('Recovered local save', '恢复的本机存档'), createdAt: now, updatedAt: now,
+                snapshot: encode({ ...legacy, bodies: decorate(legacy.bodies) }),
+                viewMode: false, tilt: DEFAULT_PERSPECTIVE_TILT, thumbnail: ''
+            });
+            const current = encodeSystem();
+            if (!records.some(record => record.snapshot === current)) records.unshift({
+                id: uid(), name: cleanSaveName(saveNameInput?.value || copy('Current unsaved system','当前未保存的星系')),
+                createdAt: now, updatedAt: now, snapshot: current,
+                viewMode: perspectiveMode, tilt: perspectiveTilt, thumbnail: makeThumbnail()
+            });
+        }
+        try {
+            const packageFile = saves => new Blob([JSON.stringify({
+                format: 'mzu-gravity-systems', version: 1, exportedAt: new Date().toISOString(), saves
+            })], { type: 'application/json' });
+            let blob = packageFile(records);
+            // A backup must fit the same size limit as its importer.
+            if (blob.size > MAX_IMPORT_BYTES) blob = packageFile(records.map(r => ({ ...r, thumbnail:'' })));
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'gravity-sandbox-systems.json';
+            link.click();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            showToast('Systems exported.', '星系存档已导出。');
+        } catch {
+            showToast('Could not export systems in this browser.', '当前浏览器无法导出星系存档。');
+        }
+    }
+
+    async function importSystems(file) {
+        if (!file) return;
+        try {
+            if (file.size > MAX_IMPORT_BYTES) throw new Error('large');
+            const text = typeof file.text === 'function' ? await file.text() : await new Promise(function (resolve, reject) {
+                const reader = new FileReader();
+                reader.onload = function () { resolve(reader.result); };
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+            const parsed = JSON.parse(text);
+            const incoming = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.saves) ? parsed.saves : parsed && parsed.snapshot ? [parsed] : [];
+            const imported = incoming.map(validRecord).filter(Boolean);
+            if (!imported.length) throw new Error('invalid');
+            const merged = readSaveRecords();
+            const occupied = new Set(merged.map(function (record) { return record.id; }));
+            const accepted = [];
+            imported.forEach(function (record) {
+                if (merged.length + accepted.length >= MAX_SAVED_SYSTEMS) return;
+                // Import is additive: never replace a named local system just
+                // because an exported record happens to have the same id.
+                while (occupied.has(record.id)) record.id = uid();
+                occupied.add(record.id);
+                accepted.push(record);
+            });
+            if (!accepted.length) {
+                setSaveNote('Storage is full (12 systems). Delete one before importing.', '已达到 12 个星系的容量上限，请先删除一个存档再导入。');
+                showToast('No systems imported: storage is full.', '未导入存档：存储容量已满。');
+                return;
+            }
+            merged.push(...accepted);
+            merged.sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+            if (!writeSaveRecords(merged)) {
+                showSaveControls();
+                showToast('Import failed. Check browser storage space and permissions.', '导入失败，请检查浏览器存储空间和权限。');
+                return;
+            }
+            selectedSaveId = accepted[0].id;
+            renderSaveList(merged);
+            showSaveControls();
+            const skipped = imported.length - accepted.length;
+            showToast(accepted.length + ' system' + (accepted.length === 1 ? '' : 's') + ' imported.' + (skipped ? ' ' + skipped + ' skipped at the storage limit.' : ''), '已导入 ' + accepted.length + ' 个星系存档。' + (skipped ? '因容量限制跳过 ' + skipped + ' 个。' : ''));
+        } catch (error) {
+            showToast(error && error.message === 'large' ? 'Import file is too large (2 MB max).' : 'Import failed. Choose a valid Gravity Sandbox JSON file.', error && error.message === 'large' ? '导入文件过大（最大 2 MB）。' : '导入失败，请选择有效的引力沙盒 JSON 文件。');
+        } finally {
+            if (saveFileInput) saveFileInput.value = '';
+        }
+    }
+
+    if (saveButton) saveButton.addEventListener('click', function () { saveCurrentSystem(false); });
+    if (saveNewButton) saveNewButton.addEventListener('click', function () {
+        if (saveNameInput && !saveNameInput.value.trim()) saveNameInput.value = defaultSaveName();
+        saveCurrentSystem(true);
+    });
+    if (saveList) saveList.addEventListener('change', function () {
+        selectedSaveId = saveList.value;
+        const record = readSaveRecords().find(function (item) { return item.id === selectedSaveId; });
+        if (saveNameInput && record) saveNameInput.value = record.name;
+        updateSavePreview(record);
+        showSaveControls();
+    });
+    if (saveLoadButton) saveLoadButton.addEventListener('click', loadSelectedSystem);
+    if (saveDeleteButton) saveDeleteButton.addEventListener('click', deleteSelectedSystem);
+    if (saveExportButton) saveExportButton.addEventListener('click', exportSystems);
+    if (saveImportButton && saveFileInput) saveImportButton.addEventListener('click', function () { saveFileInput.click(); });
+    if (saveFileInput) saveFileInput.addEventListener('change', function () { importSystems(saveFileInput.files && saveFileInput.files[0]); });
+    if (loadButton) loadButton.addEventListener('click', loadLegacySystem);
+
+    if (viewButton) viewButton.addEventListener('click', function () {
+        perspectiveMode = !perspectiveMode;
+        updateControls();
+        setStatus(perspectiveMode ? '2.5D observation enabled. Physics remains in the flat simulation plane.' : 'Flat 2D observation restored.',
+            perspectiveMode ? '已开启 2.5D 观察。物理计算仍在平面模拟中。' : '已恢复平面二维观察。');
+        if (perspectiveMode) activateThreePerspective();
+        else if (threeView) threeView.setVisible(false);
+        scheduleDraft();
+    });
+
+    async function shareSystem() {
+        const url = new URL(window.location.pathname, window.location.href);
+        url.searchParams.set('sys', encodeSystem());
+        if (perspectiveMode) {
+            url.searchParams.set('view', '25');
+            url.searchParams.set('tilt', String(perspectiveTilt));
+        }
+        const href = url.toString();
+        linkField.hidden = true;
+        let method = '';
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: copy('My Gravity Sandbox Star System', '我的引力沙盒星系'),
+                    text: copy('Watch or remix the system I built in Gravity Sandbox!', '来看看我在引力沙盒里搭建的星系，你也可以继续创作！'),
+                    url: href
+                });
+                method = 'native';
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+            }
+        }
+        if (!method) {
+            try {
+                await navigator.clipboard.writeText(href);
+                method = 'clipboard';
+            } catch {
+                linkInput.value = href;
+                linkField.hidden = false;
+                linkInput.focus();
+                linkInput.select();
+                setStatus('Select and copy the link above to share this snapshot.', '选中并复制上方链接，分享当前星系。');
+                return;
+            }
+        }
+        if (method === 'native') showToast('Share sheet opened.', '已打开分享菜单。');
+        else showToast('Shareable star-system link copied!', '已复制星系分享链接。');
+        sendEvent('sandbox_share', { method, body_count: bodies.length, sun_mass: sunFactor() });
     }
 
     function saveSandboxImage() {
         try {
-            draw();
+            renderFrame();
             const link = document.createElement('a');
-            link.href = canvas.toDataURL('image/png');
+            link.href = perspectiveMode && threeView && threeCanvas && !threeCanvas.hidden
+                ? threeCanvas.toDataURL('image/png') : canvas.toDataURL('image/png');
             link.download = 'mzu-gravity-sandbox.png';
             link.click();
-            showToast('Star system PNG saved.');
+            showToast('Star system PNG saved.', '已保存星系 PNG 图片。');
             sendEvent('sandbox_snapshot', { body_count: bodies.length });
         } catch (err) {
-            showToast('Could not save image in this browser.');
+            showToast('Could not save image in this browser.', '当前浏览器无法保存图片。');
         }
     }
 
@@ -742,26 +1494,33 @@
     document.querySelectorAll('[data-preset]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const p = btn.getAttribute('data-preset');
-            if (sharedBanner) sharedBanner.hidden = true;
             loadPreset(p, true);
             sendEvent('sandbox_preset', { preset: p });
+            scheduleDraft();
         });
     });
     document.querySelectorAll('[data-body-kind]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             selectedKind = btn.getAttribute('data-body-kind') || 'rocky';
-            document.querySelectorAll('[data-body-kind]').forEach(function (b) {
-                b.classList.toggle('active', b === btn);
-            });
+            updateControls();
+            scheduleDraft();
         });
     });
+
+    function renderFrame() {
+        needsFrame = false;
+        if (perspectiveMode && threeView && !threeCanvas.hidden) updateThreeView();
+        else draw();
+        lastMapRevision = surfaces.revision;
+        lastGalaxyState = threeView?.dataLoaded;
+    }
 
     function frame(now) {
         if (!lastTime) lastTime = now;
         const elapsed = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
-        simClock += elapsed;
         if (running) {
+            simClock += elapsed;
             accumulator += elapsed * SPEEDS[speedIndex];
             let steps = 0;
             while (accumulator >= sandbox.DT && steps < 14) {
@@ -772,13 +1531,50 @@
                 if (trailTick % 3 === 0) recordTrails();
             }
         }
-        draw();
+        // A paused canvas can reuse its pixels until input, a resize or a
+        // texture upload changes the image. Keep the integration clock fresh.
+        if (running || needsFrame || lastMapRevision !== surfaces.revision || lastGalaxyState !== threeView?.dataLoaded) {
+            renderFrame();
+        }
         window.requestAnimationFrame(frame);
     }
 
+    for (const event of ['pointerdown','pointermove','pointerleave','pointerup','pointercancel']) {
+        canvas.addEventListener(event, () => { needsFrame = true; });
+    }
     window.addEventListener('resize', resize);
+    window.addEventListener('pagehide', writeDraft);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) writeDraft();
+    });
     resize();
-    if (!tryLoadSharedSystem()) loadPreset('demo', false);
-    updatePauseButton();
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('sys');
+    const snapshot = decode(raw);
+    perspectiveMode = params.get('view') === '25';
+    perspectiveTilt = safeTilt(params.get('tilt'));
+    if (snapshot) restoreSystem(snapshot, 'shared', { perspectiveMode: perspectiveMode, perspectiveTilt: perspectiveTilt });
+    else if (raw === null) {
+        const draft = readDraft();
+        if (draft) {
+            restoreSystem(draft.snapshot, 'draft', { perspectiveMode: draft.perspectiveMode, perspectiveTilt: draft.tilt });
+            showToast('Your unfinished draft was recovered.', '已自动恢复上次未完成的草稿。');
+        } else {
+            loadPreset('demo', false);
+        }
+    } else {
+        loadPreset('demo', false);
+        setStatus('Incomplete or invalid system link. Showing the starter system instead.', '星系链接不完整或无效，已显示入门星系。');
+    }
+    showSaveControls();
+    if (!snapshot && !initialSnapshot && perspectiveMode) activateThreePerspective();
+    SiteLanguage.bind('lang-toggle', () => {
+        document.title = copy(pageTitle, '引力沙盒 | 三维太阳系');
+        if (toastCopy) toastEl.textContent = copy(...toastCopy);
+        status.textContent = copy(...statusCopy);
+        updateControls();
+        showSaveControls();
+        resize();
+    });
     window.requestAnimationFrame(frame);
 }());

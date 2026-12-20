@@ -3,7 +3,7 @@
     const $ = id => document.getElementById(id);
     const parameters = new URLSearchParams(location.search);
     const expedition = window.UranusExpedition;
-    if (!expedition) { $('loading-label').textContent = 'The expedition guide could not load. Please reload this page.'; return; }
+    if (!expedition || !window.THREE || !window.SiteLanguage) return;
         const dictionary = {
         en: {
             expeditions: 'EXPEDITIONS', fullscreen: 'Full screen', return: 'Return to orbit', destination: 'URANUS', surfaceMode: 'SIDEWAYS RING FLIGHT',
@@ -12,7 +12,7 @@
             walkingHint: 'W A S D to drift · drag to look · Space to rise · C to sink · G gravity · M sound', touchHint: 'Arrows to drift · drag to look · Burn to rise', station0: 'Ring vista', station1: 'Inside the epsilon ring', station2: 'The dark gap',
             astronaut: 'PROBE', jump: 'Burn', grounded: 'Cruising', airborne: 'Cruising', motionOn: 'Camera motion: On', motionOff: 'Camera motion: Off', motionHint: 'Disable camera drift for a steadier view.',
             guide: 'Field guide', photo: 'Photo mode', quality: 'Quality', auto: 'Auto', high: 'High', balanced: 'Balanced', low: 'Low', artNote: 'SCIENCE-INSPIRED ARTISTIC RECONSTRUCTION · NOT A SURVEYED RING SECTION',
-            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Setting course for the sideways rings…', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'Thirteen threads around a tipped world.',
+            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Setting course for the sideways rings…', loadingFailed: 'This expedition could not load. Check your connection and retry.', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'Thirteen threads around a tipped world.',
             guideIntro: 'This is a small, freely explorable stretch of Uranus’s ring plane, not a whole-system simulation. The five observation points are different views of the same flight; three lie inside or beside the narrow dark bands.', controlsTitle: 'Moving around',
             gravityCompare: 'Compare Earth gravity · G', gravityMercury: 'Back to Uranus gravity · G', gravityHint: 'Same probe, different pull. Uranus’s gravity is 8.87 m/s² — press G and the ring’s gentle tug barely changes under Earth’s near-identical pull.', soundOn: 'Probe sounds: On', soundOff: 'Probe sounds: Off', soundHint: 'A quiet cabin hum, faint radio hiss, and the rare tick of ring grains off the hull. M toggles.', gravityMercuryTag: 'Uranus gravity — 8.87 m/s².', gravityEarth: 'Earth gravity — 9.8 m/s². Nearly identical — that is the surprise.', mercuryTag: 'URANUS', earthTag: 'EARTH',
             controlsText: 'You are a probe cruising the ring plane — there is no ground and no falling. The probe cruises forward on its own; W A S D or the arrow keys drift you sideways and speed you up, Shift is faster still. Space rises, C sinks below the sheet. Drag to look. Touchscreens have direction and Burn buttons. G compares Earth gravity; M toggles sound. H hides notes; P opens photo mode; Esc closes it.',
@@ -48,7 +48,7 @@
             gravity: '天王星引力', atmosphere: '所处环境', vacuum: '真空 · 暗色环尘', temperature: '环平面温度', tempValue: '约 −195°C', distance: '环平面高度', walkingHint: 'W A S D 漂移 · 拖动转头 · 空格上升 · C 下沉 · G 引力 · M 声音', touchHint: '方向按钮漂移 · 拖动画面转头 · 点击推进上升',
             astronaut: '探测器视角', jump: '推进', grounded: '巡航中', airborne: '巡航中', motionOn: '镜头起伏：开', motionOff: '镜头起伏：关', motionHint: '关闭镜头漂移可获得更平稳的视角。',
             station0: '细环远眺', station1: 'ε 环之中', station2: '黑暗的间隙', guide: '探索指南', photo: '摄影模式', quality: '画质', auto: '自动', high: '高', balanced: '均衡', low: '低',
-            artNote: '科学启发的艺术重建 · 非真实环带测绘', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在设定侧躺环系航线…', fieldGuide: '天王星探索指南', guideTitle: '十三根细线，绕着一颗躺倒的星球。',
+            artNote: '科学启发的艺术重建 · 非真实环带测绘', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在设定侧躺环系航线…', loadingFailed: '探索场景未能加载，请检查网络后重试。', fieldGuide: '天王星探索指南', guideTitle: '十三根细线，绕着一颗躺倒的星球。',
             guideIntro: '这是一段可以自由漫游的天王星环平面切片，而非完整的环系统模拟。五个观察点位于同一段航程的不同位置；其中三处就在狭窄暗环的内部或边缘。', controlsTitle: '如何移动',
             gravityCompare: '对比地球引力 · G', gravityMercury: '恢复天王星引力 · G', gravityHint: '同一台探测器，不同的引力。天王星引力 8.87 m/s²——按 G 对比地球，你会发现两者几乎一模一样。', soundOn: '探测器声音：开', soundOff: '探测器声音：关', soundHint: '安静的舱内低鸣、微弱的射电嘶声，以及环颗粒偶尔敲击舱体的轻响。M 切换。', gravityMercuryTag: '天王星引力 — 8.87 m/s²。', gravityEarth: '地球引力 — 9.8 m/s²。几乎一样——这正是让人意外的地方。', mercuryTag: '天王星', earthTag: '地球',
             controlsText: '你是一台巡航在环平面上的探测器——没有地面，也不会坠落。探测器会自行向前巡航；W A S D 或方向键控制侧向漂移和加减速，Shift 更快。空格上升，C 下沉到环面之下。拖动画面观察。触屏有方向按钮和推进键。G 对比地球引力，M 开关声音。H 隐藏手记，P 进入摄影，Esc 退出摄影。',
@@ -93,7 +93,9 @@
             details: ['天王星的环是 1977 年从地球上发现的——它们挡住了后面一颗恒星的光。十三条环带全都又窄又暗。从这里看，最亮的 ε 环也只是青绿色光晕中的一根细线。环带布局是艺术再现，参考了真实环结构。', '天王星的环颗粒是太阳系中最暗的物质之一——炭灰色，只反射几个百分点的阳光。为什么这么黑仍有争议；被辐射晒黑的甲烷冰是主要嫌疑之一。', '天王星环之间的间隙宽阔且接近真空——天卫六、天卫七这样的小卫星巡逻其间，把环带约束在原位。旅行者 2 号的相机还拍到一些缝隙里穿行的细尘道。', '天卫六和天卫七——旅行者 2 号发现的两颗小卫星——一内一外看守着 ε 环。这颗小卫星是艺术替身；真身是几十公里宽的暗色岩石与冰。', '天王星侧躺着自转——倾角约 97.8°，很可能在很久以前被一次巨大撞击撞倒。它的环和卫星都绕着躺倒的赤道运行，整个系统像轮子一样滚着绕太阳转。']
         }
     };
-    let language = parameters.get('lang') === 'zh' ? 'zh' : 'en';
+    const englishTitle = document.title;
+    if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'uranus');
+    let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false;
     let renderer, scene, camera, sunlight, walker, probe, voyager, animationId = null;
     let motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,7 +108,7 @@
     let discoveryUI = null, featuredRock = null;
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
     let skyPivot = null, uranusMesh = null, starField = null, ambientLight = null, thrustActive = false, iceField = [], ringSheet = null, composer = null, fxaaPass = null, cinePass = null, sunMesh = null, shaftPass = null, moonlet = null, tiltMarker = null, pingTimer = 2;
-    const isDialogOpen = () => $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
+    const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
     const policy = window.SolarQualityPolicy;
@@ -125,15 +127,15 @@
     };
     const profile = profiles[quality];
     const rand = UranusRings.random(4451);
-    const t = key => dictionary[language][key];
-    function applyLanguage() {
-        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    const t = key => (dictionary[language] || dictionary.en)[key];
+    function applyLanguage(value) {
+        language = value;
+        document.title = language === 'en' ? englishTitle : t('title').replace(/\s+/g, ' ');
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const value = t(element.dataset.i18n);
             if (value) element.textContent = value;
         });
         document.querySelector('h1').style.whiteSpace = 'pre-line';
-        $('language-button').textContent = language === 'zh' ? 'EN' : '中文';
         $('walking-hint').textContent = t(touchDevice ? 'touchHint' : 'walkingHint');
         updateMotionButton();
         updateGravityButton();
@@ -150,6 +152,11 @@
             }
         }
         updateNotes();
+        const skyBody = $('moonlet-dialog').dataset.body;
+        if (skyBody) {
+            $('moonlet-title').textContent = t(`${skyBody}Name`);
+            $('moonlet-text').textContent = t(`${skyBody}Text`);
+        }
     }
     function updateNotes() {
         if (discoveryUI) discoveryUI.setLanguage(language);
@@ -165,8 +172,9 @@
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
         $('loading-overlay').hidden = false;
+        $('loading-overlay').dataset.state = 'failed';
+        $('loading-label').dataset.i18n = key;
         $('loading-label').textContent = t(key);
-        document.querySelector('.loading-orbit').style.animation = 'none';
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Uranus expedition:', error);
     }
@@ -452,7 +460,7 @@
         const loader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+            draco.setDecoderPath('vendor/draco/');
             loader.setDRACOLoader(draco);
         }
         return loader;
@@ -597,10 +605,11 @@
     }
     function showMoonlet(body) {
         clearMovement();
+        $('moonlet-dialog').dataset.body = body;
         $('moonlet-title').textContent = t(`${body}Name`);
         $('moonlet-text').textContent = t(`${body}Text`);
         const focusNames = { sun: 'Sun', earth: 'Earth', venus: 'Uranus' };
-        $('moonlet-link').href = `index.html?focus=${focusNames[body] || 'Uranus'}`;
+        $('moonlet-link').href = `/?focus=${focusNames[body] || 'Uranus'}`;
         $('moonlet-dialog').showModal();
     }
     function updateCamera() {
@@ -630,6 +639,7 @@
     function enter() {
         if (!ready) return;
         exploring = true;
+        if (discoveryUI?.start) discoveryUI.start();
         $('visor').hidden = false;
         if (audio) audio.start();
         $('arrival-card').hidden = true;
@@ -976,7 +986,6 @@
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }
-    $('language-button').addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; applyLanguage(); });
     $('begin-button').addEventListener('click', enter);
     document.querySelectorAll('[data-station]').forEach(button => button.addEventListener('click', () => relocate(Number(button.dataset.station))));
     $('help-button').addEventListener('click', () => { clearMovement(); $('guide-dialog').showModal(); });
@@ -1010,7 +1019,7 @@
         } catch (error) { notify('saveFailed'); }
     });
     $('moon-quality').value = preference;
-    $('return-orbit').href = `index.html?focus=Uranus&quality=${preference}`;
+    $('return-orbit').href = `/?focus=Uranus&quality=${preference}`;
     $('moon-quality').addEventListener('change', event => {
         try { localStorage.setItem(policy?.QUALITY_STORAGE_KEY || 'mzu-solar-quality', event.target.value); } catch (error) { savedQuality = ''; }
         const url = new URL(location.href);
@@ -1021,6 +1030,7 @@
     audio = window.UranusAudio ? window.UranusAudio.create() : null;
     try { soundEnabled = localStorage.getItem('mzu-uranus-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
-    applyLanguage();
+    SiteLanguage.bind('language-button', applyLanguage);
+    $('loading-overlay').dataset.state = 'initialized';
     init();
 }());

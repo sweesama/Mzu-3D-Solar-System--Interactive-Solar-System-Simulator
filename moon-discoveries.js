@@ -2,6 +2,8 @@
     root.createMoonDiscoveries = function ({ scene, camera, surface, rock, getWalker, isExploring, isPhotoMode, clearMovement, onPhoto, onDiscover, getNotes, language: initialLanguage, expedition, terrain, strings }) {
         const $ = id => document.getElementById(id);
         const model = expedition || root.LunarExpedition;
+        const expeditionId = String(model.STORAGE_KEY || 'expedition');
+        let started = false;
         const terrainModule = terrain || root.LunarTerrain;
         const copy = strings || {
             en: {
@@ -17,10 +19,14 @@
                 details: ['撞击将物质挤压、抛散，堆成隆起的坑缘，周边散落的碎屑称为溅射物。这里的环形山是这一过程的艺术示例，并不对应某个真实命名的陨石坑。', '月壤由岩石碎屑、矿物颗粒以及撞击产生的玻璃等组成。仅凭外形无法判断这个模型的矿物成分或年龄。可以旋转这块代表性岩石，仔细观察表面。', '从月球看地球，其视直径比从地球看月球大得多。潮汐锁定使月球正面许多地区天空中的地球位置相对稳定，天平动仍会带来一定变化。本场景的天空经过艺术构图。', '1969 至 1972 年间，六艘阿波罗登月舱先后降落，它们的下降级从此再未离开月球。这台模型来自 NASA 开放三维模型库，摆放位置是艺术创作，并非真实着陆点。', '月球两极的永久阴影坑是太阳系中最冷的地方之一，可低于零下 230 摄氏度，彗星带来的水冰或许能在其中留存很久。这处浅坑是对那些地方的朴素艺术再现。']
             }
         };
+        if (!strings && root.WorldLocales) {
+            copy.pt = root.WorldLocales.create(copy.en, 'moon', 'pt');
+            copy.es = root.WorldLocales.create(copy.en, 'moon', 'es');
+        }
         let language = initialLanguage, found = [], persistent = true;
         try { found = model.parseProgress(localStorage.getItem(model.STORAGE_KEY)); } catch (error) { persistent = false; }
         let selected = Math.max(0, model.discoveries.findIndex(item => !found.includes(item.id)));
-        let lastUpdate = 0, viewer = null;
+        let lastUpdate = 0, viewer = null, activeDiscovery = null;
         const pinPosition = new THREE.Vector3();
         const raycaster = new THREE.Raycaster();
         const trail = new THREE.Group();
@@ -45,14 +51,16 @@
                 const steps = Math.max(1, Math.ceil(Math.hypot(end.x - start.x, end.z - start.z) / 2.5));
                 for (let j = 0; j < steps && count < MAX_DOTS; j++) {
                     const x = start.x + (end.x - start.x) * j / steps, z = start.z + (end.z - start.z) * j / steps;
-                    const y = target.y !== undefined ? target.y : terrainModule.sampleSurface(surface, x, z) + 0.08;
+                    const y = target.y !== undefined
+                        ? body.y + (target.y - body.y) * j / steps - 0.7
+                        : terrainModule.sampleSurface(surface, x, z) + 0.08;
                     attribute.setXYZ(count++, x, y, z);
                 }
             }
             geometry.setDrawRange(0, count);
             attribute.needsUpdate = true;
         }
-        const text = key => copy[language][key];
+        const text = key => (copy[language] || copy.en)[key];
         const isOpen = () => $('discovery-dialog').open;
         function journal() {
             const total = model.discoveries.length;
@@ -74,13 +82,33 @@
             journal();
             update(0);
         }
+        function start() {
+            if (started) return;
+            started = true;
+            // Keep a tiny local-only resume pointer for the Space Passport.  It
+            // contains no identity or scene data and is intentionally best
+            // effort so private browsing / blocked storage never interrupts an
+            // expedition.
+            try {
+                localStorage.setItem('mzu-last-expedition-v1', JSON.stringify({
+                    key: expeditionId,
+                    at: Date.now(),
+                    foundCount: found.length,
+                    language
+                }));
+            } catch (error) { /* Progress remains usable without storage. */ }
+            root.gtag?.('event', 'expedition_start', { expedition_id: expeditionId, lang: language, found_count: found.length });
+        }
         function update(now = 0) {
             const body = getWalker(), target = model.discoveries[selected];
-            const active = isExploring() && !isPhotoMode() && !isOpen() && !$('guide-dialog').open;
+            const exploring = isExploring();
+            const active = exploring && !isPhotoMode() && !isOpen() && !$('guide-dialog').open;
             trail.visible = active;
             if (!active || !body) { $('discovery-pin').hidden = true; return; }
             camera.updateMatrixWorld();
-            pinPosition.set(target.x, terrainModule.sampleSurface(surface, target.x, target.z) + target.markerHeight, target.z).project(camera);
+            const flying = Number.isFinite(target.y);
+            const markerY = flying ? target.y : terrainModule.sampleSurface(surface, target.x, target.z) + target.markerHeight;
+            pinPosition.set(target.x, markerY, target.z).project(camera);
             const x = (pinPosition.x * 0.5 + 0.5) * innerWidth, y = (-pinPosition.y * 0.5 + 0.5) * innerHeight;
             $('discovery-pin').hidden = pinPosition.z < -1 || pinPosition.z > 1 || x < 35 || x > innerWidth - 35 || y < 150 || y > innerHeight - 170;
             $('discovery-pin').style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
@@ -93,7 +121,17 @@
             const bearing = Math.atan2(guidance.x - body.x, -(guidance.z - body.z)) + camera.rotation.y;
             $('route-arrow').style.transform = `rotate(${bearing}rad)`;
             $('route-distance').textContent = near ? text('ready') : `${Math.ceil(Math.max(distance, guidance.distance))} ${text('away')}`;
-            $('route-instruction').textContent = text(near ? 'closeEnough' : !body.grounded && distance <= target.radius ? 'landFirst' : 'follow');
+            const altitude = flying ? target.y - body.y : 0;
+            const offLayer = flying && !model.canDiscover({ ...body, x: target.x, z: target.z }, selected);
+            const meters = Math.round(Math.abs(altitude));
+            const adjust = {
+                zh: ['↑ 上升 ', '↓ 下降 ', ' 米至目标高度'],
+                en: ['↑ Rise ', '↓ Descend ', ' m to target level'],
+                pt: ['↑ Suba ', '↓ Desça ', ' m até a altura do alvo'],
+                es: ['↑ Sube ', '↓ Baja ', ' m hasta la altura del objetivo']
+            }[language];
+            const layerHint = adjust[altitude > 0 ? 0 : 1] + meters + adjust[2];
+            $('route-instruction').textContent = offLayer ? layerHint : text(near ? 'closeEnough' : !body.grounded && distance <= target.radius ? 'landFirst' : 'follow');
             $('discover-button').disabled = !near && !recorded;
             $('discover-button').textContent = text(recorded ? 'review' : 'discover');
             $('pin-number').textContent = `0${selected + 1}`;
@@ -165,19 +203,19 @@
             found = model.recordDiscovery(found, body, index);
             try { localStorage.setItem(model.STORAGE_KEY, JSON.stringify(found)); } catch (error) { persistent = false; }
             selected = index;
+            activeDiscovery = index;
             clearMovement(); journal();
             const note = getNotes()[index];
             $('discovery-label').textContent = `${text(alreadyFound ? 'journal' : 'recorded')} · ${found.length} / ${model.discoveries.length}`;
             if (!alreadyFound && onDiscover) onDiscover();
             if (!alreadyFound && typeof root.gtag === 'function') {
-                const expId = String(model.STORAGE_KEY || 'expedition');
                 root.gtag('event', 'expedition_discovery', {
-                    expedition_id: expId,
+                    expedition_id: expeditionId,
                     discovery_id: target.id,
                     found_count: found.length
                 });
                 if (found.length === model.discoveries.length) {
-                    root.gtag('event', 'expedition_complete', { expedition_id: expId });
+                    root.gtag('event', 'expedition_complete', { expedition_id: expeditionId });
                 }
             }
             $('discovery-title').textContent = note[0];
@@ -199,7 +237,16 @@
                 const value = text(element.dataset.discoveryI18n || element.dataset.i18n);
                 if (typeof value === 'string') element.textContent = value;
             });
-            journal(); update(0);
+            journal();
+            if (isOpen() && activeDiscovery !== null) {
+                const target = model.discoveries[activeDiscovery];
+                const note = getNotes()[activeDiscovery];
+                $('discovery-label').textContent = `${text(found.includes(target.id) ? 'journal' : 'recorded')} · ${found.length} / ${model.discoveries.length}`;
+                $('discovery-title').textContent = note[0];
+                $('discovery-description').textContent = note[1];
+                $('discovery-detail').textContent = text('details')[activeDiscovery];
+            }
+            update(0);
         }
         $('discover-button').addEventListener('click', () => interact());
         $('discovery-pin').addEventListener('click', () => interact());
@@ -212,6 +259,7 @@
         $('discovery-photo').addEventListener('click', () => { $('discovery-dialog').close(); onPhoto(); });
         $('discovery-dialog').addEventListener('close', () => {
             if (viewer) viewer.pointer = null;
+            activeDiscovery = null;
             clearMovement(); $('moon-canvas').focus({ preventScroll: true }); update(0);
         });
         for (const [id, direction] of [['specimen-in', -0.4], ['specimen-out', 0.4]]) $(id).addEventListener('click', () => {
@@ -221,6 +269,6 @@
         });
         window.addEventListener('resize', renderSpecimen);
         setLanguage(initialLanguage);
-        return { update, select, setLanguage, interact, hitRock, isOpen };
+        return { update, select, start, setLanguage, interact, hitRock, isOpen };
     };
 }(typeof globalThis !== 'undefined' ? globalThis : this));

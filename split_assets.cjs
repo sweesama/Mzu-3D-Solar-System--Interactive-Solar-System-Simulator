@@ -41,7 +41,7 @@ if (scriptsList.length > 0) {
     fs.writeFileSync('main.js', mainScript.content.trim(), 'utf8');
     console.log('Created main.js');
     
-    const newScriptTags = '<script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>\n    <script src="main.js"></script>';
+    const newScriptTags = '<script src="vendor/tween.umd.js"></script>\n    <script src="main.js"></script>';
     newHtml = newHtml.replace(mainScript.fullBlock, newScriptTags);
     
     fs.writeFileSync('index.html', newHtml, 'utf8');

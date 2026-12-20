@@ -8,13 +8,100 @@ const titles = new Set();
 const canonicals = new Set();
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-function loadBrowserModule(file, name) {
-  const context = vm.createContext({});
+const { planets, buildPlanetPage } = require('./generate_seo_pages.cjs');
+for (const planet of planets) {
+  const file = planet.name.toLowerCase() + '.html';
+  const actual = fs.readFileSync(path.join(root, file), 'utf8');
+  if (actual.replace(/\r\n/g, '\n') !== buildPlanetPage(planet).replace(/\r\n/g, '\n')) {
+    errors.push(`${file}: out of sync with the explorer template. Run node generate_seo_pages.cjs`);
+  }
+}
+function loadBrowserModule(file, name, globals = {}) {
+  const context = vm.createContext(globals);
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
   return context[name];
 }
 const qualityPolicy = loadBrowserModule('quality-policy.js', 'SolarQualityPolicy');
-const skyCatalog = loadBrowserModule('sky-catalog.js', 'SkyCatalog');
+// Never cache a language inferred from the browser. Regional preferences,
+// unsupported locales and disabled storage must all be safe on first paint.
+for (const [languages, language, stored, search, expected] of [
+  [['zh-Hans-CN','en'], 'zh-CN', null, '', 'zh'],
+  [['ja-JP','pt-BR','es-ES'], 'ja-JP', null, '', 'pt'],
+  [['pt-PT'], 'pt-PT', 'es', '', 'es'],
+  [['es-MX','en-US'], 'es', null, '', 'es'],
+  [['es-AR'], 'es', 'zh', '?lang=pt', 'pt'],
+  [['ja-JP','vi-VN'], 'ja-JP', null, '', 'en'],
+  [['fr','ZH_TW','en'], 'fr', null, '?lang=bad', 'zh'],
+  [['en-GB','zh-CN'], 'zh-CN', null, '', 'en'],
+  [[], 'zh-HK', 'blocked', '', 'zh'],
+  [['en-US'], 'en', 'zh', '', 'zh'],
+  [['zh-CN'], 'zh', 'zh', '?lang=en', 'en'],
+  [['en-US'], 'en', 'en', '?lang=zh', 'zh'],
+  [undefined, undefined, 'unknown', '', 'en']
+]) {
+  const site = loadBrowserModule('site-language.js', 'SiteLanguage', {
+    URLSearchParams, location:{ search }, navigator:{ languages, language },
+    localStorage:{ getItem() { if (stored === 'blocked') throw new Error('Blocked'); return stored; } }
+  });
+  assert.equal(site.read(), expected, 'language precedence for '+JSON.stringify({ languages, stored, search }));
+}
+// Load the actual scene data and the card calculations without starting WebGL.
+{
+  class Stub {}
+  const context = vm.createContext({
+    THREE: { Clock: Stub, Vector2: Stub, Vector3: Stub, TextureLoader: Stub,
+      Raycaster: class { constructor() { this.params = {}; } } },
+    URLSearchParams, URL, Blob, navigator: {}, SolarQualityPolicy: qualityPolicy,
+    window: { location: { search: '?quality=low' }, matchMedia: () => ({ matches: false }) },
+    document: { getElementById() {}, addEventListener() {} }, SiteLanguage: { read: () => 'en', t: text => text, tag: () => 'en' }
+  });
+  for (const file of ['main.js', 'experience.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
+  }
+  const { planetData, REAL_TEXTURES, bodyReference, WORKER_URL } =
+    vm.runInContext('({ planetData, REAL_TEXTURES, bodyReference, WORKER_URL })', context);
+  URL.revokeObjectURL(WORKER_URL);
+  function makeBelt(count) {
+    let output;
+    const self = { postMessage: result => { output = Array.from(result.asteroidData); } };
+    vm.runInNewContext(vm.runInContext('workerCode', context), { self });
+    self.onmessage({ data: { type: 'GENERATE_ASTEROID_BELT', data: {
+      count, beltInnerRadius: 42, beltOuterRadius: 60, beltHeight: 5, poolSize: 10
+    } } });
+    return output;
+  }
+  const low = makeBelt(700);
+  const high = makeBelt(3000);
+  assert.equal(high.length, 30000);
+  assert.deepEqual(low, high.slice(0, low.length), 'Shared rock numbers must survive quality changes');
+  assert.deepEqual(high.slice(-10), makeBelt(3000).slice(-10), 'Last rock is reproducible after reload');
+  const moons = planetData.flatMap(planet => planet.moons || []);
+  const reference = name => bodyReference([...planetData, ...moons].find(body => body.name === name));
+  for (const [name, radius] of Object.entries({ Earth: '1.00', Jupiter: '10.97', Saturn: '9.14', Neptune: '3.86' })) {
+    assert.equal(reference(name).radius, radius, name + ' must use its physical radius');
+  }
+  assert.equal(reference('Moon').sunlight, '8 min 19 sec');
+  assert.equal(reference('Moon').parentLight, '1.28 sec');
+  assert.equal(reference('Phobos').parentLight, '31 ms');
+  assert.equal(reference('Titan').parentLight, '4.08 sec');
+  for (const moon of moons) {
+    const { parent, sunlight, parentLight } = bodyReference(moon);
+    assert.ok(parent && sunlight && parentLight, moon.name + ' needs both light travel times');
+    assert.equal(sunlight, bodyReference(parent).sunlight);
+    const map = REAL_TEXTURES[moon.name];
+    if (!map) continue;
+    const preview = path.join(root, 'textures', 'previews', path.parse(map).name + '.webp');
+    assert.ok(fs.existsSync(path.join(root, map)) && fs.existsSync(preview), moon.name + ' needs both surface maps');
+  }
+}
+const language = loadBrowserModule('site-language.js','SiteLanguage',{URLSearchParams,location:{search:'?lang=pt'}});
+loadBrowserModule('locales/explorer.js','SiteLanguage',{SiteLanguage:language});
+const skyCatalog = loadBrowserModule('sky-catalog.js', 'SkyCatalog', {SiteLanguage:language});
+for (const [query,name] of [['mercurio','Mercury'],['vênus','Venus'],['lua','Moon'],['tierra','Earth'],['neptuno','Neptune']]) {
+  assert.equal(skyCatalog.search(query,[{displayName:name,type:'Planet'}])[0]?.id,name,query);
+}
+assert.equal(skyCatalog.search('casiopea')[0]?.id,'Cas','Spanish constellation search');
+assert.ok(skyCatalog.STARS.every(s=>!s.bayer.includes('undefined')));
 assert.equal(skyCatalog.CONSTELLATIONS.length, 88, 'All 88 IAU constellations must be present');
 assert.ok(skyCatalog.STARS.length >= 400, 'Bright star catalog must include major visible stars');
 const sirius = skyCatalog.findSkyTarget('天狼星');
@@ -306,8 +393,7 @@ assert.match(jupiterHtml, /jupiter\.js/);
 assert.match(jupiterHtml, /id="visor"/);
 assert.match(jupiterHtml, /id="gravity-button"/);
 assert.match(jupiterHtml, /id="touch-pad"/);
-assert.match(jupiterHtml, /id="return-orbit"/);
-assert.match(jupiterHtml, /index\.html\?focus=Jupiter/);
+
 assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /href="jupiter-expedition\.html"/);
 const mercuryHtml = fs.readFileSync(path.join(root, 'mercury-expedition.html'), 'utf8');
 assert.match(mercuryHtml, /id="discover-button"/);
@@ -320,8 +406,7 @@ assert.match(mercuryHtml, /mercury\.js/);
 assert.match(mercuryHtml, /id="visor"/);
 assert.match(mercuryHtml, /id="gravity-button"/);
 assert.match(mercuryHtml, /id="touch-pad"/);
-assert.match(mercuryHtml, /id="return-orbit"/);
-assert.match(mercuryHtml, /index\.html\?focus=Mercury/);
+
 assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /href="mercury-expedition\.html"/);
 const saturnRings = loadBrowserModule('saturn-rings.js', 'SaturnRings');
 const saturnExpedition = loadBrowserModule('saturn-expedition.js', 'SaturnExpedition');
@@ -349,8 +434,7 @@ assert.match(saturnHtml, /saturn\.js/);
 assert.match(saturnHtml, /id="visor"/);
 assert.match(saturnHtml, /id="gravity-button"/);
 assert.match(saturnHtml, /id="touch-pad"/);
-assert.match(saturnHtml, /id="return-orbit"/);
-assert.match(saturnHtml, /index\.html\?focus=Saturn/);
+
 assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /href="saturn-expedition\.html"/);
 assert.match(fs.readFileSync(path.join(root, 'saturn.html'), 'utf8'), /href="saturn-expedition\.html"/);
 assert.ok(fs.existsSync(path.join(root, 'models', 'cassini.glb')), 'Cassini model must exist');
@@ -379,8 +463,7 @@ assert.match(uranusHtml, /moon-discoveries\.js/);
 assert.match(uranusHtml, /uranus\.js/);
 assert.match(uranusHtml, /id="gravity-button"/);
 assert.match(uranusHtml, /id="touch-pad"/);
-assert.match(uranusHtml, /id="return-orbit"/);
-assert.match(uranusHtml, /index\.html\?focus=Uranus/);
+
 assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /href="uranus-expedition\.html"/);
 assert.match(fs.readFileSync(path.join(root, 'uranus.html'), 'utf8'), /href="uranus-expedition\.html"/);
 const neptuneStorm = loadBrowserModule('neptune-storm.js', 'NeptuneStorm');
@@ -408,12 +491,14 @@ assert.match(neptuneHtml, /moon-discoveries\.js/);
 assert.match(neptuneHtml, /neptune\.js/);
 assert.match(neptuneHtml, /id="gravity-button"/);
 assert.match(neptuneHtml, /id="touch-pad"/);
-assert.match(neptuneHtml, /id="return-orbit"/);
-assert.match(neptuneHtml, /index\.html\?focus=Neptune/);
+
 assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /href="neptune-expedition\.html"/);
 assert.match(fs.readFileSync(path.join(root, 'neptune.html'), 'utf8'), /href="neptune-expedition\.html"/);
 assert.ok(fs.existsSync(path.join(root, 'models', 'voyager.glb')), 'Voyager model must exist');
 const venusHtml = fs.readFileSync(path.join(root, 'venus-expedition.html'), 'utf8');
+for (const copy of [venusHtml, ...['venus.js', 'venus.html'].map(file => fs.readFileSync(path.join(root, file), 'utf8'))]) {
+  assert.doesNotMatch(copy, /92 times denser|大气密度.{0,10}92\s*倍/i, 'Venus: the 92× comparison refers to pressure');
+}
 assert.match(venusHtml, /id="discover-button"/);
 assert.match(venusHtml, /id="discovery-dialog"/);
 assert.match(venusHtml, /venus-expedition\.js/);
@@ -424,8 +509,7 @@ assert.match(venusHtml, /venus\.js/);
 assert.match(venusHtml, /id="visor"/);
 assert.match(venusHtml, /id="gravity-button"/);
 assert.match(venusHtml, /id="touch-pad"/);
-assert.match(venusHtml, /id="return-orbit"/);
-assert.match(venusHtml, /index\.html\?focus=Venus/);
+
 assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /href="venus-expedition\.html"/);
 const marsHtml = fs.readFileSync(path.join(root, 'mars-expedition.html'), 'utf8');
 assert.match(marsHtml, /id="discover-button"/);
@@ -456,6 +540,27 @@ for (const segments of [192, 288, 384]) {
     }
   }
 }
+for (const model of [expedition, marsExpedition, mercuryExpedition, venusExpedition]) {
+  for (const [index, discovery] of model.discoveries.entries()) {
+    const goal = model.nodes[discovery.node];
+    assert.ok(model.canDiscover({ ...goal, grounded:true },index),
+      model.STORAGE_KEY + ': route ends outside the discovery radius for ' + discovery.id);
+  }
+}
+const passport = loadBrowserModule('passport-state.js','SpacePassport');
+const routeModels = [expedition, marsExpedition, mercuryExpedition, venusExpedition, jupiterExpedition, saturnExpedition, uranusExpedition, neptuneExpedition];
+const completedRoutes = new Map();
+for (const model of routeModels) {
+  const ids = Array.from(model.discoveries,d => d.id);
+  const testEntry = JSON.stringify([ids[0],ids[0],'unknown',ids[1]]);
+  const storage = { getItem: () => testEntry };
+  assert.deepEqual(Array.from(model.parseProgress(testEntry)),ids.slice(0,2));
+  assert.equal(passport.readProgress(model.STORAGE_KEY,storage),2);
+  completedRoutes.set(model.STORAGE_KEY, JSON.stringify(ids));
+}
+const summary = passport.snapshot({ getItem: key => completedRoutes.get(key) });
+assert.deepEqual([summary.total,summary.completed],[40,8]);
+assert.equal(passport.snapshot({ getItem(){ throw new Error('Storage disabled'); } }).total,0);
 const direction = expedition.guidance({ x: 0, z: 6 }, 0);
 assert.ok(direction.distance > 0 && Number.isFinite(direction.x));
 assert.ok(expedition.isOnRoute({ x: -6, z: 6 }, 1));
@@ -467,7 +572,7 @@ assert.match(moonHtml, /id="jump-button"/);
 assert.match(moonHtml, /id="motion-button"/);
 assert.match(moonHtml, /lunar-terrain\.js/);
 assert.match(moonHtml, /moon\.js/);
-assert.match(moonHtml, /id="return-orbit"/);
+
 assert.match(moonHtml, /id="touch-pad"/);
 assert.match(moonHtml, /lunar-audio\.js/);
 assert.match(moonHtml, /id="visor"/);
@@ -577,8 +682,19 @@ for (const page of pages) {
   if (/GA_MEASUREMENT_ID|ca-pub-XXXXXXXXXX/i.test(html)) errors.push(`${file}: analytics or advertising placeholder found`);
   if (/\b(ultimate|professional-grade|smooth 60fps|ultra-realistic|therapeutic solar system)\b/i.test(html)) errors.push(`${file}: unsupported marketing claim found`);
   const isExpedition = page === 'moon' || page === 'mars-expedition' || page === 'venus-expedition' || page === 'mercury-expedition' || page === 'jupiter-expedition' || page === 'saturn-expedition' || page === 'uranus-expedition' || page === 'neptune-expedition';
+  const startup = isExpedition ? 'expedition-start.js' : 'explorer-start.js';
+  const languageIndex = html.indexOf('src="site-language.js"');
+  const startupIndex = html.indexOf('src="' + startup + '"');
+  if (languageIndex < 0 || startupIndex <= languageIndex || startupIndex >= html.indexOf('/three.min.js')) {
+    errors.push(`${file}: site-language.js and ${startup} must precede Three.js`);
+  }
   if (!isExpedition && !/data-focus="Mercury"[\s\S]*data-focus="Neptune"/i.test(html)) errors.push(`${file}: planet navigation is incomplete`);
+  if (!isExpedition && !html.includes('id="info-earth-distance"')) errors.push(file + ': missing calendar distance');
   if (isExpedition) {
+    const world = page.split('-')[0];
+    const focus = world[0].toUpperCase() + world.slice(1);
+    const back = html.match(/<a\b[^>]*id="return-orbit"[^>]*>/)?.[0];
+    if (!back?.includes('href="/?focus=' + focus + '"')) errors.push(file + ': wrong return-to-orbit target');
     const article = (html.match(/<article id="about"[\s\S]*?<\/article>/) || [''])[0];
     const planetPage = page === 'moon' ? 'earth' : page.replace('-expedition', '');
     if (!article) errors.push(`${file}: missing crawlable "About this expedition" article`);
@@ -595,7 +711,7 @@ for (const page of pages) {
     errors.push(`${file}: accessible quality selector is incomplete`);
   }
   const engine = page === 'moon' ? 'moon' : page === 'mars-expedition' ? 'mars' : page === 'venus-expedition' ? 'venus' : page === 'mercury-expedition' ? 'mercury' : page === 'jupiter-expedition' ? 'jupiter' : page === 'saturn-expedition' ? 'saturn' : page === 'uranus-expedition' ? 'uranus' : page === 'neptune-expedition' ? 'neptune' : 'main';
-  if (!new RegExp(`<script src="quality-policy\\.js"></script>[\\s\\S]*<script src="${engine}\\.js"></script>`, 'i').test(html)) {
+  if (!new RegExp(`<script src="quality-policy\\.js"></script>[\\s\\S]*<script src="${engine}\\.js(?:\\?v=\\d+)?"></script>`, 'i').test(html)) {
     errors.push(`${file}: quality policy must load before the scene engine`);
   }
   if (!isExpedition && !/href="moon\.html"/.test(html)) errors.push(`${file}: missing Moon expedition link`);
@@ -691,6 +807,37 @@ assert.equal(demo.length, 4);
 assert.equal(demo[0].m, gravity.SUN_MASS);
 assert.ok(demo.every(body => [body.x, body.y, body.vx, body.vy, body.m].every(Number.isFinite)));
 
+const snapshots = loadBrowserModule('gravity-sandbox-state.js', 'GravitySandboxState', {
+  GravitySandbox: gravity, atob, btoa
+});
+const fullSystem = {
+  speedIndex: 2, viewRadius: 350 * 0.82, selectedKind: 'comet', running: false, autoOrbit: true, trailsOn: false,
+  bodies: Array.from({ length: 41 }, (_, i) => ({
+    x: i * 150.25 - 37.625, y: Math.sin(i) * 170, vx: Math.cos(i) * 33, vy: -73.219753 + i,
+    m: i === 0 ? 5000 : i === 1 ? 10500 : i,
+    isStar: i < 2, ringed: i === 4, isComet: i === 5, color: i === 1 ? '#9ed0ff' : '#007fcc'
+  }))
+};
+const shared = snapshots.encode(fullSystem);
+const restored = snapshots.decode(new URL(`https://example.org/?sys=${shared}`).searchParams.get('sys'));
+assert.deepEqual(JSON.parse(JSON.stringify(restored)), fullSystem, 'All 40 bodies, the moving Sun and controls must round-trip');
+assert.equal(snapshots.decode(shared.slice(0, -4)), null, 'A cut-off link must not silently drop planets');
+fullSystem.bodies[0].m = 13500;
+assert.equal(snapshots.decode(snapshots.encode(fullSystem)).bodies[0].m / gravity.SUN_MASS, 0.675, 'Binary mass');
+const oldSystem = snapshots.decode('0.7;s,86,0,0,167.1,10500|c,-110,20,25,14,1');
+assert.ok(oldSystem.bodies[1].isStar && oldSystem.bodies[2].isComet && oldSystem.bodies[0].m === 14000);
+assert.equal(snapshots.decode('1;').bodies.length, 1, 'Old Empty Sun link');
+assert.equal(snapshots.decode('1;r,NaN,1,2,3,4'), null);
+assert.equal(snapshots.decode('1;' + Array(41).fill('r,1,2,3,4,5').join('|')), null);
+
+const sandboxMaps = ['sun','stone','ocean','rust','sulfur','violet','ice','rose','comet','bands','amber'];
+let sandboxBytes = 0;
+for (const name of sandboxMaps) {
+  const bytes = fs.readFileSync(path.join(root,'textures','sandbox',name+'.webp'));
+  assert.equal(bytes.toString('ascii',8,12),'WEBP',name+' sandbox texture');
+  sandboxBytes += bytes.length;
+}
+assert.ok(sandboxBytes < 512*1024, 'Sandbox texture set exceeds 512 KiB');
 const sandboxHtml = fs.readFileSync(path.join(root, 'gravity-sandbox.html'), 'utf8');
 const sandboxTitle = capture(sandboxHtml, /<title>([\s\S]*?)<\/title>/i, 'title', 'gravity-sandbox.html');
 const sandboxDescription = capture(sandboxHtml, /<meta name="description" content="([^"]+)">/i, 'description', 'gravity-sandbox.html');
@@ -703,7 +850,7 @@ if (capture(sandboxHtml, /<meta property="og:url" content="([^"]+)">/i, 'og:url'
 }
 if (!sandboxHtml.includes('<script src="analytics.js"></script>')) errors.push('gravity-sandbox.html: missing site analytics tag');
 if (sandboxHtml.includes('googletagmanager.com/gtag')) errors.push('gravity-sandbox.html: direct gtag load bypasses the local-host guard');
-if (!sandboxHtml.includes('gravity-sandbox.js') || !sandboxHtml.includes('gravity-sandbox-ui.js')) errors.push('gravity-sandbox.html: sandbox scripts missing');
+if (!/gravity-sandbox\.js[\s\S]+gravity-sandbox-state\.js[\s\S]+sandbox-surfaces\.js[\s\S]+gravity-sandbox-ui\.js/.test(sandboxHtml)) errors.push('gravity-sandbox.html: sandbox scripts missing or out of order');
 if (!sandboxHtml.includes('id="faq-structured-data"') || !sandboxHtml.includes('"@type": "FAQPage"')) errors.push('gravity-sandbox.html: missing FAQPage structured data');
 for (const [, id, body] of sandboxHtml.matchAll(/<script id="([^"]+)" type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
   try { JSON.parse(body); } catch (error) { errors.push(`gravity-sandbox.html: invalid JSON-LD in #${id} (${error.message})`); }
@@ -723,8 +870,15 @@ if (!homeTitle.includes('Solar System Simulator')) errors.push('index.html: titl
 if (homeTitle.length > 60) errors.push(`index.html: title length is ${homeTitle.length}`);
 if (!/<h1[^>]*>Solar System Simulator: Interactive 3D Model<\/h1>/.test(homeHtml)) errors.push('index.html: H1 must be "Solar System Simulator: Interactive 3D Model"');
 if (!/3D solar system/i.test(homeHtml)) errors.push('index.html: keep a visible "3D solar system" phrase');
-if (/you can set (any|a) (calendar )?date/i.test(homeHtml)) errors.push('index.html: do not claim a calendar-date jump');
-if (!/cannot set a calendar date/i.test(homeHtml)) errors.push('index.html: state that a calendar date cannot be set');
+if (/cannot set a calendar date|cannot jump to a calendar date|does not show where the planets are tonight/i.test(homeHtml)) {
+  errors.push('index.html: outdated calendar guidance');
+}
+if (!homeHtml.includes('id="calendar-input"') || !homeHtml.includes('Open Calendar and choose a UTC date')) {
+  errors.push('index.html: missing calendar control or matching FAQ');
+}
+for (const link of ['experiments.html', 'passport.html']) {
+  if (!homeHtml.includes('href="' + link + '"')) errors.push('index.html: missing ' + link);
+}
 if (!homeHtml.includes('What is a solar system simulator?')) errors.push('index.html: missing simulator FAQ');
 if (!homeHtml.includes('Can I see planet positions on a specific date?')) errors.push('index.html: missing date FAQ');
 if (!/href="gravity-sandbox\.html"/.test(homeHtml)) errors.push('index.html: missing Gravity Sandbox link');
@@ -743,6 +897,7 @@ const distanceBodies = [
   ['pluto', 'Pluto']
 ];
 const distanceHub = fs.readFileSync(path.join(root, 'distance', 'index.html'), 'utf8');
+assert.ok(distanceHub.includes('href="/?date=now"'), 'The distance table must link to the current planetary orbits');
 for (const [slug, name] of distanceBodies) {
   const file = `distance/${slug}/index.html`;
   const html = fs.readFileSync(path.join(root, 'distance', slug, 'index.html'), 'utf8');
@@ -768,10 +923,16 @@ for (const [slug, name] of distanceBodies) {
   if (!html.includes('id="dist-km"') || !html.includes('id="dist-mi"') || !html.includes('id="dist-au"') || !html.includes('id="dist-light"')) {
     errors.push(`${file}: missing km, miles, AU or light-travel readout`);
   }
-  if (!html.includes('<script src="/sky-ephemeris.js"></script>') || !html.includes('<script src="/sky-pages.js"></script>')) {
+  if (!/<script src="\/sky-ephemeris\.js\?v=\d+"><\/script>/.test(html) || !/<script src="\/sky-pages\.js\?v=\d+"><\/script>/.test(html)) {
     errors.push(`${file}: must compute distance in the browser`);
   }
   if (!html.includes('href="/distance/"')) errors.push(`${file}: missing link back to the distance hub`);
+  const orbitLink = html.match(/<a class="orbit-now" href="([^"]+)"/)?.[1];
+  if (['Sun', 'Moon', 'Pluto'].includes(name)) {
+    if (orbitLink || html.includes('date=now')) errors.push(file + ': date mode only positions the eight planets');
+  } else if (orbitLink !== '/?focus=' + name + '&amp;date=now') {
+    errors.push(file + ': incorrect current position link');
+  }
   if (!distanceHub.includes(`href="/distance/${slug}/"`)) errors.push(`distance/index.html: missing link to /distance/${slug}/`);
   for (const [otherSlug] of distanceBodies) {
     if (!html.includes(`href="/distance/${otherSlug}/"`)) errors.push(`${file}: missing sibling link /distance/${otherSlug}/`);
@@ -794,6 +955,9 @@ for (const [slug, name] of distanceBodies) {
 }
 
 const sky = loadBrowserModule('sky-ephemeris.js', 'SkyEphemeris');
+assert.equal(sky.formatKm(381000,'Moon',true), '381,000 千米');
+assert.equal(sky.formatKm(54600000,'Mars',true), '5,460 万千米');
+assert.equal(sky.formatKm(401400000,'Mars',true), '4.014 亿千米');
 const fixedJd = sky.julianDate(new Date('2026-11-11T00:00:00Z'));
 const marsFixed = sky.motion('Mars', fixedJd);
 const plutoFixed = sky.motion('Pluto', fixedJd);
@@ -809,7 +973,93 @@ for (const [, name] of distanceBodies) {
   if (!next || !Number.isFinite(next.distKm)) errors.push(`sky ephemeris: ${name} has no next closest approach`);
 }
 
+// Independent Horizons vectors, Sun-centred J2000 ecliptic, AU, 2026-11-11 00:00 UT.
+// Query https://ssd.jpl.nasa.gov/api/horizons.api with EPHEM_TYPE=VECTORS,
+// CENTER=500@10, TLIST=2461355.5, TIME_TYPE=UT, OUT_UNITS=AU-D, VEC_TABLE=1,
+// COMMAND=199,299,3 (Earth-Moon barycentre),499,599,699,799,899 separately.
+const horizons = [
+  ["Mercury",0.04585870328414472,0.3034951724852552,0.02059691602843899],
+  ["Venus",0.3720256784246678,0.6184654507859575,-0.01296636151652209],
+  ["Earth",0.6595834584018997,0.7385590573899774,-0.00004961225192749666],
+  ["Mars",-0.4194279851800202,1.548451068272832,0.04273418483076039],
+  ["Jupiter",-3.721361796609876,3.801320163276316,0.06746985176993997],
+  ["Saturn",9.200860033162765,1.99025653792842,-0.400912988291684],
+  ["Uranus",8.785763490040358,17.33441282059554,-0.04953809973742993],
+  ["Neptune",29.83027390339247,1.50936332844214,-0.7185144646668066]
+];
+for (const [name, x, y, z] of horizons) {
+  const orbit = {};
+  const pos = sky.heliocentric(name, 2461355.5, orbit);
+  const error = Math.hypot(pos.x-x, pos.y-y, pos.z-z) / Math.hypot(x,y,z);
+  assert.ok(error < .002, name + ' sample position is inconsistent with Horizons');
+  assert.ok(Math.abs(Math.hypot(...orbit.u)-1) < 1e-10 && Math.abs(Math.hypot(...orbit.v)-1) < 1e-10);
+  const dot = basis => basis[0]*pos.x + basis[1]*pos.y + basis[2]*pos.z;
+  const ellipse = (dot(orbit.u)/orbit.a + orbit.e)**2 + (dot(orbit.v)/orbit.a)**2 / (1-orbit.e**2);
+  assert.ok(Math.abs(ellipse-1) < 1e-10, name + ' must lie on its date-specific ellipse');
+}
+
+const lab = loadBrowserModule('experiment-models.js', 'ExperimentModels');
+const moonJump = lab.jump(.5, 'Moon');
+assert.ok(Math.abs(moonJump.height - .5 * 9.8 / 1.62) < 1e-10);
+assert.ok(Math.abs(moonJump.at(moonJump.duration / 2) - moonJump.height) < 1e-10);
+assert.equal(moonJump.at(moonJump.duration+1), 0);
+assert.ok(Math.abs(lab.light('Earth').seconds - 499.00478) < .00001);
+assert.equal(lab.massChange(.5).period, Infinity);
+assert.ok(lab.massChange(.55).period > 1);
+assert.ok(lab.massChange(1).points.every(([x,y]) => Math.abs(Math.hypot(x,y)-1)<.00001));
+for (const name of ['solar','lunar']) {
+  assert.equal(lab.eclipse(name,0).state, name);
+  assert.equal(lab.eclipse(name,110).state, 'clear');
+}
+assert.equal(lab.eclipse('solar',50).state, 'partialSun');
+assert.equal(lab.eclipse('solar',0,0).view, 'covered');
+assert.equal(lab.eclipse('solar',0,65).view, 'part');
+assert.equal(lab.eclipse('solar',110,0).view, 'visible');
+assert.equal(lab.eclipse('lunar',20).state, 'partialMoon');
+assert.equal(lab.eclipse('lunar',80).state, 'penumbral');
+assert.equal(lab.season(0,90,-80).daylight,12);
+assert.equal(lab.season(23.44,90,80).daylight,24);
+assert.equal(lab.season(23.44,90,-80).daylight,0);
+assert.ok(Math.abs(lab.volume('Jupiter','Earth').volumes-1321)<1);
+for (const row of Object.values(lab.bodies)) {
+  assert.ok(fs.existsSync(path.join(root,'textures','2k_'+row[4])));
+}
+
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+const publicPages = [...sitemap.matchAll(/<loc>https:\/\/www\.3dsolarsystem\.net\/([^<]*)<\/loc>/g)]
+  .map(([, route]) => !route || route.endsWith('/') ? route + 'index.html' : route);
+for (const file of ['passport.html','experiments.html']) assert.ok(publicPages.includes(file), file + ' needs a sitemap entry');
+const checkedScripts = new Set();
+const ephemerisSrc = capture(homeHtml, /src="(sky-ephemeris\.js\?v=\d+)"/, 'versioned calendar script', 'index.html');
+for (const file of publicPages) {
+  const html = fs.readFileSync(path.join(root,file), 'utf8');
+  if (!html.includes('site-language.js')) errors.push(file + ': missing shared language support');
+  if (html.includes('sky-ephemeris.js') && !html.includes(ephemerisSrc + '"')) {
+    errors.push(file + ': the calendar and the distance tables must load the same ephemeris version');
+  }
+  const base = 'https://www.3dsolarsystem.net/' + file;
+  for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)) {
+    if (/^(?:#|\?)/.test(href)) continue;
+    const url = new URL(href,base);
+    if (url.origin === 'https://www.3dsolarsystem.net' && url.pathname === '/index.html') {
+      errors.push(file + ': use the canonical home path for ' + href);
+    }
+  }
+  for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)) {
+    if (/^(?:https?:)?\/\//i.test(src)) { errors.push(file + ': external script ' + src); continue; }
+    const local = new URL(src, 'https://example.test/' + file).pathname.slice(1);
+    if (!fs.existsSync(path.join(root,local))) {
+      errors.push(file + ': missing ' + src);
+    } else if (!checkedScripts.has(local)) {
+      checkedScripts.add(local);
+      // Compile without executing DOM code or starting a 3D renderer.
+      new vm.Script(fs.readFileSync(path.join(root,local),'utf8'), { filename:local });
+    }
+  }
+}
+for (const file of ['draco_decoder.js','draco_decoder.wasm','draco_wasm_wrapper.js']) {
+  assert.ok(fs.statSync(path.join(root,'vendor','draco',file)).size>10000);
+}
 for (const canonical of canonicals) {
   if (!sitemap.includes(`<loc>${canonical}</loc>`)) errors.push(`sitemap.xml: missing ${canonical}`);
 }
@@ -839,4 +1089,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Validated ${pages.length} pages: unique titles/canonicals, visible content, valid metadata, sitemap coverage, and factual claims. Lunar terrain, movement, and entry-point checks passed.`);
+console.log(`Validated ${pages.length} explorer and expedition pages, including generated content, startup order, body data and moon maps. Checked ${publicPages.length} public pages, ${checkedScripts.size} local scripts, 40 passport entries, reproducible asteroids, Horizons samples, six lab models, terrain, navigation, sandbox snapshots and metadata.`);

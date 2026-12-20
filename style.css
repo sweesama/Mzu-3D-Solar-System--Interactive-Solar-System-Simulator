@@ -33,6 +33,7 @@
 .expedition-tile:hover { border-color: #d5af7f; background: #302b21; }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { width: 100%; height: 100%; overflow: hidden; }
 body {
     margin: 0;
@@ -94,6 +95,13 @@ canvas {
     transition: width 0.25s ease;
 }
 #loading-text { min-height: 24px; color: #c3cada; font-size: 14px; }
+#loading-screen { padding: 20px; text-align: center; overflow-y: auto; justify-content: safe center; }
+#loading-screen > * { max-width: 400px; }
+#loading-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+#loading-actions .action-button { padding: 10px 16px; font-size: 14px; text-decoration: none; }
+#loading-help { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+#loading-guide { width: 100%; color: var(--accent); padding: 6px; font-size: 14px; }
+#loading-screen.failed #loading-title { color: var(--accent); text-transform: none; letter-spacing: -0.02em; }
 
 #experience-panel {
     position: fixed;
@@ -104,6 +112,9 @@ canvas {
     max-height: calc(100vh - 28px);
     padding: 22px;
     overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #3d4556 transparent;
     border: 1px solid var(--line);
     border-radius: 18px;
     background: var(--panel);
@@ -111,40 +122,16 @@ canvas {
     backdrop-filter: blur(18px);
 }
 #experience-panel h1 {
-    max-width: 18ch;
-    margin: 3px 34px 10px 0;
-    font-size: clamp(24px, 3.4vw, 34px);
-    line-height: 1.05;
+    margin: 3px 0 10px;
+    font-size: 27px;
+    line-height: 1.12;
+    text-wrap: balance;
     letter-spacing: -0.035em;
 }
-.time-jump {
-    margin: 0 0 12px;
-    padding: 12px;
-    border: 1px solid rgba(255, 202, 75, 0.45);
-    border-radius: 12px;
-    background: rgba(255, 202, 75, 0.08);
-}
-.time-jump h2 {
-    margin: 0 0 6px;
-    color: #ffe08a;
-    font-size: 16px;
-}
-.time-jump p {
-    margin: 10px 0 0;
-    color: #e4e8f1;
-    font-size: 13.5px;
-    line-height: 1.5;
-}
-.time-jump .quality-control {
-    width: 100%;
-    margin: 0;
-    box-sizing: border-box;
-    background: rgba(3, 5, 10, 0.55);
-}
-.time-jump .quality-control select { width: 100%; min-width: 0; }
-.time-jump .quality-control small { white-space: normal; }
 #experience-panel h2 { margin: 2px 0 5px; font-size: 20px; }
 #experience-panel p { margin: 0 0 12px; }
+#experience-panel .experience-copy { font-size: 14px; }
+#experience-panel .experience-copy .eyebrow { margin-bottom: 6px; }
 .experience-copy > p:not(.eyebrow):not(.model-note) { color: #e4e8f1; }
 .eyebrow {
     color: var(--accent);
@@ -154,19 +141,20 @@ canvas {
     text-transform: uppercase;
 }
 .model-note {
-    padding: 11px 12px;
-    border-left: 3px solid var(--accent);
-    border-radius: 6px;
-    background: rgba(255, 202, 75, 0.09);
-    color: #f0e5c6;
-    font-size: 13px;
+    padding-left: 10px;
+    border-left: 2px solid var(--accent);
+    color: #d7c9ac;
+    font-size: 12px;
+}
+.guide-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
 }
 .icon-button {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    width: 34px;
-    height: 34px;
+    flex: 0 0 38px;
+    height: 38px;
     border: 1px solid var(--line);
     border-radius: 50%;
     background: rgba(255,255,255,0.06);
@@ -181,6 +169,7 @@ canvas {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin: 14px 0 16px;
+    font-size: 14px;
 }
 .action-button, .control-btn, .panel-open-button {
     min-height: 42px;
@@ -202,6 +191,7 @@ canvas {
     color: #241500;
     font-weight: 750;
 }
+.action-primary:hover { background: #ffda79; border-color: #ffdf93; }
 .tour-card {
     margin: 0 0 16px;
     padding: 13px 14px;
@@ -304,6 +294,9 @@ kbd {
     z-index: 1100;
     display: none;
     width: min(310px, calc(100vw - 28px));
+    max-height: calc(100dvh - 90px);
+    overflow: auto;
+    overscroll-behavior: contain;
     padding: 17px;
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -317,14 +310,19 @@ kbd {
 #info-panel p { margin: 4px 0; }
 #info-panel .close-button {
     position: absolute;
-    top: 8px;
-    right: 9px;
+    top: -9px;
+    right: -9px;
+    width: 40px;
+    height: 40px;
     border: 0;
     background: transparent;
     color: #bbc2cf;
     cursor: pointer;
     font-size: 22px;
 }
+.info-heading { position: relative; }
+#info-toggle { display: none; }
+#info-asset-note { color: var(--muted); font-size: 12px; }
 
 #action-toast {
     position: fixed;
@@ -374,41 +372,6 @@ body.embed-mode #embed-badge { display: block; }
     background: #05070d;
     color: #fff;
     text-align: center;
-}
-
-@media (max-width: 720px) {
-    #experience-panel {
-        top: 8px;
-        left: 8px;
-        width: calc(100vw - 16px);
-        max-height: 68vh;
-        padding: 18px;
-        border-radius: 14px;
-    }
-    #experience-panel h1 { font-size: 26px; }
-    #scene-controls {
-        top: auto;
-        right: 8px;
-        bottom: 8px;
-        left: 8px;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        justify-content: center;
-    }
-    .control-btn { min-width: 0; }
-    .quality-control { min-width: 0; }
-    .quality-control select { min-width: 0; width: 100%; }
-    #info-panel { right: 8px; bottom: 160px; left: 8px; margin: 0 auto; }
-    .panel-open-button { top: 8px; left: 8px; }
-    #action-toast { bottom: 162px; }
-}
-
-@media (max-width: 390px) {
-    .primary-actions { grid-template-columns: 1fr; }
-    #scene-controls { grid-template-columns: 1fr 1fr; }
-    .quality-control { grid-column: 1 / -1; grid-template-columns: auto 1fr; }
-    #info-panel { bottom: 208px; }
-    #action-toast { bottom: 222px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -487,7 +450,8 @@ body.embed-mode #embed-badge { display: block; }
 /* ---------- Cosmos Search, Sky Chips & Deep-Space Info Card ---------- */
 .cosmos-search {
     position: relative;
-    margin: 0 38px 13px 0;
+    flex: 1;
+    min-width: 0;
 }
 .cosmos-search-field {
     display: flex;
@@ -682,6 +646,7 @@ body.embed-mode .collapsed-bar { display: none !important; }
     text-transform: uppercase;
 }
 .info-light-solar {
+    white-space: pre-line;
     margin-top: 8px !important;
     padding-top: 7px;
     border-top: 1px solid var(--line);
@@ -884,7 +849,7 @@ body.embed-mode .collapsed-bar { display: none !important; }
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.62);
     backdrop-filter: blur(18px);
 }
-.popover-row {
+.popover-row, .settings-popover .time-control {
     grid-template-columns: 1fr auto;
     width: 100%;
     margin-bottom: 8px;
@@ -935,16 +900,170 @@ body.clean-view-mode #sky-constellation-label {
 }
 body.embed-mode #clean-view-exit { display: none !important; }
 
-@media (max-width: 720px) {
-    .collapsed-bar { top: 8px; left: 8px; }
+@media (max-width: 1024px) {
+    :root {
+        --edge-top: max(10px, env(safe-area-inset-top));
+        --edge-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    #scene-controls {
+        top: var(--edge-top);
+        right: 10px;
+        z-index: 1250;
+        max-width: none;
+    }
+    .collapsed-bar {
+        top: auto;
+        bottom: var(--edge-bottom);
+        right: 10px;
+        left: 10px;
+        max-width: 440px;
+        margin: 0 auto;
+        gap: 6px;
+    }
+    .collapsed-bar .quick-search-btn {
+        position: fixed;
+        top: var(--edge-top);
+        left: 10px;
+        font-size: 14px;
+    }
+    .quick-search-btn kbd, .search-kbd { display: none; }
+    .collapsed-bar .control-btn, #panel-open, .compact-btn {
+        min-width: 0;
+        min-height: 44px;
+        padding: 7px 10px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    .collapsed-bar .control-btn { flex: 1 0 auto; backdrop-filter: blur(12px); }
+    #panel-open {
+        flex: 2 0 auto;
+        color: #251901;
+        background: linear-gradient(120deg, #ffdc80, var(--accent-strong));
+        border-color: var(--accent);
+        font-weight: 700;
+        touch-action: none;
+    }
+    #panel-open::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(-45deg); }
+    #experience-panel {
+        inset: auto 8px var(--edge-bottom);
+        width: min(500px, calc(100vw - 16px));
+        margin: auto;
+        max-height: 75vh;
+        max-height: min(75dvh, 670px);
+        padding: 0 14px 16px;
+        border-color: rgba(162, 187, 230, 0.26);
+        background: rgba(7, 10, 18, 0.96);
+    }
+    .guide-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        margin: 0 -14px 12px;
+        padding: 21px 14px 10px;
+        background: #090d17;
+        border-bottom: 1px solid var(--line);
+        touch-action: pan-x;
+    }
+    .guide-head::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: calc(50% - 18px);
+        width: 36px;
+        height: 4px;
+        border-radius: 4px;
+        background: #606879;
+    }
+    #experience-panel h1 { font-size: 21px; line-height: 1.15; }
+    #experience-panel .experience-copy { font-size: 13px; }
+    .primary-actions { gap: 6px; font-size: 13px; }
+    .primary-actions button { min-height: 44px; }
+    #cosmos-search-input { font-size: 16px; }
+    .cosmos-search-results { max-height: min(290px, 50dvh); right: -46px; }
+    .guide-open .collapsed-bar, .guide-open #info-panel { display: none !important; }
+    #experience-panel:not(.touring) .tour-card { display: none; }
+    #experience-panel.touring {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        max-height: 46dvh;
+        padding: 16px;
+    }
+    #experience-panel.touring > :not(.guide-head, .primary-actions, .tour-card),
+    .touring .cosmos-search, .touring .guide-head::before,
+    .touring .primary-actions > :not(#tour-button) { display: none; }
+    .touring .guide-head { position: static; grid-area: 1 / 2; align-self: start; margin: 0; padding: 0; border: 0; }
+    .touring .tour-card { grid-area: 1 / 1; margin: 0; padding: 0 6px 0 0; border: 0; background: none; }
+    .touring .primary-actions { display: block; grid-area: 2 / 1 / auto / -1; margin: 12px 0 0; }
+    .touring #tour-button { width: 100%; }
+    #info-panel {
+        inset: auto 10px calc(var(--edge-bottom) + 54px);
+        width: min(440px, calc(100vw - 20px));
+        max-height: 46vh;
+        max-height: 46dvh;
+        margin: 0 auto;
+        padding: 14px;
+        scrollbar-width: thin;
+    }
+    #info-panel h2 { font-size: 18px; margin: 0 98px 6px 0; overflow-wrap: anywhere; }
+    #info-toggle {
+        display: block;
+        position: absolute;
+        top: -8px;
+        right: 32px;
+        height: 40px;
+        padding: 0 9px;
+        color: #d2dded;
+        font-size: 12px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+    }
+    #info-toggle::after {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin: 0 0 3px 7px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+    }
+    #info-toggle[aria-expanded="false"]::after { transform: rotate(225deg); margin-bottom: -1px; }
+    #info-panel.folded > :not(.info-heading) { display: none; }
+    #info-panel.folded h2 { margin-bottom: 0; }
+    #info-panel p { margin: 2px 0; }
+    #info-orbit-scene { display: none; }
+    #info-solar-fields { display: flex; flex-direction: column; }
+    .info-solar-actions { order: -1; margin: 0 0 6px; }
+    .info-expedition-cta { padding: 7px 10px; }
+    #action-toast { bottom: calc(var(--edge-bottom) + 56px); width: max-content; }
     .sky-constellation-label { font-size: 10.5px; }
     .settings-menu-wrap { display: contents; }
     .settings-popover {
-        top: auto;
-        bottom: calc(100% + 8px);
-        right: 0;
-        left: 0;
-        width: auto;
+        width: min(310px, calc(100vw - 20px));
+        max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 56px);
+        overflow: auto;
+        overscroll-behavior: contain;
     }
+    .quality-control { min-height: 50px; font-size: 12px; }
+    .quality-control select { min-width: 0; max-width: 100%; font-size: 14px; }
+    .quality-control small { white-space: normal; }
     .clean-view-exit { top: 10px; right: 10px; }
+}
+@media (max-width: 359px) {
+    .collapsed-bar .control-btn, #panel-open { padding-inline: 6px; font-size: 12px; }
+}
+@media (orientation: landscape) and (max-width: 1024px) {
+    #experience-panel, #experience-panel.touring { max-height: calc(100dvh - 76px); }
+    #info-panel, #experience-panel.touring {
+        right: 10px;
+        left: auto;
+        max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 108px);
+        width: min(320px, 47vw);
+    }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 1024px) {
+    #experience-panel:not([hidden]) { animation: reveal-guide 0.22s ease-out; }
+    @keyframes reveal-guide { from { opacity: 0; translate: 0 24px; } }
 }

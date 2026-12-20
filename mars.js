@@ -3,7 +3,7 @@
     const $ = id => document.getElementById(id);
     const parameters = new URLSearchParams(location.search);
     const expedition = window.MarsExpedition;
-    if (!expedition) { $('loading-label').textContent = 'The expedition guide could not load. Please reload this page.'; return; }
+    if (!expedition || !window.THREE || !window.SiteLanguage) return;
     const dictionary = {
         en: {
             expeditions: 'EXPEDITIONS', fullscreen: 'Full screen', return: 'Return to orbit', destination: 'MARS', surfaceMode: 'SURFACE EXPLORATION',
@@ -12,7 +12,7 @@
             walkingHint: 'W A S D to walk · drag to look · Space to jump · G gravity · M sound', touchHint: 'Arrows to walk · drag to look · tap Jump to leap', station0: 'Layered mesa', station1: 'Boulder field', station2: 'Dune edge',
             astronaut: 'ASTRONAUT', jump: 'Jump', grounded: 'On the surface', airborne: 'Airborne', motionOn: 'Camera motion: On', motionOff: 'Camera motion: Off', motionHint: 'Disable head motion for a steadier view.',
             guide: 'Field guide', photo: 'Photo mode', night: 'Night sky', quality: 'Quality', auto: 'Auto', high: 'High', balanced: 'Balanced', low: 'Low', artNote: 'SCIENCE-INSPIRED ARTISTIC RECONSTRUCTION · NOT A SCANNED LANDING SITE',
-            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the Martian landscape…', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'Take the long way home.',
+            capture: 'Save photograph', exitPhoto: 'Exit photo mode', loading: 'Preparing the Martian landscape…', loadingFailed: 'This expedition could not load. Check your connection and retry.', fieldGuide: 'THE EXPEDITION FIELD GUIDE', guideTitle: 'Take the long way home.',
             guideIntro: 'This is a small, freely explorable Martian plain, not a whole-planet simulation. The five observation points are different views of the same place; two of them can only be reached on foot.', controlsTitle: 'Moving around',
             gravityCompare: 'Compare Earth gravity · G', gravityMars: 'Back to Martian gravity · G', gravityHint: 'Same takeoff push, different fall. Mars gravity is 3.71 m/s² — lighter than Earth, heavier than the Moon.', soundOn: 'Suit sounds: On', soundOff: 'Suit sounds: Off', soundHint: 'Fan hum and footfalls inside the suit; outside, deep silence broken by an occasional faint gust. M toggles.', gravityMarsTag: 'Martian gravity — 3.71 m/s².', gravityEarth: 'Earth gravity — 9.8 m/s². Same push, far less height.', marsTag: 'MARS', earthTag: 'EARTH',
             controlsText: 'You are exploring on foot as an astronaut. Walk with W A S D or the arrow keys; Shift gives a brisker pace. Press Space to jump, then wait to land before jumping again. Momentum carries you forward in the air. Drag to look, including down at your boots. Touchscreens have direction and Jump buttons. G compares Earth gravity; M toggles suit sounds. H hides notes; P opens photo mode; Esc closes it.',
@@ -49,7 +49,7 @@
             gravity: '火星重力', atmosphere: '大气环境', vacuum: '稀薄二氧化碳', distance: '距抵达点', walkingHint: 'W A S D 行走 · 拖动转头 · 空格跳跃 · G 重力 · M 声音', touchHint: '方向按钮行走 · 拖动画面转头 · 点击跳跃',
             astronaut: '宇航员视角', jump: '跳跃', grounded: '双脚着地', airborne: '腾空中', motionOn: '镜头起伏：开', motionOff: '镜头起伏：关', motionHint: '关闭头部起伏可获得更平稳的视角。',
             station0: '层状平顶山', station1: '岩石原野', station2: '沙丘边缘', guide: '探索指南', photo: '摄影模式', night: '夜空', quality: '画质', auto: '自动', high: '高', balanced: '均衡', low: '低',
-            artNote: '科学启发的艺术重建 · 非真实着陆点扫描', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备火星风景…', fieldGuide: '火星探索指南', guideTitle: '慢一点，看看远方。',
+            artNote: '科学启发的艺术重建 · 非真实着陆点扫描', capture: '保存照片', exitPhoto: '退出摄影', loading: '正在准备火星风景…', loadingFailed: '探索场景未能加载，请检查网络后重试。', fieldGuide: '火星探索指南', guideTitle: '慢一点，看看远方。',
             guideIntro: '这是一片可以自由漫游的火星平原，而非完整火星。五个观察点都位于同一个场景，其中两个只能徒步走到。', controlsTitle: '如何探索',
             gravityCompare: '对比地球重力 · G', gravityMars: '恢复火星重力 · G', gravityHint: '同样的起跳力度，不同的下落感受。火星重力 3.71 m/s²——比地球轻，比月球重。', soundOn: '宇航服声音：开', soundOff: '宇航服声音：关', soundHint: '宇航服内的风扇低鸣与脚步声；外部是深邃的寂静，偶尔掠过一阵微弱而沉闷的风。M 切换。', gravityMarsTag: '火星重力 — 3.71 m/s²。', gravityEarth: '地球重力 — 9.8 m/s²。同样的起跳，高度骤减。', marsTag: '火星', earthTag: '地球',
             controlsText: '你是一位徒步探索的宇航员。W A S D 或方向键行走，Shift 快步，空格跳跃，落地后才能再次起跳。腾空时保留起跳时的水平惯性，不能像飞行器一样转向。拖动画面观察，也可以低头看看自己的靴子。触屏有方向按钮和跳跃键。G 对比地球重力，M 开关宇航服声音。H 隐藏手记，P 进入摄影，Esc 退出摄影。',
@@ -95,7 +95,9 @@
             details: ['这样的沉积岩层是水、风或火山灰在漫长岁月中逐层堆积形成的。在火星上，它们记录着数十亿年间不断变迁的环境。这座平顶山是艺术示例，并不对应某个真实命名的地层。', '红色尘埃之下，火星表面大多是远古火山活动形成的深色玄武岩。探测车曾近距离研究过这类岩石。仅凭外形无法判断这个模型的成分或年龄。可以旋转这块代表性岩石，仔细观察表面。', '火星沙丘确实在移动——轨道器拍到过它们逐年变化。稀薄的空气依然能搬运沙粒，只是比地球慢。这片沙丘是艺术化布置。', '1997 年至今，旅居者号、勇气号、机遇号、好奇号、毅力号五辆 NASA 火星车先后驶上火星；毅力号 2021 年着陆，至今仍在耶泽罗陨击坑工作。这台模型来自 NASA 开放三维模型库，停放位置是艺术创作，并非真实车址。', '与月球环形山不同，火星环形山会在风和尘埃作用下被侵蚀——坑缘随数百万年逐渐软化、坑底被填平。这座风化环形山是对这一过程的朴素艺术再现。']
         }
     };
-    let language = parameters.get('lang') === 'zh' ? 'zh' : 'en';
+    const englishTitle = document.title;
+    if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'mars');
+    let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false;
     let renderer, scene, camera, surface, sunlight, walker, astronaut, animationId = null;
     let jumpRequested = false, motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -140,7 +142,7 @@
         }
     }
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
-    const isDialogOpen = () => $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
+    const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
     const policy = window.SolarQualityPolicy;
@@ -158,15 +160,15 @@
         low: { segments: 192, rocks: 600, gravel: 1400, texture: 512, shadows: 512, ratio: 1 }
     };
     const profile = profiles[quality];
-    const t = key => dictionary[language][key];
-    function applyLanguage() {
-        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    const t = key => (dictionary[language] || dictionary.en)[key];
+    function applyLanguage(value) {
+        language = value;
+        document.title = language === 'en' ? englishTitle : t('title').replace(/\s+/g, ' ');
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const value = t(element.dataset.i18n);
             if (value) element.textContent = value;
         });
         document.querySelector('h1').style.whiteSpace = 'pre-line';
-        $('language-button').textContent = language === 'zh' ? 'EN' : '中文';
         $('walking-hint').textContent = t(touchDevice ? 'touchHint' : 'walkingHint');
         updateMotionButton();
         updateGravityButton();
@@ -183,6 +185,11 @@
             }
         }
         updateNotes();
+        const skyBody = $('moonlet-dialog').dataset.body;
+        if (skyBody) {
+            $('moonlet-title').textContent = t(`${skyBody}Name`);
+            $('moonlet-text').textContent = t(`${skyBody}Text`);
+        }
     }
     function updateNotes() {
         if (discoveryUI) discoveryUI.setLanguage(language);
@@ -198,8 +205,9 @@
         if (animationId !== null) cancelAnimationFrame(animationId);
         animationId = null;
         $('loading-overlay').hidden = false;
+        $('loading-overlay').dataset.state = 'failed';
+        $('loading-label').dataset.i18n = key;
         $('loading-label').textContent = t(key);
-        document.querySelector('.loading-orbit').style.animation = 'none';
         document.querySelectorAll('.station-button, #begin-button, #photo-button, #night-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Mars expedition:', error);
     }
@@ -435,7 +443,7 @@
         const loader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+            draco.setDecoderPath('vendor/draco/');
             loader.setDRACOLoader(draco);
         }
         return loader;
@@ -906,10 +914,11 @@
     }
     function showMoonlet(body) {
         clearMovement();
+        $('moonlet-dialog').dataset.body = body;
         $('moonlet-title').textContent = t(`${body}Name`);
         $('moonlet-text').textContent = t(`${body}Text`);
         const focusNames = { phobos: 'Phobos', deimos: 'Deimos', sun: 'Sun', earth: 'Earth' };
-        $('moonlet-link').href = `index.html?focus=${focusNames[body] || 'Mars'}`;
+        $('moonlet-link').href = `/?focus=${focusNames[body] || 'Mars'}`;
         $('moonlet-dialog').showModal();
     }
     function updateCamera() {
@@ -953,6 +962,7 @@
     function enter() {
         if (!ready) return;
         exploring = true;
+        if (discoveryUI?.start) discoveryUI.start();
         $('visor').hidden = false;
         if (audio) audio.start();
         $('arrival-card').hidden = true;
@@ -1253,7 +1263,6 @@
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }
-    $('language-button').addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; applyLanguage(); });
     $('begin-button').addEventListener('click', enter);
     document.querySelectorAll('[data-station]').forEach(button => button.addEventListener('click', () => relocate(Number(button.dataset.station))));
     $('help-button').addEventListener('click', () => { clearMovement(); $('guide-dialog').showModal(); });
@@ -1288,7 +1297,7 @@
         } catch (error) { notify('saveFailed'); }
     });
     $('moon-quality').value = preference;
-    $('return-orbit').href = `index.html?focus=Mars&quality=${preference}`;
+    $('return-orbit').href = `/?focus=Mars&quality=${preference}`;
     $('moon-quality').addEventListener('change', event => {
         try { localStorage.setItem(policy?.QUALITY_STORAGE_KEY || 'mzu-solar-quality', event.target.value); } catch (error) { savedQuality = ''; }
         const url = new URL(location.href);
@@ -1299,6 +1308,7 @@
     audio = window.MarsAudio ? window.MarsAudio.create() : null;
     try { soundEnabled = localStorage.getItem('mzu-mars-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
-    applyLanguage();
+    SiteLanguage.bind('language-button', applyLanguage);
+    $('loading-overlay').dataset.state = 'initialized';
     init();
 }());

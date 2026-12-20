@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Space Science Lab | Six Interactive Solar System Experiments</title>
+    <meta name="description" content="Compare jumps on other worlds, race a light pulse, change the Sun’s mass, line up eclipses, test the seasons and compare planet volumes. Six interactive experiments.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#080c16">
+    <link rel="canonical" href="https://www.3dsolarsystem.net/experiments.html">
+    <link rel="icon" href="favicon_io/favicon-32x32.png">
+    <link rel="stylesheet" href="experiments.css">
+    <script src="analytics.js"></script>
+    <link rel="stylesheet" href="site-language.css">
+</head>
+<body>
+    <header>
+        <a class="home" href="./"><span aria-hidden="true">←</span> <span data-zh="三维太阳系">3D Solar System</span></a>
+        <button id="lang-toggle" type="button">中文</button>
+    </header>
+    <main>
+        <div class="lab-title">
+            <h1 data-zh="太空科学实验室">Space science lab</h1>
+            <p data-zh="改变一个条件，看看会发生什么。">Change a condition and see what happens.</p>
+        </div>
+        <nav aria-label="Choose an experiment" data-zh-label="选择实验">
+            <a href="#jump" data-zh="星球跳跃">Gravity</a>
+            <a href="#light" data-zh="光速旅行">Light speed</a>
+            <a href="#mass" data-zh="太阳质量">Solar mass</a>
+            <a href="#eclipse" data-zh="日食与月食">Eclipses</a>
+            <a href="#seasons" data-zh="四季成因">Seasons</a>
+            <a href="#volume" data-zh="体积对比">Volume</a>
+        </nav>
+        <section class="lab" aria-labelledby="question">
+            <div class="stage">
+                <div class="stage-heading">
+                    <span id="number"></span>
+                    <h2 id="question"></h2>
+                </div>
+                <canvas id="view" width="1280" height="640" role="img" aria-labelledby="question" aria-describedby="readout explanation"></canvas>
+                <div id="readout" role="status"></div>
+            </div>
+            <div class="settings">
+                <div id="controls"></div>
+                <div class="buttons">
+                    <button type="button" id="run"></button>
+                    <button type="button" id="reset" data-zh="重置">Reset</button>
+                </div>
+                <p id="explanation"></p>
+                <details>
+                    <summary data-zh="计算方法与简化条件">How it works</summary>
+                    <p id="method"></p>
+                </details>
+            </div>
+        </section>
+        <div class="under">
+            <a href="gravity-sandbox.html" data-zh="在引力沙盒中自己搭建系统 ↗">Build a system in the Gravity Sandbox ↗</a>
+            <a href="#light" id="next"></a>
+        </div>
+        <footer>
+            <span data-zh="数据与延伸阅读">Data and further reading</span>
+            <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" data-zh="JPL 行星参数">JPL planet data</a>
+            <a href="https://ssd.jpl.nasa.gov/astro_par.html" data-zh="天文常数">Constants</a>
+            <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" data-zh="行星轨道">Orbits</a>
+            <a href="https://science.nasa.gov/moon/facts/" data-zh="NASA 月球资料">NASA Moon</a>
+            <a href="https://science.nasa.gov/eclipses/types/" data-zh="NASA 日月食">Eclipses</a>
+            <a href="https://spaceplace.nasa.gov/seasons/en/" data-zh="四季成因">Seasons</a>
+        </footer>
+    </main>
+    <noscript>Enable JavaScript for the interactive lab.</noscript>
+    <script src="site-language.js"></script>
+    <script src="locales/tools.js"></script>
+    <script src="experiment-models.js"></script>
+    <script src="planet-disc.js"></script>
+    <script src="experiments.js"></script>
+</body>
+</html>
