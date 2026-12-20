@@ -108,7 +108,7 @@
     function updateStatic() {
         root.document.documentElement.lang = language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language;
         root.document.querySelectorAll('[data-i18n]').forEach(function (node) { node.textContent = T(node.dataset.i18n); });
-        root.document.title = T('Today’s Solar System') + ' | 3D Solar System';
+        root.document.title = T('Today’s Solar System') + ' | ' + T('3D Solar System');
         $('language-button').title = T('Switch language') || 'Switch language';
         root.document.querySelector('.event-filters').setAttribute('aria-label',T('Event filters'));
         if ($('date-previous')) $('date-previous').setAttribute('aria-label', language === 'zh' ? '前一天' : language === 'pt' ? 'Dia anterior' : language === 'es' ? 'Día anterior' : 'Previous day');
@@ -178,8 +178,8 @@
         tomorrow.setHours(24,0,0,80);
         missionTimer = setTimeout(renderMission, Math.max(100,tomorrow-Date.now()));
     }
-    function eventTitle(event) { return event.type === 'opposition' ? planetName(event.object) + ' ' + T('at opposition') : T(event.key); }
-    function eventDetail(event) { return event.type === 'opposition' ? (language === 'zh' ? 'JPL 近似元素计算 · 距角接近 180°' : language === 'pt' ? 'Calculado com elementos aproximados da JPL · elongação perto de 180°' : language === 'es' ? 'Calculado con elementos aproximados de JPL · elongación cercana a 180°' : event.detail) : (language === 'zh' ? event.detail.replace('NASA catalog', 'NASA 食典') : language === 'pt' ? 'Catálogo da NASA · ' + T(event.key).toLowerCase() : language === 'es' ? 'Catálogo de NASA · ' + T(event.key).toLowerCase() : event.detail); }
+    function eventTitle(event) { return event.type === 'opposition' ? planetName(event.object) + (language === 'zh' ? '' : ' ') + T('at opposition') : T(event.key); }
+    function eventDetail(event) { return event.type === 'opposition' ? (language === 'zh' ? 'JPL 近似元素计算 · 距角接近 180°' : language === 'pt' ? 'Calculado com elementos aproximados da JPL · elongação perto de 180°' : language === 'es' ? 'Calculado con elementos aproximados de JPL · elongación cercana a 180°' : event.detail) : (language === 'zh' ? (event.key.includes('solar') ? 'NASA 日食目录' : 'NASA 月食目录') : language === 'pt' ? 'Catálogo da NASA · ' + T(event.key).toLowerCase() : language === 'es' ? 'Catálogo de NASA · ' + T(event.key).toLowerCase() : event.detail); }
     function renderEvents() {
         var year = $('event-year').value, list = allEvents().filter(function (event) { return event.date.slice(0, 4) === year && (selectedFilter === 'all' || event.type === selectedFilter); });
         $('event-count').textContent = number(list.length, 0) + ' ' + T('events') || '';
@@ -199,7 +199,12 @@
         var jd = jdForSelection(selectedDate);
         $('date-input').value = selectedDate;
         if (syncEventYear || !eventYearInitialized) {
-            if ([].some.call($('event-year').options, function (option) { return option.value === selectedDate.slice(0, 4); })) $('event-year').value = selectedDate.slice(0, 4);
+            // Near year-end, show the year of the next event on a visit to today's sky.
+            // Keep a manually chosen historical date aligned with its calendar year.
+            var upcoming = selectedDate === currentIso() ? selectedEvent(selectedDate) : null;
+            var year = Number((upcoming ? upcoming.date : selectedDate).slice(0,4));
+            var years = $('event-year').options;
+            $('event-year').value = String(Math.max(Number(years[0].value),Math.min(year,Number(years[years.length-1].value))));
             eventYearInitialized = true;
         }
         updateDateButtons(); renderSnapshot(jd, selectedDate); renderPlanets(jd, selectedDate); renderPhases(jd); renderMission(); renderEvents();

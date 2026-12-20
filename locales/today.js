@@ -1,6 +1,7 @@
 (function (root) {
     'use strict';
     var STRINGS = {
+        "3D Solar System": ["三维太阳系", "Sistema Solar 3D", "Sistema Solar 3D"],
         "Today’s sky": ["今日天空", "Céu de hoje", "Cielo de hoy"],
         "Open the 3D explorer": ["打开三维探索器", "Abrir o explorador 3D", "Abrir el explorador 3D"],
         "Distances now": ["实时距离", "Distâncias agora", "Distancias ahora"],
