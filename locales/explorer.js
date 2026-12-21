@@ -1,5 +1,9 @@
 // English source → Brazilian Portuguese and Spanish.
 SiteLanguage.register({
+    "Enhanced colors · cloud detail": ["Cores realçadas · detalhes das nuvens","Colores realzados · detalles de las nubes"],
+    "Approximate natural colors": ["Cores naturais aproximadas","Colores naturales aproximados"],
+    "Show approximate natural colors": ["Ver cores naturais aproximadas","Ver colores naturales aproximados"],
+    "Show enhanced colors": ["Ver cores realçadas","Ver colores realzados"],
     "Visible light · illustration": ["Luz visível · ilustração","Luz visible · ilustración"],
     "Extreme UV · 304 Å · simulated colors": ["Ultravioleta extremo · 304 Å · cores simuladas","Ultravioleta extremo · 304 Å · colores simulados"],
     "Show visible light": ["Ver luz visível","Ver luz visible"],

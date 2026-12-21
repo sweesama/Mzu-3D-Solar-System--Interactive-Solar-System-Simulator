@@ -9,7 +9,8 @@
         // Uniforms for shaders that need time
         const shaderUniforms = {
             time: { value: 0 },
-            extremeUV: { value: false }
+            extremeUV: { value: true },
+            enhancedIceColors: { value: false }
         };
         // Raycaster for object picking
         const raycaster = new THREE.Raycaster();
@@ -2764,18 +2765,23 @@ self.onmessage = function(e) {
             // 行星表面接收自己卫星的影子（如木卫一投在木星上的黑点）；卫星创建时会加入这个数组
             const planetOccluders = [];
             planetMesh.userData.eclipseOccluders = planetOccluders;
-            // Suppress the strong false-color contrast of the legacy ice
-            // giant maps. Keep spatial cloud variation in linear light.
+            // Use the same surface map for both views. The approximate natural
+            // palette retains some chroma from the bands as well as luminance.
+            // Enhanced mode uses the original map with no colour remapping.
             if (planetData.isNeptune || planetData.isUranus) {
                 planetMaterial.onBeforeCompile = shader => {
+                    shader.uniforms.enhancedIceColors = shaderUniforms.enhancedIceColors;
                     shader.uniforms.iceBase = { value: planetData.isNeptune
-                        ? new THREE.Vector3(0.30, 0.51, 0.59)
-                        : new THREE.Vector3(0.355, 0.565, 0.588) };
+                        ? new THREE.Vector3(0.265, 0.51, 0.62)
+                        : new THREE.Vector3(0.34, 0.57, 0.60) };
                     shader.uniforms.mapLuma = { value: planetData.isNeptune ? 0.113 : 0.54 };
-                    shader.fragmentShader = 'uniform vec3 iceBase; uniform float mapLuma;\n' +
+                    shader.fragmentShader = 'uniform bool enhancedIceColors; uniform vec3 iceBase; uniform float mapLuma;\n' +
                         shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-                            float cloudLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-                            diffuseColor.rgb = iceBase * clamp(1.0 + 0.30 * (cloudLuma / mapLuma - 1.0), 0.72, 1.45);`);
+                            if (!enhancedIceColors) {
+                                float cloudLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                                float bands = clamp(1.0 + 0.52 * (cloudLuma / mapLuma - 1.0), 0.60, 1.65);
+                                diffuseColor.rgb = mix(iceBase * bands, diffuseColor.rgb, 0.20);
+                            }`);
                 };
             }
             const systemLight = createSystemLight(planetMesh);
@@ -3858,15 +3864,13 @@ self.onmessage = function(e) {
                 renderer,
                 bakeSize: activeQuality === 'low' ? 768 : activeQuality === 'balanced' ? 1024 : 1536,
                 spikes: false,
-                intensity: 0.80,
-                starGain: 0.95,
                 constellations: !!window.SkyCatalog,
                 constellationMode: 'off',
                 dataMaps: false
             });
             sky.name = "starfield";
             skyGalaxyObject = sky;
-            sky.userData.exposure = 0.61;
+            sky.userData.exposure = 1;
             starTwinkleUniforms = sky.userData.setPixelRatio;
             scene.add(sky);
         }
@@ -4404,9 +4408,9 @@ self.onmessage = function(e) {
                         distance = isRealSize() ? objectRadius * 6 : Math.max(objectRadius * 4, 60); // 太阳保留较远距离
                         controls.minDistance = isRealSize() ? objectRadius * 1.5 : 20;
                     } else {
-                        // frameExplorerView normalizes the smaller unobscured
-                        // viewport dimension. Fit the entire ring with a margin.
-                        const ring = RING_BOUNDS_KM[tempObj.name];
+                        // Frame the disks of the ice giants. The faint outer rings
+                        // remain visible on zooming out. Fit Saturn and Haumea whole.
+                        const ring = data.isUranus || data.isNeptune ? null : RING_BOUNDS_KM[tempObj.name];
                         const diskRadius = ring ? objectRadius * ring[1] / BODY_AXES_KM[tempObj.name][0] : 0;
                         distance = Math.max(objectRadius * 2.5, diskRadius * 2.28);
                         controls.minDistance = Math.max(1e-5, objectRadius * 1.2);
@@ -4889,10 +4893,12 @@ self.onmessage = function(e) {
                 // 正对太阳中心（夹角 < ~15°）俯瞰太阳系时抑制自动聚光灯，保持初始太阳系画面纯净；视线移向周围星空时自动浮现
                 const camLen = camera.position.length() || 1;
                 const toSunDot = -(_skyViewDir.x * camera.position.x + _skyViewDir.y * camera.position.y + _skyViewDir.z * camera.position.z) / camLen;
-                // Keep the chart legible. In the unassisted view, attenuate
-                // faint stars gradually when looking into a bright Sun.
-                const glare = _sunOcclusionVisible ? THREE.MathUtils.smoothstep(toSunDot, 0.78, 1) : 0;
-                const skyExposure = starMapEnabled ? 1 : 0.90 - 0.29 * glare;
+                // Preserve the full Milky Way in the overview. Dim the sky only
+                // when the unobstructed solar disk fills a larger part of the view.
+                const sunSize = sunRadiusVisual * sun.scale.x * camera.zoom / camLen;
+                const glare = _sunOcclusionVisible && !starMapEnabled
+                    ? THREE.MathUtils.smoothstep(sunSize, 0.05, 0.13) * THREE.MathUtils.smoothstep(toSunDot, 0.78, 1) : 0;
+                const skyExposure = 1 - 0.32 * glare;
                 const skyInfo = skyGalaxyObject.userData;
                 skyInfo.exposure += (skyExposure - skyInfo.exposure) * (1 - Math.exp(-5 * frameDelta));
                 skyInfo.setFade(skyInfo.exposure);

@@ -1093,7 +1093,7 @@ body.embed-mode #clean-view-exit { display: none !important; }
     font-size: 12px;
     font-weight: 650;
 }
-#solar-band-toggle { min-height: 36px; padding-inline: 12px; margin-block: 4px; }
+.illustration-toggle { min-height: 36px; padding-inline: 12px; margin-block: 4px; }
 .observation-zoom {
     position: relative; display: block; width: 100%; padding: 0; border: none;
     background: transparent; cursor: zoom-in; border-radius: 7px;

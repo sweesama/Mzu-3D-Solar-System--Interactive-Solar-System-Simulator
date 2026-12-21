@@ -196,12 +196,13 @@ function refreshAssetNote() {
     }
 }
 
-// The stylised 304 Å view is opt-in and only lasts for the Sun card.
+// Keep each display choice while navigating. A new visit starts in
+// simulated extreme UV for the Sun and approximate natural colours for ice giants.
 function updateSolarIllustration(data, note) {
     const solar = data.type === 'Star';
-    let button = document.getElementById('solar-band-toggle');
-    if (!solar) {
-        shaderUniforms.extremeUV.value = false;
+    const iceGiant = data.isNeptune || data.isUranus;
+    let button = document.querySelector('#info-solar-fields .illustration-toggle');
+    if (!solar && !iceGiant) {
         if (button) button.hidden = true;
         const caption = data.name === 'Moon' ? (isZh() ? "月球轨道为示意，位置和月相不随行星日历更新。" : SiteLanguage.t("Illustrative orbit. The Moon’s position and phase do not follow the calendar."))
             : data.type === 'Comet' ? (isZh() ? "示例轨道，彗星位置仅作演示。" : SiteLanguage.t("Example orbit. The comet’s position is illustrative."))
@@ -214,20 +215,30 @@ function updateSolarIllustration(data, note) {
     }
     if (!button) {
         button = document.createElement('button');
-        button.id = 'solar-band-toggle';
         button.type = 'button';
-        button.className = 'info-mini-btn';
+        button.className = 'info-mini-btn illustration-toggle';
         button.setAttribute('aria-describedby', note.id);
         note.after(button);
     }
+    button.id = solar ? 'solar-band-toggle' : 'ice-color-toggle';
     button.hidden = note.hidden = false;
+    const mode = solar ? shaderUniforms.extremeUV : shaderUniforms.enhancedIceColors;
     const refresh = () => {
-        const uv = shaderUniforms.extremeUV.value;
+        if (iceGiant) {
+            note.textContent = mode.value
+                ? (isZh() ? "增强色示意 · 突出云层差异" : SiteLanguage.t("Enhanced colors · cloud detail"))
+                : (isZh() ? "近似自然色" : SiteLanguage.t("Approximate natural colors"));
+            button.textContent = mode.value
+                ? (isZh() ? "切换到近似自然色" : SiteLanguage.t("Show approximate natural colors"))
+                : (isZh() ? "切换到增强色" : SiteLanguage.t("Show enhanced colors"));
+            return;
+        }
+        const uv = mode.value;
         note.textContent = uv ? (isZh() ? "极紫外 · 304 Å · 模拟配色" : SiteLanguage.t("Extreme UV · 304 Å · simulated colors")) : (isZh() ? "可见光示意" : SiteLanguage.t("Visible light · illustration"));
         button.textContent = uv ? (isZh() ? "切换到可见光" : SiteLanguage.t("Show visible light")) : (isZh() ? "切换到极紫外" : SiteLanguage.t("Show extreme UV"));
     };
     button.onclick = () => {
-        shaderUniforms.extremeUV.value = !shaderUniforms.extremeUV.value;
+        mode.value = !mode.value;
         refresh();
     };
     refresh();
@@ -597,7 +608,6 @@ function fillSkyObjectInfo(item) {
     const solarFields = document.getElementById('info-solar-fields');
     const skyFields = document.getElementById('info-sky-fields');
     if (!skyFields || !item) return;
-    shaderUniforms.extremeUV.value = false;
     lastInspected = { kind: 'sky', data: item };
     refreshAssetNote();
     if (solarFields) solarFields.hidden = true;
@@ -1500,7 +1510,6 @@ function setupExperienceUi() {
         }
         focusReturn=null;
         lastInspected = null;
-        shaderUniforms.extremeUV.value = false;
         if (window.SKY_EXPLORER) window.SKY_EXPLORER.clearSkySelection();
     });
     document.getElementById('music-button').addEventListener('click', toggleMusic);

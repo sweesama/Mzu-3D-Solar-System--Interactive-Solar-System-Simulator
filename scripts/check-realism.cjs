@@ -2,7 +2,7 @@
 // Run from the project root. Exercise the same scene graph, not a copy of
 // the orientation math. Solstice times in UT from https://aa.usno.navy.mil/data/Earth_Seasons
 const assert = require('node:assert/strict');
-const { run } = require('./browser-test-server.cjs');
+const { run, switchLanguage } = require('./browser-test-server.cjs');
 run(async (browser, baseURL) => {
     const page = await browser.newPage({baseURL, viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     const errors = [], images = [];
@@ -72,15 +72,47 @@ run(async (browser, baseURL) => {
         assert.ok(data.flux>0.001 && data.flux<0.0013);
     }
     console.log('Four scales, lunar plane, ring clearances and seasonal latitudes',samples[0].latitudes);
-    await page.evaluate(()=>focusCelestialObject('Sun',{duration:0,source:'cosmos-search'}));
+    const focus = async name => {
+        await page.evaluate(n=>focusCelestialObject(n,{duration:0,source:'cosmos-search'}),name);
+        await page.waitForFunction(n=>window.CURRENT_FOCUS === n && !isTransitioningCamera,name);
+    };
+    const isUV = () => page.evaluate(()=>shaderUniforms.extremeUV.value);
+    assert.ok(await isUV(), 'The overview defaults to simulated 304 Å');
+    assert.ok(await page.evaluate(()=>skyGalaxyObject.userData.exposure > 0.99), 'Full galaxy in overview');
     const toggle = page.locator('#solar-band-toggle');
-    await page.waitForSelector('#solar-band-toggle',{state:'attached'});
-    assert.equal(await page.evaluate(()=>shaderUniforms.extremeUV.value),false);
-    await toggle.evaluate(btn=>btn.click());
-    assert.ok(await page.evaluate(()=>shaderUniforms.extremeUV.value));
+    await focus('Sun');
     assert.match(await page.innerText('#simulation-note'),/304/);
+    await toggle.click();
+    assert.equal(await isUV(),false);
+    assert.match(await page.innerText('#simulation-note'),/可见光/);
+    const colors = page.locator('#ice-color-toggle');
+    for (const name of ['Neptune','Uranus']) {
+        await focus(name);
+        assert.equal(await isUV(),false);
+        assert.match(await page.innerText('#simulation-note'),/自然色/);
+        const ratio = await page.evaluate(n=>{
+            const mesh = findCelestialObject(n).mesh;
+            return camera.position.distanceTo(mesh.getWorldPosition(new THREE.Vector3())) / getWorldRadius(mesh,mesh.userData.radius);
+        },name);
+        assert.ok(Math.abs(ratio-2.5)<0.02, name+' disk close-up '+ratio);
+        await colors.click();
+        assert.ok(await page.evaluate(()=>shaderUniforms.enhancedIceColors.value));
+        for (const lang of ['pt','es','en','zh']) {
+            await switchLanguage(page,lang);
+            assert.match(await colors.textContent(),{pt:/cores naturais/,es:/colores naturales/,en:/natural colors/,zh:/自然色/}[lang]);
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        }
+        await colors.click();
+        assert.equal(await page.evaluate(()=>shaderUniforms.enhancedIceColors.value),false);
+    }
+    await focus('Earth');
+    assert.ok(await colors.isHidden());
+    await focus('Sun');
+    assert.equal(await isUV(),false);
+    await toggle.click();
+    assert.ok(await isUV());
     await page.evaluate(()=>focusSkyObject('OrionNebula',{duration:0}));
-    assert.equal(await page.evaluate(()=>shaderUniforms.extremeUV.value),false);
+    assert.ok(await isUV());
     assert.deepEqual(images,[],'No observation images before opt-in');
     const viewer = page.locator('#info-observation-photo');
     const targets = await page.evaluate(()=>SkyCatalog.DEEP_SKY.map(o=>o.id));
@@ -103,11 +135,11 @@ run(async (browser, baseURL) => {
     await enlarged.waitFor({state:'detached'});
     assert.equal(await viewer.evaluate(el => el.open),true);
     for (const lang of ['pt','es','en','zh']) {
-        await page.evaluate(l=>applyInterfaceLanguage(l,true),lang);
+        await switchLanguage(page,lang);
         await page.waitForFunction(()=>document.querySelector('#info-observation-photo img')?.naturalWidth>0);
         assert.match(await viewer.locator('summary').textContent(),{pt:/telescópio/,es:/telescopio/,en:/Telescope/,zh:/观测/}[lang]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
     assert.deepEqual(errors,[]);
-    console.log('Passed Sun mode and all eight local observation images with four-language switching');
+    console.log('Passed Sun and ice giant modes and all eight local observation images with four-language switching');
 });
