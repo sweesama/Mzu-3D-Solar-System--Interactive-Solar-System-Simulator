@@ -355,7 +355,7 @@ function fillObjectInfo(data) {
     document.getElementById('info-panel').style.display = 'block';
 }
 
-// Official, local observation plates for the eight deep-sky targets. These
+// Official, local observation plates for the deep-sky targets. These
 // are intentionally kept beside the panel renderer so the image is requested
 // only after a visitor selects a target and opens its details disclosure.
 const OBSERVATION_PHOTOS = Object.freeze({
@@ -449,6 +449,21 @@ const OBSERVATION_PHOTOS = Object.freeze({
         },
         credit: 'ESO/Digitized Sky Survey 2. Acknowledgements: Davide De Martin',
         alt: { en: 'Wide-field optical image of the Small Magellanic Cloud', zh: '小麦哲伦云宽场光学图像', pt: 'Imagem óptica de campo amplo da Pequena Nuvem de Magalhães', es: 'Imagen óptica de campo amplio de la Pequeña Nube de Magallanes' }
+    },
+    CrabNebula: {
+        image: 'textures/crab3d_xray.jpg',
+        source: 'https://chandra.harvard.edu/photo/2020/crab3d/more.html',
+        field: '≈ 4.6′',
+        instrument: 'Chandra',
+        band: { en: 'X-rays', zh: 'X 射线', pt: 'Raios X', es: 'Rayos X' },
+        processing: {
+            en: 'Blue represents X-ray emission in the inner nebula.', zh: '蓝色表示星云内区的 X 射线辐射。',
+            pt: 'O azul representa a emissão de raios X no interior da nebulosa.', es: 'El azul representa la emisión de rayos X en el interior de la nebulosa.'
+        },
+        credit: 'NASA/CXC/SAO',
+        usage: 'https://chandra.si.edu/photo/image_use.html',
+        usageLabel: { en: 'Image use', zh: '使用说明', pt: 'Uso da imagem', es: 'Uso de la imagen' },
+        alt: { en: 'X-ray rings and jets around the Crab pulsar', zh: '蟹状星云脉冲星周围的 X 射线环和喷流', pt: 'Anéis e jatos de raios X ao redor do pulsar do Caranguejo', es: 'Anillos y chorros de rayos X alrededor del púlsar del Cangrejo' }
     },
     Coalsack: {
         image: 'textures/observations/eso1539a.jpg',
@@ -563,10 +578,10 @@ function renderObservationPhoto(item, skyFields, actionsEl) {
         credit.className = 'info-observation-credit';
         credit.append(document.createTextNode(`${labels.credit}: ${observation.credit} · `));
         const license = document.createElement('a');
-        license.href = 'https://creativecommons.org/licenses/by/4.0/';
+        license.href = observation.usage || 'https://creativecommons.org/licenses/by/4.0/';
         license.target = '_blank';
         license.rel = 'noopener noreferrer';
-        license.textContent = labels.license;
+        license.textContent = observation.usageLabel ? localized(observation.usageLabel) : labels.license;
         credit.appendChild(license);
         body.appendChild(credit);
 
@@ -649,6 +664,16 @@ function fillSkyObjectInfo(item) {
         subtitleEl.textContent = zh
             ? (item.kind === 'asterism' ? '经典夜空认星路标' : (item.kindZh || '深空地标'))
             : (item.kind === 'asterism' ? 'Classic sky landmark pattern' : (item.category || 'Deep-sky object'));
+    }
+
+    document.getElementById('crab-explore')?.remove();
+    if (item.id === 'CrabNebula') {
+        const enter = document.createElement('a');
+        enter.id = 'crab-explore';
+        enter.className = 'info-expedition-cta';
+        enter.href = 'crab-nebula.html?lang=' + window.UI_LANG;
+        enter.textContent = zh ? '进入蟹状星云 3D' : SiteLanguage.t('Explore the Crab Nebula in 3D');
+        subtitleEl.after(enter);
     }
 
     // 1. 光的时间胶囊（按当前语言单语清晰展示）
@@ -1216,6 +1241,7 @@ function setupCosmosSearch() {
         const zh = isZh();
         return [
             { kind: 'star', id: 'Sirius', en: 'Sirius', zh: '天狼星', subtitle: zh ? '夜空最亮恒星 · 8.6 光年' : 'Brightest night star · 8.6 ly', target: window.SkyCatalog.findSkyTarget('Sirius') },
+            { kind: 'deepsky', id: 'CrabNebula', en: 'Crab Nebula (M1)', zh: '蟹状星云 (M1)', subtitle: zh ? '飞入星云 · 3D' : 'Fly into the nebula · 3D', target: window.SkyCatalog.findSkyTarget('CrabNebula') },
             { kind: 'asterism', id: 'BigDipper', en: 'Big Dipper', zh: '北斗七星', subtitle: zh ? '北方夜空标志性勺子' : 'Classic northern ladle', target: window.SkyCatalog.findSkyTarget('BigDipper') },
             { kind: 'constellation', id: 'Ori', en: 'Orion', zh: '猎户座', subtitle: zh ? '冬季代表星座' : 'Constellation · The Hunter', target: window.SkyCatalog.findSkyTarget('Ori') },
             { kind: 'solar', id: 'Saturn', en: 'Saturn', zh: '土星', subtitle: zh ? '拥有壮观光环的气态巨行星' : 'Ringed gas giant' },

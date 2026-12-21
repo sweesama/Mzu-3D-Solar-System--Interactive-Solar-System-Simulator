@@ -1,7 +1,7 @@
 'use strict';
 
 // Static guard for the local, opt-in deep-sky observation viewer. This keeps
-// the eight official IDs, local asset names and attribution links together
+// the official IDs, local asset names and attribution links together
 // without starting WebGL or issuing any network request.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -35,6 +35,13 @@ for (const [id, imageId] of ids) {
     assert.match(experience, /source: 'https:\/\/(?:esahubble|esawebb|www\.eso)\./, `${id} official source missing`);
 }
 
+const crab = experience.slice(experience.indexOf('    CrabNebula: {'), experience.indexOf('    Coalsack: {'));
+assert.ok(crab.includes("image: 'textures/crab3d_xray.jpg'"));
+assert.equal(fs.readFileSync('textures/crab3d_xray.jpg').readUInt16BE(0),0xffd8);
+assert.ok(crab.includes('https://chandra.harvard.edu/photo/2020/crab3d/more.html'));
+assert.ok(crab.includes('NASA/CXC/SAO'));
+assert.ok(crab.includes('https://chandra.si.edu/photo/image_use.html'));
+
 for (const selector of [
     '.info-observation', '.info-observation-body', '.info-observation-image',
     '.info-observation-meta', '.info-observation-credit', '.info-observation-source'
@@ -43,4 +50,4 @@ for (const selector of [
 // The viewer must not put a literal src on the generated image before the
 // disclosure is opened. The only assignment is inside the toggle loader.
 assert.doesNotMatch(experience, /image\.setAttribute\(['"]src['"]/);
-console.log(`Observation viewer metadata passed for ${ids.length} official targets`);
+console.log(`Observation viewer metadata passed for ${ids.length + 1} official targets`);

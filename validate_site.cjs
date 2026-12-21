@@ -111,6 +111,14 @@ assert.ok(proxima && Math.abs(proxima.ly - 4.25) < 0.05, 'Proxima Centauri must 
 assert.equal(skyCatalog.search('射手座')[0].id, 'Sgr', 'Common Chinese zodiac alias must resolve to Sagittarius');
 assert.equal(skyCatalog.search('土卫六', [{ displayName: 'Titan', type: 'Moon' }])[0].id, 'Titan', 'Chinese moon search must match Titan');
 assert.equal(skyCatalog.pickStarByDirection(...sirius.vec).id, 'Sirius', 'Directional star picker must hit Sirius');
+for (const name of ['M1', '蟹状星云', 'Crab Nebula', 'Nebulosa del Cangrejo', 'Nebulosa do Caranguejo']) {
+    assert.equal(skyCatalog.search(name)[0].id, 'CrabNebula');
+}
+const crabEpoch = skyCatalog.describeLightTravel(6500);
+assert.match(crabEpoch.eraEn, /BCE/);
+assert.match(crabEpoch.eraZh, /公元前/);
+assert.match(skyCatalog.describeLightTravel(1350).eraEn, /\d+ CE/);
+assert.match(skyCatalog.describeLightTravel(new Date().getUTCFullYear()).eraZh, /纪年之初/);
 assert.ok(skyCatalog.describeLightTravel(2540000).eraZh.includes('石器'), 'Light-travel capsule must contextualize extragalactic distances');
 const lunar = loadBrowserModule('lunar-terrain.js', 'LunarTerrain');
 const surface = lunar.createSurface(960, 192);

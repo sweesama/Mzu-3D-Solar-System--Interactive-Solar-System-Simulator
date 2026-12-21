@@ -6,6 +6,7 @@ const { run, switchLanguage } = require('./browser-test-server.cjs');
 run(async (browser, baseURL) => {
     const page = await browser.newPage({baseURL, viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     const errors = [], images = [];
+    let models = 0;
     page.setDefaultTimeout(60000);
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => {
@@ -14,7 +15,8 @@ run(async (browser, baseURL) => {
     page.on('response', res => { if (res.status() >= 400) errors.push(res.url()); });
     await page.route('**/*', route => {
         const url = new URL(route.request().url());
-        if (url.pathname.includes('/textures/observations/')) images.push(url.pathname);
+        if (url.pathname.endsWith('/models/crab-nebula.glb')) models++;
+        if (url.pathname.includes('/textures/observations/') || url.pathname.endsWith('/textures/crab3d_xray.jpg')) images.push(url.pathname);
         if (url.origin === baseURL || !/^https?:$/.test(url.protocol)) return route.continue();
         errors.push('Unexpected external request ' + url.origin);
         return route.abort();
@@ -116,16 +118,18 @@ run(async (browser, baseURL) => {
     assert.deepEqual(images,[],'No observation images before opt-in');
     const viewer = page.locator('#info-observation-photo');
     const targets = await page.evaluate(()=>SkyCatalog.DEEP_SKY.map(o=>o.id));
-    assert.equal(targets.length,8);
+    assert.equal(targets.length,9);
     for (const id of targets) {
         await page.evaluate(name=>focusSkyObject(name,{duration:0}),id);
         assert.equal(await viewer.getAttribute('data-target'),id);
         assert.equal(await viewer.locator('img').getAttribute('src'),null);
         await viewer.evaluate(node=>{node.open=true;});
         await page.waitForFunction(()=>document.querySelector('#info-observation-photo img')?.naturalWidth>0);
-        assert.ok(await viewer.locator('a[href*="creativecommons.org"]').count());
+        const isCrab = id==='CrabNebula';
+        assert.equal(await page.locator('#crab-explore').count(), isCrab ? 1 : 0);
+        assert.ok(await viewer.locator(isCrab ? 'a[href*="chandra.si.edu/photo/image_use.html"]' : 'a[href*="creativecommons.org"]').count());
     }
-    assert.equal(new Set(images).size,8);
+    assert.equal(new Set(images).size,9);
     await viewer.locator('.observation-zoom').evaluate(button => button.click());
     const enlarged = page.locator('dialog.observation-preview[open]');
     await enlarged.waitFor();
@@ -140,6 +144,36 @@ run(async (browser, baseURL) => {
         assert.match(await viewer.locator('summary').textContent(),{pt:/telescópio/,es:/telescopio/,en:/Telescope/,zh:/观测/}[lang]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
+    const search = page.locator('#cosmos-search-input');
+    if (!await search.isVisible()) await page.locator('#quick-search-open').click();
+    for (const term of ['蟹状星云', 'M1']) {
+        await search.fill(term);
+        assert.match(await page.locator('#cosmos-match-0 strong').innerText(),/蟹状星云/);
+    }
+    await search.press('Enter');
+    const enter = page.locator('#crab-explore');
+    await enter.waitFor();
+    for (const lang of ['pt','es','en','zh']) {
+        await switchLanguage(page,lang);
+        assert.match(await enter.innerText(),{pt:/Caranguejo/,es:/Cangrejo/,en:/Crab/,zh:/蟹状星云/}[lang]);
+        await page.waitForFunction(lang => document.querySelector('#info-sky-era').textContent.includes(
+            {pt:'a.C.',es:'a. C.',en:'BCE',zh:'公元前'}[lang]), lang);
+        assert.equal(await enter.getAttribute('href'),'crab-nebula.html?lang='+lang);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    assert.equal(models,0,'The solar system never preloads the nebula model');
+    await enter.click();
+    await page.waitForSelector('body[data-scene="ready"] #space');
+    assert.equal(new URL(page.url()).pathname,'/crab-nebula.html');
+    assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN');
+    assert.equal(models,1);
+    await page.locator('#home').click();
+    await page.waitForSelector('#loading-screen[hidden]',{state:'attached'});
+    assert.equal(new URL(page.url()).pathname,'/');
+    assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN');
+    await page.goto('/zh-cn/?focus=CrabNebula&quality=low',{waitUntil:'domcontentloaded'});
+    await enter.waitFor();
+    assert.equal(models,1);
     assert.deepEqual(errors,[]);
-    console.log('Passed Sun and ice giant modes and all eight local observation images with four-language switching');
+    console.log('Passed Sun and ice giant modes and all nine local observation images, M1 search, 3D entry and return with four languages');
 });

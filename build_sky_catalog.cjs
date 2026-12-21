@@ -369,7 +369,7 @@ for (const feat of asterismsRaw.features) {
     });
 }
 
-// ---------- 7. 精选 8 个深空地标（与银河着色器中的真实天体一一对应） ----------
+// ---------- 7. 精选深空地标（赤经、赤纬均为 J2000 角度） ----------
 const deepSky = [
     {
         id: 'GalacticCenter', en: 'Galactic Center (Sgr A*)', zh: '银河系中心',
@@ -419,6 +419,14 @@ const deepSky = [
         kind: 'Satellite Galaxy', kindZh: '伴星系', ra: 13.187, dec: -72.829, ly: 200000,
         storyEn: 'A dwarf galaxy containing several hundred million stars, paired with the Large Magellanic Cloud in the southern sky.',
         storyZh: '拥有数亿颗恒星的矮伴星系，与大麦哲伦云在南半球夜空中成双成对出现。'
+    },
+    // J2000 position and approximate distance from https://chandra.harvard.edu/photo/2020/crab3d/
+    {
+        id: 'CrabNebula', en: 'Crab Nebula (M1)', zh: '蟹状星云',
+        aliases: ['M1', 'M 1', 'NGC 1952', 'NGC1952', 'Messier 1', 'Crab Nebula', '蟹狀星雲', 'xiezhuangxingyun', 'Nebulosa del Cangrejo', 'Nebulosa do Caranguejo'],
+        kind: 'Supernova Remnant', kindZh: '超新星遗迹', ra: 83.6333333, dec: 22.0144444, ly: 6500,
+        storyEn: 'A pulsar powers the rings and jets inside this remnant of a supernova seen in 1054.',
+        storyZh: '公元 1054 年人们目睹的超新星爆发留下了这片遗迹。中心的脉冲星仍在为环状盘和喷流供能。'
     },
     {
         id: 'Coalsack', en: 'Coalsack Nebula', zh: '煤袋暗星云',
@@ -537,23 +545,24 @@ const runtimeCode = `// 宇宙探索天文目录与纯函数检索模块（由 b
             travelZh = \`光需奔跑约 \${rounded} 年\`;
             eraEn = \`This light began its journey within a single human lifetime — roughly \${rounded} years ago.\`;
             eraZh = \`这束光在大约 \${rounded} 年前出发——刚好跨越人类一生的尺度。\`;
-        } else if (ly < 1000) {
-            const rounded = Math.round(ly / 5) * 5;
-            travelEn = \`~\${rounded.toLocaleString()} years at light speed\`;
-            travelZh = \`光需奔跑约 \${rounded} 年\`;
-            const hist = rounded < 260 ? ['the Industrial Revolution', '工业革命早期']
-                : rounded < 650 ? ['the Renaissance & Ming Dynasty', '文艺复兴与明朝时期']
-                : ['the Middle Ages & Song–Tang era', '唐宋至中世纪时期'];
-            eraEn = \`This light left ~ \${rounded} years ago, during \${hist[0]} on Earth.\`;
-            eraZh = \`这束光大约在 \${rounded} 年前出发，那时地球上正值\${hist[1]}。\`;
         } else if (ly < 50000) {
-            const rounded = Math.round(ly / 100) * 100;
-            travelEn = \`~\${rounded.toLocaleString()} years at light speed\`;
-            travelZh = \`光需奔跑约 \${rounded.toLocaleString()} 年\`;
-            const hist = rounded < 6000 ? ['the dawn of ancient civilizations', '人类早期文明诞生之时']
-                : ['the last Ice Age', '地球末次冰河时代'];
-            eraEn = \`This light has traveled for ~\${rounded.toLocaleString()} years — since \${hist[0]}.\`;
-            eraZh = \`这束光在太空中跋涉了约 \${rounded.toLocaleString()} 年——出发时地球上还是\${hist[1]}。\`;
+            // Distances are estimates. Round the epoch rather than attributing
+            // every object in a broad range to the same event in human history.
+            const period = ly < 1000 ? 5 : 100;
+            const rounded = Math.round(ly / period) * period;
+            travelEn = \`~\${rounded.toLocaleString('en-US')} years at light speed\`;
+            travelZh = \`光行时间约 \${rounded.toLocaleString('zh-CN')} 年\`;
+            const precision = ly < 1000 ? 10 : ly < 10000 ? 100 : 1000;
+            const year = new Date().getUTCFullYear() - ly;
+            const epoch = Math.round(Math.abs(year > 0 ? year : year - 1) / precision) * precision;
+            if (epoch === 0) {
+                eraEn = 'The light reaching Earth today set out around the start of the Common Era.';
+                eraZh = '今天到达地球的光，大约在公元纪年之初出发。';
+            } else {
+                const date = year > 0 ? epoch + ' CE' : epoch + ' BCE';
+                eraEn = \`The light reaching Earth today set out around \${date}.\`;
+                eraZh = \`今天到达地球的光，大约在\${year > 0 ? '公元' : '公元前'} \${epoch} 年出发。\`;
+            }
         } else {
             const rounded = ly >= 1000000 ? \`\${(ly / 1000000).toFixed(2)} million\` : Math.round(ly / 1000) * 1000;
             const zhNum = ly >= 10000 ? \`\${(ly / 10000).toFixed(ly >= 1000000 ? 0 : 1)} 万\` : String(Math.round(ly));

@@ -477,6 +477,11 @@ SiteLanguage.register({
     "Carina Nebula": ["Nebulosa da Carina","Nebulosa de Carina"],
     "Large Magellanic Cloud": ["Grande Nuvem de Magalhães","Gran Nube de Magallanes"],
     "Small Magellanic Cloud": ["Pequena Nuvem de Magalhães","Pequeña Nube de Magallanes"],
+    "Fly into the nebula · 3D": ["Voar pela nebulosa · 3D","Volar por la nebulosa · 3D"],
+    "Crab Nebula (M1)": ["Nebulosa do Caranguejo (M1)","Nebulosa del Cangrejo (M1)"],
+    "Supernova Remnant": ["Remanescente de supernova","Remanente de supernova"],
+    "A pulsar powers the rings and jets inside this remnant of a supernova seen in 1054.": ["Um pulsar alimenta os anéis e jatos no interior deste remanescente de uma supernova observada em 1054.","Un púlsar alimenta los anillos y chorros en el interior de este remanente de una supernova observada en 1054."],
+    "Explore the Crab Nebula in 3D": ["Explorar a Nebulosa do Caranguejo em 3D","Explorar la Nebulosa del Cangrejo en 3D"],
     "Coalsack Nebula": ["Nebulosa do Saco de Carvão","Nebulosa del Saco de Carbón"],
     "The Queen's 'W'": ["O W de Cassiopeia","La W de Casiopea"],
     "Winter Hexagon": ["Hexágono de Inverno","Hexágono de Invierno"],
@@ -696,11 +701,7 @@ SiteLanguage.register({
     "☉ Return to Sun": ["☉ Voltar ao Sol","☉ Volver al Sol"],
     "Solar center": ["Centro do Sistema Solar","Centro del sistema solar"],
     "Centre": ["Centro","Centro"],
-    "the Industrial Revolution": ["a Revolução Industrial","la Revolución Industrial"],
-    "the Renaissance & Ming Dynasty": ["o Renascimento e a dinastia Ming","el Renacimiento y la dinastía Ming"],
-    "the Middle Ages & Song–Tang era": ["a Idade Média e as dinastias Song e Tang","la Edad Media y las dinastías Song y Tang"],
-    "the dawn of ancient civilizations": ["o início das civilizações antigas","el inicio de las civilizaciones antiguas"],
-    "the last Ice Age": ["a última era glacial","la última glaciación"],
+    "The light reaching Earth today set out around the start of the Common Era.": ["A luz que chega à Terra hoje partiu por volta do início da Era Comum.","La luz que llega hoy a la Tierra salió hacia el comienzo de la era común."],
     "Pollux": ["Pólux","Pólux"],
     "Aldebaran": ["Aldebarã","Aldebarán"],
     "Procyon": ["Procyon","Proción"],
@@ -750,6 +751,10 @@ SiteLanguage.register({
             return pick('Estrelas mais brilhantes: ', 'Estrellas más brillantes: ') + stars + pick('. Vistas da Terra parecem próximas, mas estão a distâncias muito diferentes.','. Desde la Tierra parecen cercanas, pero están a distancias muy distintas.');
         }
         if ((m = s.match(/^(.+) · (.+) ly$/))) return tr(m[1]) + ' · ' + num(m[2]) + ' al';
+        if ((m = s.match(/^The light reaching Earth today set out around (\d+) (CE|BCE)\.$/))) {
+            const era = m[2] === 'BCE' ? pick(' a.C.',' a. C.') : pick(' d.C.',' d. C.');
+            return pick('A luz que chega à Terra hoje partiu por volta de ','La luz que llega hoy a la Tierra salió hacia el año ') + m[1] + era;
+        }
         if (s.endsWith(' light-years')) return num(s.split(' ')[0]) + pick(' anos-luz',' años luz');
         if (s.endsWith(' yr')) return num(s.split(' ')[0]) + pick(' anos',' años');
         if (s.endsWith(' hr')) return num(s.split(' ')[0]) + ' h';
@@ -758,8 +763,6 @@ SiteLanguage.register({
             const n = num(m[1]) + (m[2] ? pick(' milhões de',' millones de') : '');
             const age = pick('Esta luz partiu há cerca de ','Esta luz salió hace unos ') + n + pick(' anos',' años');
             if (s.includes('sunlight')) return age + pick('. A luz do Sol leva só 8,3 minutos para chegar à Terra.','. La luz del Sol tarda solo 8,3 minutos en llegar a la Tierra.');
-            if (s.includes('during ')) return age + ', durante ' + tr(s.split('during ')[1].split(' on Earth')[0]) + '.';
-            if (s.includes('since ')) return age + ', ' + pick('na época de ','en la época de ') + tr(s.split('since ')[1].slice(0,-1)) + '.';
             if (s.includes('stone tools')) return age + pick(', quando os primeiros hominínios lascavam pedras.',', cuando los primeros homininos tallaban piedras.');
             if (s.includes('modern humans')) return age + pick(', quando os humanos modernos se espalhavam pela Terra.',', cuando los humanos modernos se expandían por la Tierra.');
             return age + '.';

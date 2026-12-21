@@ -1,0 +1,159 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { run, switchLanguage } = require('./browser-test-server.cjs');
+
+const stops = ['overview', 'pulsar', 'ring', 'jet'];
+const languageTags = { en: 'en', zh: 'zh-CN', pt: 'pt-BR', es: 'es' };
+
+function installLocalGuards(context, baseURL, { failGlb = false, failImages = false } = {}) {
+    context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        // Keep inline/data/blob assets usable while preventing accidental network access.
+        if (/^https?:$/.test(url.protocol) && url.origin !== baseURL) {
+            return route.abort();
+        }
+        if (failGlb && url.pathname.endsWith('/models/crab-nebula.glb')) return route.abort();
+        if (failImages && /\.(?:avif|gif|jpe?g|png|webp)$/i.test(url.pathname)) return route.abort();
+        return route.continue();
+    });
+}
+
+async function waitForScene(page, state = 'ready') {
+    await page.waitForSelector('#space');
+    await page.waitForFunction(expected => document.body.dataset.scene === expected, state, { timeout: 60000 });
+}
+
+async function checkSceneControls(page) {
+    assert.equal(await page.locator('[data-stop]').count(), 4);
+    for (const stop of stops) {
+        await page.locator(`[data-stop="${stop}"]`).click();
+        await page.waitForFunction(id => document.querySelector(`[data-stop="${id}"]`)?.getAttribute('aria-pressed') === 'true', stop);
+        assert.equal(await page.locator('[data-stop][aria-pressed="true"]').count(), 1);
+        assert.ok((await page.textContent('#focus-title'))?.trim());
+    }
+
+    const spin = page.locator('#spin');
+    const spinBefore = await spin.getAttribute('aria-pressed');
+    await spin.click();
+    assert.notEqual(await spin.getAttribute('aria-pressed'), spinBefore);
+
+    const observation = page.locator('#observation');
+    assert.ok(!await observation.getAttribute('src'), 'observation must be deferred');
+    await page.locator('#photo-toggle').click();
+    await page.waitForFunction(() => document.querySelector('#observation')?.getAttribute('src'));
+    await page.waitForFunction(() => document.querySelector('#observation')?.complete && document.querySelector('#observation')?.naturalWidth > 0);
+    assert.ok(await observation.getAttribute('src'));
+    await page.locator('#photo-toggle').click();
+    assert.equal(await page.locator('#photo-toggle').getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#space').isVisible(), true);
+
+    await page.locator('#sources').click();
+    await page.waitForSelector('dialog#credits[open]');
+    assert.ok((await page.locator('dialog#credits').innerText()).trim());
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog#credits', { state: 'hidden' });
+    const homeHref = await page.locator('#home').getAttribute('href');
+    assert.equal(new URL(homeHref, page.url()).pathname, '/');
+}
+
+run(async (browser, baseURL) => {
+    const failures = [];
+    const context = await browser.newContext({
+        baseURL,
+        locale: 'zh-CN',
+        viewport: { width: 1366, height: 768 }
+    });
+    installLocalGuards(context, baseURL);
+    const page = await context.newPage();
+    page.on('pageerror', error => failures.push(error.message));
+    page.on('response', response => {
+        if (response.status() >= 400) failures.push(`HTTP ${response.status()} ${response.url()}`);
+    });
+    let glbRequests = 0;
+    page.on('request', request => {
+        if (new URL(request.url()).pathname.endsWith('/models/crab-nebula.glb')) glbRequests++;
+    });
+    await page.goto('/crab-nebula.html?lang=zh', { waitUntil: 'domcontentloaded' });
+    await waitForScene(page);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
+    assert.equal(await page.locator('#space').evaluate(node => node.tagName), 'CANVAS');
+    await checkSceneControls(page);
+    assert.equal(glbRequests, 1, 'the GLB should load once');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'desktop overflow');
+
+    const flight = page.locator('#flight');
+    await flight.click();
+    await page.waitForFunction(() => document.body.dataset.flight === 'running');
+    await flight.click();
+    await page.waitForFunction(() => document.body.dataset.flight === 'paused');
+    await page.locator('[data-stop="overview"]').click();
+    await page.waitForFunction(() => document.body.dataset.flight === 'idle');
+
+    for (const language of ['en', 'pt', 'es', 'zh']) {
+        await switchLanguage(page, language);
+        assert.equal(await page.locator('html').getAttribute('lang'), languageTags[language]);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForScene(page);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'mobile overflow');
+    assert.ok(await page.locator('#space').boundingBox());
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const language of ['en', 'pt', 'es', 'zh']) {
+        await switchLanguage(page, language);
+        const clipped = await page.evaluate(() => {
+            const bounds = sel => document.querySelector(sel).getBoundingClientRect();
+            const controls = document.querySelectorAll('header a, header button, nav button, #flight, .zoom button');
+            return [...controls].filter(el => {
+                const box = el.getBoundingClientRect();
+                return box.left < 0 || box.right > innerWidth || el.scrollWidth > el.clientWidth + 1;
+            }).map(el => el.id || el.textContent).concat(
+                bounds('#reset').right > bounds('#flight').left ? ['overlap'] : []);
+        });
+        assert.deepEqual(clipped, [], language + ' narrow-screen controls: ' + clipped);
+    }
+    await context.close();
+
+    const failedGlbContext = await browser.newContext({
+        baseURL,
+        locale: 'en-US',
+        viewport: { width: 390, height: 844 }
+    });
+    installLocalGuards(failedGlbContext, baseURL, { failGlb: true });
+    const failedGlbPage = await failedGlbContext.newPage();
+    const failedGlbErrors = [];
+    failedGlbPage.on('pageerror', error => failedGlbErrors.push(error.message));
+    await failedGlbPage.goto('/crab-nebula.html?lang=en', { waitUntil: 'domcontentloaded' });
+    await waitForScene(failedGlbPage, 'error');
+    assert.ok(await failedGlbPage.locator('#home').count());
+    assert.deepEqual(failedGlbErrors, []);
+    await failedGlbContext.close();
+
+    const failedImageContext = await browser.newContext({
+        baseURL,
+        locale: 'en-US',
+        viewport: { width: 390, height: 844 }
+    });
+    installLocalGuards(failedImageContext, baseURL, { failImages: true });
+    const failedImagePage = await failedImageContext.newPage();
+    const failedImageErrors = [];
+    failedImagePage.on('pageerror', error => failedImageErrors.push(error.message));
+    await failedImagePage.goto('/crab-nebula.html?lang=en', { waitUntil: 'domcontentloaded' });
+    await waitForScene(failedImagePage);
+    await failedImagePage.locator('#photo-toggle').click();
+    await failedImagePage.locator('#observation').evaluate(image => {
+        if (image.complete) return;
+        return new Promise(resolve => image.addEventListener('error', resolve, { once: true }));
+    });
+    assert.ok(await failedImagePage.locator('#observation').count());
+    assert.equal(await failedImagePage.locator('#observation').evaluate(image => image.naturalWidth), 0);
+    assert.equal(await failedImagePage.locator('body').getAttribute('data-scene'), 'ready');
+    assert.equal(await failedImagePage.locator('#space').isVisible(), true);
+    assert.deepEqual(failedImageErrors, []);
+    await failedImageContext.close();
+
+    assert.deepEqual(failures, []);
+    console.log('Passed Crab Nebula local preview, four-language controls, deferred assets, responsive layout and failure fallbacks');
+});
