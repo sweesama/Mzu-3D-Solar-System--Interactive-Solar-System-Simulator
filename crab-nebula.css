@@ -17,7 +17,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 main,#space,#photo-view{position:fixed;inset:0;width:100%;height:100%}
 #space{touch-action:none;cursor:grab}
 #space:active{cursor:grabbing}
-.identity,.notes,.tip{pointer-events:none;text-shadow:0 1px 14px #010309}
+.identity,.notes,.tip{pointer-events:none;text-shadow:0 1px 4px #010309,0 1px 14px #010309}
 .identity{position:absolute;z-index:2;left:var(--edge);top:max(13vh,84px)}
 .catalog,.tag{font-size:12px;letter-spacing:.1em;color:var(--gold);font-weight:600}
 .catalog{font:500 13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.15em}
@@ -46,10 +46,12 @@ nav button[aria-pressed=true]{background:#233b56;color:#fff}
 [data-flight=running] .pause{display:block}
 #track{position:absolute;bottom:-10px;height:2px;width:100%;background:#304155}
 #track div{width:100%;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:left}
-body:not([data-scene=ready]) :is(.zoom,.dock,.tip),[data-photo=true] :is(.zoom,.dock,.tip,#waiting){display:none}
-#photo-view{background:#000;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;padding:65px var(--edge) max(24px,env(safe-area-inset-bottom));text-align:center;gap:10px}
+body:not([data-scene=ready]) :is(.zoom,.dock,.tip),[data-photo=true] #waiting{display:none}
+[data-photo=true] :is(.zoom,.dock,.tip){visibility:hidden}
+#photo-view{overflow:hidden;background:#000;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;padding:65px var(--edge) max(24px,env(safe-area-inset-bottom));text-align:center;gap:10px}
 #observation{height:100%;width:100%;object-fit:contain}
-#photo-view p{font-size:14px}
+[data-render=volume] #observation{position:absolute;clip-path:inset(2px);max-width:none}
+#photo-view p{font-size:14px;position:relative;grid-row:2;text-shadow:0 1px 5px #000}
 #credits{margin:auto;border:var(--border);border-radius:18px;background:#0b1220;color:#f2f7ff;width:min(470px,92vw);padding:22px;max-height:82dvh}
 #credits::backdrop{background:#01040ca8;backdrop-filter:blur(8px)}
 form{justify-content:space-between;margin-bottom:12px}
@@ -78,7 +80,6 @@ form button{font-size:22px}
   .fly{position:absolute;bottom:58px;right:0;height:40px;font-size:14px;padding:4px 15px;min-height:40px}
   nav{width:100%}nav button{padding-inline:4px;flex:1}
   #photo-view{padding-top:155px}
-  [data-photo=true] .identity{top:70px}
 }
 @media(max-width:390px){
   :root{--edge:10px}

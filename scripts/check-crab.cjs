@@ -24,6 +24,33 @@ async function waitForScene(page, state = 'ready') {
     await page.waitForFunction(expected => document.body.dataset.scene === expected, state, { timeout: 60000 });
 }
 
+// The default WebGL drawing buffer can be discarded after presentation.
+// Read the composited pixels so this also works after rendering goes idle.
+async function assertCanvasRendering(page, label) {
+    const {width,height} = page.viewportSize();
+    const pixels = await page.screenshot({clip: {
+        x: Math.floor(width/2)-96, y: Math.floor(height/2)-96, width:192, height:192
+    }});
+    const sample = await page.evaluate(async data => {
+        const canvas = document.querySelector('#space');
+        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+        const image = await createImageBitmap(new Blob([new Uint8Array(data)],{type:'image/png'}));
+        const reader = document.createElement('canvas');
+        reader.width = reader.height = 96;
+        const ctx = reader.getContext('2d');
+        ctx.drawImage(image,0,0,96,96);
+        image.close();
+        const rgba = ctx.getImageData(0,0,96,96).data;
+        let colored = 0;
+        for(let i=0;i<rgba.length;i+=4) {
+            if(rgba[i+2]>48 && rgba[i+2]>rgba[i]*1.06) colored++;
+        }
+        return {colored,error:gl.getError()};
+    },Array.from(pixels));
+    assert.equal(sample.error,0,label + ' WebGL error');
+    assert.ok(sample.colored > 150, label + ' appears blank');
+}
+
 async function checkSceneControls(page) {
     assert.equal(await page.locator('[data-stop]').count(), 4);
     for (const stop of stops) {
@@ -39,13 +66,15 @@ async function checkSceneControls(page) {
     assert.notEqual(await spin.getAttribute('aria-pressed'), spinBefore);
 
     const observation = page.locator('#observation');
-    assert.ok(!await observation.getAttribute('src'), 'observation must be deferred');
+    assert.ok(await observation.isHidden(), 'comparison view must stay closed until requested');
     await page.locator('#photo-toggle').click();
-    await page.waitForFunction(() => document.querySelector('#observation')?.getAttribute('src'));
+    await observation.waitFor({state:'visible'});
+    assert.equal(await page.locator('#photo-toggle').getAttribute('aria-pressed'),'true');
     await page.waitForFunction(() => document.querySelector('#observation')?.complete && document.querySelector('#observation')?.naturalWidth > 0);
     assert.ok(await observation.getAttribute('src'));
-    await page.locator('#photo-toggle').click();
+    await page.keyboard.press('Escape');
     assert.equal(await page.locator('#photo-toggle').getAttribute('aria-pressed'), 'false');
+    assert.ok(await observation.isHidden());
     assert.equal(await page.locator('#space').isVisible(), true);
 
     await page.locator('#sources').click();
@@ -70,25 +99,32 @@ run(async (browser, baseURL) => {
     page.on('response', response => {
         if (response.status() >= 400) failures.push(`HTTP ${response.status()} ${response.url()}`);
     });
-    let glbRequests = 0;
+    let glbRequests = 0, plates = 0;
     page.on('request', request => {
         if (new URL(request.url()).pathname.endsWith('/models/crab-nebula.glb')) glbRequests++;
+        if (new URL(request.url()).pathname.endsWith('/textures/crab3d_xray.jpg')) plates++;
     });
     await page.goto('/crab-nebula.html?lang=zh', { waitUntil: 'domcontentloaded' });
     await waitForScene(page);
     assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
     assert.equal(await page.locator('#space').evaluate(node => node.tagName), 'CANVAS');
+    const webgl2 = await page.locator('#space').evaluate(el=>!!el.getContext('webgl2'));
+    assert.equal(await page.locator('body').getAttribute('data-render'), webgl2 ? 'volume' : 'surface');
+    await assertCanvasRendering(page, 'desktop overview');
     await checkSceneControls(page);
     assert.equal(glbRequests, 1, 'the GLB should load once');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'desktop overflow');
 
+    assert.equal(plates, 1, 'Use one request for the emission data and the comparison');
     const flight = page.locator('#flight');
+    assert.ok(await flight.isVisible(),await page.evaluate(()=>JSON.stringify(document.body.dataset)) + failures.join(' '));
     await flight.click();
     await page.waitForFunction(() => document.body.dataset.flight === 'running');
     await flight.click();
     await page.waitForFunction(() => document.body.dataset.flight === 'paused');
     await page.locator('[data-stop="overview"]').click();
     await page.waitForFunction(() => document.body.dataset.flight === 'idle');
+    await assertCanvasRendering(page, 'desktop return');
 
     for (const language of ['en', 'pt', 'es', 'zh']) {
         await switchLanguage(page, language);
@@ -142,6 +178,7 @@ run(async (browser, baseURL) => {
     failedImagePage.on('pageerror', error => failedImageErrors.push(error.message));
     await failedImagePage.goto('/crab-nebula.html?lang=en', { waitUntil: 'domcontentloaded' });
     await waitForScene(failedImagePage);
+    assert.equal(await failedImagePage.locator('body').getAttribute('data-render'), 'surface');
     await failedImagePage.locator('#photo-toggle').click();
     await failedImagePage.locator('#observation').evaluate(image => {
         if (image.complete) return;
@@ -155,5 +192,5 @@ run(async (browser, baseURL) => {
     await failedImageContext.close();
 
     assert.deepEqual(failures, []);
-    console.log('Passed Crab Nebula local preview, four-language controls, deferred assets, responsive layout and failure fallbacks');
+    console.log('Passed Crab Nebula local preview, four-language controls, 3D volume, responsive layout and failure fallbacks');
 });

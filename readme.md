@@ -122,9 +122,11 @@ Run `node scripts/check-orbit-solver.cjs`, `node scripts/check-observation-photo
 
 ## Crab Nebula preview
 
-Search for M1, open `/?focus=CrabNebula`, or visit `/crab-nebula.html` directly. The main explorer never loads the 3D file. The preview samples the surface of [NASA’s original GLB](https://science.nasa.gov/3d-resources/crab-nebula/) by NASA / Francis J. Summers and NASA / Robert L. Hurt. The model represents the inner X-ray nebula. Inferred depth, blue emission, particle density, the pulsar marker, background stars and camera speed are illustrative. The wider optical and infrared filaments are outside the model.
+Search for M1, open `/?focus=CrabNebula`, or visit `/crab-nebula.html` directly. The main explorer never loads the 3D file. The preview uses [NASA’s original GLB](https://science.nasa.gov/3d-resources/crab-nebula/) by NASA / Francis J. Summers and NASA / Robert L. Hurt. The model covers the inner X-ray nebula. The wider optical and infrared filaments are outside this view.
 
-The optional [Chandra X-ray observation](https://chandra.harvard.edu/photo/2020/crab3d/more.html) is credited to NASA/CXC/SAO. [Target coordinates, field width and distance](https://chandra.harvard.edu/photo/2020/crab3d/) refer to the observation. Run `node scripts/check-crab.cjs` to exercise the preview and `node scripts/check-realism.cjs` to check its connection to the explorer.
+The WebGL 2 renderer uses the local [Chandra image](https://chandra.harvard.edu/photo/2020/crab3d/more.html), credited to NASA/CXC/SAO, to constrain relative brightness from the overview direction. A worker distributes this brightness in depth using the mesh and an illustrative model of the disk and wind. A shader integrates the resulting 3D field from the moving camera. Display brightness has no calibrated physical units. Depth, fine filaments, the enlarged pulsar marker, background stars and speed are illustrative. The observation button shows the unmodified plate aligned to the overview. If the plate, worker or WebGL 2 is unavailable, the scene uses mesh particles with WebGL 1 or 2. Without WebGL the observation is still accessible.
+
+[Target coordinates, field width and distance](https://chandra.harvard.edu/photo/2020/crab3d/) refer to the observation. Run `node scripts/check-crab.cjs` to exercise the preview and `node scripts/check-realism.cjs` to check its connection to the explorer.
 
 ## Speed control (main explorer)
 
