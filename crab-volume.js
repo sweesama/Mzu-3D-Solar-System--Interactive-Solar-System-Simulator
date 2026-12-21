@@ -34,7 +34,7 @@ function turbulence(rand) {
 }
 
 self.onmessage = ({data}) => {
-    const {xyz, indices, image, size, layers, eye, span, offset, halfZ} = data;
+    const {xyz, indices, size, layers, eye, span, offset, halfZ} = data;
     const plane = size*size, cells = plane*layers;
     const field = new Float32Array(cells);
     let seed=1952;
@@ -97,8 +97,16 @@ self.onmessage = ({data}) => {
                 const w=sin(23*x-34*y+41*z+1750*a);
                 const fine=sin(141*x+232*y+117*z+1830*w+900*c);
                 const turb=(.95+.43*a+.35*b+.27*c+.38*fine+.43*w+.26*rand());
-                const wind=.00035+(.006+Math.min(1,Math.max(0,(r2-3900)/10000))*.061)*
-                    turb*turb*envelope;
+                // The GLB constrains the bright disk and jets much better
+                // than the diffuse outskirts. Localize outer emission in
+                // soft, overlapping folds instead of filling the entire
+                // column (which smears the wisps when viewed obliquely).
+                const lift=sin(21*x-14*y+400*c);
+                const near=z-20-22*lift-18*sin(37*y+740*lift)-6*w-2*fine;
+                const far=z+34+17*sin(30*x+16*y)+23*sin(24*y-13*x)-8*a+3*fine;
+                const folds=.042+6.3/(1+near*near*.017)+3.1/(1+far*far*.008);
+                const wind=.00018+(.006+Math.min(1,Math.max(0,(r2-3900)/10000))*.061)*
+                    turb*turb*envelope*folds;
                 // Reconstruct a finite equatorial disk and inner wisps,
                 // preserving the hollow centre when seen down the jet axis.
                 const h=shaft+2.8*w+1.1*fine;
@@ -114,19 +122,15 @@ self.onmessage = ({data}) => {
             }
         }
     }
-    // The source is a display composite. Its luminance only constrains the
-    // relative column brightness. It cannot measure a unique depth or flux.
-    for(let i=0;i<plane;i++){
-        const base=sum[i];
-        const measured=image[i]/255;
-        const support=Math.min(1,base*.052);
-        const light=measured*.972+.05*support*Math.min(1,measured*7);
-        sum[i]=light*dz/Math.max(.00001,base);
-    }
+    // Store only the fraction of each sightline's emission at each depth.
+    // Round cumulative mass rather than individual voxels. Every column
+    // integrates to exactly one, even after quantizing to an R8 texture.
+    const carried=new Float32Array(plane);
     for(let i=0;i<cells;i++){
-        const value=field[i]*sum[i%plane];
-        // Square root encoding preserves dim emission in a single byte.
-        density[i]=Math.min(255,Math.round(620*Math.sqrt(value)));
+        const col=i%plane;
+        const old=carried[col];
+        carried[col]=old+255*field[i]/sum[col];
+        density[i]=Math.round(carried[col])-Math.round(old);
     }
     const detail=turbulence(rand);
     self.postMessage({density,detail},[density.buffer,detail.buffer]);

@@ -39,7 +39,7 @@ const words = {
     flyTitle: ['Across the inner nebula','穿过星云的中心区域','Travessia da região central','Travesía de la región central'],
     flyText: ['Follow the disk past the pulsar and out toward a jet. Drag to take control.','从环状盘靠近脉冲星，再沿喷流离开。拖动画面即可接管视角。','Passe pelo disco e pelo pulsar em direção ao jato. Arraste para assumir o controle.','Cruza el disco y pasa junto al púlsar hacia un chorro. Arrastra para tomar el control.'],
     about: ['Chandra traces the hot inner structure in X-rays. The wider optical and infrared filaments lie outside this model.','这里展示的是钱德拉望远镜在 X 射线波段探测到的星云内区。范围更广的可见光和红外细丝没有纳入模型。','O modelo mostra a região interna observada pelo Chandra em raios X. Os filamentos externos em luz visível e infravermelha ficam de fora.','El modelo muestra la región interior observada por Chandra en rayos X. Los filamentos externos visibles e infrarrojos quedan fuera.'],
-    limits: ['The 3D view uses the NASA mesh and, where supported, brightness from the Chandra image. Depth between surfaces and fine wisps are inferred. Blue represents X-rays. The pulsar marker, stars and flight speed are illustrative.','三维视图以 NASA 模型为基础。设备支持时，会用钱德拉观测图还原明暗分布。细丝和表面之间的深度为推测。蓝色代表 X 射线，脉冲星标记、背景星点与飞行速度用于示意。','A vista 3D usa a malha da NASA e, quando possível, o brilho da imagem do Chandra. A profundidade entre superfícies e os filamentos finos são estimados. O azul representa raios X. O marcador do pulsar, as estrelas e a velocidade do voo são ilustrativos.','La vista 3D usa la malla de la NASA y, cuando es posible, el brillo de la imagen de Chandra. La profundidad entre superficies y los filamentos finos son estimaciones. El azul representa los rayos X. La marca del púlsar, las estrellas y la velocidad de vuelo son ilustrativas.'],
+    limits: ['The overview is calibrated to Chandra’s X-ray image on supported devices. Other angles use the NASA model and inferred depth. Fine wisps are illustrative. Blue represents X-rays. The pulsar marker, stars and flight speed are illustrative.','设备支持时，全景按钱德拉观测图校准颜色和亮度。转动后的视角依据 NASA 模型和推算的深度生成，局部细丝为示意。蓝色代表 X 射线，脉冲星标记、背景星点与飞行速度用于示意。','Em dispositivos compatíveis, a visão geral é calibrada com a imagem do Chandra. Outros ângulos usam o modelo da NASA e profundidades estimadas. Os filamentos finos são ilustrativos. O azul representa raios X. O marcador do pulsar, as estrelas e a velocidade do voo são ilustrativos.','En equipos compatibles, la vista general se calibra con la imagen de Chandra. Otros ángulos usan el modelo de la NASA y profundidades estimadas. Los filamentos finos son ilustrativos. El azul representa los rayos X. La marca del púlsar, las estrellas y la velocidad de vuelo son ilustrativas.'],
     help: ['Arrow keys rotate. + and − zoom. 1–4 select views. Esc returns to the overview.','方向键旋转，+ 和 − 缩放，1 至 4 切换位置，Esc 返回全景。','Setas para girar. + e − ajustam o zoom. 1–4 trocam a vista. Esc volta à visão geral.','Flechas para girar. + y − ajustan el zoom. 1–4 cambian la vista. Esc vuelve a la vista general.'],
     loading: ['Loading the 3D model…','正在加载三维模型…','Carregando o modelo 3D…','Cargando el modelo 3D…'],
     error: ['3D view unavailable. Try the X-ray image.','三维视图暂时无法加载，可以切换到观测图。','Vista 3D indisponível. Veja a imagem em raios X.','Vista 3D no disponible. Prueba la imagen en rayos X.'],
@@ -121,40 +121,32 @@ function sampleSurface(mesh, count, random) {
 // in the local 864 px Chandra plate. This registers the initial view only.
 const view = {eye:555, span:400, offset:34, halfZ:128};
 const registration = {x:448, y:480, scale:1.25};
-async function readBrightness(size) {
+// Use the native display RGB values of the Chandra composite. They are
+// false colours, not physical flux measurements. Texture coordinates are
+// computed from each 3D sample's position, independent of the camera.
+async function readEmission() {
     const plate=$('observation');
     if(!plate.getAttribute('src'))plate.src='textures/crab3d_xray.jpg';
     try {
         await plate.decode();
-        const canvas=document.createElement('canvas');
-        canvas.width=canvas.height=size;
-        const ctx=canvas.getContext('2d',{willReadFrequently:true});
-        const {x,y,scale}=registration;
-        const width=view.span*scale;
-        ctx.imageSmoothingQuality='high';
-        ctx.drawImage(plate, x-.5*width,y-.5*width-scale*view.offset,width,width,0,0,size,size);
-        const rgb=ctx.getImageData(0,0,size,size).data;
-        const light=new Uint8Array(size*size);
-        for(let row=0;row<size;row++)for(let col=0;col<size;col++){
-            const p=4*((size-1-row)*size+col);
-            const value=.23*rgb[p]+.51*rgb[p+1]+.26*rgb[p+2];
-            const margin=Math.min(col,row,size-row-1,size-col-1);
-            light[row*size+col]=Math.round(Math.max(0,value-2)*Math.min(1,margin*16/size));
-        }
-        return light;
+        const emission=new THREE.Texture(plate);
+        emission.generateMipmaps=false;
+        emission.minFilter=emission.magFilter=THREE.LinearFilter;
+        emission.needsUpdate=true;
+        return emission;
     } catch {return null}
 }
 async function buildVolume(mesh,low) {
     const size=low?224:320, layers=low?128:176;
-    const image=await readBrightness(size);
-    if(!image)return null;
+    const emission=await readEmission();
+    if(!emission)return null;
     const xyz=mesh.geometry.attributes.position.clone().applyMatrix4(mesh.matrixWorld).array;
     const indices=mesh.geometry.index.array.slice();
     const worker=new Worker('crab-volume.js');
     const {density,detail}=await new Promise((resolve,reject)=>{
         worker.onmessage=e=>resolve(e.data);
         worker.onerror=e=>reject(Error(e.message));
-        worker.postMessage({...view,xyz,indices,image,size,layers},[xyz.buffer,indices.buffer,image.buffer]);
+        worker.postMessage({...view,xyz,indices,size,layers},[xyz.buffer,indices.buffer]);
     }).finally(()=>worker.terminate());
     const volume=new THREE.DataTexture3D(density,size,size,layers);
     volume.format=THREE.RedFormat;
@@ -166,7 +158,13 @@ async function buildVolume(mesh,low) {
     noise.wrapS=noise.wrapT=noise.wrapR=THREE.RepeatWrapping;
     noise.magFilter=noise.minFilter=THREE.LinearFilter;
     noise.needsUpdate=true;
-    const uniforms={ detail:{value:noise}, volume:{value:volume}, steps:{value:150}, viewSize:{value:new THREE.Vector4(view.eye,view.span,view.offset,view.halfZ)} };
+    const {naturalWidth:w,naturalHeight:h}=emission.image;
+    const uniforms={
+        detail:{value:noise}, volume:{value:volume}, emission:{value:emission},
+        steps:{value:layers}, layers:{value:layers}, alignment:{value:1},
+        plateUV:{value:new THREE.Vector4(registration.x/w,1-registration.y/h,registration.scale/w,registration.scale/h)},
+        viewSize:{value:new THREE.Vector4(view.eye,view.span,view.offset,view.halfZ)}
+    };
     const material=new THREE.ShaderMaterial({
         side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,uniforms,
         vertexShader:`
@@ -179,8 +177,9 @@ async function buildVolume(mesh,low) {
             precision highp sampler3D;
             varying vec3 surface;
             uniform sampler3D volume,detail;
-            uniform vec4 viewSize;
-            uniform float steps;
+            uniform sampler2D emission;
+            uniform vec4 viewSize,plateUV;
+            uniform float steps,layers,alignment;
             void main(){
                 vec3 eye=cameraPosition;
                 vec3 dir=normalize(surface-eye);
@@ -195,22 +194,28 @@ async function buildVolume(mesh,low) {
                 hash+=dot(hash,hash.yzx+33.33);
                 float grain=fract((hash.x+hash.y)*hash.z);
                 vec3 d=dir*dt;
-                vec3 pos=eye+dir*start+d*grain;
-                float outer=smoothstep(115.,530.,length(eye));
-                float overview=outer*smoothstep(.32,.96,abs(eye.z)/max(1.,length(eye)));
-                float warp=mix(3.9,.72,overview);
-                float energy=0.;
+                float zScale=layers/(2.*viewSize.w);
+                // In the reference direction use the centres of the depth
+                // samples. Jitter suppresses banding on oblique traversals.
+                vec3 pos=eye+dir*start+d*mix(grain,.5,alignment);
+                float warp=mix(3.9,0.,alignment);
+                vec3 spectrum=vec3(0.);
                 for(int i=0;i<200;i++){
                     if(float(i)>=steps)break;
-                    vec4 fine=texture(detail,pos*.024)-.5;
+                    vec4 fine=vec4(0.);
+                    if(alignment<.9999)fine=texture(detail,pos*.024)-.5;
                     vec3 q=pos+fine.xyz*warp;
-                    vec3 tex=vec3((q.xy/(1.-q.z/viewSize.x)-vec2(0.,viewSize.z))/viewSize.y,q.z/(2.*viewSize.w))+.5;
-                    float f=texture(volume,tex).r;
-                    float contrast=1.+fine.a*mix(2.25,.61,overview);
-                    energy+=f*f*max(contrast,0.);
+                    vec2 onRay=q.xy/(1.-q.z/viewSize.x);
+                    vec3 tex=vec3((onRay-vec2(0.,viewSize.z))/viewSize.y,q.z/(2.*viewSize.w))+.5;
+                    float w=texture(volume,tex).r;
+                    vec3 rgb=texture(emission,plateUV.xy+onRay*plateUV.zw).rgb;
+                    float contrast=max(0.,1.+fine.a*(1.-alignment)*2.25);
+                    spectrum+=w*contrast*rgb;
                     pos+=d;
                 }
-                float exposure=mix(.52,1.0,overview);
+                spectrum*=dt*zScale*mix(1.,abs(dir.z),alignment);
+                float energy=dot(spectrum,vec3(.23,.51,.26));
+                float exposure=mix(.52,1.0,alignment);
                 // Equatorial wisps. Evaluate the thin layers at the actual
                 // ray-plane intersection so they survive a close fly-through.
                 vec3 axis=normalize(vec3(.547,.583,-.601));
@@ -236,10 +241,14 @@ async function buildVolume(mesh,low) {
                     }
                 }
 
-                float l=max(0.,energy*dt*.16916*exposure+sheet*mix(.365,.064,overview)-.004);
+                float l=max(0.,energy*exposure+sheet*mix(.365,.064,alignment)-.004);
                 l=min(l,.62)+.39*(1.-exp(-max(0.,l-.62)*2.7));
                 vec3 color=vec3(.937*smoothstep(.38,1.02,l), .23*l+.77*smoothstep(.03,1.04,l),1.-exp(-4.3*pow(l,1.28)));
-                gl_FragColor=vec4(color,1.);
+                // Dense regions may overlap on an oblique ray. Retain
+                // highlight detail while leaving the reference RGB intact.
+                vec3 peak=max(spectrum-.68,0.);
+                spectrum=min(spectrum,vec3(.68))+peak/(1.+peak*2.6*(1.-alignment));
+                gl_FragColor=vec4(mix(color,spectrum,alignment),1.);
             }`
     });
     const gas=new THREE.Mesh(new THREE.BoxGeometry(500,505,view.halfZ*2),material);
@@ -308,22 +317,26 @@ async function buildNebula(model,low) {
         uniforms=buildParticles(mesh,low,random);
     }
     body.dataset.render=uniforms.steps?'volume':'surface';
+    if(uniforms.steps)renderer.setClearColor(0x000000);
+    const extras={value:1};
+    uniforms.extras=extras;
     mesh.geometry.dispose();
     mesh.material.dispose();
-    // The pulsar is a size-exaggerated marker at the model origin. Keep it
-    // steady at all refresh rates instead of flashing at the physical rate.
+    // In the reference view the plate already contains the pulsar. Fade in
+    // its enlarged, non-flashing marker only after leaving that viewpoint.
     const core=new THREE.Sprite(new THREE.ShaderMaterial({
+        uniforms:{extras},
         transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
         vertexShader:`varying vec2 v;
             void main(){v=uv-.5;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);
                 float size=clamp(-p.z*.22,3.,26.);
                 p.xy+=position.xy*size;gl_Position=projectionMatrix*p;}`,
-        fragmentShader:`varying vec2 v;
+        fragmentShader:`varying vec2 v; uniform float extras;
             void main(){float r=length(v)*2.;
                 vec3 c=vec3(.27,.68,1.)*(1.05*exp(-4.*r)+1.55*exp(-19.*r));
                 c+=vec3(.24,.52,.94)*exp(-abs(v.x*v.y)*1900.)*exp(-r*5.);
                 c+=vec3(1.)*(1.-smoothstep(.024,.076,r));
-                gl_FragColor=vec4(c*(1.-smoothstep(.77,1.,r)),1.);}`
+                gl_FragColor=vec4(c*(1.-smoothstep(.77,1.,r))*extras,1.);}`
     }));
     scene.add(core);
     const background=new THREE.BufferGeometry();
@@ -338,12 +351,12 @@ async function buildNebula(model,low) {
     background.setAttribute('star',new THREE.Float32BufferAttribute(stars,1));
     const sky=new THREE.Points(background,new THREE.ShaderMaterial({
         depthWrite:false,transparent:true,blending:THREE.AdditiveBlending,
-        uniforms:{dpr:{value:renderer.getPixelRatio()}},
+        uniforms:{dpr:{value:renderer.getPixelRatio()},extras},
         vertexShader:`attribute float star; varying float v; uniform float dpr;
             void main(){v=star;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
                 gl_PointSize=dpr*(1.8+star*3.);}`,
-        fragmentShader:`varying float v;
-            void main(){float k=max(0.,1.-2.*length(gl_PointCoord-.5));gl_FragColor=vec4(vec3(.74,.86,1.)*v*k*k,1.);}`
+        fragmentShader:`varying float v; uniform float extras;
+            void main(){float k=max(0.,1.-2.*length(gl_PointCoord-.5));gl_FragColor=vec4(vec3(.74,.86,1.)*v*k*k*extras,1.);}`
     }));
     scene.add(sky);
     return uniforms;
@@ -365,7 +378,13 @@ function adjustSampling(moving,dt) {
     const budget=moving?[380,560,760,960][motionQuality]:1390;
     const ratio=Math.min(devicePixelRatio,moving?1.23:1.65,budget/Math.sqrt(innerWidth*innerHeight));
     if(Math.abs(renderer.getPixelRatio()-ratio)>.001)renderer.setPixelRatio(ratio);
-    cloud.steps.value=moving?[58,78,94,116][motionQuality]:178;
+    cloud.steps.value=moving?[58,78,94,116][motionQuality]:cloud.layers.value;
+    // Move from the measured line of sight into the illustrative view as
+    // the observer leaves the reference position. The field remains 3D.
+    const {x,y,z}=camera.position;
+    const separation=Math.hypot(x,y,z-view.eye)/view.eye;
+    cloud.alignment.value=1-THREE.MathUtils.smoothstep(separation,0,.73);
+    cloud.extras.value=THREE.MathUtils.smoothstep(separation,0,.45);
 }
 function interaction(){
     interacting=true;
@@ -475,17 +494,26 @@ function resize() {
     const portrait=w<=780&&w<=h;
     const top=portrait?document.querySelector('.identity').getBoundingClientRect().bottom+4:56;
     const bottom=portrait?$('dock').getBoundingClientRect().top-8:h-8;
-    const span=Math.min(w,Math.max(h*.28,bottom-top));
-    const cx=portrait?w*.519:w*(w<1000 ? .57 : .56);
-    const cy=portrait?(top+bottom)*.5+span*.077:h*.545;
+    let span=Math.min(w,Math.max(h*.28,bottom-top));
+    let cx=portrait?w*.519:w*(w<1000 ? .57 : .56);
+    let cy=portrait?(top+bottom)*.5+span*.077:h*.545;
     // Match the original plate to the overview, including the offset of
     // the pulsar in the Chandra frame. The photo never follows the 3D camera.
     if(cloud.steps) {
-        const pixel=span/(2*view.eye*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*registration.scale);
         const img=$('observation');
-        img.style.width=img.style.height=(864*pixel)+'px';
-        img.style.left=(cx-registration.x*pixel)+'px';
-        img.style.top=(cy-registration.y*pixel)+'px';
+        const lens=2*view.eye*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*registration.scale;
+        // CSS images are rasterized on device pixel boundaries. Match those
+        // bounds in the camera projection as subpixel offsets lose fine wisps.
+        const snap=n=>Math.round(n*devicePixelRatio)/devicePixelRatio;
+        const pixel=snap(img.naturalWidth*span/lens)/img.naturalWidth;
+        const left=snap(cx-registration.x*pixel), top=snap(cy-registration.y*pixel);
+        img.style.width=(img.naturalWidth*pixel)+'px';
+        img.style.height=(img.naturalHeight*pixel)+'px';
+        img.style.left=left+'px';
+        img.style.top=top+'px';
+        cx=left+registration.x*pixel;
+        cy=top+registration.y*pixel;
+        span=pixel*lens;
     }
     if(photo)return;
     camera.aspect=w/h;
