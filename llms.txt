@@ -6,6 +6,7 @@
 
 - [Solar System Simulator: Interactive 3D Model](https://www.3dsolarsystem.net/) runs in a WebGL browser. Orbit the Sun and planets, return to the overview, share a target, compare scales, or take a narrated Earth-to-Saturn voyage. Calendar estimates eight heliocentric planet positions for a UTC date. Use /?date=now for the current time.
 - [Space science lab](https://www.3dsolarsystem.net/experiments.html) offers six interactive experiments on gravity, light, solar mass, eclipses, seasons and volume.
+- [What if the Sun disappeared?](https://www.3dsolarsystem.net/what-if.html) compares four hypothetical systems with their original orbits. Add a second moon, replace Jupiter with a star or adjust solar mass.
 - [Exploration passport](https://www.3dsolarsystem.net/passport.html) tracks eight expeditions, forty stops, daily missions and badges on this device.
 - [Today’s sky](https://www.3dsolarsystem.net/today.html) shows approximate distances, Moon phase and an astronomy calendar with eclipse dates and estimated oppositions.
 - [Cosmic journey](https://www.3dsolarsystem.net/cosmic-journey.html) explores the scale of distances from Earth to the Andromeda Galaxy.

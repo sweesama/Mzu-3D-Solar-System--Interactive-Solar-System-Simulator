@@ -167,7 +167,10 @@
         Object.keys(variables).forEach(key => { result = result.replaceAll(`{${key}}`, String(variables[key])); });
         return result;
     };
-    const track = (name, params = {}) => { if (typeof root.gtag === 'function') root.gtag('event', name, params); };
+    const track = (name, params = {}) => {
+        if (root.SiteAnalytics?.track) root.SiteAnalytics.track(name, params);
+        else if (typeof root.gtag === 'function') root.gtag('event', name, params);
+    };
     function read(key) {
         try { return root.localStorage.getItem(key); } catch (error) { storageAvailable = false; return null; }
     }

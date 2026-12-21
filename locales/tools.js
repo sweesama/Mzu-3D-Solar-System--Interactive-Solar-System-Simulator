@@ -11,6 +11,8 @@
         'Guide': ['Guia', 'Guía'],
         'Sizes & distances': ['Tamanhos e distâncias', 'Tamaños y distancias'],
         'Gravity sandbox': ['Sandbox gravitacional', 'Sandbox gravitacional'],
+        'What if the Sun disappeared?': ['E se o Sol desaparecesse?', '¿Y si desapareciera el Sol?'],
+        'Replace Jupiter with a star and compare Earth’s two paths ↗': ['Substitua Júpiter por uma estrela e compare as duas trajetórias da Terra ↗', 'Sustituye a Júpiter por una estrella y compara las dos trayectorias de la Tierra ↗'],
         'Embed': ['Incorporar', 'Insertar'],
         'Space science lab': ['Laboratório de ciência espacial', 'Laboratorio de ciencia espacial'],
         'Change a condition and see what happens.': ['Mude uma condição e veja o que acontece.', 'Cambia una condición y observa qué ocurre.'],

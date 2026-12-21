@@ -12,13 +12,16 @@ The guide links to a five-stop Earth-to-Saturn voyage with captions, optional sy
 
 The exploration passport uses local expedition progress across eight worlds and forty discoveries. Visitors can resume exploration and create souvenir postcards. Progress stays in the current browser profile.
 
-The science lab offers six experiments with adjustable inputs, numerical results and explanations of assumptions. English and Simplified Chinese are available across the explorer, expeditions, lab and reference pages.
+The science lab offers six experiments with adjustable inputs, numerical results and explanations of assumptions. The site supports English, Simplified Chinese, Brazilian Portuguese and Spanish.
+
+The What If lab compares four simplified planar gravity experiments with their original trajectories. The vanishing Sun is a thought experiment that shows the light travel delay before Earth moves along a tangent. The two-moon experiment covers 90 days and does not establish long-term stability. The two-star model replaces Jupiter with a low-mass star. The solar mass experiment changes the Sun’s mass while keeping Earth’s initial speed fixed.
 
 ## Public pages
 
 - Home explorer (Solar System Simulator): https://www.3dsolarsystem.net/
 - Gravity Sandbox: https://www.3dsolarsystem.net/gravity-sandbox.html
 - Space science lab: https://www.3dsolarsystem.net/experiments.html
+- What If gravity experiments: https://www.3dsolarsystem.net/what-if.html
 - Exploration passport: https://www.3dsolarsystem.net/passport.html
 - Today’s sky and astronomy calendar: https://www.3dsolarsystem.net/today.html
 - Cosmic journey from Earth to Andromeda: https://www.3dsolarsystem.net/cosmic-journey.html

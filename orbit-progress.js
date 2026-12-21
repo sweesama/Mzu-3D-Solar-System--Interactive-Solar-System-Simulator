@@ -76,12 +76,29 @@
         if (!data.activities.includes(action)) data.activities.push(action);
         write(data);
         if (earned) {
-            root.gtag?.('event','daily_mission_complete',{mission_type:type, mission_id:id});
+            if (root.SiteAnalytics?.track) {
+                root.SiteAnalytics.track('daily_mission_complete',{mission_type:type, mission_id:id});
+            } else {
+                root.gtag?.('event','daily_mission_complete',{mission_type:type, mission_id:id});
+            }
             notify();
         }
         root.dispatchEvent?.(new Event('passport-progress'));
         return earned;
     }
-    root.OrbitProgress = Object.freeze({key, snapshot, record, task, dayOf,
+    function start(type, id) {
+        const action = type + ':' + id;
+        const today = dayOf(new Date());
+        if (action !== task(today)) return false;
+        const tracker = root.SiteAnalytics;
+        if (tracker?.trackOnce) {
+            tracker.trackOnce('daily-start:'+today+':'+action,'daily_mission_start',
+                {mission_type:type, mission_id:id});
+        } else {
+            root.gtag?.('event','daily_mission_start',{mission_type:type, mission_id:id});
+        }
+        return true;
+    }
+    root.OrbitProgress = Object.freeze({key, snapshot, record, start, task, dayOf,
         labs:Object.freeze(labs), worlds:Object.freeze(worlds)});
 })(globalThis);

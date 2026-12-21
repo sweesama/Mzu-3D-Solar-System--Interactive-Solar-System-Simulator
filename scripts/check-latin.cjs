@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const urls = [...fs.readFileSync('sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map(m => new URL(m[1]).pathname);
-assert.equal(urls.length,40);
+assert.equal(urls.length,41);
+assert.ok(urls.includes('/what-if.html'));
 
 function inspect() {
     const leftovers = new Set();
@@ -44,11 +45,13 @@ run(async (browser,baseURL) => {
         return route.continue();
     });
     const page=await ctx.newPage();
+    page.setDefaultTimeout(90000);
     page.on('pageerror', e => errors.push([page.url(),e.message]));
     page.on('response', r => { if (r.status()>=400) errors.push([r.status(),r.url()]); });
     await page.addInitScript(()=>window===window.top && localStorage.removeItem('mzu-solar-lang'));
     const pages=urls.filter(path => !process.env.CHECK_ONLY || new RegExp(process.env.CHECK_ONLY).test(path));
     for (const path of pages) {
+        console.log('Checking',path);
         await page.goto(path+'?quality=low',{waitUntil:'domcontentloaded',timeout:90000});
         await page.waitForSelector('#site-language-panel',{state:'attached',timeout:90000});
         if (await page.locator('#loading-screen').count()) await page.waitForSelector('#loading-screen',{state:'hidden',timeout:90000});

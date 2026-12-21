@@ -173,6 +173,19 @@
         var link = $('daily-mission-link');
         link.href = mission.type === 'event' ? '#events' : mission.href;
         link.textContent = mission.done ? T('Review today’s mission') : T('Start the daily mission');
+        link.dataset.missionType = mission.type;
+        link.dataset.missionId = mission.id;
+        if (!link.dataset.analyticsBound) {
+            link.addEventListener('click', function () {
+                if (root.SiteAnalytics && root.SiteAnalytics.track) {
+                    root.SiteAnalytics.track('daily_mission_entry',{
+                        mission_type:link.dataset.missionType, mission_id:link.dataset.missionId
+                    });
+                }
+                if (link.hash === '#events') root.OrbitProgress?.start?.('event','view');
+            });
+            link.dataset.analyticsBound = '1';
+        }
         clearTimeout(missionTimer);
         var tomorrow = new Date();
         tomorrow.setHours(24,0,0,80);
@@ -186,9 +199,15 @@
         $('event-list').innerHTML = list.length ? list.map(function (event) {
             var label = event.type === 'eclipse' ? T('Eclipses') : T('Oppositions');
             var href = '/?date=' + encodeURIComponent(event.date + 'T12:00:00Z') + (event.object ? '&focus=' + encodeURIComponent(event.object) : '');
-            return '<article class="event-card"><div class="event-date">' + esc(eventDate(event.date)) + '<small>' + esc(event.date + ' · UTC') + '</small></div><div><div class="event-title">' + esc(eventTitle(event)) + '</div><div class="event-detail">' + esc(eventDetail(event)) + '</div></div><div class="event-kind">' + esc(label) + '<br><a href="' + href + '" data-event-date="' + event.date + '">' + esc(T('Open in 3D')) + '</a></div></article>';
+            return '<article class="event-card"><div class="event-date">' + esc(eventDate(event.date)) + '<small>' + esc(event.date + ' · UTC') + '</small></div><div><div class="event-title">' + esc(eventTitle(event)) + '</div><div class="event-detail">' + esc(eventDetail(event)) + '</div></div><div class="event-kind">' + esc(label) + '<br><a href="' + href + '" data-event-date="' + event.date + '" data-event-kind="' + event.type + '">' + esc(T('Open in 3D')) + '</a></div></article>';
         }).join('') : '<div class="empty-event">' + esc(T('No events match this filter.')) + '</div>';
-        root.document.querySelectorAll('[data-event-date]').forEach(function (link) { link.addEventListener('click', function () { if (root.OrbitProgress && root.OrbitProgress.record) root.OrbitProgress.record('event', 'view'); }); });
+        root.document.querySelectorAll('[data-event-date]').forEach(function (link) {
+            link.addEventListener('click', function () {
+                var kind = link.dataset.eventKind || 'event';
+                root.SiteAnalytics?.track?.('calendar_event_open',{event_type:kind});
+                root.OrbitProgress?.record?.('event', 'view');
+            });
+        });
     }
     function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]; }); }
     function updateDateButtons() {
@@ -230,6 +249,13 @@
         if (root.SiteLanguage && root.SiteLanguage.bind) root.SiteLanguage.bind('language-button', function (value) { language = value; updateStatic(); renderAll(false); });
         else { updateStatic(); renderAll(true); }
     }
-    function start() { language = root.SiteLanguage && root.SiteLanguage.read ? root.SiteLanguage.read() : 'en'; selectedDate = parseDate(); bind(); }
+    function start() {
+        language = root.SiteLanguage && root.SiteLanguage.read ? root.SiteLanguage.read() : 'en';
+        selectedDate = parseDate();
+        bind();
+        // Arriving at the calendar is the mission start; opening a 3D event
+        // link below is the separate completion interaction.
+        if (root.location.hash === '#events') root.OrbitProgress?.start?.('event', 'view');
+    }
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 }(typeof globalThis !== 'undefined' ? globalThis : this));

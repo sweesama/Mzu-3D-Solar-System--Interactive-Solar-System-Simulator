@@ -416,7 +416,11 @@
         if (playing) frameId = requestAnimationFrame(tick);
     }
     byId('run').onclick = () => {
-        if (!playing || key === 'volume' || key === 'eclipse') window.OrbitProgress?.record('lab', key);
+        if (!playing || key === 'volume' || key === 'eclipse') {
+            window.OrbitProgress?.record?.('lab', key);
+            window.SiteAnalytics?.trackOnce?.('experiment-start:'+key,
+                'experiment_start',{experiment:key});
+        }
         if (key === 'volume') {
             [state.first,state.second] = [state.second,state.first];
             build(); refresh();
@@ -463,6 +467,9 @@
         key = Object.hasOwn(defaults,id) ? id : 'jump';
         state = { ...defaults[key] };
         time = 0;
+        // Opening the selected lab is the mission start. The run/alignment
+        // control below remains the completion interaction.
+        window.OrbitProgress?.start?.('lab', key);
         render();
     }
     byId('reset').onclick = change;

@@ -3,6 +3,14 @@
         const $ = id => document.getElementById(id);
         const model = expedition || root.LunarExpedition;
         const expeditionId = String(model.STORAGE_KEY || 'expedition');
+        const track = (name, params) => {
+            if (root.SiteAnalytics?.track?.(name, params)) return true;
+            if (typeof root.gtag === 'function') {
+                root.gtag('event', name, params || {});
+                return true;
+            }
+            return false;
+        };
         let started = false;
         const terrainModule = terrain || root.LunarTerrain;
         const copy = strings || {
@@ -98,6 +106,7 @@
                 }));
             } catch (error) { /* Progress remains usable without storage. */ }
             root.gtag?.('event', 'expedition_start', { expedition_id: expeditionId, lang: language, found_count: found.length });
+            root.OrbitProgress?.start?.('note', expeditionId.split('-')[1]);
         }
         function update(now = 0) {
             const body = getWalker(), target = model.discoveries[selected];
@@ -208,14 +217,18 @@
             const note = getNotes()[index];
             $('discovery-label').textContent = `${text(alreadyFound ? 'journal' : 'recorded')} · ${found.length} / ${model.discoveries.length}`;
             if (!alreadyFound && onDiscover) onDiscover();
-            if (!alreadyFound && typeof root.gtag === 'function') {
-                root.gtag('event', 'expedition_discovery', {
+            if (!alreadyFound) {
+                track('expedition_discovery', {
                     expedition_id: expeditionId,
                     discovery_id: target.id,
+                    first_discovery: true,
                     found_count: found.length
                 });
                 if (found.length === model.discoveries.length) {
-                    root.gtag('event', 'expedition_complete', { expedition_id: expeditionId });
+                    track('expedition_complete', {
+                        expedition_id: expeditionId,
+                        found_count: found.length
+                    });
                 }
             }
             $('discovery-title').textContent = note[0];
@@ -223,7 +236,8 @@
             $('discovery-detail').textContent = text('details')[index];
             $('specimen-view').hidden = index !== 1;
             $('discovery-dialog').showModal();
-            root.OrbitProgress?.record('note', expeditionId.split('-')[1]);
+            const worldId = expeditionId.split('-')[1];
+            root.OrbitProgress?.record?.('note', worldId);
             update(0);
             if (index === 1) prepareSpecimen();
         }

@@ -4,6 +4,7 @@ SiteLanguage.register({
     "Today’s sky": ["Céu de hoje","Cielo de hoy"],
     "Daily mission": ["Missão diária","Misión diaria"],
     "Cosmic journey": ["Viagem cósmica","Viaje cósmico"],
+    "What if the Sun disappeared?": ["E se o Sol desaparecesse?","¿Y si desapareciera el Sol?"],
     "Cratered plain beside a huge Sun": ["Planície com crateras sob um Sol imenso","Llanura con cráteres bajo un Sol inmenso"],
     "Drift through dark tilted rings": ["Voe entre anéis escuros e inclinados","Vuela entre anillos oscuros e inclinados"],
     "Solar System Simulator: Interactive 3D Model": ["Simulador interativo do Sistema Solar em 3D","Simulador interactivo del sistema solar en 3D"],

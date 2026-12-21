@@ -4,6 +4,9 @@
     const daily = document.getElementById('daily');
     const badges = document.getElementById('badges');
     let nextDay, lastDay, refresh;
+    const BADGE_IDS = ['first_landing','field_scout','cartographer','lab_crew','orbit_artist',
+        'signal_sent','skywatcher','intergalactic','regular_visitor'];
+    const BADGE_BASELINE_KEY = 'mzu-analytics-badge-baseline-v1';
     function element(parent, tag, className, value) {
         const el = document.createElement(tag);
         if (className) el.className = className;
@@ -47,6 +50,25 @@
              t('Finish three daily missions','完成三次每日任务','Cumpra três missões diárias','Completa tres misiones diarias'),
              data.days.length,3,'#daily','M24 10l4 10 10 1-8 7 2 10-8-6-8 6 2-10-8-7 10-1z']
         ];
+        const earnedBadgeIds = medals.reduce((set, medal, index) => {
+            if (medal[2] >= medal[3]) set.add(BADGE_IDS[index]);
+            return set;
+        }, new Set());
+        let previousBadgeIds = null;
+        try {
+            const stored = root.localStorage.getItem(BADGE_BASELINE_KEY);
+            if (stored) previousBadgeIds = new Set(JSON.parse(stored).filter(id => BADGE_IDS.includes(id)));
+        } catch { /* Private windows keep the baseline in memory only. */ }
+        if (!previousBadgeIds) {
+            previousBadgeIds = new Set(earnedBadgeIds);
+        } else {
+            for (const badgeId of earnedBadgeIds) {
+                if (!previousBadgeIds.has(badgeId)) {
+                    root.SiteAnalytics?.track?.('badge_unlocked',{badge_id:badgeId});
+                }
+            }
+        }
+        try { root.localStorage.setItem(BADGE_BASELINE_KEY, JSON.stringify([...earnedBadgeIds])); } catch { /* optional */ }
         const unlocked = medals.filter(([, ,value,goal])=>value>=goal).length;
         const label = t('Badges','徽章','Insígnias','Insignias')+' · '+unlocked+' / '+medals.length;
         const date = (day,options) => new Intl.DateTimeFormat(['en','zh-CN','pt-BR','es'][index],
@@ -63,6 +85,11 @@
         const link = new URL(mission.href,location.href);
         link.searchParams.set('lang',language);
         go.href = link.href;
+        go.addEventListener('click', () => {
+            root.SiteAnalytics?.track?.('daily_mission_entry',{
+                mission_type:mission.type, mission_id:mission.id
+            });
+        }, { once:true });
         const week = element(daily,'div','mission-week');
         element(week,'strong','',t('Day streak','连续完成天数','Dias seguidos','Días seguidos')+' · '+data.run);
         const row = element(week,'ol');
@@ -83,9 +110,10 @@
         const heading = element(badges,'div','section-heading');
         element(heading,'h2','',label).id='badges-title';
         const grid = element(badges,'div','medal-grid');
-        for (const [name,rule,value,goal,href,path] of medals) {
+        for (const [index, [name,rule,value,goal,href,path]] of medals.entries()) {
             const earned = value>=goal;
             const item = element(grid,'a',earned?'earned':'');
+            item.dataset.badgeId = BADGE_IDS[index];
             item.href=href;
             const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
             svg.setAttribute('viewBox','0 0 48 48');

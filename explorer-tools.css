@@ -32,7 +32,7 @@
     font-size: 13px;
     font-weight: 600;
 }
-.mission-links.beyond-links { grid-template-columns: repeat(3,minmax(0,1fr)); margin-block: 16px; }
+.mission-links.beyond-links { grid-template-columns: repeat(2,minmax(0,1fr)); margin-block: 16px; }
 .beyond-links > a { line-height: 1.3; padding: 7px 4px; color: #f3d2a7; overflow-wrap: anywhere; }
 .mission-links > :disabled { opacity: .55; cursor: help; }
 .mission-links a:last-child { flex-direction: column; gap: 0; }

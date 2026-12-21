@@ -3,6 +3,7 @@
 
     const labels = {
         en: {
+            gravityLink: 'When would Earth feel the Sun disappear?',
             brand: '3D Solar System', passport: 'Space passport', pageNav: 'Page navigation', routeLabel: 'Cosmic route', speedControl: 'Playback speed', progressControl: 'Journey progress', eyebrow: 'BEYOND THE SOLAR SYSTEM',
             title: 'Cosmic scale journey',
             lead: 'Pull back from our blue planet and feel the distances change. This guided scale model crosses the Solar System, the space between stars, and the neighbourhood of galaxies.',
@@ -28,6 +29,7 @@
             routeStep: 'Route stop', lightFrom: 'Light from this stop', reached: 'You reached the edge of the route.'
         },
         zh: {
+            gravityLink: '太阳消失多久后，地球才会受到影响？',
             brand: '三维太阳系', passport: '探索护照', pageNav: '页面导航', routeLabel: '宇宙路线', speedControl: '播放速度', progressControl: '旅程进度', eyebrow: '走出太阳系',
             title: '宇宙尺度之旅', lead: '从蓝色地球向外拉远，感受距离如何改变。这段引导式尺度模型会穿过太阳系、恒星之间的空间，抵达银河系和邻近星系。',
             routeEyebrow: '旅程路线', routeHeading: '八个距离节点', scaleNoteTitle: '对数尺度视图',
@@ -54,6 +56,7 @@
             routeStep: '路线节点', lightFrom: '从这里出发的光', reached: '你已抵达路线的尽头。'
         },
         pt: {
+            gravityLink: 'Quanto tempo levaria para a Terra sentir o desaparecimento do Sol?',
             brand: 'Sistema Solar 3D', passport: 'Passaporte espacial', pageNav: 'Navegação da página', routeLabel: 'Rota cósmica', speedControl: 'Velocidade de reprodução', progressControl: 'Progresso da viagem', eyebrow: 'ALÉM DO SISTEMA SOLAR',
             title: 'Viagem pela escala cósmica', lead: 'Afaste-se do nosso planeta azul e sinta as distâncias mudarem. Este modelo guiado atravessa o Sistema Solar, o espaço entre estrelas e a vizinhança das galáxias.',
             routeEyebrow: 'A ROTA', routeHeading: 'Oito distâncias', scaleNoteTitle: 'Uma visão logarítmica',
@@ -80,6 +83,7 @@
             routeStep: 'Parada da rota', lightFrom: 'Luz desta parada', reached: 'Você chegou ao fim da rota.'
         },
         es: {
+            gravityLink: '¿Cuánto tardaría la Tierra en sentir la desaparición del Sol?',
             brand: 'Sistema Solar 3D', passport: 'Pasaporte espacial', pageNav: 'Navegación de la página', routeLabel: 'Ruta cósmica', speedControl: 'Velocidad de reproducción', progressControl: 'Progreso del viaje', eyebrow: 'MÁS ALLÁ DEL SISTEMA SOLAR',
             title: 'Viaje por la escala cósmica', lead: 'Aléjate de nuestro planeta azul y siente cómo cambian las distancias. Este modelo guiado cruza el Sistema Solar, el espacio entre estrellas y el vecindario de las galaxias.',
             routeEyebrow: 'LA RUTA', routeHeading: 'Ocho distancias', scaleNoteTitle: 'Una vista logarítmica',
@@ -124,6 +128,8 @@
     let progress = 0;
     let playing = false;
     let lastCompletedDay;
+    let journeyExited = false;
+    let journeyInteracted = false;
     let raf = 0;
     let lastFrame = 0;
     let lastRenderedIndex = -1;
@@ -347,6 +353,22 @@
         window.history.replaceState(window.history.state, '', url);
     }
 
+    function journeyStart(input) {
+        window.OrbitProgress?.start?.('voyage','beyond');
+        journeyInteracted = true;
+        window.SiteAnalytics?.trackOnce?.('cosmic-start','cosmic_journey_start',{input:input || 'control'});
+    }
+
+    function journeyExit(reason) {
+        if (journeyExited || !journeyInteracted || progress <= 0 || progress >= 1) return;
+        journeyExited = true;
+        window.SiteAnalytics?.trackOnce?.('cosmic-exit','cosmic_journey_exit',{
+            stop_index:activeIndex(),
+            progress_bucket:Math.floor(progress * 4) / 4,
+            reason:reason || 'pagehide'
+        });
+    }
+
     function recordCompletion() {
         const tracker = window.OrbitProgress;
         if (!tracker) return;
@@ -354,6 +376,9 @@
         if (lastCompletedDay === day) return;
         lastCompletedDay = day;
         tracker.record('voyage','beyond');
+        window.SiteAnalytics?.trackOnce?.('cosmic-complete','cosmic_journey_complete',{
+            stop_index:stops.length - 1
+        });
     }
 
     function render(force = false) {
@@ -403,6 +428,7 @@
     function setProgress(value, updateHistory) {
         const parsed = Number(value);
         if (!Number.isFinite(parsed)) return;
+        if (updateHistory) journeyStart('control');
         progress = Math.min(1, Math.max(0, parsed));
         if (progress >= 1) {
             playing = false;
@@ -432,6 +458,7 @@
     }
 
     function togglePlay() {
+        journeyStart('play');
         if (progress >= 1) progress = 0;
         playing = !playing;
         lastFrame = 0;
@@ -445,6 +472,7 @@
     }
 
     function start() {
+        window.SiteAnalytics?.trackOnce?.('cosmic-view','cosmic_journey_view');
         buildRoute();
         byId('cosmic-prev').addEventListener('click', () => setStop(activeIndex() - 1));
         byId('cosmic-next').addEventListener('click', () => setStop(activeIndex() + 1));
@@ -463,6 +491,7 @@
             setStop(closest);
         });
         window.addEventListener('resize', resizeCanvas, { passive: true });
+        window.addEventListener('pagehide', () => journeyExit('pagehide'));
         const query = new URLSearchParams(window.location.search);
         const requested = stops.findIndex(stop => stop.id === query.get('stop'));
         if (requested >= 0) progress = requested / (stops.length - 1);

@@ -581,6 +581,32 @@ assert.match(moonHtml, /id="sound-button"/);
 assert.match(moonHtml, /id="gravity-value"/);
 assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /href="moon\.html"/);
 
+// Exercise production analytics in an isolated VM. Never contact the provider.
+{
+  const origin='https://www.3dsolarsystem.net';
+  let click;
+  const ctx={
+    URL, location:{origin,hostname:'www.3dsolarsystem.net',protocol:'https:',href:origin+'/passport.html'},
+    document:{
+      createElement:()=>({}), head:{appendChild(){}},
+      addEventListener(event,listener){ if(event==='click') click=listener; }
+    }
+  };
+  const tracker=loadBrowserModule('analytics.js','SiteAnalytics',ctx);
+  const fakeLink=(href,excluded=false)=>click({target:{closest:()=>({href,matches:()=>excluded})}});
+  fakeLink('#daily',true);
+  fakeLink('/passport.html#daily',true);
+  fakeLink('https://example.org/passport.html#daily');
+  fakeLink('/passport.html#daily');
+  const events=()=>ctx.dataLayer.filter(event=>event[0]==='event');
+  assert.equal(events().length,1);
+  assert.equal(events()[0][1],'daily_mission_nav');
+  const params={mission_id:'jump',query:'private',system_name:'private',source:'https://example.org/?name=private',date:20320102};
+  assert.equal(tracker.trackOnce('sample','daily_mission_start',params),true);
+  assert.equal(tracker.trackOnce('sample','daily_mission_start',params),false);
+  assert.deepEqual({...events()[1][2]}, {mission_id:'jump'});
+  assert.equal(events().length,2);
+}
 const siteAnalytics = loadBrowserModule('analytics.js', 'SiteAnalytics');
 assert.equal(siteAnalytics.MEASUREMENT_ID, 'G-783407FTTB');
 for (const host of ['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0', 'dev.local', 'my.machine.local']) {
@@ -633,7 +659,7 @@ const filePage = {
 assert.equal(siteAnalytics.install(filePage), false);
 for (const file of ['embed.html', 'space-explorer-guide.html', 'planet-sizes-and-distances.html']) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
-  if (!html.includes('<script src="analytics.js"></script>')) errors.push(`${file}: missing site analytics tag`);
+  if (!/<script src="analytics\.js(?:\?v=\d+)?"><\/script>/.test(html)) errors.push(`${file}: missing site analytics tag`);
   if (html.includes('googletagmanager.com/gtag')) errors.push(`${file}: direct gtag load bypasses the local-host guard`);
 }
 
@@ -673,7 +699,7 @@ for (const page of pages) {
   }
   if (/favicon|android-chrome/i.test(image)) errors.push(`${file}: sharing image must be a scene screenshot, not the logo`);
   if (capture(html, /<meta name="twitter:card" content="([^"]+)">/i, 'Twitter card', file) !== 'summary_large_image') errors.push(`${file}: Twitter card must be summary_large_image`);
-  if (!html.includes('<script src="analytics.js"></script>')) errors.push(`${file}: missing site analytics tag`);
+  if (!/<script src="analytics\.js(?:\?v=\d+)?"><\/script>/.test(html)) errors.push(`${file}: missing site analytics tag`);
   if (html.includes('googletagmanager.com/gtag')) errors.push(`${file}: direct gtag load bypasses the local-host guard`);
   if (page === 'moon' && !/Moon/i.test(heading)) errors.push(`${file}: heading must identify the Moon expedition`);
   if (page === 'mars-expedition' && !/Mars/i.test(heading)) errors.push(`${file}: heading must identify the Mars expedition`);
@@ -881,7 +907,7 @@ if (/cannot set a calendar date|cannot jump to a calendar date|does not show whe
 if (!homeHtml.includes('id="calendar-input"') || !homeHtml.includes('Open Calendar and choose a UTC date')) {
   errors.push('index.html: missing calendar control or matching FAQ');
 }
-for (const link of ['experiments.html', 'passport.html', 'today.html', 'cosmic-journey.html', 'passport.html#daily']) {
+for (const link of ['experiments.html', 'passport.html', 'today.html', 'cosmic-journey.html', 'what-if.html', 'passport.html#daily']) {
   if (!homeHtml.includes('href="' + link + '"')) errors.push('index.html: missing ' + link);
 }
 if (!homeHtml.includes('What is a solar system simulator?')) errors.push('index.html: missing simulator FAQ');
@@ -1033,7 +1059,7 @@ for (const row of Object.values(lab.bodies)) {
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const publicPages = [...sitemap.matchAll(/<loc>https:\/\/www\.3dsolarsystem\.net\/([^<]*)<\/loc>/g)]
   .map(([, route]) => !route || route.endsWith('/') ? route + 'index.html' : route);
-for (const file of ['passport.html','experiments.html','today.html','cosmic-journey.html']) assert.ok(publicPages.includes(file), file + ' needs a sitemap entry');
+for (const file of ['passport.html','experiments.html','today.html','cosmic-journey.html','what-if.html']) assert.ok(publicPages.includes(file), file + ' needs a sitemap entry');
 // Local day rotation, one credit per day, complete translations and reachable destinations.
 {
   let now = new Date(2026,11,20,0,1);

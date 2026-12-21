@@ -283,7 +283,8 @@
     let lastMapRevision = -1, lastGalaxyState;
 
     function sendEvent(name, params) {
-        if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+        if (window.SiteAnalytics?.track) window.SiteAnalytics.track(name, params || {});
+        else if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
     }
 
     const surfaces = window.SandboxSurfaces;
@@ -1343,6 +1344,7 @@
         renderSaveList(records);
         showSaveControls();
         showToast(previous ? 'Star system updated.' : 'New star system saved.', previous ? '星系存档已更新。' : '已新建星系存档。');
+        sendEvent('sandbox_save_success',{created:Boolean(!previous)});
         window.OrbitProgress?.record?.('sandbox', 'save');
         return true;
     }
@@ -1558,6 +1560,7 @@
 
     function openShareCard() {
         if (!shareCard) return;
+        window.SiteAnalytics?.trackOnce?.('sandbox-card-open','sandbox_share_card_open');
         const name = currentCreationName();
         shareCardSnapshot = encodeSystem();
         cardView = { count:bodies.length, perspective:perspectiveMode, tilt:perspectiveTilt };
@@ -1587,6 +1590,7 @@
             if (shareCardNote) shareCardNote.textContent = shareCardLocale().copied;
             showToast('Shareable star-system link copied!', '已复制星系分享链接。');
             window.OrbitProgress?.record?.('sandbox', 'share');
+            sendEvent('sandbox_share_card_success',{method:'copy'});
         } catch {
             shareCardURL.value = href;
             shareCardURL.focus();
@@ -1674,6 +1678,7 @@
         if (sharedBanner) sharedBanner.hidden = true;
         canvas.focus({ preventScroll: true });
         setStatus('You are editing a shared copy. Your local draft stays separate.', '你正在编辑分享副本，本机草稿保持不变。');
+        window.SiteAnalytics?.trackOnce?.('sandbox-remix','sandbox_shared_remix');
     }
 
     async function shareSystem() {
@@ -1812,6 +1817,8 @@
     if (snapshot) {
         restoreSystem(snapshot, 'shared', { perspectiveMode: perspectiveMode, perspectiveTilt: perspectiveTilt });
         updateSharedLabel(sharedName);
+        window.SiteAnalytics?.trackOnce?.('sandbox-shared-view','sandbox_shared_view',
+            {has_title:Boolean(sharedName)});
     }
     else if (raw === null) {
         const draft = readDraft();
@@ -1826,6 +1833,9 @@
         setStatus('Incomplete or invalid system link. Showing the starter system instead.', '星系链接不完整或无效，已显示入门星系。');
     }
     showSaveControls();
+    // Entering the sandbox is the start of the save mission; saving itself is
+    // recorded only after the browser accepted the named system.
+    window.OrbitProgress?.start?.('sandbox', 'save');
     if (!snapshot && !initialSnapshot && perspectiveMode) activateThreePerspective();
     SiteLanguage.bind('lang-toggle', () => {
         document.title = copy(pageTitle, '引力沙盒 | 三维太阳系');
