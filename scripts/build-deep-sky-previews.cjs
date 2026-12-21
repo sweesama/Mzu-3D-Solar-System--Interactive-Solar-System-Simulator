@@ -1,0 +1,84 @@
+'use strict';
+
+// Build the lightweight cards used by the deep-space gallery. The source
+// plates stay untouched in their existing folders. Chrome does the decode and
+// WebP encode so this script needs no image-processing package.
+//
+// Run from the repository root with the Playwright dependency used by the
+// browser checks, for example
+//   $env:NODE_PATH='...\\node_modules'; node scripts/build-deep-sky-previews.cjs
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright-core');
+
+const root = path.resolve(__dirname, '..');
+const outputDir = path.join(root, 'textures', 'deep-sky');
+const targets = [
+    ['GalacticCenter', 'textures/observations/opo0928e.jpg', 480],
+    ['AndromedaGalaxy', 'textures/observations/heic1502a.jpg', 480],
+    ['OrionNebula', 'textures/observations/opo9424a.jpg', 480],
+    ['Pleiades', 'textures/observations/opo0036a.jpg', 480],
+    ['CarinaNebula', 'textures/observations/carinanebula3.jpg', 480],
+    ['LMC', 'textures/observations/lmc-schmidt-1986-6000p.jpg', 480],
+    ['SMC', 'textures/observations/eso1008b.jpg', 480],
+    ['Coalsack', 'textures/observations/eso1539a.jpg', 480],
+    ['CrabNebula', 'textures/crab3d_xray.jpg', 650],
+    ['CassiopeiaA', 'textures/casa.jpg', 650]
+];
+
+const encode = async (page, source, longestEdge) => page.evaluate(async ({ dataUrl, longestEdge }) => {
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+    const scale = longestEdge / Math.max(image.naturalWidth, image.naturalHeight);
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { alpha: false });
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, width, height);
+    return {
+        width,
+        height,
+        dataUrl: canvas.toDataURL('image/webp', 0.78)
+    };
+}, {
+    dataUrl: `data:image/jpeg;base64,${source.toString('base64')}`,
+    longestEdge
+});
+
+(async () => {
+    fs.mkdirSync(outputDir, { recursive: true });
+    const browser = await chromium.launch({
+        channel: 'chrome',
+        headless: true,
+        args: ['--disable-background-networking', '--no-first-run', '--no-default-browser-check']
+    });
+    try {
+        const page = await browser.newPage();
+        let total = 0;
+        for (const [id, relativeSource, longestEdge] of targets) {
+            const sourcePath = path.join(root, relativeSource);
+            assert.ok(fs.existsSync(sourcePath), `Missing source plate for ${id}: ${relativeSource}`);
+            const result = await encode(page, fs.readFileSync(sourcePath), longestEdge);
+            assert.match(result.dataUrl, /^data:image\/webp;base64,/i, `${id} was not encoded as WebP`);
+            const outputPath = path.join(outputDir, `${id}.webp`);
+            const bytes = Buffer.from(result.dataUrl.slice(result.dataUrl.indexOf(',') + 1), 'base64');
+            fs.writeFileSync(outputPath, bytes);
+            total += bytes.length;
+            console.log(`${id}\t${result.width}x${result.height}\t${(bytes.length / 1024).toFixed(1)} KB`);
+        }
+        console.log(`Total\t${(total / 1024).toFixed(1)} KB\t${targets.length} previews`);
+        assert.ok(total < 400 * 1024, `Preview set is ${(total / 1024).toFixed(1)} KB, over the 400 KB budget`);
+    } finally {
+        await browser.close();
+    }
+})().catch(error => {
+    console.error(error.stack || error);
+    process.exitCode = 1;
+});

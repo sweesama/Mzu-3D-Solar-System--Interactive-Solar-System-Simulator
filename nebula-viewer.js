@@ -1,8 +1,10 @@
-// Standalone preview. The explorer does not fetch these assets on startup.
+// Shared remnant viewer. The explorer does not fetch these assets on startup.
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 const body = document.body;
+const casa = body.dataset.target === 'CassiopeiaA';
+const platePath = casa ? 'textures/casa.jpg' : 'textures/crab3d_xray.jpg';
 const words = {
     home: ['Solar System','太阳系','Sistema Solar','Sistema Solar'],
     name: ['Crab Nebula','蟹状星云','Nebulosa do Caranguejo','Nebulosa del Cangrejo'],
@@ -46,6 +48,11 @@ const words = {
     retry: ['Retry','重试','Tentar de novo','Reintentar'],
     photoError: ['Image unavailable. Try again later.','暂时无法加载观测图，请稍后再试。','Imagem indisponível. Tente mais tarde.','Imagen no disponible. Inténtalo más tarde.']
 };
+if(casa) Object.assign(words,window.CassiopeiaLabels);
+if(new URLSearchParams(location.search).get('from')==='gallery'){
+    words.home=['Deep space','深空探索','Galeria','Galería'];
+    $('home').href='./?deep=1';
+}
 let locale = 0, stop = 'overview', photo = false, photoRequested = false;
 const t = key => words[key][locale];
 function renderLabels() {
@@ -61,7 +68,7 @@ function renderLabels() {
 }
 SiteLanguage.bind('lang-toggle',lang=>{
     locale = ['en','zh','pt','es'].indexOf(lang);
-    document.title = t('name') + ' · M1';
+    document.title = t('name') + (casa?' · Cas A':' · M1');
     document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
     document.querySelectorAll('[data-label]').forEach(el=>{
         const label=t(el.dataset.label);
@@ -119,19 +126,20 @@ function sampleSurface(mesh, count, random) {
 }
 // Projected pixel coordinates of the pulsar and approximate model scale
 // in the local 864 px Chandra plate. This registers the initial view only.
-const view = {eye:555, span:400, offset:34, halfZ:128};
-const registration = {x:448, y:480, scale:1.25};
+const view = casa ? {eye:444,span:470,offset:0,halfZ:152,spacing:1.76} : {eye:555, span:400, offset:34, halfZ:128};
+const registration = casa ? {x:433,y:322,scale:2.55} : {x:448, y:480, scale:1.25};
 // Use the native display RGB values of the Chandra composite. They are
 // false colours, not physical flux measurements. Texture coordinates are
 // computed from each 3D sample's position, independent of the camera.
 async function readEmission() {
     const plate=$('observation');
-    if(!plate.getAttribute('src'))plate.src='textures/crab3d_xray.jpg';
+    if(!plate.getAttribute('src'))plate.src=platePath;
     try {
         await plate.decode();
         const emission=new THREE.Texture(plate);
-        emission.generateMipmaps=false;
-        emission.minFilter=emission.magFilter=THREE.LinearFilter;
+        emission.generateMipmaps=casa;
+        emission.minFilter=casa?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;
+        emission.magFilter=THREE.LinearFilter;
         emission.needsUpdate=true;
         return emission;
     } catch {return null}
@@ -140,13 +148,13 @@ async function buildVolume(mesh,low) {
     const size=low?224:320, layers=low?128:176;
     const emission=await readEmission();
     if(!emission)return null;
-    const xyz=mesh.geometry.attributes.position.clone().applyMatrix4(mesh.matrixWorld).array;
-    const indices=mesh.geometry.index.array.slice();
-    const worker=new Worker('crab-volume.js');
+    const xyz=casa?mesh.slice():mesh.geometry.attributes.position.clone().applyMatrix4(mesh.matrixWorld).array;
+    const indices=casa?new Uint8Array():mesh.geometry.index.array.slice();
+    const worker=new Worker('nebula-volume.js?v=2026122120');
     const {density,detail}=await new Promise((resolve,reject)=>{
         worker.onmessage=e=>resolve(e.data);
         worker.onerror=e=>reject(Error(e.message));
-        worker.postMessage({...view,xyz,indices,size,layers},[xyz.buffer,indices.buffer]);
+        worker.postMessage({...view,casa,xyz,indices,size,layers},[xyz.buffer,indices.buffer]);
     }).finally(()=>worker.terminate());
     const volume=new THREE.DataTexture3D(density,size,size,layers);
     volume.format=THREE.RedFormat;
@@ -161,11 +169,13 @@ async function buildVolume(mesh,low) {
     const {naturalWidth:w,naturalHeight:h}=emission.image;
     const uniforms={
         detail:{value:noise}, volume:{value:volume}, emission:{value:emission},
+        plateLevel:{value:0},
         steps:{value:layers}, layers:{value:layers}, alignment:{value:1},
         plateUV:{value:new THREE.Vector4(registration.x/w,1-registration.y/h,registration.scale/w,registration.scale/h)},
         viewSize:{value:new THREE.Vector4(view.eye,view.span,view.offset,view.halfZ)}
     };
     const material=new THREE.ShaderMaterial({
+        defines:casa?{CAS_A:1}:{},
         side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,uniforms,
         vertexShader:`
             varying vec3 surface;
@@ -179,7 +189,7 @@ async function buildVolume(mesh,low) {
             uniform sampler3D volume,detail;
             uniform sampler2D emission;
             uniform vec4 viewSize,plateUV;
-            uniform float steps,layers,alignment;
+            uniform float steps,layers,alignment,plateLevel;
             void main(){
                 vec3 eye=cameraPosition;
                 vec3 dir=normalize(surface-eye);
@@ -204,16 +214,48 @@ async function buildVolume(mesh,low) {
                     if(float(i)>=steps)break;
                     vec4 fine=vec4(0.);
                     if(alignment<.9999)fine=texture(detail,pos*.024)-.5;
+                    #ifdef CAS_A
+                    vec3 q=pos+fine.xyz*warp*.52;
+                    #else
                     vec3 q=pos+fine.xyz*warp;
+                    #endif
                     vec2 onRay=q.xy/(1.-q.z/viewSize.x);
                     vec3 tex=vec3((onRay-vec2(0.,viewSize.z))/viewSize.y,q.z/(2.*viewSize.w))+.5;
                     float w=texture(volume,tex).r;
-                    vec3 rgb=texture(emission,plateUV.xy+onRay*plateUV.zw).rgb;
+                    vec2 uv=plateUV.xy+onRay*plateUV.zw;
+                    #ifndef CAS_A
+                    vec3 rgb=texture(emission,uv).rgb;
+                    #else
+                        vec3 rgb=textureLod(emission,uv,plateLevel*alignment).rgb;
+                        vec2 edge=min(uv,1.-uv);
+                        float margin=min(edge.x,edge.y);
+                        // Outside the frame the sampler would repeat the last
+                        // pixel. Fade the field stars when leaving the front.
+                        float vignette=smoothstep(0.,.055,margin);
+                        vignette*=1.-smoothstep(.415,.545,length((uv-.5)*vec2(1.18,1.)));
+                        rgb*=vignette;
+                        if(alignment<.9999&&w>0.){
+                            // Resolve thin, irregular strands on the shell in
+                            // object space, so they persist during a flyby.
+                            vec4 threads=texture(detail,pos*.061+fine.xyz*.30)-.5;
+                            float crest=abs(fine.r+threads.g*.43+.18*fine.b);
+                            float strand=.46+2.82/(1.+crest*crest*260.);
+                            float knot=clamp(.78+threads.a*1.6+fine.b,0.,1.7);
+                            w*=mix(.24+strand*knot,1.,alignment);
+                        }
+                    #endif
                     float contrast=max(0.,1.+fine.a*(1.-alignment)*2.25);
                     spectrum+=w*contrast*rgb;
                     pos+=d;
                 }
                 spectrum*=dt*zScale*mix(1.,abs(dir.z),alignment);
+                #ifdef CAS_A
+                vec3 lit=max(spectrum-.043,0.)*.94;
+                lit=mix(vec3(dot(lit,vec3(.27,.54,.19))),lit,1.21);
+                vec3 peak=max(lit-.56,0.);
+                lit=min(lit,vec3(.56))+peak/(1.+peak*2.28);
+                gl_FragColor=vec4(mix(lit,spectrum,alignment),1.);
+                #else
                 float energy=dot(spectrum,vec3(.23,.51,.26));
                 float exposure=mix(.52,1.0,alignment);
                 // Equatorial wisps. Evaluate the thin layers at the actual
@@ -249,6 +291,7 @@ async function buildVolume(mesh,low) {
                 vec3 peak=max(spectrum-.68,0.);
                 spectrum=min(spectrum,vec3(.68))+peak/(1.+peak*2.6*(1.-alignment));
                 gl_FragColor=vec4(mix(color,spectrum,alignment),1.);
+                #endif
             }`
     });
     const gas=new THREE.Mesh(new THREE.BoxGeometry(500,505,view.halfZ*2),material);
@@ -300,45 +343,85 @@ function buildParticles(mesh,low,random){
     scene.add(gas);
     return uniforms;
 }
+// WebGL 1 or failed photo. Keep every measured cell in view with a
+// simplified warm/cool palette and no dependencies on the source plate.
+function buildShellPoints(samples){
+    const positions=new Float32Array(samples.length/4*3);
+    const weights=new Float32Array(samples.length/4);
+    for(let i=0,j=0;i<samples.length;i+=4){
+        for(let k=0;k<3;k++)positions[j++]=(samples[i+k]-127.5)*view.spacing;
+        weights[i/4]=samples[i+3]/96;
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    geometry.setAttribute('weight',new THREE.BufferAttribute(weights,1));
+    const uniforms={scale:{value:1}};
+    const material=new THREE.ShaderMaterial({
+        uniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+        vertexShader:`
+            attribute float weight;
+            uniform float scale;
+            varying vec3 light;
+            void main(){
+                vec4 mv=modelViewMatrix*vec4(position,1.);
+                gl_Position=projectionMatrix*mv;
+                gl_PointSize=clamp(scale*4.9/max(1.,-mv.z),1.5,42.);
+                float edge=smoothstep(78.,115.,length(position));
+                light=mix(vec3(1.,.55,.26),vec3(.18,.46,1.),edge)*(.065+weight*.32);
+            }`,
+        fragmentShader:`varying vec3 light;
+            void main(){
+                vec2 r=gl_PointCoord-.5;
+                gl_FragColor=vec4(light*exp(-dot(r,r)*19.),1.);
+            }`
+    });
+    scene.add(new THREE.Points(geometry,material));
+    return uniforms;
+}
+
 async function buildNebula(model,low) {
     let seed=1952;
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    model.updateMatrixWorld(true);
-    let mesh;
-    model.traverse(obj=>{if(obj.isMesh)mesh=obj});
+    let mesh=model;
+    if(!casa){
+        model.updateMatrixWorld(true);
+        model.traverse(obj=>{if(obj.isMesh)mesh=obj});
+    }
     let uniforms;
     if(renderer.capabilities.isWebGL2){
         try{uniforms=await buildVolume(mesh,low)}catch(err){console.warn(err)}
     }
     if(!uniforms) {
-        view.eye=350;
+        if(!casa)view.eye=350;
         camera.position.copy(pose('overview')[0]);
         controls.update();
-        uniforms=buildParticles(mesh,low,random);
+        uniforms=casa?buildShellPoints(mesh):buildParticles(mesh,low,random);
     }
     body.dataset.render=uniforms.steps?'volume':'surface';
     if(uniforms.steps)renderer.setClearColor(0x000000);
     const extras={value:1};
     uniforms.extras=extras;
-    mesh.geometry.dispose();
-    mesh.material.dispose();
-    // In the reference view the plate already contains the pulsar. Fade in
-    // its enlarged, non-flashing marker only after leaving that viewpoint.
-    const core=new THREE.Sprite(new THREE.ShaderMaterial({
-        uniforms:{extras},
-        transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-        vertexShader:`varying vec2 v;
-            void main(){v=uv-.5;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);
-                float size=clamp(-p.z*.22,3.,26.);
-                p.xy+=position.xy*size;gl_Position=projectionMatrix*p;}`,
-        fragmentShader:`varying vec2 v; uniform float extras;
-            void main(){float r=length(v)*2.;
-                vec3 c=vec3(.27,.68,1.)*(1.05*exp(-4.*r)+1.55*exp(-19.*r));
-                c+=vec3(.24,.52,.94)*exp(-abs(v.x*v.y)*1900.)*exp(-r*5.);
-                c+=vec3(1.)*(1.-smoothstep(.024,.076,r));
-                gl_FragColor=vec4(c*(1.-smoothstep(.77,1.,r))*extras,1.);}`
-    }));
-    scene.add(core);
+    if(!casa) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        // In the reference view the plate already contains the pulsar. Fade in
+        // its enlarged, non-flashing marker only after leaving that viewpoint.
+        const core=new THREE.Sprite(new THREE.ShaderMaterial({
+            uniforms:{extras},
+            transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+            vertexShader:`varying vec2 v;
+                void main(){v=uv-.5;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);
+                    float size=clamp(-p.z*.22,3.,26.);
+                    p.xy+=position.xy*size;gl_Position=projectionMatrix*p;}`,
+            fragmentShader:`varying vec2 v; uniform float extras;
+                void main(){float r=length(v)*2.;
+                    vec3 c=vec3(.27,.68,1.)*(1.05*exp(-4.*r)+1.55*exp(-19.*r));
+                    c+=vec3(.24,.52,.94)*exp(-abs(v.x*v.y)*1900.)*exp(-r*5.);
+                    c+=vec3(1.)*(1.-smoothstep(.024,.076,r));
+                    gl_FragColor=vec4(c*(1.-smoothstep(.77,1.,r))*extras,1.);}`
+        }));
+        scene.add(core);
+    }
     const background=new THREE.BufferGeometry();
     const pts=[],stars=[];
     for(let i=0;i<4800;i++){
@@ -385,6 +468,7 @@ function adjustSampling(moving,dt) {
     const separation=Math.hypot(x,y,z-view.eye)/view.eye;
     cloud.alignment.value=1-THREE.MathUtils.smoothstep(separation,0,.73);
     cloud.extras.value=THREE.MathUtils.smoothstep(separation,0,.45);
+    if(casa)cloud.extras.value=.27+.73*cloud.extras.value;
 }
 function interaction(){
     interacting=true;
@@ -394,7 +478,12 @@ function interaction(){
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const vec=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 function pose(id) {
-    const views={
+    const views=casa?{
+        overview:[vec(0,0,view.eye),vec()],
+        shell:[vec(195,88,252),vec(-9,3,6)],
+        interior:[vec(-14,13,4),vec(23,7,-98)],
+        plume:[vec(-107,18,212),vec(-87,35,0)]
+    }:{
         overview:[vec(0,0,view.eye),vec()],
         pulsar:[vec(10,7,139),vec()],
         ring:[vec(198,229,-185),vec(-5,0,1)],
@@ -434,10 +523,17 @@ function fly() {
     transition=null;
     if(body.dataset.flight!=='paused'){
         flightT=0;
-        path=new THREE.CatmullRomCurve3([camera.position.clone(),vec(67,-35,148),vec(36,-20,62),vec(16,-7,25),
-            vec(8,5,6),vec(4,13,-9),vec(-19,38,-43),vec(-35,81,-94),vec(-43,130,-160)]);
-        look=new THREE.CatmullRomCurve3([controls.target.clone(),vec(-7,-2,2),vec(-6,-2,1),vec(0,0,0),
-            vec(0,0,0),vec(1,0,0),vec(26,35,-34),vec(41,72,-71),vec(32,52,-59)]);
+        if(casa){
+            path=new THREE.CatmullRomCurve3([camera.position.clone(),vec(48,-24,165),vec(37,-37,93),
+                vec(12,-30,41),vec(-14,13,4),vec(-65,26,-51),vec(-169,56,14),vec(-107,18,212)]);
+            look=new THREE.CatmullRomCurve3([controls.target.clone(),vec(-12,-9,18),vec(-28,23,-21),
+                vec(-61,35,-42),vec(-96,32,-64),vec(-146,42,-18),vec(-129,29,42),vec(-87,35,0)]);
+        }else{
+            path=new THREE.CatmullRomCurve3([camera.position.clone(),vec(67,-35,148),vec(36,-20,62),vec(16,-7,25),
+                vec(8,5,6),vec(4,13,-9),vec(-19,38,-43),vec(-35,81,-94),vec(-43,130,-160)]);
+            look=new THREE.CatmullRomCurve3([controls.target.clone(),vec(-7,-2,2),vec(-6,-2,1),vec(0,0,0),
+                vec(0,0,0),vec(1,0,0),vec(26,35,-34),vec(41,72,-71),vec(32,52,-59)]);
+        }
         $('track').firstElementChild.style.transform='scaleX(0)';
     }
     previous=performance.now();
@@ -475,7 +571,7 @@ function frame(now) {
         camera.position.copy(path.getPoint(flightT));
         controls.target.copy(look.getPoint(flightT));
         $('track').firstElementChild.style.transform='scaleX('+flightT+')';
-        if(flightT===1){stop='jet';flightState('idle')}
+        if(flightT===1){stop=casa?'plume':'jet';flightState('idle')}
     }else if(spin){
         camera.position.sub(controls.target).applyAxisAngle(camera.up,Math.min(.1,dt)*.15).add(controls.target);
     }
@@ -497,6 +593,11 @@ function resize() {
     let span=Math.min(w,Math.max(h*.28,bottom-top));
     let cx=portrait?w*.519:w*(w<1000 ? .57 : .56);
     let cy=portrait?(top+bottom)*.5+span*.077:h*.545;
+    if(casa){
+        span*=portrait?1.04:1.06;
+        cx=portrait?w*.5:w*.57;
+        cy=portrait?(top+bottom)*.5:h*.475;
+    }
     // Match the original plate to the overview, including the offset of
     // the pulsar in the Chandra frame. The photo never follows the 3D camera.
     if(cloud.steps) {
@@ -508,7 +609,13 @@ function resize() {
         const pixel=snap(img.naturalWidth*span/lens)/img.naturalWidth;
         const left=snap(cx-registration.x*pixel), top=snap(cy-registration.y*pixel);
         img.style.width=(img.naturalWidth*pixel)+'px';
-        img.style.height=(img.naturalHeight*pixel)+'px';
+        const plateHeight=snap(img.naturalHeight*pixel);
+        img.style.height=plateHeight+'px';
+        // Match the independently rasterized vertical dimension. At half
+        // size and below the browser samples a lower resolution image.
+        cloud.plateUV.value.y=1-registration.y*pixel/plateHeight;
+        cloud.plateUV.value.w=registration.scale*pixel/plateHeight;
+        cloud.plateLevel.value=Math.max(0,Math.floor(-Math.log2(pixel*devicePixelRatio)));
         img.style.left=left+'px';
         img.style.top=top+'px';
         cx=left+registration.x*pixel;
@@ -549,7 +656,7 @@ $('photo-toggle').onclick=()=>{
         $('notice').hidden=false;
         setTimeout(()=>$('notice').hidden=true,3900);
     };
-    if(!image.getAttribute('src')||image.complete)image.src='textures/crab3d_xray.jpg';
+    if(!image.getAttribute('src')||image.complete)image.src=platePath;
 };
 $('sources').onclick=()=>{
     if(body.dataset.flight==='running'){flightState('paused');redraw()}
@@ -589,17 +696,28 @@ function init(){
         interaction();
         redraw();
     });
-    const draco=new THREE.DRACOLoader();
-    draco.setDecoderPath('vendor/draco/').setWorkerLimit(1);
-    const loader=new THREE.GLTFLoader().setDRACOLoader(draco);
-    loader.load('models/crab-nebula.glb',async gltf=>{
-        try {
-            cloud=await buildNebula(gltf.scene,low);
+    if(casa){
+        fetch('models/cassiopeia-a.bin').then(async response=>{
+            if(!response.ok)throw Error('Cas A model unavailable');
+            const samples=new Uint8Array(await response.arrayBuffer());
+            if(samples.length!==694752)throw Error('Incomplete Cas A model');
+            cloud=await buildNebula(samples,low);
             status('ready');
             resize();
-        } catch(err){console.warn(err);status('error')}
-        finally{draco.dispose()}
-    },undefined,()=>{draco.dispose();status('error')});
+        }).catch(err=>{console.warn(err);status('error')});
+    }else{
+        const draco=new THREE.DRACOLoader();
+        draco.setDecoderPath('vendor/draco/').setWorkerLimit(1);
+        const loader=new THREE.GLTFLoader().setDRACOLoader(draco);
+        loader.load('models/crab-nebula.glb',async gltf=>{
+            try {
+                cloud=await buildNebula(gltf.scene,low);
+                status('ready');
+                resize();
+            } catch(err){console.warn(err);status('error')}
+            finally{draco.dispose()}
+        },undefined,()=>{draco.dispose();status('error')});
+    }
     document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>go(b.dataset.stop));
     $('flight').onclick=fly;
     $('spin').onclick=()=>{const next=!spin;manual();setSpin(next)};
@@ -625,7 +743,7 @@ function init(){
         if(e.defaultPrevented||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return;
         if(photo||body.dataset.scene!=='ready')return;
         if(e.key==='Escape')go('overview');
-        else if(/^[1-4]$/.test(e.key))go(['overview','pulsar','ring','jet'][Number(e.key)-1]);
+        else if(/^[1-4]$/.test(e.key))go(document.querySelectorAll('[data-stop]')[Number(e.key)-1].dataset.stop);
         else if(e.key==='+'||e.key==='=')zoom(.8);
         else if(e.key==='-')zoom(1.25);
         else if(e.key.startsWith('Arrow')){

@@ -437,7 +437,11 @@
             uFade: fade,
             uSpikes: { value: o.spikes === false ? 0 : 1 }
         };
-        group.userData.setPixelRatio = (pr) => { uniforms.uPixelRatio.value = pr; };
+        let deepMarkerUniforms = null;
+        group.userData.setPixelRatio = (pr) => {
+            uniforms.uPixelRatio.value = pr;
+            if (deepMarkerUniforms) deepMarkerUniforms.uPixelRatio.value = pr;
+        };
         group.userData.setFade = (k) => { fade.value = k; group.visible = k > 0.005; };
         group.userData.setSpikes = (enabled) => { uniforms.uSpikes.value = enabled ? 1 : 0; };
         group.userData.loadDataMaps = loadDataMaps;
@@ -508,6 +512,64 @@
             reticle.visible = false;
             group.add(reticle);
 
+            // Deep-sky targets are quiet when the sky map is closed. Once it
+            // is open, small blue markers provide a forgiving tap target.
+            // The catalog remains the source of truth for generated entries.
+            const deepSky = Array.isArray(catalog.DEEP_SKY) ? catalog.DEEP_SKY : [];
+            const deepPositions = [];
+            for (const item of deepSky) {
+                if (!item.vec) continue;
+                deepPositions.push(item.vec[0] * lineRadius, item.vec[1] * lineRadius, item.vec[2] * lineRadius);
+            }
+            const deepGeometry = new THREE.BufferGeometry();
+            deepGeometry.setAttribute('position', new THREE.Float32BufferAttribute(deepPositions, 3));
+            deepMarkerUniforms = {
+                uAlpha: { value: 0 },
+                uPixelRatio: { value: o.pixelRatio || 1 },
+                uTime: { value: 0 }
+            };
+            const deepMarkers = new THREE.Points(deepGeometry, new THREE.ShaderMaterial({
+                uniforms: deepMarkerUniforms,
+                vertexShader: `
+                    uniform float uPixelRatio, uTime;
+                    varying float vPulse;
+                    void main() {
+                        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                        gl_Position = projectionMatrix * mv;
+                        vPulse = 0.82 + 0.18 * sin(uTime * 1.8 + position.x * 0.003);
+                        gl_PointSize = min(18.0, max(7.0, 10.0 * uPixelRatio)) * vPulse;
+                    }`,
+                fragmentShader: `
+                    uniform float uAlpha;
+                    varying float vPulse;
+                    void main() {
+                        vec2 p = gl_PointCoord - 0.5;
+                        float r = length(p) * 2.0;
+                        float ring = (1.0 - smoothstep(0.60, 1.0, r)) * smoothstep(0.28, 0.48, r);
+                        float core = 1.0 - smoothstep(0.0, 0.24, r);
+                        vec3 color = mix(vec3(0.33, 0.66, 1.0), vec3(0.82, 0.94, 1.0), core);
+                        gl_FragColor = vec4(color, (ring * 0.62 + core * 0.92) * uAlpha * vPulse);
+                    }`,
+                transparent: true, depthTest: false, depthWrite: false,
+                blending: THREE.AdditiveBlending, fog: false
+            }));
+            deepMarkers.name = 'deepSkyTargetMarkers';
+            deepMarkers.frustumCulled = false;
+            deepMarkers.renderOrder = -6;
+            group.add(deepMarkers);
+            let deepMarkerCount = deepPositions.length / 3;
+            const syncDeepSkyMarkers = () => {
+                const current = deepSky.filter(item => item?.vec);
+                if (current.length === deepMarkerCount) return;
+                const positions = [];
+                for (const item of current) {
+                    positions.push(item.vec[0] * lineRadius, item.vec[1] * lineRadius, item.vec[2] * lineRadius);
+                }
+                deepMarkers.geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                deepMarkers.geometry.computeBoundingSphere();
+                deepMarkerCount = current.length;
+            };
+
             const state = {
                 mode: o.constellationMode || 'focus', // 'off' | 'focus' | 'all'
                 lockedItem: null,
@@ -518,6 +580,7 @@
 
             const applyTargets = (dt, viewDir, isOrbitDragging) => {
                 const step = Math.min(1, (dt || 0.016) * 6.5);
+                syncDeepSkyMarkers();
                 // 1. 全天星座底线透明度（拖动镜头旋转太阳系时略微压暗，让位给行星轨道）
                 const wantBase = state.mode === 'all' ? (isOrbitDragging ? 0.10 : 0.17) : 0;
                 conLayer.uniforms.uBaseAlpha.value += (wantBase - conLayer.uniforms.uBaseAlpha.value) * step;
@@ -568,6 +631,10 @@
                 reticleUniforms.uTime.value += dt || 0.016;
                 reticleUniforms.uAlpha.value += (state.targetReticleAlpha - reticleUniforms.uAlpha.value) * step;
                 reticle.visible = reticleUniforms.uAlpha.value > 0.01;
+                deepMarkerUniforms.uTime.value += dt || 0.016;
+                const wantDeepMarkers = state.mode === 'off' ? 0 : (isOrbitDragging ? 0.56 : 0.9);
+                deepMarkerUniforms.uAlpha.value += (wantDeepMarkers - deepMarkerUniforms.uAlpha.value) * step;
+                deepMarkers.visible = deepMarkerUniforms.uAlpha.value > 0.01;
             };
 
             group.userData.setConstellationMode = (mode) => {
@@ -576,6 +643,21 @@
             };
             group.userData.getConstellationMode = () => state.mode;
             group.userData.setHoveredSkyItem = (item) => { state.hoveredItem = item || null; };
+            group.userData.pickDeepSky = (dx, dy, dz, maxAngleRad = 0.035) => {
+                if (state.mode === 'off' || !deepSky.length) return null;
+                const threshold = Math.cos(maxAngleRad);
+                let best = null;
+                let bestDot = threshold;
+                for (const item of deepSky) {
+                    if (!item?.vec) continue;
+                    const dot = dx * item.vec[0] + dy * item.vec[1] + dz * item.vec[2];
+                    if (dot > bestDot) {
+                        bestDot = dot;
+                        best = item;
+                    }
+                }
+                return best;
+            };
             group.userData.setLockedSkyItem = (item) => {
                 state.lockedItem = item || null;
                 if (item && (item.kind === 'star' || item.kind === 'deepsky') && item.vec) {

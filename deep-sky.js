@@ -1,0 +1,206 @@
+// Shared by the explorer and its planet/locale editions. No previews or
+// volume data are requested until the visitor explicitly opens the gallery.
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const gallery=$('deep-sky');
+const destinations={CrabNebula:'crab-nebula.html',CassiopeiaA:'cassiopeia-a.html'};
+const galleryOrder=['OrionNebula','AndromedaGalaxy','CarinaNebula','Pleiades','GalacticCenter','LMC','SMC','Coalsack'];
+const words={
+    open:['Deep space','深空','Espaço','Espacio'],
+    title:['Deep space','深空探索','Espaço profundo','Espacio profundo'],
+    explore:['Explore in 3D','进入三维探索','Explorar em 3D','Explorar en 3D'],
+    photos:['Telescope images','望远镜观测图','Imagens de telescópios','Imágenes de telescopios'],
+    map:['Open star map','打开星图','Abrir mapa celeste','Abrir mapa estelar'],
+    locate:['Locate in sky','在星图中定位','Localizar no céu','Localizar en el cielo'],
+    credits:['Image credits','图像来源','Créditos das imagens','Créditos de imágenes'],
+    back:['Back to gallery','返回图库','Voltar à galeria','Volver a la galería'],
+    ly:['light-years','光年','anos-luz','años luz'],
+    cropped:['Previews are cropped. Select an image to see the full field.','缩略图为局部取景，打开可查看完整观测图。','As prévias são recortes. Abra uma imagem para ver o campo inteiro.','Las vistas previas son recortes. Abre una imagen para ver el campo completo.'],
+    mapHint:['Select a blue ring on the star map to explore.','点选星图上的蓝色圆环，查看深空天体。','Toque em um círculo azul no mapa para explorar.','Toca un círculo azul en el mapa para explorar.']
+};
+const t=key=>words[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())]||words[key][0];
+const local=value=>typeof value==='string'?value:value[SiteLanguage.read()]||value.en;
+const element=(tag,cls,text)=>{
+    const el=document.createElement(tag);
+    if(cls)el.className=cls;
+    if(text)el.textContent=text;
+    return el;
+};
+function action(cls,label,handler) {
+    const button=element('button',cls,label);
+    button.type='button';
+    button.addEventListener('click',handler);
+    return button;
+}
+function external(href,text) {
+    const link=element('a','',text);
+    link.href=href;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    return link;
+}
+function nameOf(item) {
+    if(SiteLanguage.read()==='zh')return item.zh;
+    return SiteLanguage.t(item.en).replace(/ \((?:M\d+|Sgr A\*|Cas A)\)$/,'');
+}
+function distance(item){
+    const locale=SiteLanguage.tag();
+    const amount=new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(item.ly);
+    return amount+' '+t('ly');
+}
+function map(id) {
+    gallery.close();
+    if(compactExplorer.matches)setGuideVisible(false);
+    if(!SKY_EXPLORER.isStarMapEnabled())$('starmap-toggle').click();
+    if(id)window.focusSkyObject(id,{source:'deep-sky'});
+    else {
+        if($('info-panel').style.display==='block')$('info-panel').querySelector('.close-button').click();
+        showToast(t('mapHint'));
+    }
+    trackExperienceEvent('deep_sky_map',{object_name:id||'all'});
+}
+function locate(item){
+    const button=action('deep-locate',t('locate'),()=>map(item.id));
+    button.setAttribute('aria-label',t('locate')+' · '+nameOf(item));
+    return button;
+}
+function preview(item) {
+    const img=element('img','deep-preview');
+    img.alt='';
+    img.decoding='sync';
+    img.fetchPriority=destinations[item.id]?'high':'auto';
+    img.src='textures/deep-sky/'+item.id+'.webp';
+    return img;
+}
+function launch(item) {
+    const link=element('a','deep-fly',t('explore')+' →');
+    link.href=destinations[item.id]+'?lang='+SiteLanguage.read()+'&from=gallery';
+    link.addEventListener('click',()=>trackExperienceEvent('deep_sky_3d',{object_name:item.id}));
+    return link;
+}
+let restore,top=0;
+function galleryPage(){
+    const contents=$('deep-content');
+    contents.replaceChildren();
+    const features=element('div','deep-features');
+    for(const id of Object.keys(destinations)){
+        const item=SkyCatalog.findSkyTarget(id);
+        const card=element('article','deep-feature');
+        card.dataset.id=id;
+        const title=element('h3','',nameOf(item));
+        const tag=element('p','deep-code',id==='CrabNebula'?'M1   /   NGC 1952':'CAS A   /   3C 461');
+        const buttons=element('div','deep-buttons');
+        buttons.append(launch(item),locate(item));
+        card.append(preview(item),tag,title,element('p','deep-distance',distance(item)),buttons);
+        features.appendChild(card);
+    }
+    contents.append(features);
+    const bar=element('div','deep-row');
+    const credits=action('deep-link',t('credits'),()=>details(null,credits));
+    bar.append(element('h3','',t('photos')),credits);
+    const grid=element('div','deep-photos');
+    for(const id of galleryOrder){
+        const item=SkyCatalog.findSkyTarget(id);
+        const card=action('deep-tile','',()=>details(item,card));
+        card.dataset.id=id;
+        card.append(preview(item),element('strong','',nameOf(item)),element('small','',distance(item)));
+        grid.append(card);
+    }
+    contents.append(bar,grid);
+    $('deep-back').hidden=true;
+    $('deep-map').hidden=false;
+    $('deep-title').textContent=t('title');
+    contents.scrollTop=top;
+    if(restore)(restore.id?grid.querySelector('[data-id="'+restore.id+'"]'):credits)?.focus({preventScroll:true});
+    restore=null;
+}
+function credit(id) {
+    const data=OBSERVATION_PHOTOS[id], labels=OBSERVATION_LABELS[SiteLanguage.read()];
+    const p=element('p','deep-credit');
+    p.append(external(data.source,labels.source), ' · '+data.credit+' · ',
+        external(data.usage||'https://creativecommons.org/licenses/by/4.0/',data.usageLabel?local(data.usageLabel):labels.license));
+    return p;
+}
+function details(item,origin){
+    const contents=$('deep-content');
+    if(!restore){restore={id:origin.dataset.id};top=contents.scrollTop;}
+    contents.replaceChildren();
+    $('deep-back').hidden=false;
+    $('deep-map').hidden=true;
+    $('deep-title').textContent=item?nameOf(item):t('credits');
+    if(item){
+        const data=OBSERVATION_PHOTOS[item.id];
+        const image=element('img','deep-full');
+        image.alt=local(data.alt);
+        image.src=data.image;
+        const buttons=element('div','deep-buttons');
+        if(destinations[item.id])buttons.append(launch(item));
+        buttons.append(locate(item));
+        const line=element('div','deep-row');
+        line.append(element('strong','',data.instrument+' · '+local(data.band)+' · '+data.field),buttons);
+        const status=element('p','deep-caption',local(data.processing));
+        image.addEventListener('error',()=>{status.textContent=OBSERVATION_LABELS[SiteLanguage.read()].failure});
+        contents.append(image,line,status,credit(item.id));
+        trackExperienceEvent('deep_sky_photo',{object_name:item.id});
+    }else{
+        contents.append(element('p','deep-caption',t('cropped')));
+        for(const id of [...Object.keys(destinations),...galleryOrder]){
+            const target=SkyCatalog.findSkyTarget(id);
+            const line=element('div','deep-source');
+            const button=action('deep-link',nameOf(target),()=>details(target,origin));
+            line.append(button,credit(id));
+            contents.append(line);
+        }
+    }
+    contents.scrollTop=0;
+    $('deep-back').focus({preventScroll:true});
+}
+function open(){
+    if(gallery.open)return;
+    top=0;
+    restore=null;
+    $('deep-close').setAttribute('aria-label',OBSERVATION_LABELS[SiteLanguage.read()].close);
+    $('deep-map').textContent=t('map');
+    $('deep-back').setAttribute('aria-label',t('back'));
+    galleryPage();
+    gallery.showModal();
+    $('deep-content').scrollTop=0;
+    trackExperienceEvent('deep_sky_open');
+}
+$('sky-hub-open').onclick=$('sky-hub-guide').onclick=open;
+$('deep-close').onclick=()=>gallery.close();
+$('deep-map').onclick=()=>map();
+$('deep-back').onclick=galleryPage;
+gallery.addEventListener('keydown',e=>e.stopPropagation());
+gallery.addEventListener('cancel',e=>{if(restore){e.preventDefault();galleryPage()}});
+gallery.addEventListener('click',e=>{
+    if(e.target!==gallery)return;
+    const rect=gallery.getBoundingClientRect();
+    if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)gallery.close();
+});
+gallery.addEventListener('close',()=>{
+    if(new URLSearchParams(location.search).get('deep')==='1'){
+        const url=new URL(location.href);
+        url.searchParams.delete('deep');
+        history.replaceState(history.state,'',url);
+    }
+});
+function update(){
+    $('sky-hub-open').querySelector('span').textContent=t('open');
+    $('sky-hub-open').setAttribute('aria-label',t('title'));
+    $('sky-hub-guide').querySelector('span').textContent=t('title');
+}
+new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+update();
+if(new URLSearchParams(location.search).get('deep')==='1'&&!document.body.classList.contains('embed-mode')){
+    const start=()=>{
+        if(!$('loading-screen').hidden)return;
+        observer.disconnect();
+        open();
+    };
+    const observer=new MutationObserver(start);
+    observer.observe($('loading-screen'),{attributes:true,attributeFilter:['hidden']});
+    start();
+}
+})();

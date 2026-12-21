@@ -420,6 +420,14 @@ const deepSky = [
         storyEn: 'A dwarf galaxy containing several hundred million stars, paired with the Large Magellanic Cloud in the southern sky.',
         storyZh: '拥有数亿颗恒星的矮伴星系，与大麦哲伦云在南半球夜空中成双成对出现。'
     },
+    // J2000 position and approximate distance from https://www.chandra.harvard.edu/photo/2019/firstlight/index.html
+    {
+        id: 'CassiopeiaA', en: 'Cassiopeia A (Cas A)', zh: '仙后座 A',
+        aliases: ['Cas A', 'Cassiopeia A', 'CassiopeiaA', 'SN 1680', '仙后座A', '仙后座 A', 'xianhouzuoa', 'Casiopea A'],
+        kind: 'Supernova Remnant', kindZh: '超新星遗迹', ra: 350.86125, dec: 58.8175, ly: 11000,
+        storyEn: 'The light from this stellar explosion reached Earth around 1680. Chandra X-rays reveal its shock wave and the elements in the debris.',
+        storyZh: '这场恒星爆炸的光约在 1680 年抵达地球。钱德拉的 X 射线观测显示出冲击波和碎片中的不同元素。'
+    },
     // J2000 position and approximate distance from https://chandra.harvard.edu/photo/2020/crab3d/
     {
         id: 'CrabNebula', en: 'Crab Nebula (M1)', zh: '蟹状星云',

@@ -14,7 +14,9 @@ async function compare(page) {
     await page.locator('#observation').waitFor();
     const plate=await page.screenshot();
     const stats=await page.evaluate(async ([a,b])=>{
-        const rect=document.querySelector('#observation').getBoundingClientRect();
+        const image=document.querySelector('#observation');
+        const rect=image.getBoundingClientRect();
+        const casa=document.body.dataset.target==='CassiopeiaA';
         const read=async b64=>{
             const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
             const img=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
@@ -27,15 +29,17 @@ async function compare(page) {
             return ctx.getImageData(0,0,canvas.width,canvas.height).data;
         };
         const view=await read(a), ref=await read(b);
-        // Only include the nebula region of the 864 x 864 source. Avoid
+        // Only include the nebula region of the source. Avoid
         // UI overlays and black sky, which would lower the mean artificially.
         const errors=[];
         let total=0, delta=0,edge=0,actual=0;
         for(let y=1;y<innerHeight;y++)for(let x=1;x<innerWidth;x++) {
-            const u=(x+.5-rect.x)*864/rect.width;
-            const v=(y+.5-rect.y)*864/rect.height;
+            const u=(x+.5-rect.x)*image.naturalWidth/rect.width;
+            const v=(y+.5-rect.y)*image.naturalHeight/rect.height;
             const i=4*(x+y*innerWidth);
-            if(u<210||u>=686||v<205||v>=670||ref[i+2]<48)continue;
+            if(casa){
+                if(Math.hypot(u-433,v-322)>235||Math.max(ref[i],ref[i+1],ref[i+2])<48)continue;
+            }else if(u<210||u>=686||v<205||v>=670||ref[i+2]<48)continue;
             let point=0;
             for(let c=0;c<3;c++){
                 point+=Math.abs(view[i+c]-ref[i+c]);
@@ -48,7 +52,7 @@ async function compare(page) {
         }
         errors.sort((x,y)=>x-y);
         const n=errors.length;
-        return {width:innerWidth,pixels:n,mae:total/(n*3),bias:delta/(n*3),p95:errors[Math.floor(n*.95)],edgeRatio:actual/edge};
+        return {target:document.title,width:innerWidth,pixels:n,mae:total/(n*3),bias:delta/(n*3),p95:errors[Math.floor(n*.95)],edgeRatio:actual/edge};
     },[render.toString('base64'),plate.toString('base64')]);
     console.log(stats);
     return stats;
@@ -62,9 +66,9 @@ run(async (browser, baseURL) => {
     page.on('console',msg=>{
         if(msg.type()==='error'||/GL_INVALID|shader error/i.test(msg.text()))errors.push(msg.text().slice(0,300));
     });
-    for(const [width,height] of [[1366,768],[390,844]]){
+    for(const scene of ['crab-nebula','cassiopeia-a'])for(const [width,height] of [[1366,768],[390,844]]){
         await page.setViewportSize({width,height});
-        await page.goto('/crab-nebula.html?lang=zh',{waitUntil:'domcontentloaded'});
+        await page.goto('/'+scene+'.html?lang=zh',{waitUntil:'domcontentloaded'});
         const stats=await compare(page);
         assert.ok(stats.pixels>width*70,'Reference mask is empty or too small');
         assert.ok(stats.mae<3 && stats.p95<8,'Recheck registration, colours and exposure');

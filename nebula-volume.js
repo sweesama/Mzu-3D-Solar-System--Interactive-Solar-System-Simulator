@@ -34,12 +34,25 @@ function turbulence(rand) {
 }
 
 self.onmessage = ({data}) => {
-    const {xyz, indices, size, layers, eye, span, offset, halfZ} = data;
+    const {xyz, indices, size, layers, eye, span, offset, halfZ, casa, spacing} = data;
     const plane = size*size, cells = plane*layers;
     const field = new Float32Array(cells);
     let seed=1952;
     function rand(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
     const dx=size/span, dz=layers/(2*halfZ);
+    // Cas A was sampled offline. Decode x/y/z cells and the square-root
+    // of their occupied area (see scripts/build-cassiopeia.cjs).
+    if(casa) {
+        for(let i=0;i<xyz.length;i+=4) {
+            const z=(xyz[i+2]-127.5)*spacing;
+            const scale=spacing*dx/(1-z/eye);
+            const ix=Math.floor((xyz[i]-127.5)*scale+.5*size);
+            const iy=Math.floor((xyz[i+1]-127.5)*scale+.5*size);
+            const iz=Math.floor(z*dz+.5*layers);
+            if(ix>=0&&ix<size&&iy>=0&&iy<size&&iz>=0&&iz<layers)
+                field[ix+iy*size+iz*plane]+=(xyz[i+3]/96)**2*1.5;
+        }
+    }
     // Scatter area samples from the NASA mesh, preserving narrow jet ridges
     // even where a triangle spans more than one voxel.
     for(let i=0;i<indices.length;i+=3) {
@@ -97,6 +110,20 @@ self.onmessage = ({data}) => {
                 const w=sin(23*x-34*y+41*z+1750*a);
                 const fine=sin(141*x+232*y+117*z+1830*w+900*c);
                 const turb=(.95+.43*a+.35*b+.27*c+.38*fine+.43*w+.26*rand());
+                if(casa){
+                    // Distribute the composite over the measured debris.
+                    // Smooth, incomplete shells supply depth only where the
+                    // surface model lacks the diffuse X-ray component.
+                    const r=Math.sqrt(r2);
+                    const radius=105+6*w+3*a+2*fine;
+                    const shell=.074/(1+(r-radius)**2*.026);
+                    const edge=.023/(1+(r-116-3*b)**2*.14);
+                    const weight=(field[at]*3.6*(.85+.27*turb)+
+                        (shell+edge)*(.23+turb*turb)+.00008)*envelope;
+                    field[at]=weight;
+                    sum[id]+=weight;
+                    continue;
+                }
                 // The GLB constrains the bright disk and jets much better
                 // than the diffuse outskirts. Localize outer emission in
                 // soft, overlapping folds instead of filling the entire

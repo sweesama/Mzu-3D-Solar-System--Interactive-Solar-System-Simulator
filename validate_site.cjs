@@ -114,6 +114,15 @@ assert.equal(skyCatalog.pickStarByDirection(...sirius.vec).id, 'Sirius', 'Direct
 for (const name of ['M1', '蟹状星云', 'Crab Nebula', 'Nebulosa del Cangrejo', 'Nebulosa do Caranguejo']) {
     assert.equal(skyCatalog.search(name)[0].id, 'CrabNebula');
 }
+for (const name of ['Cas A', 'Cassiopeia A', '仙后座A', 'Casiopea A', 'xianhouzuoa']) {
+    assert.equal(skyCatalog.search(name)[0]?.id, 'CassiopeiaA', name);
+}
+assert.equal(skyCatalog.DEEP_SKY.length, 10);
+for (const target of skyCatalog.DEEP_SKY) {
+    const path = 'textures/deep-sky/' + target.id + '.webp';
+    assert.equal(fs.readFileSync(path).toString('ascii', 8, 12), 'WEBP', path);
+}
+assert.equal(fs.statSync('models/cassiopeia-a.bin').size, 173688 * 4);
 const crabEpoch = skyCatalog.describeLightTravel(6500);
 assert.match(crabEpoch.eraEn, /BCE/);
 assert.match(crabEpoch.eraZh, /公元前/);

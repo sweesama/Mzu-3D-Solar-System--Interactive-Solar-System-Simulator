@@ -42,6 +42,15 @@ assert.ok(crab.includes('https://chandra.harvard.edu/photo/2020/crab3d/more.html
 assert.ok(crab.includes('NASA/CXC/SAO'));
 assert.ok(crab.includes('https://chandra.si.edu/photo/image_use.html'));
 
+const casa = experience.slice(experience.indexOf('    CassiopeiaA: {'), experience.indexOf('    CrabNebula: {'));
+assert.ok(casa.includes("image: 'textures/casa.jpg'"));
+assert.equal(fs.readFileSync('textures/casa.jpg').readUInt16BE(0),0xffd8);
+assert.ok(casa.includes('https://www.chandra.harvard.edu/photo/2019/firstlight/index.html'));
+assert.ok(casa.includes('NASA/CXC/RIKEN/T. Sato et al.'));
+assert.ok(casa.includes('https://chandra.si.edu/photo/image_use.html'));
+assert.ok(casa.includes("dimensions: '864 × 645 px'"));
+assert.ok(casa.includes('Original official orientation'));
+
 for (const selector of [
     '.info-observation', '.info-observation-body', '.info-observation-image',
     '.info-observation-meta', '.info-observation-credit', '.info-observation-source'
@@ -50,4 +59,4 @@ for (const selector of [
 // The viewer must not put a literal src on the generated image before the
 // disclosure is opened. The only assignment is inside the toggle loader.
 assert.doesNotMatch(experience, /image\.setAttribute\(['"]src['"]/);
-console.log(`Observation viewer metadata passed for ${ids.length + 1} official targets`);
+console.log(`Observation viewer metadata passed for ${ids.length + 2} official targets`);

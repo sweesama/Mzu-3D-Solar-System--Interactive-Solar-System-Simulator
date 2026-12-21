@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#03060f">
+<title>Cassiopeia A · Cas A</title>
+<link rel="stylesheet" href="site-language.css">
+<link rel="stylesheet" href="nebula-viewer.css?v=2026122120">
+</head>
+<body data-target="CassiopeiaA" data-scene="loading" data-flight="idle">
+<header>
+  <a class="pill" id="home" href="./"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span data-t="home"></span></a>
+  <div class="tools">
+    <button type="button" class="pill" id="photo-toggle" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1"/></svg><span></span>
+    </button>
+    <button type="button" class="round" id="sources" data-label="sources" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg></button>
+    <button type="button" class="pill" id="lang-toggle">EN</button>
+  </div>
+</header>
+<main>
+  <div class="identity">
+    <div class="catalog">CAS A <span>·</span> 3C 461</div>
+    <h1 data-t="name">Cassiopeia A</h1>
+    <p data-t="where"></p>
+  </div>
+  <canvas id="space" tabindex="0" data-label="drag"></canvas>
+  <div id="waiting" role="status">
+    <p id="message"></p>
+    <button class="pill" id="retry" data-t="retry" hidden></button>
+  </div>
+  <section id="photo-view" hidden>
+    <img id="observation" data-label="image" alt="Chandra and Hubble image of the Cassiopeia A">
+    <p><span data-t="image"></span><br>NASA/CXC/RIKEN/T. Sato et al. · NASA/STScI · <a href="https://www.chandra.harvard.edu/photo/2019/firstlight/index.html" target="_blank" rel="noopener noreferrer" data-t="original"></a></p>
+  </section>
+  <div class="zoom" id="camera-tools">
+    <button id="plus" class="round" data-label="plus"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="minus" class="round" data-label="minus"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="spin" class="round" data-label="spin" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 1 5M3 5v6h6"/><circle cx="12" cy="12" r="2.2"/></svg></button>
+    <button id="reset" class="round" data-label="reset"><svg viewBox="0 0 24 24"><path d="M8 4H4v4M16 4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
+  <section class="dock" id="dock">
+    <div class="notes" aria-live="polite">
+      <div class="tag" data-t="tag"></div>
+      <h2 id="focus-title"></h2>
+      <p id="focus-text"></p>
+    </div>
+    <div class="dockrow">
+      <nav data-label="stops">
+        <button data-stop="overview" data-t="overview" aria-pressed="true"></button>
+        <button data-stop="shell" data-t="shell" aria-pressed="false"></button>
+        <button data-stop="interior" data-t="interior" aria-pressed="false"></button>
+        <button data-stop="plume" data-t="plume" aria-pressed="false"></button>
+      </nav>
+      <button type="button" id="flight" class="fly">
+        <svg viewBox="0 0 24 24"><path class="play" d="M4 5l16 7-16 7 3-7zM7 12h13"/><path class="pause" d="M8 5v14M16 5v14"/></svg><span></span>
+      </button>
+    </div>
+    <div id="track" hidden><div></div></div>
+  </section>
+  <p class="tip" data-t="drag"></p>
+  <div id="notice" hidden role="status" data-t="photoError"></div>
+</main>
+<dialog id="credits" aria-labelledby="credits-title">
+  <form method="dialog"><h2 id="credits-title" data-t="sources"></h2><button class="round" data-label="close">×</button></form>
+  <p data-t="about"></p>
+  <h3 data-t="model"></h3>
+  <a href="https://science.nasa.gov/3d-resources/cassiopeia-a-supernova/" target="_blank" rel="noopener noreferrer">NASA 3D Resources · Cassiopeia A ↗</a>
+  <p>NASA / T. Delaney · <a href="https://chandra.harvard.edu/press/09_releases/press_010609.html" target="_blank" rel="noopener noreferrer">Chandra 3D ↗</a></p>
+  <h3 data-t="image"></h3>
+  <a href="https://www.chandra.harvard.edu/photo/2019/firstlight/index.html" target="_blank" rel="noopener noreferrer">Chandra · NASA/CXC/RIKEN/T. Sato et al. · NASA/STScI ↗</a>
+  <p data-t="limits"></p>
+  <p data-t="help"></p>
+</dialog>
+<noscript>JavaScript and WebGL are required. <a href="./">Solar System</a></noscript>
+<script src="site-language.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="cassiopeia-a.js?v=2026122120"></script>
+<script src="nebula-viewer.js?v=2026122120"></script>
+</body></html>

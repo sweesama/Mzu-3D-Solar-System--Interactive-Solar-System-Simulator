@@ -74,7 +74,7 @@
         let starMapEnabled = false;
         let starMapStyle = 'focus';
         let isOrbitDragging = false;
-        let hoveredSkyStar = null;
+        let hoveredSkyItem = null;
         let hoverPointerFrame = 0;
         let hoverPointerX = 0;
         let hoverPointerY = 0;
@@ -4124,8 +4124,8 @@ self.onmessage = function(e) {
 
         // 桌面端悬停在亮星上时（仅在星图开启时生效）显示当前语言的轻巧微标签，并柔和点亮所在星座
         function clearHoveredStar() {
-            if (!hoveredSkyStar) return;
-            hoveredSkyStar = null;
+            if (!hoveredSkyItem) return;
+            hoveredSkyItem = null;
             if (skyGalaxyObject && skyGalaxyObject.userData.setHoveredSkyItem) skyGalaxyObject.userData.setHoveredSkyItem(null);
             const hoverChip = document.getElementById('sky-hover-chip');
             if (hoverChip) hoverChip.hidden = true;
@@ -4134,7 +4134,7 @@ self.onmessage = function(e) {
 
         function updateHoveredSkyStar(event) {
             if (!starMapEnabled || !camera || !renderer || !window.SkyCatalog || isOrbitDragging || event.pointerType === 'touch') {
-                if (hoveredSkyStar) clearHoveredStar();
+                if (hoveredSkyItem) clearHoveredStar();
                 return;
             }
             const hoverChip = document.getElementById('sky-hover-chip');
@@ -4146,9 +4146,10 @@ self.onmessage = function(e) {
             mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
             raycaster.setFromCamera(mouse, camera);
             const d = raycaster.ray.direction;
-            const star = window.SkyCatalog.pickStarByDirection(d.x, d.y, d.z, 0.018);
-            if (star !== hoveredSkyStar) {
-                hoveredSkyStar = star;
+            const deepSky = skyGalaxyObject?.userData.pickDeepSky?.(d.x, d.y, d.z, 0.032);
+            const star = deepSky || window.SkyCatalog.pickStarByDirection(d.x, d.y, d.z, 0.018);
+            if (star !== hoveredSkyItem) {
+                hoveredSkyItem = star;
                 if (skyGalaxyObject && skyGalaxyObject.userData.setHoveredSkyItem) {
                     skyGalaxyObject.userData.setHoveredSkyItem(star);
                 }
@@ -4181,7 +4182,7 @@ self.onmessage = function(e) {
                     hoverPointerFrame = 0;
                 }
                 hoverPointerTarget = null;
-                if (hoveredSkyStar) clearHoveredStar();
+                if (hoveredSkyItem) clearHoveredStar();
                 return;
             }
             hoverPointerX = event.clientX;
@@ -4510,10 +4511,18 @@ self.onmessage = function(e) {
             }
             let clickedObjectData = tempObj?.userData;
 
-            // 星图开启时，点击空白深空中的亮星可直接聚焦该恒星
+            // 星图开启时，点击深空标记可直接聚焦该星云或星系。它优先
+            // 于恒星拾取，避免附近亮星抢走深空目标。
             if (!clickedObjectData && starMapEnabled && window.SkyCatalog) {
                 const d = raycaster.ray.direction;
                 const tol = event.pointerType === 'touch' ? 0.036 : 0.022;
+                const pickedDeepSky = skyGalaxyObject?.userData.pickDeepSky?.(
+                    d.x, d.y, d.z, event.pointerType === 'touch' ? 0.052 : 0.032
+                );
+                if (pickedDeepSky && typeof window.focusSkyObject === 'function') {
+                    window.focusSkyObject(pickedDeepSky, { source: 'canvas-deepsky-pick' });
+                    return;
+                }
                 const pickedStar = window.SkyCatalog.pickStarByDirection(d.x, d.y, d.z, tol);
                 if (pickedStar && typeof window.focusSkyObject === 'function') {
                     window.focusSkyObject(pickedStar, { source: 'canvas-star-pick' });
@@ -4716,6 +4725,14 @@ self.onmessage = function(e) {
         function animate(frameTimestamp = performance.now()) {
             if (document.hidden) {
                 animationFrameId = null;
+                return;
+            }
+            // A modal gallery covers the scene. Avoid spending GPU time
+            // behind it or counting these frames as a low-quality device.
+            if (document.getElementById('deep-sky')?.open) {
+                performanceSampleStartedAt = performanceSampleFrames = 0;
+                clock.getDelta();
+                animationFrameId = requestAnimationFrame(animate);
                 return;
             }
             // On phones the open guide covers most of the canvas. Leave time

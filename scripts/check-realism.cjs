@@ -15,8 +15,8 @@ run(async (browser, baseURL) => {
     page.on('response', res => { if (res.status() >= 400) errors.push(res.url()); });
     await page.route('**/*', route => {
         const url = new URL(route.request().url());
-        if (url.pathname.endsWith('/models/crab-nebula.glb')) models++;
-        if (url.pathname.includes('/textures/observations/') || url.pathname.endsWith('/textures/crab3d_xray.jpg')) images.push(url.pathname);
+        if (url.pathname.endsWith('/models/crab-nebula.glb') || url.pathname.endsWith('/models/cassiopeia-a.bin')) models++;
+        if (url.pathname.includes('/textures/observations/') || url.pathname.endsWith('/textures/crab3d_xray.jpg') || url.pathname.endsWith('/textures/casa.jpg')) images.push(url.pathname);
         if (url.origin === baseURL || !/^https?:$/.test(url.protocol)) return route.continue();
         errors.push('Unexpected external request ' + url.origin);
         return route.abort();
@@ -118,7 +118,7 @@ run(async (browser, baseURL) => {
     assert.deepEqual(images,[],'No observation images before opt-in');
     const viewer = page.locator('#info-observation-photo');
     const targets = await page.evaluate(()=>SkyCatalog.DEEP_SKY.map(o=>o.id));
-    assert.equal(targets.length,9);
+    assert.equal(targets.length,10);
     for (const id of targets) {
         await page.evaluate(name=>focusSkyObject(name,{duration:0}),id);
         assert.equal(await viewer.getAttribute('data-target'),id);
@@ -126,10 +126,12 @@ run(async (browser, baseURL) => {
         await viewer.evaluate(node=>{node.open=true;});
         await page.waitForFunction(()=>document.querySelector('#info-observation-photo img')?.naturalWidth>0);
         const isCrab = id==='CrabNebula';
+        const isCasa = id==='CassiopeiaA';
         assert.equal(await page.locator('#crab-explore').count(), isCrab ? 1 : 0);
-        assert.ok(await viewer.locator(isCrab ? 'a[href*="chandra.si.edu/photo/image_use.html"]' : 'a[href*="creativecommons.org"]').count());
+        assert.equal(await page.locator('#casa-explore').count(), isCasa ? 1 : 0);
+        assert.ok(await viewer.locator((isCrab || isCasa) ? 'a[href*="chandra.si.edu/photo/image_use.html"]' : 'a[href*="creativecommons.org"]').count());
     }
-    assert.equal(new Set(images).size,9);
+    assert.equal(new Set(images).size,10);
     await viewer.locator('.observation-zoom').evaluate(button => button.click());
     const enlarged = page.locator('dialog.observation-preview[open]');
     await enlarged.waitFor();
@@ -161,10 +163,22 @@ run(async (browser, baseURL) => {
         assert.equal(await enter.getAttribute('href'),'crab-nebula.html?lang='+lang);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
+    if (!await search.isVisible()) await page.locator('#quick-search-open').click();
+    await search.fill('Cas A');
+    assert.match(await page.locator('#cosmos-match-0 strong').innerText(),/Cassiopeia|Casiopea|仙后座/);
+    await search.press('Enter');
+    const casaEnter = page.locator('#casa-explore');
+    await casaEnter.waitFor();
+    for (const lang of ['pt','es','en','zh']) {
+        await switchLanguage(page,lang);
+        assert.match(await casaEnter.innerText(),{pt:/Cassiopeia/,es:/Casiopea/,en:/Cassiopeia/,zh:/仙后座 A/}[lang]);
+        assert.equal(await casaEnter.getAttribute('href'),'cassiopeia-a.html?lang='+lang);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
     assert.equal(models,0,'The solar system never preloads the nebula model');
-    await enter.click();
+    await casaEnter.click();
     await page.waitForSelector('body[data-scene="ready"] #space');
-    assert.equal(new URL(page.url()).pathname,'/crab-nebula.html');
+    assert.equal(new URL(page.url()).pathname,'/cassiopeia-a.html');
     assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN');
     assert.equal(models,1);
     await page.locator('#home').click();
@@ -175,5 +189,5 @@ run(async (browser, baseURL) => {
     await enter.waitFor();
     assert.equal(models,1);
     assert.deepEqual(errors,[]);
-    console.log('Passed Sun and ice giant modes and all nine local observation images, M1 search, 3D entry and return with four languages');
+    console.log('Passed Sun and ice giant modes and all ten local observation images, M1/Cas A search, 3D entry and return with four languages');
 });

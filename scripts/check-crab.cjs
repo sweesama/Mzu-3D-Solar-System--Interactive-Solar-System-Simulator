@@ -3,17 +3,21 @@
 const assert = require('node:assert/strict');
 const { run, switchLanguage } = require('./browser-test-server.cjs');
 
-const stops = ['overview', 'pulsar', 'ring', 'jet'];
+const casa = process.argv.includes('--casa');
+const source = casa ? '/cassiopeia-a.html' : '/crab-nebula.html';
+const model = casa ? '/models/cassiopeia-a.bin' : '/models/crab-nebula.glb';
+const plate = casa ? '/textures/casa.jpg' : '/textures/crab3d_xray.jpg';
+const stops = casa ? ['overview', 'shell', 'interior', 'plume'] : ['overview', 'pulsar', 'ring', 'jet'];
 const languageTags = { en: 'en', zh: 'zh-CN', pt: 'pt-BR', es: 'es' };
 
-function installLocalGuards(context, baseURL, { failGlb = false, failImages = false } = {}) {
+function installLocalGuards(context, baseURL, { failModel = false, failImages = false } = {}) {
     context.route('**/*', route => {
         const url = new URL(route.request().url());
         // Keep inline/data/blob assets usable while preventing accidental network access.
         if (/^https?:$/.test(url.protocol) && url.origin !== baseURL) {
             return route.abort();
         }
-        if (failGlb && url.pathname.endsWith('/models/crab-nebula.glb')) return route.abort();
+        if (failModel && url.pathname.endsWith(model)) return route.abort();
         if (failImages && /\.(?:avif|gif|jpe?g|png|webp)$/i.test(url.pathname)) return route.abort();
         return route.continue();
     });
@@ -99,12 +103,12 @@ run(async (browser, baseURL) => {
     page.on('response', response => {
         if (response.status() >= 400) failures.push(`HTTP ${response.status()} ${response.url()}`);
     });
-    let glbRequests = 0, plates = 0;
+    let modelRequests = 0, plates = 0;
     page.on('request', request => {
-        if (new URL(request.url()).pathname.endsWith('/models/crab-nebula.glb')) glbRequests++;
-        if (new URL(request.url()).pathname.endsWith('/textures/crab3d_xray.jpg')) plates++;
+        if (new URL(request.url()).pathname.endsWith(model)) modelRequests++;
+        if (new URL(request.url()).pathname.endsWith(plate)) plates++;
     });
-    await page.goto('/crab-nebula.html?lang=zh', { waitUntil: 'domcontentloaded' });
+    await page.goto(source+'?lang=zh', { waitUntil: 'domcontentloaded' });
     await waitForScene(page);
     assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
     assert.equal(await page.locator('#space').evaluate(node => node.tagName), 'CANVAS');
@@ -112,7 +116,7 @@ run(async (browser, baseURL) => {
     assert.equal(await page.locator('body').getAttribute('data-render'), webgl2 ? 'volume' : 'surface');
     await assertCanvasRendering(page, 'desktop overview');
     await checkSceneControls(page);
-    assert.equal(glbRequests, 1, 'the GLB should load once');
+    assert.equal(modelRequests, 1, 'the model should load once');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'desktop overflow');
 
     assert.equal(plates, 1, 'Use one request for the emission data and the comparison');
@@ -152,20 +156,20 @@ run(async (browser, baseURL) => {
     }
     await context.close();
 
-    const failedGlbContext = await browser.newContext({
+    const failedModelContext = await browser.newContext({
         baseURL,
         locale: 'en-US',
         viewport: { width: 390, height: 844 }
     });
-    installLocalGuards(failedGlbContext, baseURL, { failGlb: true });
-    const failedGlbPage = await failedGlbContext.newPage();
-    const failedGlbErrors = [];
-    failedGlbPage.on('pageerror', error => failedGlbErrors.push(error.message));
-    await failedGlbPage.goto('/crab-nebula.html?lang=en', { waitUntil: 'domcontentloaded' });
-    await waitForScene(failedGlbPage, 'error');
-    assert.ok(await failedGlbPage.locator('#home').count());
-    assert.deepEqual(failedGlbErrors, []);
-    await failedGlbContext.close();
+    installLocalGuards(failedModelContext, baseURL, { failModel: true });
+    const failedModelPage = await failedModelContext.newPage();
+    const failedModelErrors = [];
+    failedModelPage.on('pageerror', error => failedModelErrors.push(error.message));
+    await failedModelPage.goto(source+'?lang=en', { waitUntil: 'domcontentloaded' });
+    await waitForScene(failedModelPage, 'error');
+    assert.ok(await failedModelPage.locator('#home').count());
+    assert.deepEqual(failedModelErrors, []);
+    await failedModelContext.close();
 
     const failedImageContext = await browser.newContext({
         baseURL,
@@ -176,7 +180,7 @@ run(async (browser, baseURL) => {
     const failedImagePage = await failedImageContext.newPage();
     const failedImageErrors = [];
     failedImagePage.on('pageerror', error => failedImageErrors.push(error.message));
-    await failedImagePage.goto('/crab-nebula.html?lang=en', { waitUntil: 'domcontentloaded' });
+    await failedImagePage.goto(source+'?lang=en', { waitUntil: 'domcontentloaded' });
     await waitForScene(failedImagePage);
     assert.equal(await failedImagePage.locator('body').getAttribute('data-render'), 'surface');
     await failedImagePage.locator('#photo-toggle').click();
@@ -192,5 +196,5 @@ run(async (browser, baseURL) => {
     await failedImageContext.close();
 
     assert.deepEqual(failures, []);
-    console.log('Passed Crab Nebula local preview, four-language controls, 3D volume, responsive layout and failure fallbacks');
+    console.log('Passed ' + source + ' local preview, four-language controls, 3D volume, responsive layout and failure fallbacks');
 });

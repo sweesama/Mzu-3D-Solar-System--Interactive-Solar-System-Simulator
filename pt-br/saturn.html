@@ -115,6 +115,7 @@
     <link rel="manifest" href="/site.webmanifest">
     <link rel="stylesheet" href="/style.css?v=2026122105">
     <link rel="stylesheet" href="/explorer-tools.css?v=2026122101">
+    <link rel="stylesheet" href="/deep-sky.css?v=2026122120">
 
     <script src="/analytics.js?v=2026122103"></script>
     <link rel="stylesheet" href="/site-language.css">
@@ -172,6 +173,7 @@
             <a href="experiments.html" data-zh="科学实验" data-en="Science lab">Laboratório</a>
             <a href="passport.html"><span data-zh="探索护照" data-en="Passport">Passaporte</span><small id="passport-count" hidden></small></a>
         </nav>
+        <button type="button" class="deep-launch" id="sky-hub-guide" translate="no" aria-haspopup="dialog" aria-controls="deep-sky"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-36 12 12)"/><circle cx="12" cy="12" r="7"/><path d="M4 2v5M1.5 4.5h5"/></svg><span>Deep space</span></button>
         <a id="resume-discovery" href="passport.html" hidden></a>
 
         <div class="primary-actions" aria-label="Ações do explorador" data-zh-label="探索操作" data-en-label="Explorer actions">
@@ -273,9 +275,21 @@
 
     <div class="collapsed-bar">
         <button id="panel-open" class="panel-open-button" type="button" aria-controls="experience-panel" aria-expanded="true" hidden>Explore &amp; learn</button>
-        <button id="quick-search-open" class="panel-open-button quick-search-btn" type="button" aria-label="Buscar planetas e estrelas" data-zh-label="搜索行星与恒星" data-en-label="Search planets and stars" aria-controls="cosmos-search-input" hidden>⌕ Pesquisar <kbd>/</kbd></button>
+        <div class="deep-shortcuts">
+            <button id="quick-search-open" class="panel-open-button quick-search-btn" type="button" aria-label="Buscar planetas e estrelas" data-zh-label="搜索行星与恒星" data-en-label="Search planets and stars" aria-controls="cosmos-search-input" hidden>⌕ Pesquisar <kbd>/</kbd></button>
+            <button type="button" class="deep-launch panel-open-button" id="sky-hub-open" translate="no" aria-haspopup="dialog" aria-controls="deep-sky"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-36 12 12)"/><circle cx="12" cy="12" r="7"/><path d="M4 2v5M1.5 4.5h5"/></svg><span>Deep space</span></button>
+        </div>
     </div>
 
+    <dialog id="deep-sky" aria-labelledby="deep-title" translate="no">
+        <div class="deep-top">
+            <button type="button" id="deep-back" hidden>←</button>
+            <h2 id="deep-title">Deep space</h2>
+            <button type="button" id="deep-map"></button>
+            <button type="button" id="deep-close" aria-label="Close" autofocus>×</button>
+        </div>
+        <div id="deep-content"></div>
+    </dialog>
     <nav id="view-nav" aria-label="Câmera e data" data-zh-label="视角与日期" data-en-label="Camera and date" hidden>
         <button id="focus-back" type="button" title="Alvo anterior" data-zh-title="上一个目标" data-en-title="Previous target" aria-label="Alvo anterior" data-zh-label="上一个目标" data-en-label="Previous target" hidden>←</button>
             <button id="focus-overview" type="button" data-zh="太阳系全景" title="Voltar à visão geral do Sistema Solar (O)" data-zh-title="返回太阳系全景（O）" data-en-title="Return to the full Solar System (O)" data-en="Overview">Visão geral</button>
@@ -463,7 +477,7 @@
     </noscript>
 
     <script src="/site-language.js?v=2026122103"></script>
-    <script src="/locales/explorer.js?v=2026122106"></script>
+    <script src="/locales/explorer.js?v=2026122120"></script>
     <script src="/explorer-library.js?v=2026122102"></script>
     <script src="/explorer-guide.js?v=2026122103"></script>
     <script src="/explorer-start.js?v=2026122103"></script>
@@ -473,13 +487,14 @@
     <script src="/vendor/GLTFLoader.js"></script>
     <script src="/vendor/tween.umd.js"></script>
     <script src="/quality-policy.js"></script>
-    <script src="/sky-catalog.js?v=2026122106"></script>
-    <script src="/sky-galaxy.js?v=2026122104"></script>
+    <script src="/sky-catalog.js?v=2026122120"></script>
+    <script src="/sky-galaxy.js?v=2026122120"></script>
     <script src="/sky-ephemeris.js?v=20261220"></script>
-    <script src="/main.js?v=2026122105"></script>
-    <script src="/experience.js?v=2026122106"></script>
+    <script src="/main.js?v=2026122120"></script>
+    <script src="/experience.js?v=2026122120"></script>
     <script src="/passport-state.js?v=20261220"></script>
     <script src="/explorer-tools.js?v=2026122104"></script>
+    <script src="/deep-sky.js?v=2026122120"></script>
     <script src="/solar-journey.js"></script>
 </body>
 </html>

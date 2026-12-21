@@ -1,0 +1,108 @@
+/* Open on demand. Keep the compact toolbar within a single row. */
+.deep-launch{font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center;color:#dbe8ff;touch-action:manipulation}
+.deep-launch svg{fill:none;stroke:currentColor;stroke-width:1.45;flex:none;width:20px;height:20px}
+#sky-hub-guide{width:100%;border:1px solid #647dac66;border-radius:10px;padding:8px 12px;margin-top:10px;background:linear-gradient(105deg,#192c4b,#111a2c);font:600 14px/1.3 system-ui,sans-serif}
+#sky-hub-guide svg{color:#8fc2ff}
+#sky-hub-guide::after{content:'→';margin-left:auto}
+#sky-hub-guide:hover,#sky-hub-open:hover{border-color:#95beff}
+.deep-shortcuts{display:flex;gap:7px}
+.guide-open .deep-shortcuts{display:none}
+#sky-hub-open{background:#132239dd;border-color:#506d99;color:#dbeaff}
+@media(max-width:1024px){
+    .deep-shortcuts{position:fixed;left:10px;top:var(--edge-top);gap:5px}
+    .deep-shortcuts #quick-search-open{position:static}
+    .deep-shortcuts #sky-hub-open,.deep-shortcuts #quick-search-open{font-size:13px;padding:6px 10px;min-height:42px}
+}
+@media(max-width:420px){
+    .deep-shortcuts #sky-hub-open,.deep-shortcuts #quick-search-open{padding:6px 8px;gap:4px}
+    .deep-launch svg{width:17px;height:17px}
+}
+@media(max-width:365px){
+    .deep-shortcuts #sky-hub-open{width:42px;justify-content:center}
+    #sky-hub-open span{display:none}
+    .deep-shortcuts #sky-hub-open svg{width:23px;height:23px}
+}
+#deep-sky{
+    --pad:clamp(14px,2.2vw,26px);padding:0;margin:auto;width:min(978px,calc(100% - 32px));max-width:none;
+    max-height:min(94vh,950px);max-height:min(94dvh,950px);overflow:hidden;color:#f3f6fd;background:#080f1deF;
+    border:1px solid #657da05e;border-radius:22px;box-shadow:0 22px 110px #000b;font:14px/1.45 system-ui,'Microsoft YaHei',sans-serif
+}
+#deep-sky[open]{display:flex;flex-direction:column}
+#deep-sky::backdrop{background:rgba(0,3,10,.77);backdrop-filter:blur(9px)}
+#deep-sky *{box-sizing:border-box}
+#deep-sky :is(button,a){font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+#deep-sky :is(button,a):focus-visible{outline:2px solid #ffda90;outline-offset:2px}
+#deep-sky button{background:none;border:0;padding:0}
+#deep-sky :is(h2,h3,p){margin:0}
+.deep-top,.deep-row,.deep-buttons{display:flex;align-items:center;gap:12px}
+.deep-top{padding:16px var(--pad);border-bottom:1px solid #92b2e325;flex:none}
+#deep-title{font-size:clamp(19px,2vw,26px);font-weight:620;line-height:1.25;letter-spacing:-.02em;flex:1}
+#deep-sky #deep-close,#deep-sky #deep-back{border:1px solid #a0b9e546;border-radius:50%;width:38px;height:38px;font:23px/1 system-ui;flex:none}
+#deep-sky #deep-close:hover,#deep-sky #deep-back:hover{background:#28364d}
+#deep-sky #deep-map,#deep-sky .deep-link,#deep-sky .deep-credit a{color:#add1ff}
+#deep-sky #deep-map{border:1px solid #689ad263;padding:9px 14px;border-radius:23px;font-size:13px}
+#deep-map::before{content:'✧';margin-right:6px}
+#deep-sky #deep-map:hover,#deep-sky .deep-link:hover{color:#fff}
+#deep-content{overflow-y:auto;overscroll-behavior:contain;padding:var(--pad);scrollbar-width:thin;scrollbar-color:#385077 transparent}
+.deep-features,.deep-photos{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.deep-feature,.deep-tile{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:start;justify-content:end;border-radius:15px;text-align:left;min-width:0}
+.deep-feature{min-height:222px;background:#02040a;padding:22px;box-shadow:0 0 0 1px #83abde3d}
+.deep-preview,.deep-feature::before,.deep-tile::before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.deep-feature .deep-preview{object-fit:contain;left:auto;right:-12%;width:100%;transform:scale(1.43);object-position:73% center}
+.deep-feature[data-id="CrabNebula"] .deep-preview{transform:scale(1.85);right:-4%;object-position:69% center}
+.deep-feature::before,.deep-tile::before{content:"";z-index:-1;background:linear-gradient(90deg,#040913ee 0%,#04091395 33%,transparent 80%),linear-gradient(0deg,#020814d9,transparent 65%)}
+.deep-code{color:#abcbfc;font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1.35px;white-space:pre-wrap}
+#deep-sky .deep-feature h3{font-size:clamp(20px,2.2vw,27px);line-height:1.18;margin:9px 0 5px;letter-spacing:-.03em;max-width:78%;text-shadow:0 1px 8px #000}
+.deep-distance,.deep-tile small{color:#c5d2e7;font-size:13px}
+.deep-buttons{gap:14px;flex-wrap:wrap}
+.deep-feature .deep-buttons{margin-top:20px}
+#deep-sky .deep-fly,#deep-sky .deep-locate{font-weight:600;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;min-height:39px}
+#deep-sky .deep-fly{color:#21170b;background:#ffd486;border-radius:23px;padding:8px 16px}
+.deep-feature .deep-fly::after{content:"";position:absolute;inset:0}
+#deep-sky .deep-locate{position:relative;color:#d5e7ff}
+#deep-sky .deep-locate::before{content:'⌖';margin-right:5px;font-size:21px}
+#deep-sky .deep-fly:hover{background:#ffe2ae}
+#deep-sky .deep-locate:hover{color:white;text-decoration:underline}
+.deep-row{justify-content:space-between;margin:22px 0 12px}
+#deep-sky .deep-row h3{font-size:17px;font-weight:600}
+#deep-sky .deep-row .deep-link{font-size:13px}
+.deep-photos{grid-template-columns:repeat(4,minmax(0,1fr))}
+#deep-sky .deep-tile{justify-content:end;padding:15px;min-height:145px;background:#030811;border:1px solid #a7c0e830}
+.deep-tile::before{background:linear-gradient(0deg,#03070ffa 0%,#03070f9e 38%,transparent 89%)}
+.deep-tile .deep-preview{transition:transform .35s}
+#deep-sky .deep-tile:hover{border-color:#89b9ff}
+.deep-tile:hover img{transform:scale(1.05)}
+.deep-tile[data-id="AndromedaGalaxy"] img{object-position:24% 50%}
+.deep-tile[data-id="OrionNebula"] img{object-position:45% 100%;transform-origin:50% 100%;transform:scale(2.06)}
+.deep-tile[data-id="OrionNebula"]:hover img{transform:scale(2.16)}
+.deep-tile strong{font-size:15px;line-height:1.2;font-weight:600}
+.deep-tile small{font-size:12px;margin-top:4px}
+.deep-full{width:100%;height:auto;max-height:54vh;object-fit:contain;display:block;background:black;border-radius:12px}
+.deep-caption,.deep-credit{font-size:13px;line-height:1.65;color:#c0cde1;overflow-wrap:anywhere}
+#deep-sky .deep-credit{margin-top:6px;color:#a0b1ca}
+.deep-source{padding:14px 0;border-bottom:1px solid #8096b33d}
+@media(max-width:820px){
+    .deep-features,.deep-photos{gap:10px}
+    .deep-feature{padding:16px;min-height:192px}
+    .deep-photos{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .deep-buttons{gap:10px}
+    #deep-sky .deep-fly{padding:7px 12px}
+}
+@media(max-width:690px){
+    #deep-sky{width:calc(100% - 16px);max-height:calc(100dvh - max(16px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));border-radius:16px}
+    .deep-top{padding:12px;gap:8px}
+    #deep-sky #deep-map{padding:8px;font-size:12px}
+    #deep-map::before{display:none}
+    .deep-features{grid-template-columns:minmax(0,1fr)}
+    .deep-feature{min-height:158px;padding:15px}
+    .deep-feature .deep-buttons{margin-top:10px}
+    .deep-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #deep-sky .deep-tile{min-height:123px;padding:10px}
+    .deep-tile strong{font-size:14px}
+    .deep-row{margin-top:17px;flex-wrap:wrap;gap:6px}
+    .deep-row strong{width:100%}
+    #deep-sky .deep-locate,#deep-sky .deep-fly{font-size:12px;min-height:38px}
+    #deep-sky .deep-feature h3{margin-top:5px;font-size:21px}
+    .deep-distance{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.deep-tile .deep-preview{transition:none}}

@@ -450,6 +450,40 @@ const OBSERVATION_PHOTOS = Object.freeze({
         credit: 'ESO/Digitized Sky Survey 2. Acknowledgements: Davide De Martin',
         alt: { en: 'Wide-field optical image of the Small Magellanic Cloud', zh: '小麦哲伦云宽场光学图像', pt: 'Imagem óptica de campo amplo da Pequena Nuvem de Magalhães', es: 'Imagen óptica de campo amplio de la Pequeña Nube de Magallanes' }
     },
+    CassiopeiaA: {
+        image: 'textures/casa.jpg',
+        source: 'https://www.chandra.harvard.edu/photo/2019/firstlight/index.html',
+        field: '≈ 8.4′',
+        dimensions: '864 × 645 px',
+        orientation: {
+            en: 'Original official orientation; Chandra does not publish a north/east compass for this image.',
+            zh: '沿用 NASA 官方原图方向；钱德拉官方页面未为此图发布北/东方向罗盘。',
+            pt: 'Orientação original oficial; a Chandra não publica uma bússola norte/leste para esta imagem.',
+            es: 'Orientación oficial original; Chandra no publica una brújula de norte/este para esta imagen.'
+        },
+        instrument: 'Chandra ACIS + Hubble',
+        band: {
+            en: 'X-rays 0.5–1.5 / 1.5–2.5 / 4.0–6.0 keV + optical',
+            zh: 'X 射线 0.5–1.5 / 1.5–2.5 / 4.0–6.0 keV + 光学',
+            pt: 'Raios X 0,5–1,5 / 1,5–2,5 / 4,0–6,0 keV + óptico',
+            es: 'Rayos X 0,5–1,5 / 1,5–2,5 / 4,0–6,0 keV + óptico'
+        },
+        processing: {
+            en: 'X-ray energy bands are combined with optical filaments. The colours are a processed composite.',
+            zh: '钱德拉不同能段的 X 射线与光学细丝合成为一张处理后的合成图。颜色不是肉眼看到的自然色。',
+            pt: 'As bandas de energia de raios X são combinadas com filamentos ópticos. As cores formam uma composição processada.',
+            es: 'Las bandas de energía de rayos X se combinan con filamentos ópticos. Los colores son una composición procesada.'
+        },
+        credit: 'X-ray: NASA/CXC/RIKEN/T. Sato et al.; Optical: NASA/STScI',
+        usage: 'https://chandra.si.edu/photo/image_use.html',
+        usageLabel: { en: 'Image use', zh: '使用说明', pt: 'Uso da imagem', es: 'Uso de la imagen' },
+        alt: {
+            en: 'Cassiopeia A supernova remnant in X-ray and optical light',
+            zh: '仙后座 A 超新星遗迹的 X 射线与光学合成图',
+            pt: 'Remanescente Cassiopeia A em raios X e luz óptica',
+            es: 'Remanente Cassiopeia A en rayos X y luz óptica'
+        }
+    },
     CrabNebula: {
         image: 'textures/crab3d_xray.jpg',
         source: 'https://chandra.harvard.edu/photo/2020/crab3d/more.html',
@@ -481,10 +515,10 @@ const OBSERVATION_PHOTOS = Object.freeze({
 });
 
 const OBSERVATION_LABELS = Object.freeze({
-    en: { zoom: 'Enlarge image', close: 'Close', open: 'Telescope image', heading: 'Official observation image', field: 'Field of view', instrument: 'Instrument / telescope', band: 'Band / filters', credit: 'Credit', source: 'Official source ↗', license: 'CC BY 4.0', failure: 'The local preview could not be loaded. Use the official source below.' },
-    zh: { zoom: '放大观测图', close: '关闭', open: '望远镜观测图', heading: '官方观测图', field: '视场', instrument: '仪器 / 望远镜', band: '波段 / 滤镜', credit: '署名', source: '官方来源 ↗', license: 'CC BY 4.0', failure: '本地预览加载失败，请打开下方的官方来源。' },
-    pt: { zoom: 'Ampliar imagem', close: 'Fechar', open: 'Imagem do telescópio', heading: 'Imagem de observação oficial', field: 'Campo de visão', instrument: 'Instrumento / telescópio', band: 'Banda / filtros', credit: 'Crédito', source: 'Fonte oficial ↗', license: 'CC BY 4.0', failure: 'A prévia local não pôde ser carregada. Use a fonte oficial abaixo.' },
-    es: { zoom: 'Ampliar imagen', close: 'Cerrar', open: 'Imagen del telescopio', heading: 'Imagen de observación oficial', field: 'Campo de visión', instrument: 'Instrumento / telescopio', band: 'Banda / filtros', credit: 'Crédito', source: 'Fuente oficial ↗', license: 'CC BY 4.0', failure: 'No se pudo cargar la vista previa local. Usa la fuente oficial de abajo.' }
+    en: { zoom: 'Enlarge image', close: 'Close', open: 'Telescope image', heading: 'Official observation image', field: 'Field of view', dimensions: 'Image size', orientation: 'Orientation', instrument: 'Instrument / telescope', band: 'Band / filters', credit: 'Credit', source: 'Official source ↗', license: 'CC BY 4.0', failure: 'The local preview could not be loaded. Use the official source below.' },
+    zh: { zoom: '放大观测图', close: '关闭', open: '望远镜观测图', heading: '官方观测图', field: '视场', dimensions: '图像尺寸', orientation: '图像方向', instrument: '仪器 / 望远镜', band: '波段 / 滤镜', credit: '署名', source: '官方来源 ↗', license: 'CC BY 4.0', failure: '本地预览加载失败，请打开下方的官方来源。' },
+    pt: { zoom: 'Ampliar imagem', close: 'Fechar', open: 'Imagem do telescópio', heading: 'Imagem de observação oficial', field: 'Campo de visão', dimensions: 'Tamanho da imagem', orientation: 'Orientação', instrument: 'Instrumento / telescópio', band: 'Banda / filtros', credit: 'Crédito', source: 'Fonte oficial ↗', license: 'CC BY 4.0', failure: 'A prévia local não pôde ser carregada. Use a fonte oficial abaixo.' },
+    es: { zoom: 'Ampliar imagen', close: 'Cerrar', open: 'Imagen del telescopio', heading: 'Imagen de observación oficial', field: 'Campo de visión', dimensions: 'Tamaño de imagen', orientation: 'Orientación', instrument: 'Instrumento / telescopio', band: 'Banda / filtros', credit: 'Crédito', source: 'Fuente oficial ↗', license: 'CC BY 4.0', failure: 'No se pudo cargar la vista previa local. Usa la fuente oficial de abajo.' }
 });
 
 function openObservationPreview(figure, credit, source, labels) {
@@ -561,11 +595,14 @@ function renderObservationPhoto(item, skyFields, actionsEl) {
 
         const metadata = document.createElement('dl');
         metadata.className = 'info-observation-meta';
-        for (const [label, value] of [
+        const metadataRows = [
             [labels.field, observation.field],
             [labels.instrument, observation.instrument],
             [labels.band, localized(observation.band)]
-        ]) {
+        ];
+        if (observation.dimensions) metadataRows.splice(1, 0, [labels.dimensions, observation.dimensions]);
+        if (observation.orientation) metadataRows.splice(2, 0, [labels.orientation, localized(observation.orientation)]);
+        for (const [label, value] of metadataRows) {
             const term = document.createElement('dt');
             term.textContent = label;
             const description = document.createElement('dd');
@@ -667,12 +704,27 @@ function fillSkyObjectInfo(item) {
     }
 
     document.getElementById('crab-explore')?.remove();
-    if (item.id === 'CrabNebula') {
+    document.getElementById('casa-explore')?.remove();
+    const expeditionCta = {
+        CrabNebula: {
+            id: 'crab-explore',
+            href: 'crab-nebula.html?lang=',
+            zh: '进入蟹状星云 3D',
+            key: 'Explore the Crab Nebula in 3D'
+        },
+        CassiopeiaA: {
+            id: 'casa-explore',
+            href: 'cassiopeia-a.html?lang=',
+            zh: '进入仙后座 A 3D',
+            key: 'Explore Cassiopeia A in 3D'
+        }
+    }[item.id];
+    if (expeditionCta) {
         const enter = document.createElement('a');
-        enter.id = 'crab-explore';
+        enter.id = expeditionCta.id;
         enter.className = 'info-expedition-cta';
-        enter.href = 'crab-nebula.html?lang=' + window.UI_LANG;
-        enter.textContent = zh ? '进入蟹状星云 3D' : SiteLanguage.t('Explore the Crab Nebula in 3D');
+        enter.href = expeditionCta.href + window.UI_LANG;
+        enter.textContent = zh ? expeditionCta.zh : SiteLanguage.t(expeditionCta.key);
         subtitleEl.after(enter);
     }
 
@@ -1242,6 +1294,7 @@ function setupCosmosSearch() {
         return [
             { kind: 'star', id: 'Sirius', en: 'Sirius', zh: '天狼星', subtitle: zh ? '夜空最亮恒星 · 8.6 光年' : 'Brightest night star · 8.6 ly', target: window.SkyCatalog.findSkyTarget('Sirius') },
             { kind: 'deepsky', id: 'CrabNebula', en: 'Crab Nebula (M1)', zh: '蟹状星云 (M1)', subtitle: zh ? '飞入星云 · 3D' : 'Fly into the nebula · 3D', target: window.SkyCatalog.findSkyTarget('CrabNebula') },
+            { kind: 'deepsky', id: 'CassiopeiaA', en: 'Cassiopeia A (Cas A)', zh: '仙后座 A', subtitle: zh ? '超新星遗迹 · 3D' : 'Supernova remnant · 3D', target: window.SkyCatalog.findSkyTarget('CassiopeiaA') },
             { kind: 'asterism', id: 'BigDipper', en: 'Big Dipper', zh: '北斗七星', subtitle: zh ? '北方夜空标志性勺子' : 'Classic northern ladle', target: window.SkyCatalog.findSkyTarget('BigDipper') },
             { kind: 'constellation', id: 'Ori', en: 'Orion', zh: '猎户座', subtitle: zh ? '冬季代表星座' : 'Constellation · The Hunter', target: window.SkyCatalog.findSkyTarget('Ori') },
             { kind: 'solar', id: 'Saturn', en: 'Saturn', zh: '土星', subtitle: zh ? '拥有壮观光环的气态巨行星' : 'Ringed gas giant' },
