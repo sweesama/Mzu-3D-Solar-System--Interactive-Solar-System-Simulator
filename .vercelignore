@@ -16,3 +16,4 @@ scripts/browser-test-server.cjs
 scripts/build-sandbox-maps.cjs
 scripts/build-overview.cjs
 scripts/check-*.cjs
+scripts/generate-language-pages.cjs

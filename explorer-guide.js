@@ -15,6 +15,7 @@
         labHint:['Run six hands-on science experiments.','动手做六个太空科学实验。','Faça seis experiências de ciência espacial.','Prueba seis experimentos de ciencia espacial.'],
         ifHint:['Compare four different orbits.','改变引力条件，对照四种轨道实验。','Compare quatro cenários de gravidade.','Compara cuatro escenarios de gravedad.'],
         sandboxHint:['Launch planets and save your system.','发射行星，保存你搭建的星系。','Lance planetas e salve seu sistema.','Lanza planetas y guarda tu sistema.'],
+        lessonHint:['Three lessons and a printable worksheet.','三节互动课和可打印的学生问题单。','Três aulas e uma folha para imprimir.','Tres clases y una ficha para imprimir.'],
         journeyHint:['Travel from Earth to Andromeda.','从地球一路走到仙女座星系。','Viaje da Terra até Andrômeda.','Viaja de la Tierra a Andrómeda.']
     };
     const paths={
@@ -63,7 +64,9 @@
         }
         function add(mode,href,local,hint) {
             const group=deck.querySelector('[data-group="'+mode+'"]');
-            const link=local?el('a',''):guide.querySelector('.mission-links a[href="'+href+'"],.planet-links a[href="'+href+'"]');
+            const link=local?el('a',''):guide.querySelector(
+                ':is(.mission-links,.planet-links) a:is([href="'+href+'"],[href$="/'+href+'"])'
+            );
             if(!link) return;
             if(local) {
                 link.href=href;link.setAttribute('data-guide-label',local);link.translate=false;
@@ -86,6 +89,7 @@
         add('labs','what-if.html',null,'ifHint');
         add('labs','gravity-sandbox.html',null,'sandboxHint');
         add('labs','cosmic-journey.html',null,'journeyHint');
+        add('labs','classroom.html',null,'lessonHint');
         for(const href of ['today.html','passport.html#daily','visible-tonight/','moon-phase/','distance/']) add('today',href);
         add('mine','passport.html');
         add('mine','passport.html#library','library');

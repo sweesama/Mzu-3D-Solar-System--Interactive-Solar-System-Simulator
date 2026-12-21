@@ -1,0 +1,78 @@
+:root { color-scheme: dark; --bg:#070b13; --panel:#101a2a; --line:#ffffff20; --muted:#aebbd1; --soft:#d8e4f7; --gold:#ffca55; --blue:#9fd1ff; font:16px/1.55 system-ui,sans-serif; background:var(--bg); color:#f4f7fe; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; background:radial-gradient(ellipse 90% 60% at 30% -10%,#1a2c4d,transparent 75%),var(--bg); }
+a { color:inherit; }
+button { min-height:42px; padding:8px 13px; border:1px solid var(--line); border-radius:10px; background:#121e31; color:inherit; font:inherit; cursor:pointer; }
+button:hover { border-color:#b6d8ff99; }
+:focus-visible { outline:2px solid #94c9ff; outline-offset:3px; }
+.site-header,main { width:min(100%,1180px); margin-inline:auto; padding-inline:clamp(16px,3.4vw,42px); }
+.site-header { display:flex; align-items:center; gap:20px; padding-block:18px; border-bottom:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:9px; font-weight:650; text-decoration:none; white-space:nowrap; }
+.brand span:first-child { color:var(--gold); font-size:22px; }
+.header-links { display:flex; gap:16px; margin-left:auto; color:var(--muted); font-size:13px; }
+.header-links a:hover, footer a:hover,.lesson-link:hover { color:var(--gold); }
+.header-actions { display:flex; gap:7px; align-items:center; }
+.header-actions button { font-size:12px; }
+#projector[aria-pressed=true] { color:var(--gold); border-color:#ffca5570; background:#ffca5515; }
+#lang-toggle { min-width:66px; }
+.hero { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:34px; padding:clamp(44px,7vw,82px) 0 42px; align-items:end; }
+.eyebrow { margin:0 0 10px; color:var(--gold); font:600 11px/1.3 ui-monospace,monospace; letter-spacing:.15em; }
+h1,h2,h3,h4,p { margin:0; }
+h1 { max-width:760px; font-size:clamp(33px,5vw,61px); letter-spacing:-.045em; line-height:1.04; }
+.lead { max-width:730px; margin-top:20px; color:var(--soft); font-size:clamp(16px,2vw,19px); line-height:1.65; }
+.hero-note { display:grid; gap:9px; padding:20px; border:1px solid #9bc8ff33; border-radius:16px; background:#111d2eaa; color:var(--muted); font-size:13px; }
+.hero-note strong { color:#f9dfac; font-size:15px; }
+.teacher-strip { display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--line); margin-bottom:58px; }
+.teacher-strip div { min-height:104px; padding:20px 20px 19px 0; display:grid; gap:6px; }
+.teacher-strip div+div { border-left:1px solid var(--line); padding-left:20px; }
+.teacher-strip strong { color:#f9dfac; font-size:13px; }
+.teacher-strip span { color:var(--muted); font-size:13px; line-height:1.5; }
+.section-heading { margin-bottom:20px; }
+.section-heading h2,.worksheet h2 { font-size:clamp(26px,3.5vw,40px); letter-spacing:-.03em; }
+.lesson-list { display:grid; gap:16px; }
+.lesson-card { display:grid; grid-template-columns:84px minmax(0,1fr); border:1px solid var(--line); border-radius:18px; overflow:hidden; background:linear-gradient(130deg,#121e31dd,#0d1421cc); }
+.lesson-number { padding:22px 0 0 22px; color:var(--gold); font:600 15px/1 ui-monospace,monospace; }
+.lesson-main { padding:22px 26px 25px 0; }
+.lesson-meta { display:flex; gap:14px; color:#9ec5ed; font:600 10px/1.2 ui-monospace,monospace; letter-spacing:.1em; }
+.lesson-main h3 { margin-top:10px; font-size:clamp(22px,3vw,31px); letter-spacing:-.025em; line-height:1.18; }
+.lesson-intro { margin-top:9px; color:var(--soft); }
+.lesson-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; margin:21px 0 19px; border-block:1px solid var(--line); }
+.lesson-grid div { min-height:112px; padding:15px 13px 13px 0; }
+.lesson-grid div+div { padding-left:13px; border-left:1px solid var(--line); }
+.lesson-grid h4 { color:#f9dfac; font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+.lesson-grid p { margin-top:7px; color:var(--muted); font-size:13px; line-height:1.5; }
+.lesson-link { color:var(--blue); font-size:14px; font-weight:600; text-underline-offset:3px; }
+.link-row { display:flex; flex-wrap:wrap; gap:20px; }
+.secondary-link { color:#c3c9d7; font-weight:500; }
+.answer { margin-top:19px; border-top:1px solid var(--line); padding-top:12px; color:var(--muted); font-size:13px; }
+.answer summary { color:#f6d694; cursor:pointer; }
+.answer p { margin-top:8px; max-width:760px; }
+.worksheet { margin:76px 0 60px; padding:27px clamp(18px,3vw,35px) 31px; border:1px solid #ffca5540; border-radius:18px; background:linear-gradient(125deg,#271f17aa,#111a29ee 55%); }
+.worksheet-head { display:flex; justify-content:space-between; gap:20px; align-items:start; }
+.worksheet-head button { color:#ffd886; border-color:#ffca5560; }
+.worksheet-instructions { margin-top:22px; padding-bottom:16px; border-bottom:1px solid var(--line); color:var(--soft); font-size:14px; }
+.questions { margin:0; padding:0 0 0 25px; }
+.questions li { padding:19px 0 13px 9px; border-bottom:1px solid var(--line); display:grid; gap:8px; }
+.questions strong { color:#f8d99a; }
+.questions span { color:var(--soft); font-size:14px; }
+.write-line { height:25px; border-bottom:1px dashed #9fb4d550; }
+.answer-hint { color:#9bcaff; font-size:13px; }
+.worksheet-foot { margin-top:18px; color:var(--muted); font-size:12px; }
+footer { display:flex; gap:16px; flex-wrap:wrap; padding:18px 0 45px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+footer a { text-underline-offset:3px; }
+body.projector { --bg:#000; --panel:#070d18; font-size:18px; }
+body.projector .site-header { position:fixed; z-index:19; top:0; right:0; width:auto; padding:14px 18px; border:0; }
+body.projector .site-header > :not(.header-actions),body.projector .header-actions > :not(#projector) { display:none; }
+body.projector #projector { display:block; color:var(--gold); border-color:#ffca5570; background:#111d2eee; }
+body.projector footer { display:none; }
+body.projector main { width:min(100%,1400px); }
+body.projector .hero { min-height:38vh; padding-top:8vh; }
+body.projector .hero-note,body.projector .teacher-strip { display:none; }
+body.projector .lesson-card:not(:first-child) { display:none; }
+body.projector .lesson-card { border-color:#ffffff35; }
+body.projector .lesson-main h3 { font-size:clamp(30px,5vw,62px); }
+body.projector .lesson-grid p { font-size:16px; }
+body.projector .worksheet { display:none; }
+@media(max-width:850px) { .site-header { flex-wrap:wrap; gap:11px; } .header-links { order:3; width:100%; margin-left:0; justify-content:space-between; } .hero { grid-template-columns:1fr; gap:20px; padding-top:42px; } .hero-note { grid-template-columns:auto 1fr; } .hero-note strong { grid-row:span 2; align-self:center; } .teacher-strip { grid-template-columns:1fr; } .teacher-strip div { min-height:0; padding:15px 0; } .teacher-strip div+div { padding:15px 0; border-left:0; border-top:1px solid var(--line); } .lesson-card { grid-template-columns:53px minmax(0,1fr); } .lesson-number { padding:20px 0 0 14px; } .lesson-main { padding:20px 14px 23px 0; } .lesson-grid { grid-template-columns:repeat(2,1fr); } .lesson-grid div:nth-child(3) { border-left:0; padding-left:0; border-top:1px solid var(--line); } .lesson-grid div:nth-child(4) { border-top:1px solid var(--line); } .worksheet-head { display:block; } .worksheet-head button { margin-top:16px; } }
+@media(max-width:460px) { .header-actions { width:100%; } .header-actions button { flex:1; } .hero-note { grid-template-columns:1fr; } .hero-note strong { grid-row:auto; } h1 { font-size:38px; } .lesson-grid { display:block; border:0; } .lesson-grid div,.lesson-grid div+div { min-height:0; padding:12px 0; border-left:0; border-bottom:1px solid var(--line); } }
+@media print { :root { color:#111; background:#fff; } body { background:#fff; color:#111; } .site-header,.hero,.teacher-strip,.lesson-list,footer,.worksheet-head button,.worksheet-foot { display:none !important; } main { width:100%; padding:0; } .worksheet { margin:0; padding:0; border:0; background:#fff; } .worksheet h2,.worksheet .eyebrow { color:#111; } .worksheet-instructions,.questions span { color:#111; } .answer-hint { display:none !important; } .questions li { break-inside:avoid; border-color:#aaa; } }

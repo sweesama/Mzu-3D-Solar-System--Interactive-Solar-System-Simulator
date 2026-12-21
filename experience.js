@@ -721,6 +721,8 @@ function saveSceneImage() {
 
 async function copyEmbedCode() {
     const url = buildCurrentViewUrl();
+    // Embedded explorers use the established frameable paths on the root site.
+    if(document.documentElement.dataset.edition) url.pathname=url.pathname.replace(/^\/(es|pt-br|zh-cn)\//,'/');
     url.searchParams.set('embed', '1');
     // An iframe is copied for another page, so preserve the language the
     // author is currently looking at instead of relying on the embedder's
@@ -1267,7 +1269,7 @@ function setupExperienceUi() {
             const href = link.getAttribute('href') || '';
             const section = link.classList.contains('expedition-tile') || link.classList.contains('expedition-entry')
                 ? 'expedition'
-                : href.includes('gravity-sandbox') ? 'sandbox' : href.includes('what-if') ? 'what-if' : href.includes('experiments') ? 'lab' : href.includes('passport') ? 'passport' : 'sky-tool';
+                : href.includes('gravity-sandbox') ? 'sandbox' : href.includes('classroom') ? 'classroom' : href.includes('what-if') ? 'what-if' : href.includes('experiments') ? 'lab' : href.includes('passport') ? 'passport' : 'sky-tool';
             trackExperienceEvent('solar_module_click', { module_type: section, target_path: href });
         });
     });

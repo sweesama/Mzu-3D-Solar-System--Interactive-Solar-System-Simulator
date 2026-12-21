@@ -6,6 +6,7 @@
     // attributes. The three pages call SiteLanguage.t for canvas and runtime
     // strings that never exist as HTML text.
     const pairs = {
+        'Classroom activities and worksheet': ['Atividades e ficha para a aula','Actividades y ficha para clase'],
         '3D Solar System': ['Sistema Solar 3D', 'Sistema Solar 3D'],
         'Open the 3D explorer': ['Abrir o explorador 3D', 'Abrir el explorador 3D'],
         'Guide': ['Guia', 'Guía'],

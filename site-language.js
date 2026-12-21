@@ -168,17 +168,22 @@
     // visitor's preference. Only a deliberate switch writes to storage.
     let sessionChoice = null;
     const preferred = () => saved() || browserLanguage();
-    const resolve = () => sessionChoice || requested() || preferred();
+    // Static editions open in the linked language without changing the visitor’s stored preference.
+    const edition = root.document?.documentElement?.dataset?.edition;
+    const resolve = () => sessionChoice || requested() || (supported(edition) ? edition : preferred());
     let current = resolve();
 
     // Carry a temporary choice on internal navigation if the next page
     // cannot infer it from storage. Hash navigation and downloads stay intact.
     function keepLanguage(event) {
         const link = event.target.closest?.('a[href]');
-        if (!link || link.hasAttribute('download') || link.getAttribute('href').startsWith('#')) return;
+        if (!link || link.hasAttribute('hreflang') || link.hasAttribute('download') || link.getAttribute('href').startsWith('#')) return;
         const url = new URL(link.href, root.location.href);
+        // A localized destination has its own default even after a manual
+        // switch updated storage, e.g. English from the Portuguese classroom.
+        const targetEdition = { 'zh-cn':'zh', 'pt-br':'pt', es:'es' }[url.pathname.split('/')[1]];
         if (url.origin !== root.location.origin || !/^(?:https?:)$/.test(url.protocol) ||
-            !/(?:\.html|\/)$/i.test(url.pathname) || supported(url.searchParams.get('lang')) || current === preferred()) return;
+            !/(?:\.html|\/)$/i.test(url.pathname) || supported(url.searchParams.get('lang')) || current === (targetEdition || preferred())) return;
         const original = link.getAttribute('href');
         url.searchParams.set('lang',current);
         link.href = url.href;
@@ -199,7 +204,7 @@
         const strings = [];
         for (const [source, target] of [['data-zh', null], ['data-zh-label', 'aria-label'], ['data-zh-title', 'title'], ['data-zh-placeholder', 'placeholder']]) {
             for (const element of document.querySelectorAll(`[${source}]`)) {
-                const en = target ? element.getAttribute(target) : element.textContent;
+                const en = element.getAttribute(source.replace('data-zh','data-en')) ?? (target ? element.getAttribute(target) : element.textContent);
                 strings.push({ element, target, en, zh: element.getAttribute(source) });
             }
         }
@@ -224,7 +229,7 @@
                 sessionChoice = null;
             } catch { sessionChoice = next; }
             const url = new URL(root.location.href);
-            if (sessionChoice || url.searchParams.has('lang')) {
+            if (sessionChoice || edition || url.searchParams.has('lang')) {
                 url.searchParams.set('lang', next);
                 try { root.history.replaceState(root.history.state, '', url); } catch { sessionChoice = next; }
             }

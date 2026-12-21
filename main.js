@@ -73,10 +73,36 @@
         let starMapStyle = 'focus';
         let isOrbitDragging = false;
         let hoveredSkyStar = null;
+        let hoverPointerFrame = 0;
+        let hoverPointerX = 0;
+        let hoverPointerY = 0;
+        let hoverPointerTarget = null;
         let refreshScaleLocale = null;
         let refreshTimeLocale = null;
         const _skyViewDir = new THREE.Vector3();
         const _skyProjectVec = new THREE.Vector3();
+        // Reuse hot-path math objects. The explorer can update hundreds of
+        // bodies per frame, so allocating vectors and matrices here creates
+        // needless garbage collections on phones.
+        const _cometWorldPosition = new THREE.Vector3();
+        const _antiSunWorld = new THREE.Vector3();
+        const _velWorld = new THREE.Vector3();
+        const _lagWorld = new THREE.Vector3();
+        const _upWorld = new THREE.Vector3();
+        const _trackedTargetPos = new THREE.Vector3();
+        const _trackedMoveDelta = new THREE.Vector3();
+        const _sunWorldPosition = new THREE.Vector3();
+        const _cameraWorldPosition = new THREE.Vector3();
+        const _sunDirection = new THREE.Vector3();
+        const _sunFrustum = new THREE.Frustum();
+        const _sunProjectionMatrix = new THREE.Matrix4();
+        const _cometParentWorldQuat = new THREE.Quaternion();
+        const _cometWorldQuat = new THREE.Quaternion();
+        const _cometBasisMatrix = new THREE.Matrix4();
+        let _sunOcclusionObjects = [];
+        let _sunOcclusionSceneSize = -1;
+        let _sunOcclusionFrame = 0;
+        let _sunOcclusionVisible = true;
         let isTransitioningCamera = false;
         const ORBIT_SPEED_MULTIPLIER = 2.5; // 与 animate() 中的轨道速度倍率保持一致
         const ARTISTIC_SPIN_MULTIPLIER = 2;
@@ -226,6 +252,10 @@
             }
             controls.maxDistance = realDistance ? 6500 : 1500;
             planetMarkers.forEach(marker => { marker.visible = scaleMode !== 'artistic'; });
+            // Scale changes can alter which mesh is in front of the Sun even
+            // though the scene child count stays the same. Force the cached
+            // occluder list to be reconsidered on the next frame.
+            _sunOcclusionSceneSize = -1;
         }
 
         // 当前在世界坐标里的真实半径（考虑缩放）；精灵标记会先换成它对应的行星
@@ -284,6 +314,7 @@
         }
 
         let animationFrameId = null;
+        let lastBackdropFrame = -Infinity;
         let starTwinkleUniforms = null;
         let softDotTexture = null;
         // ✨ Phase 3.x：保存当前活跃的相机 tween 引用，新点击时主动清除，避免新旧 tween 争夺 camera.position
@@ -650,6 +681,16 @@ self.onmessage = function(e) {
             window.addEventListener('pointerdown', onPointerDown, false);
             window.addEventListener('pointermove', onPointerMove, { passive: true });
             window.addEventListener('pointerup', onPointerUp, false);
+            document.addEventListener('visibilitychange', () => {
+                // Browsers may discard a pending rAF while a tab is hidden.
+                // Clear its handle so the first pointer move after resume can
+                // schedule a fresh hover lookup.
+                if (document.hidden && hoverPointerFrame) {
+                    cancelAnimationFrame(hoverPointerFrame);
+                    hoverPointerFrame = 0;
+                    hoverPointerTarget = null;
+                }
+            }, { passive: true });
             controls.addEventListener('start', () => { isOrbitDragging = true; });
             controls.addEventListener('end', () => { isOrbitDragging = false; });
 
@@ -3389,6 +3430,9 @@ self.onmessage = function(e) {
         const beltGroups = [];
         function batchBelt() {
             if (!renderer.capabilities.isWebGL2 && !renderer.extensions.has('ANGLE_instanced_arrays')) return;
+            // Rebuilding the instanced belt can replace scene children without
+            // changing scene.children.length. Invalidate the sun raycast cache.
+            _sunOcclusionSceneSize = -1;
             // Quality relief can shrink the belt twice. Release only the old instance
             // buffers here. Geometry and material still belong to the source meshes.
             for (const {instances} of beltGroups) {
@@ -3966,7 +4010,7 @@ self.onmessage = function(e) {
             if (renderer && renderer.domElement) renderer.domElement.style.cursor = '';
         }
 
-        function onPointerMove(event) {
+        function updateHoveredSkyStar(event) {
             if (!starMapEnabled || !camera || !renderer || !window.SkyCatalog || isOrbitDragging || event.pointerType === 'touch') {
                 if (hoveredSkyStar) clearHoveredStar();
                 return;
@@ -4002,6 +4046,35 @@ self.onmessage = function(e) {
                     hoverChip.hidden = true;
                 }
             }
+        }
+
+        function onPointerMove(event) {
+            // Pointer events can arrive far faster than a display frame. Keep
+            // only the latest position and perform one star lookup per frame.
+            // This preserves hover behavior while avoiding repeated catalog
+            // searches during a fast mouse movement.
+            if (!starMapEnabled || event.pointerType === 'touch') {
+                if (hoverPointerFrame) {
+                    cancelAnimationFrame(hoverPointerFrame);
+                    hoverPointerFrame = 0;
+                }
+                hoverPointerTarget = null;
+                if (hoveredSkyStar) clearHoveredStar();
+                return;
+            }
+            hoverPointerX = event.clientX;
+            hoverPointerY = event.clientY;
+            hoverPointerTarget = event.target;
+            if (hoverPointerFrame) return;
+            hoverPointerFrame = requestAnimationFrame(() => {
+                hoverPointerFrame = 0;
+                updateHoveredSkyStar({
+                    clientX: hoverPointerX,
+                    clientY: hoverPointerY,
+                    pointerType: 'mouse',
+                    target: hoverPointerTarget
+                });
+            });
         }
 
         function releaseTracking() {
@@ -4120,7 +4193,12 @@ self.onmessage = function(e) {
                 starMapEnabled = Boolean(enabled);
                 if (style === 'focus' || style === 'all') starMapStyle = style;
                 if (starMapEnabled) skyGalaxyObject?.userData.loadDataMaps?.();
-                if (!starMapEnabled) clearHoveredStar();
+                if (!starMapEnabled) {
+                    if (hoverPointerFrame) cancelAnimationFrame(hoverPointerFrame);
+                    hoverPointerFrame = 0;
+                    hoverPointerTarget = null;
+                    clearHoveredStar();
+                }
                 if (skyGalaxyObject && skyGalaxyObject.userData.setConstellationMode) {
                     skyGalaxyObject.userData.setConstellationMode(starMapEnabled ? starMapStyle : 'off');
                 }
@@ -4455,12 +4533,27 @@ self.onmessage = function(e) {
             }
         }
 
-        function animate(frameTimestamp = performance.now()) { /* ... NO CHANGE in core logic, but relies on correct celestialObjects data ... */
+        function animate(frameTimestamp = performance.now()) {
             if (document.hidden) {
                 animationFrameId = null;
                 return;
             }
-            monitorRuntimePerformance(frameTimestamp);
+            // On phones the open guide covers most of the canvas. Leave time
+            // for scrolling, typing and taps; active camera motion always wins.
+            const backdrop = compactExplorer.matches && document.body.classList.contains('guide-open') &&
+                !isOrbitDragging && !isTransitioningCamera && !window.SolarJourney?.active() &&
+                !document.getElementById('experience-panel').classList.contains('touring');
+            if (backdrop) {
+                performanceSampleStartedAt = performanceSampleFrames = 0;
+                if (frameTimestamp-lastBackdropFrame < 80) {
+                    animationFrameId = requestAnimationFrame(animate);
+                    return;
+                }
+                lastBackdropFrame = frameTimestamp;
+            } else {
+                lastBackdropFrame = -Infinity;
+                monitorRuntimePerformance(frameTimestamp);
+            }
             const frameDelta = clock.getDelta();
             window.SolarTimeline?.advance(frameDelta);
             const delta = window.SolarTimeline?.active() ? 0 : frameDelta;
@@ -4507,9 +4600,8 @@ self.onmessage = function(e) {
                     obj.tail.position.copy(obj.mesh.position);
                     obj.pivot.updateMatrixWorld();
 
-                    const cometWorldPosition = new THREE.Vector3();
-                    obj.mesh.getWorldPosition(cometWorldPosition);
-                    const distToSun = cometWorldPosition.length();
+                    obj.mesh.getWorldPosition(_cometWorldPosition);
+                    const distToSun = _cometWorldPosition.length();
 
                     // 换算成等效日心天文单位（AU）：真实彗星在进入水冰升华线（~3.5–4.2 AU）以内才挥发产生彗发与彗尾
                     const equivAU = isRealDistance() ? (distToSun / AU_SCENE) : sceneRadiusToAU(distToSun);
@@ -4521,7 +4613,7 @@ self.onmessage = function(e) {
                     } else {
                         obj.tail.visible = true;
                         // 世界空间严格背日向量 (+Z) 与轨道运动滞后方向 (+X)
-                        const antiSunWorld = cometWorldPosition.clone().divideScalar(distToSun);
+                        _antiSunWorld.copy(_cometWorldPosition).divideScalar(distToSun);
                         const nu = obj.trueAnomaly || 0;
                         const ecc = obj.eccentricity || 0;
                         const sign = (obj.speed || 0) < 0 ? -1 : 1;
@@ -4529,18 +4621,18 @@ self.onmessage = function(e) {
                         const denom = Math.max(0.02, 1 + ecc * Math.cos(nu));
                         const vxLocal = (-Math.sin(nu) + (ecc * Math.sin(nu) * Math.cos(nu)) / denom) * sign;
                         const vzLocal = (-Math.cos(nu) - (ecc * Math.sin(nu) * Math.sin(nu)) / denom) * sign;
-                        const parentWorldQuat = obj.pivot.getWorldQuaternion(new THREE.Quaternion());
-                        const velWorld = new THREE.Vector3(vxLocal, 0, vzLocal).applyQuaternion(parentWorldQuat).normalize();
-                        const lagWorld = velWorld.negate().addScaledVector(antiSunWorld, -velWorld.dot(antiSunWorld));
-                        if (lagWorld.lengthSq() < 1e-5) {
-                            lagWorld.crossVectors(new THREE.Vector3(0, 1, 0), antiSunWorld);
+                        obj.pivot.getWorldQuaternion(_cometParentWorldQuat);
+                        _velWorld.set(vxLocal, 0, vzLocal).applyQuaternion(_cometParentWorldQuat).normalize();
+                        _lagWorld.copy(_velWorld).negate().addScaledVector(_antiSunWorld, -_velWorld.dot(_antiSunWorld));
+                        if (_lagWorld.lengthSq() < 1e-5) {
+                            _lagWorld.set(0, 1, 0).cross(_antiSunWorld);
                         }
-                        lagWorld.normalize();
-                        const upWorld = new THREE.Vector3().crossVectors(antiSunWorld, lagWorld).normalize();
-                        const basisMat = new THREE.Matrix4().makeBasis(lagWorld, upWorld, antiSunWorld);
-                        const worldQuat = new THREE.Quaternion().setFromRotationMatrix(basisMat);
+                        _lagWorld.normalize();
+                        _upWorld.crossVectors(_antiSunWorld, _lagWorld).normalize();
+                        _cometBasisMatrix.makeBasis(_lagWorld, _upWorld, _antiSunWorld);
+                        _cometWorldQuat.setFromRotationMatrix(_cometBasisMatrix);
                         // 转换到父容器 orbitPivot 的局部空间，100% 消除父容器倾角与彗核自转带来的方向偏差
-                        obj.tail.quaternion.copy(parentWorldQuat).invert().multiply(worldQuat);
+                        obj.tail.quaternion.copy(_cometParentWorldQuat).invert().multiply(_cometWorldQuat);
 
                         const maxLen = (obj.tail.userData.maxTailLength || 12) * (isRealDistance() ? 1.35 : 1.0);
                         const tailLen = maxLen * (0.22 + 0.78 * activity);
@@ -4553,64 +4645,61 @@ self.onmessage = function(e) {
             });
 
             if (trackedObject) {
-                const targetPos = new THREE.Vector3();
-                trackedObject.getWorldPosition(targetPos);
+                trackedObject.getWorldPosition(_trackedTargetPos);
                 
                 if (!isTransitioningCamera) {
                     if (trackedObject.userData && trackedObject.userData._lastPos) {
-                        const moveDelta = targetPos.clone().sub(trackedObject.userData._lastPos);
-                        camera.position.add(moveDelta);
+                        _trackedMoveDelta.copy(_trackedTargetPos).sub(trackedObject.userData._lastPos);
+                        camera.position.add(_trackedMoveDelta);
                     }
-                    controls.target.copy(targetPos);
+                    controls.target.copy(_trackedTargetPos);
                 }
                 
                 if (trackedObject.userData) {
-                    trackedObject.userData._lastPos = targetPos.clone();
+                    if (!trackedObject.userData._lastPos) trackedObject.userData._lastPos = new THREE.Vector3();
+                    trackedObject.userData._lastPos.copy(_trackedTargetPos);
                 }
             }
 
-            if (sun && sunGlowObject && sunLensflare) { /* ... NO CHANGE IN SUN OCCLUSION LOGIC ... */
-                const sunWorldPosition = new THREE.Vector3();
-                sun.getWorldPosition(sunWorldPosition);
+            if (sun && sunGlowObject && sunLensflare) {
+                // Occlusion is visually stable across adjacent frames. Reuse
+                // the raycast list and sample every other frame, which avoids a
+                // scene-wide recursive raycast on every animation tick.
+                _sunOcclusionFrame++;
+                if (_sunOcclusionFrame % 2 === 0 || _sunOcclusionSceneSize !== scene.children.length) {
+                    sun.getWorldPosition(_sunWorldPosition);
+                    camera.getWorldPosition(_cameraWorldPosition);
+                    _sunProjectionMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+                    _sunFrustum.setFromProjectionMatrix(_sunProjectionMatrix);
 
-                const cameraWorldPosition = new THREE.Vector3();
-                camera.getWorldPosition(cameraWorldPosition);
+                    const sunInView = _sunFrustum.containsPoint(_sunWorldPosition);
+                    let sunOccluded = false;
 
-                const frustum = new THREE.Frustum();
-                const projScreenMatrix = new THREE.Matrix4();
-                projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-                frustum.setFromProjectionMatrix(projScreenMatrix);
-
-                let sunInView = frustum.containsPoint(sunWorldPosition);
-                let sunOccluded = false;
-
-                if (sunInView) {
-                    const directionToSun = new THREE.Vector3().subVectors(sunWorldPosition, cameraWorldPosition).normalize();
-                    raycaster.set(cameraWorldPosition, directionToSun);
-                    const objectsToTest = scene.children.filter(objInScene =>
-                        objInScene !== sun &&
-                        objInScene !== sunGlowObject &&
-                        !(objInScene.type === 'Lensflare') && // Check type of object, not material
-                        objInScene.isMesh && 
-                        objInScene.material && !objInScene.material.transparent && 
-                        objInScene.geometry &&
-                        objInScene.visible // Only test visible objects
-                    );
-                    const intersects = raycaster.intersectObjects(objectsToTest, true); // Recursive check
-
-                    if (intersects.length > 0) {
-                        const distanceToSun = cameraWorldPosition.distanceTo(sunWorldPosition);
-                        // 按缩放后的真实世界半径做遮挡判定（真实大小模式下太阳半径远小于默认的 8）
-                        const effectiveSunRadius = getWorldRadius(sun, sunRadiusVisual);
-                        if (intersects[0].distance < distanceToSun - effectiveSunRadius) {
-                            sunOccluded = true;
+                    if (sunInView) {
+                        _sunDirection.subVectors(_sunWorldPosition, _cameraWorldPosition).normalize();
+                        raycaster.set(_cameraWorldPosition, _sunDirection);
+                        if (_sunOcclusionSceneSize !== scene.children.length || _sunOcclusionFrame % 30 === 0) {
+                            _sunOcclusionObjects = scene.children.filter(objInScene =>
+                                objInScene !== sun &&
+                                objInScene !== sunGlowObject &&
+                                !(objInScene.type === 'Lensflare') &&
+                                objInScene.isMesh &&
+                                objInScene.material && !objInScene.material.transparent &&
+                                objInScene.geometry && objInScene.visible
+                            );
+                            _sunOcclusionSceneSize = scene.children.length;
+                        }
+                        const intersects = raycaster.intersectObjects(_sunOcclusionObjects, true);
+                        if (intersects.length > 0) {
+                            const distanceToSun = _cameraWorldPosition.distanceTo(_sunWorldPosition);
+                            const effectiveSunRadius = getWorldRadius(sun, sunRadiusVisual);
+                            if (intersects[0].distance < distanceToSun - effectiveSunRadius) sunOccluded = true;
                         }
                     }
+                    _sunOcclusionVisible = sunInView && !sunOccluded;
                 }
-
-                const shouldBeVisible = sunInView && !sunOccluded;
-                if (sunGlowObject) sunGlowObject.visible = shouldBeVisible;
-                if (sunLensflare) sunLensflare.visible = shouldBeVisible;
+                sunGlowObject.visible = _sunOcclusionVisible;
+                sunLensflare.visible = _sunOcclusionVisible;
             }
 
 

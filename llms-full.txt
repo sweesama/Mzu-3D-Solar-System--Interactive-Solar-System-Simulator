@@ -12,11 +12,18 @@ The guide links to a five-stop Earth-to-Saturn voyage with captions, optional sy
 
 The exploration passport uses local expedition progress across eight worlds and forty discoveries. Visitors can resume exploration and create souvenir postcards. A 21-day mission cycle includes four What If challenges. Playing each scenario from start to finish earns progress toward a badge. Visitors can bookmark eight planets and ten experiments. Progress and favorites stay in the browser unless the visitor exports a JSON backup. Importing merges discoveries, mission days, activities and favorites. The six most recent visits remain on the device. Gravity Sandbox projects have their own export and import controls.
 
-The science lab offers six experiments with adjustable inputs, numerical results and explanations of assumptions. The site supports English, Simplified Chinese, Brazilian Portuguese and Spanish.
+The science lab offers six experiments with adjustable inputs, numerical results and explanations of assumptions. Classroom activities pair the gravity, light travel time and seasons experiments with printable worksheets, teacher prompts and a projector view.
+
+The site supports English, Simplified Chinese, Brazilian Portuguese and Spanish. The main simulator, eight planet pages and classroom activities have localized versions under /zh-cn/, /pt-br/ and /es/.
+
+The local sky planner uses a selected city or custom coordinates and time zone. It samples every 15 minutes from local noon to the next noon for dates in 1900–2100. It suggests times with the Sun at least 6° below the horizon, the planet at least 10° high and at least 15° from the Sun. Estimates omit atmospheric refraction, weather, light pollution and local terrain. Coordinates stay on the device. The planner does not request GPS.
 
 The What If lab compares four simplified planar gravity experiments with their original trajectories. The vanishing Sun is a thought experiment that shows the light travel delay before Earth moves along a tangent. The two-moon experiment covers 90 days and does not establish long-term stability. The two-star model replaces Jupiter with a low-mass star. The solar mass experiment changes the Sun’s mass while keeping Earth’s initial speed fixed.
 
 ## Public pages
+
+- Classroom activities https://www.3dsolarsystem.net/classroom.html
+- Local sky planner https://www.3dsolarsystem.net/visible-tonight/#local-sky
 
 - Home explorer (Solar System Simulator): https://www.3dsolarsystem.net/
 - Gravity Sandbox: https://www.3dsolarsystem.net/gravity-sandbox.html
@@ -58,25 +65,25 @@ https://www.3dsolarsystem.net/moon.html is a separate first-person lunar explora
 
 The scene is a science-inspired artistic reconstruction, not a scan of a real landing site or an identified rock sample. Jump gravity is 1.62 m/s²; takeoff strength, walking pace, and camera motion are experience settings rather than a full spacesuit simulation. Earth's placement and apparent size are artistically composed.
 
-Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required. The initial interface is English, with an optional Chinese interface. Terrain detail can be adjusted for device performance.
+Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required. Terrain detail can be adjusted for device performance.
 
 ## Mars surface expedition
 
 https://www.3dsolarsystem.net/mars-expedition.html is a separate first-person Martian exploration experience built on the same engine as the Moon expedition. Visitors walk with WASD or arrow keys, jump with Space, follow a guided route, and record five discoveries using E or a touch-friendly button — three are served by quick travel, two can only be reached on foot. Walking leaves boot prints and landing kicks up dust; mostly a deep silence prevails, broken by an occasional faint synthesized gust, matching what Perseverance's microphones recorded. Pressing G compares Earth gravity (9.8 m/s²) with Martian gravity (3.71 m/s²) using the same takeoff push. The butterscotch sky, dust haze, blue-tinged solar halo, layered mesa, dune field, and weather-mast prop are artistic reconstructions informed by rover imagery, not survey data.
 
-Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required. The initial interface is English, with an optional Chinese interface.
+Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required.
 
 ## Venus surface expedition
 
 https://www.3dsolarsystem.net/venus-expedition.html is a separate first-person Venusian exploration experience built on the same engine as the Moon and Mars expeditions. Visitors walk with WASD or arrow keys, jump with Space, follow a guided route, and record five discoveries using E or a touch-friendly button — three are served by quick travel, two can only be reached on foot. Pressing G compares Earth gravity (9.8 m/s²) with Venusian gravity (8.87 m/s²) — about 91% of Earth, so a jump feels almost like home. The dense orange sky hides the Sun except for a brighter patch of haze; the volcanic terrain includes fractured basalt slabs, a lava channel, a pancake dome, and ridged tessera-like highlands. A Venera-13-inspired lander honours the Soviet probes that photographed the surface. The dense atmosphere carries a low rumble, slow heavy wind swells, and rare muffled thunder paired with a brief brightening of the clouds. Terrain, props, and observation points are artistic reconstructions informed by Venera photos and Magellan radar maps, not survey data.
 
-Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required. The initial interface is English, with an optional Chinese interface.
+Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required.
 
 ## Mercury surface expedition
 
 https://www.3dsolarsystem.net/mercury-expedition.html is a separate first-person Mercurian exploration experience built on the same engine as the Moon, Mars, and Venus expeditions. Visitors walk with WASD or arrow keys, jump with Space, follow a guided route, and record five discoveries using E or a touch-friendly button — three are served by quick travel, two can only be reached on foot. Pressing G compares Earth gravity (9.8 m/s²) with Mercurian gravity (3.7 m/s²) — nearly identical to Mars on a much smaller world. The airless sky is black at noon: stars share the sky with a Sun that looks two to three times wider than from Earth, plus Earth and Venus as bright points — all clickable. Terrain features include a central-peak crater, a lobate scarp ridge formed by planetary contraction, a field of bright hollows found only on Mercury, and an ejecta block that opens in the rotatable specimen viewer. With no atmosphere to carry sound, the suit-internal audio (fan hum, conducted footfalls, radio chime) is the same near-vacuum design as the Moon. Terrain, props, and observation points are artistic reconstructions informed by Mariner 10 and MESSENGER imagery, not survey data.
 
-Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required. The initial interface is English, with an optional Chinese interface.
+Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required.
 
 ## Jupiter atmospheric descent
 
@@ -84,7 +91,7 @@ https://www.3dsolarsystem.net/jupiter-expedition.html is a separate first-person
 
 The scene renders banded cloud decks with a billowing top layer, a giant storm vortex inspired by the Great Red Spot, drifting ammonia-ice crystals (one opens in the rotatable specimen viewer), a Sun five times smaller than from Earth, and periodic lightning flashes with muffled thunder in the deeper haze. The view darkens and the fog thickens with depth until, near the bottom of the corridor, only flashes remain — honouring the 1995 Galileo probe's descent. Five discoveries sit at different altitudes (cirrus veil, ice crystal, storm rim, lightning shelf, the abyss) and require matching the layer, not just the position. Audio is continuous wind rush plus radio static and thunder. All content is artistic reconstruction, not mission data.
 
-Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required. The initial interface is English, with an optional Chinese interface.
+Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required.
 
 ## Saturn ring-plane cruise
 
@@ -98,7 +105,7 @@ https://www.3dsolarsystem.net/uranus-expedition.html reuses the ring-flight engi
 
 The scene renders a sparse sheet of thin dark bands, an instanced field of nearly black ring particles recycling endlessly around the probe, a shepherd moonlet riding a gap, and a small tilt-marker globe demonstrating the famous 97.8° axial tilt with a vertical ring of its own. The featureless turquoise Uranus globe hangs half-submerged on the plane with its narrow rings edge-on, and NASA's real Voyager 2 model — the only spacecraft ever to visit Uranus — holds formation off the port bow. Audio is a quiet cabin hum, radio hiss, and rare grains ticking off the hull inside the bands. Five discoveries (ring vista, dark ring fragment, the dark gap, shepherd moonlet, the 97.8° tilt marker) record via E or a touch-friendly button. All content is artistic reconstruction informed by Voyager 2 findings, not survey data.
 
-Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required. The initial interface is English, with an optional Chinese interface.
+Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required.
 
 ## Neptune storm-layer flight
 
@@ -106,7 +113,7 @@ https://www.3dsolarsystem.net/neptune-expedition.html reuses the cruise engine i
 
 The scene renders a translucent deep-blue deck with pale cirrus streak bands, an instanced field of methane-ice crystals recycling endlessly around the probe, a slowly-turning dark vortex disc on the deck, a white Scooter-style racing cloud marking the wind shear line, a small spinning-disc marker demonstrating the vortex, captured moon Triton hanging in the haze, and NASA's real Voyager 2 model — the only spacecraft ever to visit Neptune — holding formation off the port bow. Audio is a cabin hum under a restless wind howl, radio hiss, and ice grains ticking off the hull inside the lanes. Five discoveries (storm vista, cirrus crystal specimen, the storm wall, the shear line, the vortex spinner) record via E or a touch-friendly button. All content is artistic reconstruction informed by Voyager 2's 1989 flyby, not survey data.
 
-Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required. The initial interface is English, with an optional Chinese interface.
+Discovery progress is stored locally in the visitor's browser when storage is available. No account or AI API access is required.
 
 ## Gravity Sandbox
 

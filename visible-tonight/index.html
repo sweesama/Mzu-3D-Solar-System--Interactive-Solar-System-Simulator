@@ -4,20 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Planets Visible Tonight | 3D Solar System</title>
-    <meta name="description" content="Which naked-eye planets are in the evening sky, the morning sky, or lost in the Sun’s glare right now. An approximate elongation, computed in your browser.">
+    <meta name="description" content="Choose a city and date to estimate which naked-eye planets are in the evening sky, morning sky, or lost in the Sun’s glare. Browser-only, approximate planning aid.">
     <meta name="author" content="3D Solar System">
     <meta name="robots" content="index, follow, max-image-preview:large">
     <meta name="theme-color" content="#05070d">
     <link rel="canonical" href="https://www.3dsolarsystem.net/visible-tonight/">
     <meta property="og:title" content="Planets Visible Tonight">
-    <meta property="og:description" content="Which naked-eye planets are in the evening sky, the morning sky, or lost in the Sun’s glare right now. An approximate elongation, computed in your browser.">
+    <meta property="og:description" content="Choose a city and date to estimate which naked-eye planets are in the evening sky, morning sky, or lost in the Sun’s glare. Browser-only, approximate planning aid.">
     <meta property="og:image" content="https://www.3dsolarsystem.net/og/home.jpg">
     <meta property="og:url" content="https://www.3dsolarsystem.net/visible-tonight/">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="3D Solar System">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Planets Visible Tonight">
-    <meta name="twitter:description" content="Which naked-eye planets are in the evening sky, the morning sky, or lost in the Sun’s glare right now. An approximate elongation, computed in your browser.">
+    <meta name="twitter:description" content="Choose a city and date to estimate which naked-eye planets are in the evening sky, morning sky, or lost in the Sun’s glare. Browser-only, approximate planning aid.">
     <meta name="twitter:image" content="https://www.3dsolarsystem.net/og/home.jpg">
     <script type="application/ld+json">
 {
@@ -37,7 +37,7 @@
       "name": "Does this use my location?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. Evening or morning comes from the planet’s ecliptic elongation from the Sun, which is nearly the same worldwide. How high it climbs, and the exact rise and set times, depend on your latitude and longitude. The hour figure treats the sky as turning 15° per hour and ignores the tilt of the ecliptic. The page shows UTC and your device’s time zone. That zone is not a GPS fix."
+        "text": "No GPS is requested or sent. Choose a city preset and local date in the planner to estimate a rough altitude and dark-sky window. Its coordinates stay in this browser. The evening-or-morning label above comes from the planet’s ecliptic elongation from the Sun, which is nearly the same worldwide. Exact rise and set times still depend on latitude, longitude, terrain and weather. The page shows UTC and the selected city’s time zone."
       }
     },
     {
@@ -90,7 +90,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="stylesheet" href="/article.css?v=20261220">
-    <script src="/analytics.js"></script>
+    <link rel="stylesheet" href="/local-sky.css?v=2026122103">
+    <script src="/analytics.js?v=2026122103"></script>
     <link rel="stylesheet" href="/site-language.css">
 </head>
 <body data-sky="visible">
@@ -100,6 +101,7 @@
         <a href="/space-explorer-guide.html">Guide</a>
         <a href="/distance/">Distances now</a>
         <a href="/visible-tonight/" aria-current="page">Visible tonight</a>
+        <a href="#local-sky">Local sky</a>
         <a href="/moon-phase/">Moon phase</a>
         <a href="/gas-giants/">Gas giants</a>
         <a href="/size-comparison/">Size comparison</a>
@@ -107,9 +109,39 @@
     <main>
         <p class="eyebrow">Tonight · approximate elongation</p>
         <h1>Planets visible tonight</h1>
-        <p class="lead">For this moment, each naked-eye planet is in the evening sky, the morning sky, or lost in the Sun’s glare. The split is the angle between the planet and the Sun, computed in your browser. It is not a chart for a telescope.</p>
+        <p class="lead">For this moment, each naked-eye planet is in the evening sky, the morning sky, or lost in the Sun’s glare. The split is the angle between the planet and the Sun, computed in your browser. Choose a city below when you want a rough altitude and dark-sky window. It is not a chart for a telescope.</p>
         <p><a class="cta" href="/">Open the 3D explorer</a><a class="cta secondary" href="/distance/">How far away they are</a></p>
         <p id="sky-clock" class="note">Computing elongations from your device’s clock…</p>
+        <section id="local-sky" class="local-sky" translate="no" aria-labelledby="local-sky-title">
+            <div class="local-sky-heading">
+                <p class="eyebrow" data-sky-key="eyebrow">Local sky</p>
+                <h2 id="local-sky-title" data-sky-key="title">Plan a viewing window</h2>
+                <p class="local-sky-intro" data-sky-key="intro">Check the city and local date. The starting city is an example based on your time zone when available. No GPS is used.</p>
+            </div>
+            <div class="local-sky-controls" role="group" aria-label="Local sky controls">
+                <label><span data-sky-key="citySearch">Filter cities</span><input id="local-sky-city-search" type="search" autocomplete="off" placeholder="Filter cities"></label>
+                <label><span data-sky-key="cityLabel">City</span><select id="local-sky-city"></select></label>
+                <label><span data-sky-key="dateLabel">Local date</span><input id="local-sky-date" type="date" min="1900-01-01" max="2100-12-31"></label>
+                <button id="local-sky-today" type="button" data-sky-key="today">Use today</button>
+            </div>
+            <details class="local-sky-custom">
+                <summary data-sky-key="customSummary">Use a custom place</summary>
+                <p data-sky-key="customIntro">Enter coordinates and an IANA time zone. These values stay in this browser and are not added to a link.</p>
+                <div class="local-sky-custom-grid">
+                    <label><span data-sky-key="customName">Place name</span><input id="local-sky-custom-name" type="text" maxlength="40" placeholder="My place"></label>
+                    <label><span data-sky-key="latitude">Latitude</span><input id="local-sky-lat" type="number" min="-90" max="90" step="0.0001" inputmode="decimal" placeholder="0"></label>
+                    <label><span data-sky-key="longitude">Longitude</span><input id="local-sky-lon" type="number" min="-180" max="180" step="0.0001" inputmode="decimal" placeholder="0"></label>
+                    <label><span data-sky-key="timeZone">IANA time zone</span><input id="local-sky-tz" type="text" value="Etc/UTC" placeholder="Asia/Shanghai"></label>
+                </div>
+                <button id="local-sky-custom-apply" class="local-sky-custom-button" type="button" data-sky-key="customApply">Use this place</button>
+                <p id="local-sky-custom-error" class="local-sky-error" role="alert" hidden></p>
+            </details>
+            <p id="local-sky-note" class="note" role="status" aria-live="polite"></p>
+            <div id="local-sky-results" class="local-sky-results" role="list"></div>
+            <p class="local-sky-rule" data-sky-key="rule">From noon to noon, in 15-minute steps. We show the highest point sampled with the Sun at least 6° down. For a suggested time, the planet must be at least 10° up and 15° from the Sun. (+1) means the following day.</p>
+            <p class="local-sky-limit" data-sky-key="limit">This is an approximate planning aid. It uses a simple horizon and twilight model, ignores terrain, clouds, haze, light pollution and atmospheric refraction, and does not request your location.</p>
+            <p class="sources local-sky-source"><span data-sky-key="sourcePrefix">Calculation references</span> <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" target="_blank" rel="noopener" data-sky-key="jpl">JPL approximate planetary positions</a> · <a href="https://aa.usno.navy.mil/faq/alt_az" target="_blank" rel="noopener" data-sky-key="usno">Altitude and azimuth (USNO)</a>.</p>
+        </section>
         <div id="visible-list"></div>
         <h2>Uranus and Neptune</h2>
         <p>These two are listed so you can see which side of the Sun they are on. They are not part of the naked-eye set above.</p>
@@ -117,14 +149,14 @@
         <noscript><p>This guide needs JavaScript. The elongation is calculated in your browser.</p></noscript>
 
         <h2>How to read it</h2>
-        <p>A planet east of the Sun sets after the Sun, so it is an evening object. A planet west of the Sun rises before the Sun, so it is a morning object. Under 15° of elongation it is called lost in the Sun’s glare. Past 90° it is up for much of the night, not only in twilight. The “hours” note is elongation divided by 15, the rough spin of the sky. Your latitude and the tilt of the ecliptic move the real rise and set. This page does not ask for your location.</p>
+        <p>A planet east of the Sun sets after the Sun, so it is an evening object. A planet west of the Sun rises before the Sun, so it is a morning object. Under 15° of elongation it is called lost in the Sun’s glare. Past 90° it is up for much of the night, not only in twilight. The “hours” note is elongation divided by 15, the rough spin of the sky. Your latitude and the tilt of the ecliptic move the real rise and set. The planner uses a city you choose and never requests GPS.</p>
         <p>Positions use the same JPL approximate Keplerian elements as the <a href="/distance/">distance page</a> (Standish and Williams, 3000 BC–3000 AD). Select a planet to open its 3D model. <a href="/mercury.html">Mercury</a>, <a href="/venus.html">Venus</a>, <a href="/mars.html">Mars</a>, <a href="/jupiter.html">Jupiter</a>, <a href="/saturn.html">Saturn</a>, <a href="/uranus.html">Uranus</a>, <a href="/neptune.html">Neptune</a>. The <a href="/moon-phase/">Moon’s phase</a> is on its own page.</p>
 
         <h2>Frequently asked questions</h2>
         <h3>Which planets are visible tonight?</h3>
         <p>Mercury, Venus, Mars, Jupiter and Saturn, when they are far enough from the Sun. Each row says evening sky, morning sky, or lost in the Sun’s glare.</p>
         <h3>Does this use my location?</h3>
-        <p>No. Evening or morning comes from the planet’s ecliptic elongation from the Sun, which is nearly the same worldwide. How high it climbs, and the exact rise and set times, depend on your latitude and longitude. The hour figure treats the sky as turning 15° per hour and ignores the tilt of the ecliptic. The page shows UTC and your device’s time zone. That zone is not a GPS fix.</p>
+        <p>No GPS is requested or sent. Choose a city preset and local date in the planner to estimate a rough altitude and dark-sky window. Its coordinates stay in this browser. The evening-or-morning label above comes from the planet’s ecliptic elongation from the Sun, which is nearly the same worldwide. Exact rise and set times still depend on latitude, longitude, terrain and weather. The page shows UTC and the selected city’s time zone.</p>
         <h3>When is a planet lost in the Sun’s glare?</h3>
         <p>When it is under 15° from the Sun. That is a naked-eye rule of thumb, not a calculated brightness.</p>
         <h3>What is elongation?</h3>
@@ -142,9 +174,11 @@
         <p>Your browser estimates these values. Calendar tracks the eight planets in 3D. The Moon and Pluto follow illustrative orbits in that view.</p>
     </footer>
     <script src="/sky-ephemeris.js?v=20261220"></script>
-    <script src="/site-language.js"></script>
-    <script src="/locales/articles.js"></script>
-    <script src="/auxiliary-i18n.js"></script>
+    <script src="/site-language.js?v=2026122103"></script>
+    <script src="/locales/articles.js?v=2026122103"></script>
+    <script src="/auxiliary-i18n.js?v=2026122103"></script>
     <script src="/sky-pages.js?v=20261220"></script>
+    <script src="/sky-horizon.js?v=2026122103"></script>
+    <script src="/local-sky.js?v=2026122103"></script>
 </body>
 </html>

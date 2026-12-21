@@ -73,7 +73,11 @@
                 return;
             }
             await init();
-            if (document.hidden) {
+            // A preview or background tab can cross the visibility boundary
+            // more than once while assets are loading. Keep waiting until the
+            // document is actually visible, instead of starting one frame in
+            // a hidden tab and leaving the loading screen half initialized.
+            while (document.hidden) {
                 await new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true }));
             }
             // A missing optional tool must not prevent ordinary 3D navigation.

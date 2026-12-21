@@ -22,9 +22,11 @@ run(async(browser,baseURL)=>{
     await page.waitForSelector('#loading-screen[hidden]',{state:'attached'});
     await page.tap('#panel-open');
     await page.waitForTimeout(350);
+    const backdrop=await page.evaluate(()=>({ rateLimited:Number.isFinite(lastBackdropFrame), sample:performanceSampleFrames }));
+    assert.deepEqual(backdrop,{rateLimited:true,sample:0});
     const top=async()=>Math.round((await page.locator('.guide-tabs').boundingBox()).y);
     const start=await top();
-    for(const [mode,count] of [['labs',4],['today',5],['mine',4]]) {
+    for(const [mode,count] of [['labs',5],['today',5],['mine',4]]) {
         await page.tap('[data-tab="'+mode+'"]');
         assert.equal(await page.locator('.guide-destination a:visible').count(),count,mode);
         assert.equal(await top(),start,'The navigation should stay in place');
@@ -36,6 +38,7 @@ run(async(browser,baseURL)=>{
         assert.ok(await page.locator('#experience-panel').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     }
     await page.tap('#panel-close');
+    await page.waitForFunction(()=>lastBackdropFrame===-Infinity);
     await page.tap('#quick-search-open');
     const input='#cosmos-search-input';
     await page.fill(input,'ma');

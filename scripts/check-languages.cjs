@@ -10,14 +10,14 @@ const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/www\.3dsolarsystem\.net\/([^<]*)<\/loc>/g)]
     .map(match => '/' + match[1]);
 const excluded = new Set([
-    '/', '/gravity-sandbox.html', '/experiments.html', '/passport.html', '/today.html', '/cosmic-journey.html', '/what-if.html',
+    '/', '/classroom.html', '/gravity-sandbox.html', '/experiments.html', '/passport.html', '/today.html', '/cosmic-journey.html', '/what-if.html',
     '/mercury.html', '/venus.html', '/earth.html', '/mars.html',
     '/jupiter.html', '/saturn.html', '/uranus.html', '/neptune.html',
     '/moon.html', '/mars-expedition.html', '/venus-expedition.html',
     '/mercury-expedition.html', '/jupiter-expedition.html',
     '/saturn-expedition.html', '/uranus-expedition.html', '/neptune-expedition.html'
 ]);
-const auxiliary = paths.filter(path => !excluded.has(path));
+const auxiliary = paths.filter(path => !/^\/(es|pt-br|zh-cn)\//.test(path) && !excluded.has(path));
 assert.equal(auxiliary.length, 18, 'sitemap auxiliary-page count changed');
 
 const dynamicIds = [

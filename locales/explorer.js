@@ -1,5 +1,9 @@
 // English source → Brazilian Portuguese and Spanish.
 SiteLanguage.register({
+    "This interactive visualization requires JavaScript and WebGL.": ["Esta visualização interativa requer JavaScript e WebGL.","Esta visualización interactiva requiere JavaScript y WebGL."],
+    "Read the guide without 3D": ["Ler o guia sem 3D","Leer la guía sin 3D"],
+    "Classroom activities": ["Atividades em sala de aula","Actividades de clase"],
+    "Planets by city": ["Planetas por cidade","Planetas por ciudad"],
     "More ways to explore": ["Mais formas de explorar","Más formas de explorar"],
     "Today’s sky": ["Céu de hoje","Cielo de hoy"],
     "Daily mission": ["Missão diária","Misión diaria"],

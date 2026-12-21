@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    { "source": "/zh-cn", "destination": "/zh-cn/index.html" },
+    { "source": "/zh-cn/", "destination": "/zh-cn/index.html" },
+    { "source": "/pt-br", "destination": "/pt-br/index.html" },
+    { "source": "/pt-br/", "destination": "/pt-br/index.html" },
+    { "source": "/es", "destination": "/es/index.html" },
+    { "source": "/es/", "destination": "/es/index.html" },
     { "source": "/distance", "destination": "/distance/index.html" },
     { "source": "/distance/", "destination": "/distance/index.html" },
     { "source": "/distance/sun", "destination": "/distance/sun/index.html" },

@@ -395,7 +395,7 @@ function buildPlanetPage(planet) {
   const image = `${SITE}og/${slug}.jpg`;
   const imageAlt = `${planet.name} in the 3D Solar System`;
   const title = `${planet.name} 3D View: Rotate an Interactive 3D Model & Facts`;
-  let html = source;
+  let html = source.replace(/(<link rel="alternate" hreflang="[^"]+" href="[^"]+\/)(">)/g, (_,dir,end)=>dir+slug+'.html'+end);
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${title}</title>`);
   html = replaceMeta(html, 'name', 'description', planet.description);

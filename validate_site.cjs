@@ -49,7 +49,7 @@ for (const [languages, language, stored, search, expected] of [
 {
   class Stub {}
   const context = vm.createContext({
-    THREE: { Clock: Stub, Vector2: Stub, Vector3: Stub, TextureLoader: Stub,
+    THREE: { Clock: Stub, Vector2: Stub, Vector3: Stub, Frustum: Stub, Matrix4: Stub, Quaternion: Stub, TextureLoader: Stub,
       Raycaster: class { constructor() { this.params = {}; } } },
     URLSearchParams, URL, Blob, navigator: {}, SolarQualityPolicy: qualityPolicy,
     window: { location: { search: '?quality=low' }, matchMedia: () => ({ matches: false }) },
@@ -714,8 +714,8 @@ for (const page of pages) {
   if (/\b(ultimate|professional-grade|smooth 60fps|ultra-realistic|therapeutic solar system)\b/i.test(html)) errors.push(`${file}: unsupported marketing claim found`);
   const isExpedition = page === 'moon' || page === 'mars-expedition' || page === 'venus-expedition' || page === 'mercury-expedition' || page === 'jupiter-expedition' || page === 'saturn-expedition' || page === 'uranus-expedition' || page === 'neptune-expedition';
   const startup = isExpedition ? 'expedition-start.js' : 'explorer-start.js';
-  const languageIndex = html.indexOf('src="site-language.js"');
-  const startupIndex = html.indexOf('src="' + startup + '"');
+  const languageIndex = html.search(/src="site-language\.js(?:\?v=\d+)?"/);
+  const startupIndex = html.search(new RegExp('src="'+startup.replace('.', '\\.')+'(?:\\?v=\\d+)?"'));
   if (languageIndex < 0 || startupIndex <= languageIndex || startupIndex >= html.indexOf('/three.min.js')) {
     errors.push(`${file}: site-language.js and ${startup} must precede Three.js`);
   }
@@ -1059,7 +1059,7 @@ for (const row of Object.values(lab.bodies)) {
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const publicPages = [...sitemap.matchAll(/<loc>https:\/\/www\.3dsolarsystem\.net\/([^<]*)<\/loc>/g)]
   .map(([, route]) => !route || route.endsWith('/') ? route + 'index.html' : route);
-for (const file of ['passport.html','experiments.html','today.html','cosmic-journey.html','what-if.html']) assert.ok(publicPages.includes(file), file + ' needs a sitemap entry');
+for (const file of ['passport.html','experiments.html','today.html','cosmic-journey.html','what-if.html','classroom.html']) assert.ok(publicPages.includes(file), file + ' needs a sitemap entry');
 // Local day rotation, one credit per day, complete translations and reachable destinations.
 {
   let now = new Date(2026,11,20,0,1);
@@ -1094,6 +1094,21 @@ for (const file of ['passport.html','experiments.html','today.html','cosmic-jour
   assert.equal(activity.snapshot().labs,6);
   now.setDate(now.getDate()+1);
   assert.equal(activity.snapshot().run,0);
+}
+const localized = require('./scripts/generate-language-pages.cjs');
+for (const name of localized.generate(true)) assert.ok(publicPages.includes(name),name+' missing from sitemap');
+assert.equal(new Set(publicPages).size,publicPages.length,'Each sitemap URL must be unique');
+for(const page of localized.pages){
+  const slug = page==='index'?'':page+'.html';
+  const paths = [['en',''],...localized.editions.map(({tag,dir})=>[tag,dir+'/']),['x-default','']];
+  for(const [lang,prefix] of paths.slice(0,-1)) {
+    const file=prefix+page+'.html';
+    const html=fs.readFileSync(path.join(root,file),'utf8');
+    assert.ok(html.includes('<html lang="'+lang+'"'), file+' static language');
+    assert.ok(html.includes('<link rel="canonical" href="https://www.3dsolarsystem.net/'+prefix+slug+'">'),file+' incorrect canonical');
+    for (const [code,target] of paths) assert.ok(html.includes('<link rel="alternate" hreflang="'+code+'" href="https://www.3dsolarsystem.net/'+target+slug+'">'),file+' missing '+code);
+    for(const data of html.matchAll(/<script [^>]*type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(data[1]);
+  }
 }
 const checkedScripts = new Set();
 const ephemerisSrc = capture(homeHtml, /src="(sky-ephemeris\.js\?v=\d+)"/, 'versioned calendar script', 'index.html');

@@ -1,0 +1,47 @@
+.local-sky { margin: 42px 0 20px; padding: 24px; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; background: linear-gradient(145deg, #101827, #0a0d16); }
+.local-sky-heading .eyebrow { margin-top: 0; }
+.local-sky-heading h2 { margin-top: 4px; }
+.local-sky-intro, .local-sky-limit { color: #c3cada; }
+.local-sky-controls { display: grid; grid-template-columns: 1fr 1.2fr minmax(154px,1fr) auto; align-items: end; gap: 12px; margin: 18px 0; }
+.local-sky-controls label, .local-sky-custom label { display: grid; gap: 5px; color: #e7ecf6; font-size: 14px; font-weight: 600; }
+.local-sky-controls select, .local-sky-controls input, .local-sky-controls button { min-height: 45px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: #121b2b; color: #f7f8fb; padding: 8px 12px; font: inherit; }
+.local-sky-custom { margin: 4px 0 18px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.025); }
+.local-sky-custom summary { color: #ffdb7a; cursor: pointer; font-weight: 650; }
+.local-sky-custom p { margin: 9px 0; color: #b9c5d8; font-size: 14px; }
+.local-sky-custom-grid { display: grid; grid-template-columns: 1.3fr .8fr .8fr 1.2fr; gap: 10px; }
+.local-sky-custom input { width: 100%; min-height: 42px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; background: #121b2b; color: #f7f8fb; padding: 7px 10px; font: inherit; }
+.local-sky-custom-button { margin-top: 12px; min-height: 42px; border: 1px solid #ffca4b; border-radius: 9px; background: #ffca4b; color: #171309; padding: 7px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+.local-sky-error { color: #ffadad !important; }
+.local-sky-controls button { background: #ffca4b; border-color: #ffca4b; color: #171309; font-weight: 700; cursor: pointer; }
+.local-sky-controls :is(select,input,button):focus-visible { outline: 2px solid #ffdf83; outline-offset: 2px; }
+.local-sky-results { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin: 18px 0; }
+.local-sky-card { min-width: 0; padding: 16px; border: 1px solid rgba(255,255,255,.13); border-radius: 14px; background: rgba(255,255,255,.035); }
+.local-sky-card header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0; border: 0; }
+.local-sky-card h3 { margin: 0; color: #fff; font-size: 19px; }
+.local-sky-orb { position: relative; width: 30px; height: 30px; margin-right: 7px; border-radius: 50%; background: radial-gradient(circle at 27% 25%, #ffffff60, transparent 39%, #130d1340 56%, #050813ee 83%), var(--surface, var(--planet-color)); box-shadow: inset 1px 1px 2px #ffffff55, 0 2px 14px #0005; }
+[data-planet="Jupiter"] .local-sky-orb { --surface: radial-gradient(ellipse 5px 2px at 33% 65%, #a44e2a, transparent), repeating-linear-gradient(10deg,#ae6747,#e7bb90 3px,#f6ddc4 5px,#b87a4d 8px); }
+[data-planet="Saturn"] .local-sky-orb { --surface: repeating-linear-gradient(-14deg,#deb97e,#ead4a2 4px,#efdcb3 5px); }
+[data-planet="Saturn"] .local-sky-orb::after { content:""; position:absolute; inset:8px -10px; border:3px solid #ead097b0; border-top-color:transparent; box-shadow:0 1px 0 1px #e1c59570; border-radius:50%; transform:rotate(-14deg); }
+[data-planet="Mars"] .local-sky-orb { --surface: radial-gradient(ellipse at 60% 4%,#ead5c8 5%,transparent 12%), radial-gradient(ellipse at 30% 65%,#92482c 7%,transparent 33%),#d47c54; }
+.local-sky-status { margin: 8px 0; color: #ffdb7a; font-weight: 700; }
+.local-sky-card dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 14px; }
+.local-sky-card dt { color: #aebbd0; }
+.local-sky-card dd { margin: 0; text-align: right; color: #f1f4fb; }
+.local-sky-card a { display: inline-block; margin-top: 11px; font-size: 14px; }
+.local-sky-card.is-low { opacity: .78; }
+.local-sky-source { margin-bottom: 0; }
+.local-sky-rule, .local-sky-limit, .local-sky-source { font-size: 14px; color: #c3cada; }
+.local-sky :is(label, input, select, button) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.local-sky :is(input, select) { width: 100%; color-scheme: dark; font-size: 16px; }
+#local-sky-note { overflow-wrap: anywhere; }
+@media (max-width: 840px) {
+  .local-sky { padding: 18px 15px; }
+  .local-sky-controls { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .local-sky-results { grid-template-columns: 1fr; }
+  .local-sky-custom-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 520px) {
+  .local-sky-controls, .local-sky-custom-grid { grid-template-columns: minmax(0,1fr); }
+}

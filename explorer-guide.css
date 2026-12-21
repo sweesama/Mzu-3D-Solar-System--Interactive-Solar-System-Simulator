@@ -27,6 +27,7 @@ canvas[tabindex="0"]:focus-visible { outline:2px solid #ffd579; outline-offset:-
     .guide-destination a::after { content:''; position:absolute; inset:0; border-radius:13px }
     .guide-destination:hover { border-color:#e7b46488 }
     .guide-destination small { color:#aabbd3; font-size:13px }
+    [data-group="labs"] .guide-destination { padding-block:11px }
     .guide-destination #passport-count { margin-left:9px }
     #experience-panel[data-section] > .mission-links:not(.beyond-links) { grid-template-columns:1fr 1fr }
     #experience-panel[data-section] .beyond-links { display:none }

@@ -16,6 +16,49 @@
         return true;
     }
 
+    // Report only fixed interface categories and timings. Never serialize event
+    // targets, DOM selectors, text, URLs, metric IDs, city names or input values.
+    const regions = [
+        ['search','#cosmos-search-input,#cosmos-search-results,#quick-search-open'],
+        ['guide','#experience-panel,#panel-open'], ['planet','#info-panel,#view-nav'],
+        ['settings','#scene-controls,#settings-popover'], ['calendar','#calendar'],
+        ['sky','#local-sky'], ['sandbox','#sandbox-saves,.sandbox-controls'],
+        ['lesson','.lesson-card,#worksheet'], ['language','#site-language-panel,[data-language-control]'],
+        ['scene','canvas'], ['controls','button,input,select,a']
+    ];
+    function region(node) {
+        return regions.find(([,selector])=>node?.closest?.(selector))?.[0] || 'other';
+    }
+    function reportMetric({ name, rating, value, attribution = {} }) {
+        if (!['INP','CLS','LCP'].includes(name) || !Number.isFinite(value) || value < 0) return;
+        const data = {
+            metric:name, rating:['good','poor','needs-improvement'].includes(rating)?rating:'unknown',
+            // Layout shifts have no time unit. Store thousandths for GA4.
+            value:Math.round(name === 'CLS' ? value * 1000 : value)
+        };
+        if (name === 'INP') {
+            const target = attribution.interactionTarget;
+            data.region = regions.some(([key])=>key===target) ? target : 'other';
+            data.input_ms = Math.round(attribution.inputDelay);
+            data.handler_ms = Math.round(attribution.processingDuration);
+            data.paint_ms = Math.round(attribution.presentationDelay);
+        }
+        track('solar_web_vital',data);
+    }
+    function observeVitals(root) {
+        if (!root.PerformanceObserver || !root.document?.head) return;
+        const lib = root.document.createElement('script');
+        lib.async = true;
+        lib.fetchPriority = 'low';
+        lib.src = '/vendor/web-vitals-6.2.3.js';
+        lib.onload = () => {
+            for (const key of ['onINP','onLCP','onCLS']) {
+                root.webVitals?.[key]?.(reportMetric,{generateTarget:region});
+            }
+        };
+        root.document.head.appendChild(lib);
+    }
+
     function install(root) {
         if (!shouldLoad(root && root.location)) return false;
         const script = root.document.createElement('script');
@@ -32,6 +75,7 @@
         } else {
             gtag('config', MEASUREMENT_ID);
         }
+        observeVitals(root);
         if (typeof root.document.addEventListener === 'function') {
             root.document.addEventListener('click', event => {
                 const link = event.target?.closest?.('a[href]');
