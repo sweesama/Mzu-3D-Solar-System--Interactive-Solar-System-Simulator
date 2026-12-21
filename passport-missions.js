@@ -5,7 +5,7 @@
     const badges = document.getElementById('badges');
     let nextDay, lastDay, refresh;
     const BADGE_IDS = ['first_landing','field_scout','cartographer','lab_crew','orbit_artist',
-        'signal_sent','skywatcher','intergalactic','regular_visitor'];
+        'signal_sent','skywatcher','intergalactic','regular_visitor','what_if_explorer'];
     const BADGE_BASELINE_KEY = 'mzu-analytics-badge-baseline-v1';
     function element(parent, tag, className, value) {
         const el = document.createElement(tag);
@@ -20,6 +20,12 @@
         const data = progress.snapshot();
         const mission = root.OrbitMissions.get(language, data);
         const has = key => Number(data.activities.includes(key));
+        const whatIfCards = [
+            ['sun',t('What if the Sun vanished?','假如太阳消失？','E se o Sol desaparecesse?','¿Y si desapareciera el Sol?'),t('Watch Earth leave its orbit.','观察地球离开原来的轨道。','Veja a Terra deixar a órbita.','Mira cómo la Tierra deja su órbita.')],
+            ['moons',t('Give Earth two moons','给地球加上第二颗月亮','Dê duas luas à Terra','Dale dos lunas a la Tierra'),t('Compare two equal-mass moons.','比较两颗相同质量的月亮。','Compare duas luas com a mesma massa.','Compara dos lunas de igual masa.')],
+            ['jupiter',t('Replace Jupiter with a star','把木星换成恒星','Substitua Júpiter por uma estrela','Sustituye Júpiter por una estrella'),t('See the Sun move too.','观察太阳也会被牵动。','Veja o Sol mover-se também.','Mira cómo el Sol también se mueve.')],
+            ['mass',t('Change the Sun’s mass','改变太阳质量','Mude a massa do Sol','Cambia la masa del Sol'),t('Find the escape-speed threshold.','寻找逃逸速度的临界点。','Encontre o limite da velocidade de escape.','Encuentra el límite de la velocidad de escape.')]
+        ];
         const nextLab = progress.labs.find(id=>!has('lab:'+id)) || 'jump';
         const medals = [
             [t('First landing','首次着陆','Primeiro pouso','Primer aterrizaje'),
@@ -48,7 +54,10 @@
              has('voyage:beyond'),1,'cosmic-journey.html','M10 26q4-16 21-12c13 4 1 18-7 10-8-8-20 6-7 10q17 4 21-12'],
             [t('Regular visitor','常驻探险家','Visitas frequentes','Visitas frecuentes'),
              t('Finish three daily missions','完成三次每日任务','Cumpra três missões diárias','Completa tres misiones diarias'),
-             data.days.length,3,'#daily','M24 10l4 10 10 1-8 7 2 10-8-6-8 6 2-10-8-7 10-1z']
+             data.days.length,3,'#daily','M24 10l4 10 10 1-8 7 2 10-8-6-8 6 2-10-8-7 10-1z'],
+            [t('What If explorer','假设宇宙探索者','Explorador E Se','Explorador ¿Y si?'),
+             t('Complete all four What If experiments','完成全部四个假设实验','Conclua os quatro experimentos E Se','Completa los cuatro experimentos ¿Y si?'),
+             data.whatifs,4,'what-if.html','M24 8l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z']
         ];
         const earnedBadgeIds = medals.reduce((set, medal, index) => {
             if (medal[2] >= medal[3]) set.add(BADGE_IDS[index]);
@@ -107,6 +116,21 @@
             data.mode==='sessionStorage' ? t('Progress lasts for this tab only.','进度仅在此标签页保留。','Progresso salvo apenas nesta aba.','El progreso solo se guarda en esta pestaña.')
             : t('Progress cannot be saved.','当前无法保存进度。','Não é possível salvar.','No se puede guardar el progreso.'));
         badges.replaceChildren();
+        const challenge = element(badges,'div','whatif-challenges');
+        element(challenge,'p','eyebrow',t('WHAT IF?','假如……','E SE…?','¿Y SI…?'));
+        element(challenge,'h2','',t('Four orbital challenges','四个轨道实验挑战','Quatro desafios orbitais','Cuatro desafíos orbitales'));
+        element(challenge,'p','mission-body',t('Play a simulation from start to finish to add it to your passport.','完整运行一次模拟，就能将它加入探索护照。','Assista a uma simulação do início ao fim para registrá-la no passaporte.','Reproduce una simulación de principio a fin para añadirla al pasaporte.'));
+        const challengeGrid = element(challenge,'div','whatif-grid');
+        for (const [id,name,detail] of whatIfCards) {
+            const complete = data.whatifIds.includes(id);
+            const card = element(challengeGrid,'a',complete?'complete':'');
+            card.href = 'what-if.html#'+id;
+            card.dataset.whatifId = id;
+            card.setAttribute('aria-label',name+' · '+(complete?t('Complete','已完成','Concluído','Completado'):t('Try this experiment','试试这个实验','Experimentar','Probar este experimento')));
+            element(card,'strong','',name);
+            element(card,'span','',detail);
+            element(card,'small','',complete?t('✓ Complete','✓ 已完成','✓ Concluído','✓ Completado'):t('Not run yet','尚未运行','Ainda não executado','Aún no ejecutado'));
+        }
         const heading = element(badges,'div','section-heading');
         element(heading,'h2','',label).id='badges-title';
         const grid = element(badges,'div','medal-grid');

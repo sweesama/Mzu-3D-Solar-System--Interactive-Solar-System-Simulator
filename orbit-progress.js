@@ -3,10 +3,13 @@
     // One mission per local civil day, independent of DST, language or UTC offset.
     const labs = ['jump','light','mass','eclipse','seasons','volume'];
     const worlds = ['moon','mars','venus','mercury','jupiter','saturn','uranus','neptune'];
+    const whatifs = ['sun','moons','jupiter','mass'];
     const rotation = [
         'lab:jump','note:moon','event:view','note:mars','lab:light','note:mercury',
         'voyage:beyond','note:saturn','lab:eclipse','note:venus','lab:mass',
-        'note:jupiter','sandbox:save','note:uranus','lab:seasons','note:neptune','lab:volume'
+        'note:jupiter','sandbox:save','note:uranus','lab:seasons','note:neptune','lab:volume',
+        // Keep all 17 original dates in the first cycle, starting on 2026-12-20.
+        ...whatifs.map(id => 'whatif:' + id)
     ];
     const allowed = new Set([...rotation, 'sandbox:share']);
     const key = 'mzu-passport-activities-v1';
@@ -49,7 +52,9 @@
         for (let day=today-(set.has(today)?0:1); set.has(day); day--) run++;
         return { today, task:task(today), done:set.has(today), days, run, mode,
             activities:progress.activities.slice(),
-            labs:labs.filter(id=>progress.activities.includes('lab:'+id)).length };
+            labs:labs.filter(id=>progress.activities.includes('lab:'+id)).length,
+            whatifs:whatifs.filter(id=>progress.activities.includes('whatif:'+id)).length,
+            whatifIds:whatifs.filter(id=>progress.activities.includes('whatif:'+id)) };
     }
     function notify() {
         const doc = root.document;
@@ -100,5 +105,5 @@
         return true;
     }
     root.OrbitProgress = Object.freeze({key, snapshot, record, start, task, dayOf,
-        labs:Object.freeze(labs), worlds:Object.freeze(worlds)});
+        activityIds:Object.freeze([...allowed]), labs:Object.freeze(labs), worlds:Object.freeze(worlds), whatifs:Object.freeze(whatifs)});
 })(globalThis);

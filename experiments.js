@@ -457,6 +457,7 @@
         byId('question').textContent = tr(...question);
         byId('explanation').textContent = tr(...explanation);
         byId('method').textContent = tr(...method);
+        window.ExplorerLibrary?.refresh();
         byId('readout').setAttribute('aria-live',key === 'seasons' ? 'off' : 'polite');
         build();
         refresh();
@@ -467,6 +468,7 @@
         key = Object.hasOwn(defaults,id) ? id : 'jump';
         state = { ...defaults[key] };
         time = 0;
+        window.ExplorerLibrary?.visit('lab:'+key);
         // Opening the selected lab is the mission start. The run/alignment
         // control below remains the completion interaction.
         window.OrbitProgress?.start?.('lab', key);

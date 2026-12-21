@@ -23,7 +23,10 @@ run(async(browser,baseURL)=>{
     await page.clock.setFixedTime(new Date('2026-12-19T16:01:00Z'));
     await page.goto('/passport.html#daily');
     await fits();
-    assert.equal(await page.locator('.medal-grid a').count(),9);
+    assert.equal(await page.locator('.medal-grid a').count(),10);
+    assert.equal(await page.locator('.whatif-grid a').count(),4);
+    assert.equal(await page.locator('.whatif-grid a.complete').count(),0);
+    assert.equal(await page.evaluate(()=>OrbitProgress.snapshot().whatifs),0);
     assert.match(await page.textContent('#daily-title'),/salto/);
     await switchLanguage(page,'es');
     assert.match(await page.textContent('#daily-title'),/gravedad/);
@@ -56,6 +59,7 @@ run(async(browser,baseURL)=>{
     await page.goto('/passport.html#daily');
     assert.equal(await page.evaluate(()=>OrbitProgress.snapshot().run),3);
     assert.equal(await page.locator('.medal-grid a.earned').count(),2);
+    assert.equal(await page.locator('.whatif-grid a.complete').count(),0);
     await page.locator('#badges').evaluate(el=>el.scrollIntoView());
     await shot('badges');
     await page.setViewportSize({width:1366,height:768});
@@ -68,6 +72,18 @@ run(async(browser,baseURL)=>{
         await switchLanguage(page,'es');
         await fits();
     }
+    // On day 18 the original sequence continues with a playable orbital challenge.
+    await page.clock.setFixedTime(new Date('2027-01-05T16:01:00Z'));
+    await page.goto('/passport.html?lang=zh#daily');
+    assert.equal(await page.evaluate(()=>OrbitProgress.snapshot().task),'whatif:sun');
+    await page.tap('#daily-start');
+    await page.waitForURL(/what-if\.html.*#sun/);
+    await page.selectOption('#speed','4');
+    await page.tap('#play');
+    await page.waitForFunction(()=>OrbitProgress.snapshot().done);
+    await page.tap('#challenge-link');
+    await page.waitForSelector('.whatif-grid a.complete[data-whatif-id="sun"]');
+    assert.equal(await page.locator('.whatif-grid a.complete').count(),1);
     for (const mode of ['sessionStorage','memory']) {
         const restricted = await ctx.newPage();
         restricted.on('pageerror',e=>errors.push(e.message));
@@ -82,6 +98,6 @@ run(async(browser,baseURL)=>{
         await restricted.close();
     }
     assert.deepEqual(errors,[]);
-    console.log('Passed',browser.browserType().name(),'320px layouts, language switches, 3 local days, task links, streak, badges and storage fallback');
+    console.log('Passed',browser.browserType().name(),'320px layouts, language switches, original missions and day 18, task links, streak, badges and storage fallback');
     await ctx.close();
 });

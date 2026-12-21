@@ -41,6 +41,7 @@ run(async (browser,baseURL) => {
         .map(id=>document.getElementById(id).textContent).concat(document.getElementById('speed').value,document.getElementById('compare').checked));
     await p.goto('/what-if.html');
     assert.equal(await p.getAttribute('html','lang'),'zh-CN');
+    assert.deepEqual(await p.evaluate(()=>OrbitProgress.whatifs),['sun','moons','jupiter','mass']);
     await set('#clock',1200);
     assert.match(await p.textContent('#elapsed'),/499/);
     await set('#parameter',30);
@@ -57,6 +58,13 @@ run(async (browser,baseURL) => {
     await p.waitForFunction(()=>document.getElementById('clock').value==='10000' && !document.getElementById('play').classList.contains('running'));
     assert.deepEqual(await p.evaluate(()=>events.map(e=>e[1]).filter(v=>v==='what_if_start'||v==='what_if_complete')),
         ['what_if_start','what_if_complete']);
+    assert.equal(await p.evaluate(()=>OrbitProgress.snapshot().whatifs),0,'Scrubbing to the final frame must not earn a challenge');
+    await p.click('#play');
+    await p.waitForFunction(()=>document.getElementById('clock').valueAsNumber<10000);
+    await p.click('#play');
+    await p.click('#play');
+    await p.waitForFunction(()=>OrbitProgress.snapshot().whatifs===1);
+    assert.ok(await p.evaluate(()=>OrbitProgress.snapshot().whatifIds.includes('sun')));
     for(const [language,width] of [['pt',320],['es',375],['en',768],['zh',1380]]) {
         await p.setViewportSize({width,height:850});
         await switchLanguage(p,language);
@@ -96,6 +104,7 @@ run(async (browser,baseURL) => {
     assert.equal(await p.inputValue('#clock'),'0');
     await p.goBack();
     assert.deepEqual(await snapshot(),original);
+    assert.equal(await p.evaluate(()=>OrbitProgress.snapshot().whatifs),1);
     const [download]=await Promise.all([p.waitForEvent('download'),p.click('#poster')]);
     assert.equal(download.suggestedFilename(),'what-if-moons.png');
     const buffer=await fs.readFile(await download.path());
@@ -110,6 +119,16 @@ run(async (browser,baseURL) => {
     assert.equal(await p.inputValue('#clock'),'0');
     await p.goto('/what-if.html?p=NaN#unknown');
     assert.equal(await p.locator('#scenarios a[aria-current]').getAttribute('href'),'#sun');
+    for (const key of ['moons','jupiter','mass']) {
+        await p.goto('/what-if.html#'+key);
+        await p.selectOption('#speed','4');
+        await p.click('#play');
+        await p.waitForFunction(()=>document.getElementById('clock').value==='10000' && !document.getElementById('play').classList.contains('running'));
+    }
+    assert.match(await p.innerText('#challenge-link'),/4 \/ 4/);
+    assert.equal(await p.getAttribute('#challenge-link','href'),'passport.html#badges');
+    assert.equal(await p.evaluate(()=>OrbitProgress.snapshot().whatifs),4);
+    assert.deepEqual(await p.evaluate(()=>OrbitProgress.snapshot().whatifIds),['sun','moons','jupiter','mass']);
     assert.deepEqual(errors,[]);
     console.log('Passed four scenarios, timeline, four languages, share round-trip, PNG, fallback and invalid input checks');
     await ctx.close();

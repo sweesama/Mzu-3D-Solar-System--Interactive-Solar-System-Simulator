@@ -507,12 +507,21 @@ function setDetailsExpanded(expanded) {
     toggle.textContent = expanded ? (isZh() ? '收起' : 'Less') : (isZh() ? '详情' : 'Details');
 }
 
+let focusReturn = null;
+let focusRequest = 0;
 function syncFocusedView(name, source = 'unknown') {
     if (!name) return;
+    focusRequest++;
     if (compactExplorer.matches && source.startsWith('canvas-')) setGuideVisible(false);
     setDetailsExpanded(true);
     window.ExplorerTools?.visit(name, source);
     window.CURRENT_FOCUS = name;
+    window.ExplorerLibrary?.visit('planet:'+String(name).toLowerCase(), source!=='guided-tour' && pageParameters.get('embed')!=='1');
+    focusReturn = source==='cosmos-search' ? document.getElementById('cosmos-search-input') :
+        source==='planet-navigation' || source==='sky-quick-chip' ? document.activeElement : null;
+    if(focusReturn) requestAnimationFrame(()=>{
+        if(focusReturn && document.getElementById('info-panel').offsetHeight) document.getElementById('info-title').focus({preventScroll:true});
+    });
     // 不再用 history.replaceState 改写 ?focus=：否则 GA4 增强型衡量会把每次点选行星/恒星都重复计成一次 page_view，
     // 导致首页浏览量虚高近 10 倍。分享和复制嵌入时由 buildCurrentViewUrl() 动态拼出 ?focus= 链接。
     document.querySelectorAll('[data-focus]').forEach(link => {
@@ -534,7 +543,20 @@ function syncFocusedView(name, source = 'unknown') {
 
 function focusCelestialObject(name, options = {}) {
     const { duration = 1300, source = 'guide' } = options;
+    const request = ++focusRequest;
     const target = findCelestialObject(name);
+    if (!target?.mesh && !options.afterLoad && window.SKY_EXPLORER?.featuredAsteroids?.().some(item=>
+        [item.name,item.displayName].some(label=>label.toLowerCase()===String(name).toLowerCase()))) {
+        showToast(isZh() ? '正在加载小行星模型…' : SiteLanguage.t('Loading asteroid models…'));
+        window.SKY_EXPLORER.ensureFeaturedAsteroid(name).then(()=>{
+            // Another search, selection or return to overview takes priority over a slow download.
+            if (request===focusRequest) {
+                document.getElementById('action-toast')?.classList.remove('visible');
+                focusCelestialObject(name,{...options,afterLoad:true});
+            }
+        });
+        return true;
+    }
     if (!target || !target.mesh) {
         if (typeof window.focusSkyObject === 'function' && window.focusSkyObject(name, options)) return true;
         const label = isZh() ? (window.SkyCatalog?.getSolarZh(name) || name) : name;
@@ -859,6 +881,8 @@ function applyInterfaceLanguage(lang, manual) {
         if (span) span.textContent = pair[1];
     });
 
+    window.ExplorerGuide?.translate();
+    window.ExplorerLibrary?.refresh();
     updateQualityUi();
     updateStarMapUi();
     if (window.SKY_EXPLORER) window.SKY_EXPLORER.refreshLocale();
@@ -900,6 +924,7 @@ function setupCosmosSearch() {
     const badgeZh = { solar: '太阳系', star: '恒星', constellation: '星座', asterism: '星群', deepsky: '深空' };
 
     function closeResults() {
+        input.removeAttribute('aria-activedescendant');
         resultsBox.hidden = true;
         input.setAttribute('aria-expanded', 'false');
         activeIndex = -1;
@@ -936,6 +961,7 @@ function setupCosmosSearch() {
         const zh = isZh();
         currentMatches = matches;
         activeIndex = matches.length ? 0 : -1;
+        input.removeAttribute('aria-activedescendant');
         resultsBox.innerHTML = '';
 
         if (!matches.length) {
@@ -959,6 +985,9 @@ function setupCosmosSearch() {
             const option = document.createElement('button');
             option.type = 'button';
             option.role = 'option';
+            option.tabIndex=-1;
+            option.id='cosmos-match-'+idx;
+            if(idx===activeIndex) input.setAttribute('aria-activedescendant',option.id);
             option.className = idx === activeIndex ? 'search-item active' : 'search-item';
             option.setAttribute('aria-selected', String(idx === activeIndex));
 
@@ -979,6 +1008,7 @@ function setupCosmosSearch() {
                 e.preventDefault();
                 activateMatch(m);
             });
+            option.addEventListener('click', e=>{if(e.detail===0 && !resultsBox.hidden) activateMatch(m);});
             resultsBox.appendChild(option);
         });
         resultsBox.hidden = false;
@@ -994,7 +1024,8 @@ function setupCosmosSearch() {
             return;
         }
         const solarList = window.SKY_EXPLORER ? window.SKY_EXPLORER.getCelestialObjects() : celestialObjects;
-        const found = window.SkyCatalog.search(q, solarList, 8);
+        const named = window.SKY_EXPLORER?.featuredAsteroids?.() || [];
+        const found = window.SkyCatalog.search(q, [...solarList,...named], 8);
         renderMatches(found, false);
     }
 
@@ -1004,13 +1035,18 @@ function setupCosmosSearch() {
         resultsBox.querySelectorAll('.search-item').forEach((el, idx) => {
             el.classList.toggle('active', idx === activeIndex);
             el.setAttribute('aria-selected', String(idx === activeIndex));
+            if(idx===activeIndex){
+                input.setAttribute('aria-activedescendant',el.id);
+                el.scrollIntoView({block:'nearest'});
+            }
         });
     }
 
     input.addEventListener('focus', refreshSearch);
-    input.addEventListener('input', refreshSearch);
-    input.addEventListener('blur', () => setTimeout(closeResults, 120));
+    input.addEventListener('input', () => { focusRequest++; refreshSearch(); });
+    input.addEventListener('blur', () => setTimeout(()=>{ if(document.activeElement!==input) closeResults(); }, 120));
     input.addEventListener('keydown', event => {
+        if(event.isComposing) return;
         if (event.key === 'ArrowDown') { event.preventDefault(); highlightOption(activeIndex + 1); }
         else if (event.key === 'ArrowUp') { event.preventDefault(); highlightOption(activeIndex - 1); }
         else if (event.key === 'Enter' && activeIndex >= 0) { event.preventDefault(); activateMatch(currentMatches[activeIndex]); }
@@ -1147,6 +1183,7 @@ function setupExperienceUi() {
     if (lowDetailMode) document.body.classList.add('low-detail-mode');
 
     setupGuideLayout();
+    window.ExplorerGuide?.setup();
     window.ExplorerTools?.setup();
     const infoToggle = document.getElementById('info-toggle');
     infoToggle.addEventListener('click', () => setDetailsExpanded(infoToggle.getAttribute('aria-expanded') !== 'true'));
@@ -1158,7 +1195,16 @@ function setupExperienceUi() {
         reframe.observe(document.getElementById('view-nav'));
     }
     document.querySelector('#info-panel .close-button').addEventListener('click', () => {
-        document.getElementById('info-panel').style.display = 'none';
+        focusRequest++;
+        const panel=document.getElementById('info-panel');
+        const restore=panel.contains(document.activeElement) || (focusReturn && panel.offsetHeight);
+        panel.style.display = 'none';
+        if(restore) {
+            const fallback = document.getElementById(focusReturn?.id==='cosmos-search-input'?'quick-search-open':'panel-open');
+            const target=focusReturn?.offsetHeight?focusReturn:fallback.offsetHeight?fallback:renderer.domElement;
+            target.focus({preventScroll:true});
+        }
+        focusReturn=null;
         lastInspected = null;
         if (window.SKY_EXPLORER) window.SKY_EXPLORER.clearSkySelection();
     });
@@ -1216,12 +1262,12 @@ function setupExperienceUi() {
     }
 
     // 统计首页/行星页导向第一人称探索页、引力沙盒与科普工具页的真实点击，方便评估各模块受欢迎程度
-    document.querySelectorAll('.expedition-tile, .expedition-entry, .planet-links a:not([data-focus])').forEach(link => {
+    document.querySelectorAll('.expedition-tile, .expedition-entry, .planet-links a:not([data-focus]), .mission-links a, .guide-deck a, #related-experiment').forEach(link => {
         link.addEventListener('click', () => {
             const href = link.getAttribute('href') || '';
             const section = link.classList.contains('expedition-tile') || link.classList.contains('expedition-entry')
                 ? 'expedition'
-                : (href.includes('gravity-sandbox') ? 'sandbox' : 'sky-tool');
+                : href.includes('gravity-sandbox') ? 'sandbox' : href.includes('what-if') ? 'what-if' : href.includes('experiments') ? 'lab' : href.includes('passport') ? 'passport' : 'sky-tool';
             trackExperienceEvent('solar_module_click', { module_type: section, target_path: href });
         });
     });

@@ -1,0 +1,125 @@
+(function(root) {
+    'use strict';
+    // Move existing links so search engines, keyboard users and both layouts share one destination.
+    const words={
+        guide:['Explore','探索','Explorar','Explorar'],
+        labs:['Lab','实验','Testar','Probar'],
+        today:['Today','今日','Hoje','Hoy'],
+        mine:['My space','我的','Meu espaço','Mi espacio'],
+        menu:['Explore & learn','探索与实验','Explorar','Explorar'],
+        categories:['Explore by category','按类别探索','Explorar por categoria','Explorar por categoría'],
+        library:['Favorites and history','收藏与最近访问','Favoritos e recentes','Favoritos y recientes'],
+        backup:['Back up or restore progress','备份与恢复进度','Salvar ou restaurar o progresso','Guardar o restaurar el progreso'],
+        saves:['My saved systems','我的沙盒作品','Meus sistemas salvos','Mis sistemas guardados'],
+        camera:['3D solar system. Arrow keys rotate. Plus and minus zoom. O returns to overview.','三维太阳系。方向键旋转，加减键缩放，按 O 返回全景。','Sistema Solar 3D. Use as setas para girar, mais e menos para o zoom e O para ver o sistema inteiro.','Sistema Solar 3D. Usa las flechas para girar, más y menos para el zoom y O para ver todo el sistema.'],
+        labHint:['Run six hands-on science experiments.','动手做六个太空科学实验。','Faça seis experiências de ciência espacial.','Prueba seis experimentos de ciencia espacial.'],
+        ifHint:['Compare four different orbits.','改变引力条件，对照四种轨道实验。','Compare quatro cenários de gravidade.','Compara cuatro escenarios de gravedad.'],
+        sandboxHint:['Launch planets and save your system.','发射行星，保存你搭建的星系。','Lance planetas e salve seu sistema.','Lanza planetas y guarda tu sistema.'],
+        journeyHint:['Travel from Earth to Andromeda.','从地球一路走到仙女座星系。','Viaje da Terra até Andrômeda.','Viaja de la Tierra a Andrómeda.']
+    };
+    const paths={
+        guide:'M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM5 12c-8 9-1 10 8 4S25 3 18 7',
+        labs:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
+        today:'M4 5h16v15H4zM4 10h16M8 3v4m8-4v4m-8 7h2m4 0h2m-8 3h2',
+        mine:'M5 4h14v17l-7-5-7 5Z'
+    };
+    const label=key=>words[key][{en:0,zh:1,pt:2,es:3}[SiteLanguage.read()]];
+    const el=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
+    let tabs,deck,scene,guide;
+    function select(mode,track=false) {
+        guide.dataset.section=mode;
+        for(const btn of tabs.children) btn.setAttribute('aria-pressed',String(btn.dataset.tab===mode));
+        for(const group of deck.children) group.hidden=group.dataset.group!==mode;
+        deck.hidden=mode==='guide';
+        guide.scrollTop=0;
+        if(track) root.SiteAnalytics?.track?.('solar_category_open',{category:mode});
+    }
+    function translate() {
+        if(!tabs) return;
+        tabs.setAttribute('aria-label',label('categories'));
+        for(const node of guide.querySelectorAll('[data-guide-label]')) node.textContent=label(node.dataset.guideLabel);
+        if(compactExplorer.matches) document.getElementById('panel-open').textContent=label('menu');
+        scene.setAttribute('aria-label',label('camera'));
+    }
+    function setup() {
+        guide=document.getElementById('experience-panel');
+        tabs=el('div','guide-tabs');
+        tabs.setAttribute('role','group');
+        tabs.translate=false;
+        deck=el('div','guide-deck');
+        guide.querySelector('.guide-head').after(tabs,deck);
+        const slots=[];
+        for(const mode of Object.keys(paths)) {
+            const tab=el('button','guide-tab');
+            tab.type='button';
+            tab.dataset.tab=mode;
+            tab.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[mode]+'"/></svg><span data-guide-label="'+mode+'"></span>';
+            tab.onclick=()=>select(mode,true);
+            tabs.append(tab);
+            if(mode==='guide') continue;
+            const group=el('div','guide-group');
+            group.dataset.group=mode;
+            deck.append(group);
+        }
+        function add(mode,href,local,hint) {
+            const group=deck.querySelector('[data-group="'+mode+'"]');
+            const link=local?el('a',''):guide.querySelector('.mission-links a[href="'+href+'"],.planet-links a[href="'+href+'"]');
+            if(!link) return;
+            if(local) {
+                link.href=href;link.setAttribute('data-guide-label',local);link.translate=false;
+            }
+            const cell=el('div','guide-destination');
+            group.append(cell);
+            if(local) cell.append(link);
+            else {
+                const marker=document.createComment('desktop link');
+                link.before(marker);
+                slots.push({marker,link,cell});
+            }
+            if(hint) {
+                const sub=el('small','');
+                sub.translate=false;sub.dataset.guideLabel=hint;
+                cell.append(sub);
+            }
+        }
+        add('labs','experiments.html',null,'labHint');
+        add('labs','what-if.html',null,'ifHint');
+        add('labs','gravity-sandbox.html',null,'sandboxHint');
+        add('labs','cosmic-journey.html',null,'journeyHint');
+        for(const href of ['today.html','passport.html#daily','visible-tonight/','moon-phase/','distance/']) add('today',href);
+        add('mine','passport.html');
+        add('mine','passport.html#library','library');
+        add('mine','gravity-sandbox.html#sandbox-saves','saves');
+        add('mine','passport.html#passport-backup','backup');
+        function layout(){
+            for(const {link,marker,cell} of slots) {
+                if(compactExplorer.matches) cell.prepend(link);
+                else marker.after(link);
+            }
+            select('guide');
+            translate();
+        }
+        scene=renderer.domElement;
+        scene.tabIndex=0;
+        scene.setAttribute('role','group');
+        scene.addEventListener('keydown',event=>{
+            if(event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented||root.SolarJourney?.active()||!controls.enabled) return;
+            if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','_'].includes(event.key)) return;
+            event.preventDefault();
+            if(isTransitioningCamera) return;
+            const offset=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+            const turn=event.shiftKey ? .22 : .085;
+            if(event.key==='ArrowLeft') offset.theta-=turn;
+            else if(event.key==='ArrowRight') offset.theta+=turn;
+            else if(event.key==='ArrowUp') offset.phi-=turn;
+            else if(event.key==='ArrowDown') offset.phi+=turn;
+            else offset.radius=Math.max(controls.minDistance,Math.min(controls.maxDistance,offset.radius*('=+'.includes(event.key) ? .82 : 1/.82)));
+            offset.makeSafe();
+            camera.position.setFromSpherical(offset).add(controls.target);
+            controls.update();
+        });
+        layout();
+        compactExplorer.addEventListener('change',layout);
+    }
+    root.ExplorerGuide=Object.freeze({setup,translate});
+})(window);

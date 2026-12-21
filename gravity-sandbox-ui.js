@@ -1833,6 +1833,7 @@
         setStatus('Incomplete or invalid system link. Showing the starter system instead.', '星系链接不完整或无效，已显示入门星系。');
     }
     showSaveControls();
+    if(location.hash==='#sandbox-saves') document.getElementById('sandbox-saves').open=true;
     // Entering the sandbox is the start of the save mission; saving itself is
     // recorded only after the browser accepted the named system.
     window.OrbitProgress?.start?.('sandbox', 'save');

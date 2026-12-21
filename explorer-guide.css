@@ -1,0 +1,47 @@
+.guide-tabs,.guide-deck { display:none }
+canvas[tabindex="0"]:focus-visible { outline:2px solid #ffd579; outline-offset:-5px }
+#info-title:focus { outline:none }
+@media (max-width:1024px) {
+    #experience-panel[data-section]:not(.touring) { overscroll-behavior:contain; height:75vh; height:min(75dvh,670px) }
+    #experience-panel[data-section]:not(.touring) .guide-tabs {
+        display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:4px; margin:0 0 14px;
+        border-radius:14px; border:1px solid #90afd42b; background:#171f2e;
+    }
+    .guide-tab {
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+        min-height:55px; padding:5px 1px; background:none; color:#b5c6df; border:1px solid transparent;
+        font:600 12px/1.2 system-ui,sans-serif; cursor:pointer; border-radius:10px;
+    }
+    .guide-tab svg { fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round }
+    .guide-tab[aria-pressed=true] { background:#30291e; color:#ffcf76; border-color:#eeb46080 }
+    .guide-tab:focus-visible,.guide-destination a:focus-visible { outline:2px solid #9acfff; outline-offset:1px }
+    #experience-panel[data-section]:not([data-section="guide"]):not(.touring) > :not(.guide-head,.guide-tabs,.guide-deck) { display:none }
+    #experience-panel[data-section]:not(.touring) .guide-deck:not([hidden]) { display:block }
+    .guide-group:not([hidden]) { display:grid; gap:8px }
+    .guide-destination {
+        border:1px solid #95b9ec26; border-radius:13px; background:#101926; position:relative;
+        padding:14px 40px 14px 16px; display:grid; gap:5px; line-height:1.35;
+    }
+    .guide-destination::after { content:'↗'; font:500 18px system-ui; position:absolute; right:14px; top:50%; transform:translateY(-50%); color:#e7b464; pointer-events:none }
+    .guide-destination a { color:#f3f6fd; font-size:15px; text-decoration:none; font-weight:600 }
+    .guide-destination a::after { content:''; position:absolute; inset:0; border-radius:13px }
+    .guide-destination:hover { border-color:#e7b46488 }
+    .guide-destination small { color:#aabbd3; font-size:13px }
+    .guide-destination #passport-count { margin-left:9px }
+    #experience-panel[data-section] > .mission-links:not(.beyond-links) { grid-template-columns:1fr 1fr }
+    #experience-panel[data-section] .beyond-links { display:none }
+    #experience-panel[data-section] .experience-copy .eyebrow,
+    #experience-panel[data-section] .expeditions-intro { display:none }
+    #experience-panel[data-section] #explorer-intro { margin-bottom:5px }
+    #experience-panel[data-section] h1 { font-size:20px; margin-bottom:6px }
+    #experience-panel[data-section] .experience-copy { line-height:1.45 }
+    #experience-panel[data-section] .model-note { margin-bottom:8px }
+    #experience-panel[data-section] .expeditions { border-top:none; margin-top:8px; padding-top:0 }
+    #experience-panel[data-section] .guide-head { margin-bottom:10px }
+    #experience-panel[data-section] .planet-navigation .planet-links:last-child { grid-template-columns:1fr 1fr }
+    #experience-panel[data-section] .expedition-tile { min-height:44px }
+}
+@media (max-width:360px) {
+    .guide-tab { font-size:11px }
+    .guide-destination { padding:12px 34px 12px 13px }
+}

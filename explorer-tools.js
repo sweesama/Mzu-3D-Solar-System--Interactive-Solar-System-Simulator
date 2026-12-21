@@ -221,6 +221,7 @@ window.ExplorerTools = (() => {
     }
 
     function reset(overview) {
+        focusRequest++;
         remember();
         focused = window.CURRENT_FOCUS = lastInspected = null;
         freeCamera = !overview;

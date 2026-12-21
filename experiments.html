@@ -10,6 +10,7 @@
     <link rel="canonical" href="https://www.3dsolarsystem.net/experiments.html">
     <link rel="icon" href="favicon_io/favicon-32x32.png">
     <link rel="stylesheet" href="experiments.css">
+    <link rel="stylesheet" href="explorer-library.css?v=2026122102">
     <script src="analytics.js?v=2026122101"></script>
     <link rel="stylesheet" href="site-language.css">
     <link rel="stylesheet" href="orbit-progress.css">
@@ -35,6 +36,7 @@
         <section class="lab" aria-labelledby="question">
             <div class="stage">
                 <div class="stage-heading">
+                    <button id="save-favorite" type="button" hidden></button>
                     <span id="number"></span>
                     <h2 id="question"></h2>
                 </div>
@@ -55,7 +57,7 @@
             </div>
         </section>
         <div class="under">
-            <a href="what-if.html" data-zh="假如太阳消失，地球会去哪？">What if the Sun disappeared?</a>
+            <a id="related-experiment" translate="no" href="what-if.html">What if the Sun disappeared?</a>
             <a href="gravity-sandbox.html" data-zh="在引力沙盒中自己搭建系统 ↗">Build a system in the Gravity Sandbox ↗</a>
             <a href="#light" id="next"></a>
         </div>
@@ -72,9 +74,10 @@
     <noscript>Enable JavaScript for the interactive lab.</noscript>
     <script src="site-language.js"></script>
     <script src="locales/tools.js?v=2026122101"></script>
+    <script src="explorer-library.js?v=2026122102"></script>
     <script src="experiment-models.js"></script>
     <script src="planet-disc.js"></script>
-    <script src="orbit-progress.js?v=2026122101"></script>
-    <script src="experiments.js?v=2026122101"></script>
+    <script src="orbit-progress.js?v=2026122102"></script>
+    <script src="experiments.js?v=2026122102"></script>
 </body>
 </html>

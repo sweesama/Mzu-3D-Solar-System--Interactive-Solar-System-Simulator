@@ -1072,11 +1072,11 @@ for (const file of ['passport.html','experiments.html','today.html','cosmic-jour
   const tasks = loadBrowserModule('orbit-missions.js','OrbitMissions',{OrbitProgress:activity});
   const seen = new Set();
   localStorage.setItem(activity.key,'invalid');
-  for (let i=0; i<17; i++) {
+  for (let i=0; i<21; i++) {
     const before = activity.snapshot();
     assert.equal(before.run,i);
     assert.equal(before.done,false);
-    assert.equal(activity.task(before.today-17),before.task);
+    assert.equal(activity.task(before.today-21),before.task);
     for (const language of ['zh','en','pt','es']) {
       const mission = tasks.get(language);
       assert.ok(mission.title && mission.body && publicPages.includes(mission.href.split('#')[0]),before.task);
@@ -1088,7 +1088,9 @@ for (const file of ['passport.html','experiments.html','today.html','cosmic-jour
     assert.equal(activity.snapshot().run,i+1);
     now.setDate(now.getDate()+1);
   }
-  assert.equal(seen.size,17);
+  assert.equal(seen.size,21);
+  assert.equal(activity.snapshot().whatifs,4);
+  assert.deepEqual([...activity.snapshot().whatifIds],['sun','moons','jupiter','mass']);
   assert.equal(activity.snapshot().labs,6);
   now.setDate(now.getDate()+1);
   assert.equal(activity.snapshot().run,0);

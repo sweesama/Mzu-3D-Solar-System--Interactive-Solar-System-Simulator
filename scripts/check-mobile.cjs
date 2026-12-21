@@ -38,6 +38,7 @@ run(async(browser,baseURL)=>{
         await page.tap('#panel-open');
         await page.waitForSelector('#experience-panel');
         await switchLanguage(page,'es');
+        await page.tap('[data-tab="today"]');
         assert.match(await page.innerText('a[href="passport.html#daily"]'),/diaria/i);
         await page.tap('a[href="today.html"]');
         await page.waitForSelector('#planet-grid .planet-card');

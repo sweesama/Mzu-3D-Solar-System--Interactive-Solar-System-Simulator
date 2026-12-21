@@ -17,6 +17,16 @@
 .mission-week a { display: inline-block; color: var(--accent-bright); padding: 9px; }
 .mission-week a:hover { text-decoration: underline; }
 #badges { margin-top: clamp(58px, 8vw, 92px); }
+.whatif-challenges { margin-bottom: clamp(38px, 6vw, 66px); padding: clamp(18px, 3vw, 30px); border: 1px solid #98bfd635; border-radius: 7px; background: radial-gradient(ellipse at top right,#23364790,transparent 68%), #0c141ae8; }
+.whatif-challenges h2 { margin: 8px 0; font-size: clamp(24px, 3vw, 34px); line-height: 1.12; }
+.whatif-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-top: 20px; }
+.whatif-grid a { display: flex; min-height: 150px; flex-direction: column; justify-content: space-between; gap: 9px; padding: 16px; color: #c1cdd4; border: 1px solid #96adbc26; border-radius: 7px; background: #10171bcd; line-height: 1.4; }
+.whatif-grid a:hover { border-color: var(--accent); }
+.whatif-grid strong { color: #f1e8db; font-size: 14px; }
+.whatif-grid span { color: #c3d1d8; font-size: 12px; }
+.whatif-grid small { color: #a4cddf; font-size: 12px; }
+.whatif-grid a.complete { border-color: #dfb88970; background: linear-gradient(120deg,#30251d,#161917); }
+.whatif-grid a.complete small { color: var(--accent); }
 .medal-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
 .medal-grid a { display: flex; align-items: center; gap: 18px; padding: 22px 15px; color: #c1cdd4;
     border-radius: 7px; border: 1px solid #96adbc26; background: #10171bcd; line-height: 1.4; }
@@ -31,6 +41,7 @@
 .medal-grid .earned svg { border-style: double; border-width: 3px; background: #dfb8890c; }
 .medal-grid a:hover { border-color: var(--accent); }
 @media (max-width: 940px) { .medal-grid { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 940px) { .whatif-grid { grid-template-columns: repeat(2,1fr); } }
 @media (max-width: 720px) {
     #daily { grid-template-columns: 1fr; gap: 25px; }
     .mission-week { padding-top: 20px; border-top: 1px solid #a7c6db26; }
@@ -38,4 +49,5 @@
 @media (max-width: 570px) {
     .medal-grid { grid-template-columns: 1fr; }
     .medal-grid a { padding: 14px 16px; }
+    .whatif-grid { grid-template-columns: 1fr; }
 }

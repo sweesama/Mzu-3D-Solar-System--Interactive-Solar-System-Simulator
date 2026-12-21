@@ -397,8 +397,11 @@
         group.add(band);
 
         // 真实观测数据（Gaia 恒星光 + SFD 尘埃，见 build_galaxy_maps.cjs）：加载完成后重新烘焙一次，
-        // 把上面的模型银河换成数据银河；加载失败就继续用模型。
-        if (o.dataMaps !== false) {
+        // 把上面的模型银河换成数据银河；加载失败就继续用模型。页面启动时可以延后，
+        // 由星图开关在用户真正需要时调用 loadDataMaps()。
+        let dataMapPromise = null;
+        const loadDataMaps = () => {
+            if (dataMapPromise) return dataMapPromise;
             const base = o.dataPath || 'textures/';
             const loader = new THREE.TextureLoader();
             const load = (name) => new Promise((resolve, reject) => loader.load(base + name, (t) => {
@@ -406,7 +409,7 @@
                 t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;   // 银经方向首尾相接
                 resolve(t);
             }, undefined, reject));
-            Promise.all([load('galaxy_dust.png'), load('galaxy_stars.png')]).then(([dustTex, starTex]) => {
+            dataMapPromise = Promise.all([load('galaxy_dust.png'), load('galaxy_stars.png')]).then(([dustTex, starTex]) => {
                 const dataUniforms = Object.assign({ uDust: { value: dustTex }, uStars: { value: starTex } }, bandUniforms);
                 if (cube) {
                     const next = bakeBand(o.renderer, dataUniforms, bakeSize, { DATA: '' });
@@ -420,8 +423,13 @@
                     band.material.needsUpdate = true;
                 }
                 group.userData.dataLoaded = true;
-            }).catch((err) => console.warn('银河观测数据加载失败，继续使用模型：', err));
-        }
+            }).catch((err) => {
+                console.warn('银河观测数据加载失败，继续使用模型：', err);
+                return false;
+            });
+            return dataMapPromise;
+        };
+        if (o.dataMaps !== false) loadDataMaps();
 
         const uniforms = {
             uPixelRatio: { value: o.pixelRatio || 1 },
@@ -432,6 +440,7 @@
         group.userData.setPixelRatio = (pr) => { uniforms.uPixelRatio.value = pr; };
         group.userData.setFade = (k) => { fade.value = k; group.visible = k > 0.005; };
         group.userData.setSpikes = (enabled) => { uniforms.uSpikes.value = enabled ? 1 : 0; };
+        group.userData.loadDataMaps = loadDataMaps;
         const starRadius = radius * 0.97;
         const color = new THREE.Color(), dir = new THREE.Vector3();
 

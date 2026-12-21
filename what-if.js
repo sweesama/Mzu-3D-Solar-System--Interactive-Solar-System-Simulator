@@ -19,7 +19,7 @@
     };
     const keys=Object.keys(cases);
     let key, sim, scene, language, settings, value, time=0, progress=0;
-    let playing=false, raf=0, nextModel=0, last=0, ended=false, started=false, toastTimer;
+    let playing=false, raf=0, nextModel=0, last=0, ended=false, started=false, fullRun=false, toastTimer;
     const t = id => root.WhatIfText(id,language);
     const track = (event,data={}) => root.SiteAnalytics?.track?.('what_if_'+event,{scenario:key,...data});
     const compare = $('compare');
@@ -119,6 +119,11 @@
         if(progress>=1){
             stop();
             if(!ended) track('complete');
+            // Completion credit requires a run from the beginning. Pause and speed changes are fine.
+            if(fullRun) {
+                root.OrbitProgress?.record('whatif',key);
+                updateChallenge();
+            }
             ended=true;
         } else raf=requestAnimationFrame(frame);
     }
@@ -126,6 +131,10 @@
         flush();
         if(playing){ stop(); return; }
         if(progress>=1) setProgress(0);
+        if(progress===0) {
+            fullRun=true;
+            root.OrbitProgress?.start('whatif',key);
+        }
         if(!started) track('start');
         started=playing=true;
         last=0;playLabel();
@@ -145,7 +154,21 @@
         $('headline').textContent=headline;
         document.title=title+' | '+t('brand');
     }
+    function updateChallenge() {
+        const link=$('challenge-link');
+        const state=root.OrbitProgress?.snapshot();
+        if(!state) { $('challenge').hidden=true; return; }
+        const done=state.whatifIds.includes(key);
+        const temporary=state.mode==='memory';
+        link.toggleAttribute('data-complete',done);
+        if(temporary && done) link.removeAttribute('href');
+        else link.href='passport.html#badges';
+        link.textContent=done ? (temporary?t('temporary'):'✓ '+t('complete')+' '+state.whatifs+' / 4 ↗') : t('challenge')+' ↗';
+    }
+    root.addEventListener('pageshow',event=>{if(event.persisted) updateChallenge();});
+    root.addEventListener('storage',event=>{if(!event.key || event.key===root.OrbitProgress?.key) updateChallenge();});
     function labels() {
+        updateChallenge();
         $('count').textContent='0'+(keys.indexOf(key)+1)+' / 04';
         $('result').textContent=t('r'+key);
         updateInsight();
@@ -169,6 +192,7 @@
             a.href='#'+id; a.textContent=t('q'+id);
             return a;
         }));
+        root.ExplorerLibrary?.refresh?.();
         for (const option of $('speed').options) option.textContent=num(Number(option.value),option.value==='0.5'?1:0)+'×';
         applyValue();playLabel();
     }
@@ -194,8 +218,9 @@
         $('baseline').hidden=!compare.checked;
         $('copy-field').hidden=true;
         $('feedback').hidden=true;
-        ended=started=false;
+        fullRun=ended=started=false;
         labels();build();
+        root.ExplorerLibrary?.visit?.('whatif:'+key);
         track('view',{source:url.searchParams.get('from')==='share'?'share':url.searchParams.get('utm_medium')==='social'?'social':'other'});
     }
     function navigate(event) {
@@ -258,13 +283,14 @@
     });
     param.addEventListener('input',()=>{
         stop();applyValue();
-        ended=started=false;
+        fullRun=ended=started=false;
         if(!nextModel) nextModel=requestAnimationFrame(build);
         playLabel();
     });
     param.addEventListener('change',()=>{flush();track('adjust');});
     clock.addEventListener('input',()=>{
         const next=clock.valueAsNumber/10000;
+        fullRun=false;
         stop();flush();setProgress(next);playLabel();
     });
     clock.addEventListener('change',()=>track('scrub'));

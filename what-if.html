@@ -16,8 +16,10 @@
     <meta property="og:image:alt" content="Earth’s straight path compared with its original orbit around the Sun">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon_io/favicon-32x32.png">
-    <link rel="stylesheet" href="what-if.css?v=2026122101">
+    <link rel="stylesheet" href="what-if.css?v=2026122102">
     <link rel="stylesheet" href="site-language.css">
+    <link rel="stylesheet" href="orbit-progress.css">
+    <link rel="stylesheet" href="explorer-library.css?v=2026122102">
     <script src="analytics.js?v=2026122101"></script>
 </head>
 <body>
@@ -42,6 +44,7 @@
             <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8l-6 8M14 12l4-4a3 3 0 0 0-4.5-4.5L10 7M10 12l-4 4a3 3 0 0 0 4.5 4.5L14 17"/></svg>
             <span data-t="share">Copy link</span>
         </button>
+        <button type="button" id="save-favorite" hidden></button>
     </div>
     <nav id="scenarios" aria-label="Experiment">
         <a href="#sun" aria-current="page">
@@ -78,6 +81,7 @@
                 <span id="elapsed">0 d</span>
                 <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
             </div>
+            <div id="challenge" aria-live="polite"><a href="passport.html#badges" id="challenge-link"></a></div>
         </div>
         <aside>
             <div class="parameter">
@@ -130,9 +134,11 @@
 </footer>
 <noscript>Enable JavaScript to run these interactive orbit experiments.</noscript>
 <script src="site-language.js"></script>
-<script src="locales/what-if.js?v=2026122101"></script>
+<script src="orbit-progress.js?v=2026122102"></script>
+<script src="explorer-library.js?v=2026122102"></script>
+<script src="locales/what-if.js?v=2026122102"></script>
 <script src="what-if-model.js?v=2026122101"></script>
 <script src="what-if-view.js?v=2026122101"></script>
-<script src="what-if.js?v=2026122101"></script>
+<script src="what-if.js?v=2026122102"></script>
 </body>
 </html>

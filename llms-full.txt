@@ -10,7 +10,7 @@ The default view uses compressed distances, radii and time. The Scale menu also 
 
 The guide links to a five-stop Earth-to-Saturn voyage with captions, optional system speech, playback controls and an illustrative distance estimate. It uses an instantaneous snapshot with a simulated asteroid belt stop. Time remaining is playback time.
 
-The exploration passport uses local expedition progress across eight worlds and forty discoveries. Visitors can resume exploration and create souvenir postcards. Progress stays in the current browser profile.
+The exploration passport uses local expedition progress across eight worlds and forty discoveries. Visitors can resume exploration and create souvenir postcards. A 21-day mission cycle includes four What If challenges. Playing each scenario from start to finish earns progress toward a badge. Visitors can bookmark eight planets and ten experiments. Progress and favorites stay in the browser unless the visitor exports a JSON backup. Importing merges discoveries, mission days, activities and favorites. The six most recent visits remain on the device. Gravity Sandbox projects have their own export and import controls.
 
 The science lab offers six experiments with adjustable inputs, numerical results and explanations of assumptions. The site supports English, Simplified Chinese, Brazilian Portuguese and Spanish.
 

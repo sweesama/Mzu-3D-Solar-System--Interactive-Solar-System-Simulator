@@ -11,6 +11,10 @@
         'event:view': ['Visit a date in the sky','赴一场天象之约','Uma data no céu','Una cita en el cielo'],
         'voyage:beyond': ['Beyond the Milky Way','飞出银河系','Além da Via Láctea','Más allá de la Vía Láctea'],
         'sandbox:save': ['Design a planetary system','设计一个行星系统','Crie um sistema planetário','Crea un sistema planetario'],
+        'whatif:sun': ['What if the Sun vanished?','假如太阳消失？','E se o Sol desaparecesse?','¿Y si desapareciera el Sol?'],
+        'whatif:moons': ['Give Earth two moons','给地球加上第二颗月亮','Dê duas luas à Terra','Dale dos lunas a la Tierra'],
+        'whatif:jupiter': ['Replace Jupiter with a star','把木星换成恒星','Substitua Júpiter por uma estrela','Sustituye Júpiter por una estrella'],
+        'whatif:mass': ['Change the Sun’s mass','改变太阳质量','Mude a massa do Sol','Cambia la masa del Sol'],
         'note:moon': ['Crater country · Moon','月球 · 环形山之间','Lua · Entre crateras','Luna · Entre cráteres'],
         'note:mars': ['Layers of Mars','火星 · 阅读岩层','Marte · Camadas de rocha','Marte · Capas de roca'],
         'note:venus': ['Below the clouds · Venus','金星 · 云层之下','Vênus · Sob as nuvens','Venus · Bajo las nubes'],
@@ -60,14 +64,20 @@
         volume: ['Swap the two worlds in the volume lab and compare their diameter and volume ratios.',
             '在体积实验中交换两颗行星，比较直径比和体积比。',
             'Troque os planetas no experimento de volume e compare as razões de diâmetro e volume.',
-            'Intercambia los planetas en el experimento de volumen y compara las razones de diámetro y volumen.']
+            'Intercambia los planetas en el experimento de volumen y compara las razones de diámetro y volumen.'],
+        whatif: ['Play the experiment from start to finish and compare the changed path with the original orbit.',
+            '从头到尾播放实验，比较改变后的轨迹与原来的轨道。',
+            'Execute o experimento do início ao fim e compare a trajetória alterada com a órbita original.',
+            'Reproduce el experimento de principio a fin y compara la trayectoria cambiada con la órbita original.']
     };
     function get(language, progress = root.OrbitProgress.snapshot()) {
         const index = {en:0,zh:1,pt:2,es:3}[language] || 0;
         const [type,id] = progress.task.split(':');
         const paths = {lab:'experiments.html#'+id, note:id==='moon'?'moon.html':id+'-expedition.html',
-            event:'today.html#events', voyage:'cosmic-journey.html', sandbox:'gravity-sandbox.html'};
-        return {title:titles[progress.task][index],body:instructions[type==='lab'?id:type][index],
+            event:'today.html#events', voyage:'cosmic-journey.html', sandbox:'gravity-sandbox.html', whatif:'what-if.html#'+id};
+        const title = titles[progress.task];
+        const body = instructions[type==='lab'?id:type];
+        return {title:title[index],body:body[index],
             href:paths[type],done:progress.done,type,id};
     }
     root.OrbitMissions = Object.freeze({get});

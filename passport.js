@@ -430,6 +430,7 @@
         snapshot = makeSnapshot();
         renderSummary(); renderResume(); renderCards(); renderOptions(); renderPostcard();
         root.PassportMissions?.render(language, snapshot);
+        root.ExplorerLibrary?.refresh();
     }
     function setSelected(key, fromCard = false) {
         if (!expeditions.some(expedition => expedition.key === key)) return;

@@ -593,9 +593,15 @@ self.onmessage = function(e) {
             await yieldThread();
             await createAsteroidBeltAsync();
 
-            updateProgress(isZh() ? '正在加载小行星模型…' : 'Loading asteroid models…', 68);
-            await yieldThread();
-            await createFeaturedAsteroidModels();
+            // Detailed Bennu and Itokawa models are optional. Keep them out of
+            // the normal startup path. A shared link that focuses one of them
+            // still loads the requested model before the first camera move.
+            const requestedFeaturedAsteroid = findFeaturedAsteroid(pageParameters.get('focus'));
+            if (requestedFeaturedAsteroid) {
+                updateProgress(isZh() ? '正在加载小行星模型…' : 'Loading asteroid models…', 68);
+                await yieldThread();
+                await ensureFeaturedAsteroid(requestedFeaturedAsteroid.name);
+            }
 
             updateProgress(isZh() ? '正在生成柯伊伯带…' : 'Generating Kuiper belt…', 70);
             await yieldThread();
@@ -3550,8 +3556,7 @@ self.onmessage = function(e) {
             });
         }
 
-        function createFeaturedAsteroidModels() {
-            const featuredAsteroids = [
+        const featuredAsteroids = [
                 {
                     name: "Bennu",
                     displayName: "Asteroid Bennu",
@@ -3580,20 +3585,44 @@ self.onmessage = function(e) {
                     initialRotationX: -0.34,
                     initialRotationZ: 0.42
                 }
-            ];
-            // Keep links from higher quality profiles usable on low-detail devices.
-            const focus = pageParameters.get('focus')?.toLowerCase();
-            const wanted = featuredAsteroids.filter(data => renderProfile.featuredModels ||
-                data.name.toLowerCase() === focus || data.displayName.toLowerCase() === focus);
-            return Promise.all(wanted.map(createFeaturedAsteroidModel));
+        ];
+
+        const featuredAsteroidLoads = new Map();
+        function findFeaturedAsteroid(name) {
+            const normalized = String(name || '').trim().toLowerCase();
+            return featuredAsteroids.find(data => data.name.toLowerCase() === normalized ||
+                data.displayName.toLowerCase() === normalized) || null;
+        }
+
+        function ensureFeaturedAsteroid(name) {
+            const data = findFeaturedAsteroid(name);
+            if (!data) return Promise.resolve(false);
+            if (celestialObjects.some(object => object.displayName?.toLowerCase() === data.displayName.toLowerCase())) {
+                return Promise.resolve(true);
+            }
+            if (!featuredAsteroidLoads.has(data.name)) {
+                // Start on a microtask so a loader/construction error becomes a
+                // settled request rather than aborting the caller synchronously.
+                const load = Promise.resolve().then(() => createFeaturedAsteroidModel(data)).then(() => true).catch(error => {
+                    console.warn(data.displayName + ' model unavailable.', error);
+                    return false;
+                });
+                featuredAsteroidLoads.set(data.name, load);
+            }
+            return featuredAsteroidLoads.get(data.name);
         }
 
         function createFeaturedAsteroidModel(data) {
             // An optional GLB must not hold up the whole Solar System on a stalled connection.
             let timer;
             const limit = new Promise(resolve => { timer = setTimeout(resolve, 8000); });
-            const request = THREE.GLTFLoader ? new THREE.GLTFLoader().loadAsync(data.modelPath) : null;
-            return Promise.race([request, limit])
+            let request = null;
+            try {
+                request = THREE.GLTFLoader ? new THREE.GLTFLoader().loadAsync(data.modelPath) : null;
+            } catch (error) {
+                console.warn(data.displayName + ' model loader unavailable; using fallback.', error);
+            }
+            return Promise.race([request || Promise.resolve(null), limit])
                 .catch(error => console.warn(data.displayName + ' model unavailable.', error))
                 .then(gltf => {
                     const model = gltf?.scene || new THREE.Mesh(
@@ -3639,7 +3668,7 @@ self.onmessage = function(e) {
                     const orbitPivot = new THREE.Object3D();
                     orbitPivot.add(modelRoot);
                     scene.add(orbitPivot);
-                    celestialObjects.push({
+                    const asteroidObject = {
                         isAsteroid: true,
                         mesh: modelRoot,
                         pivot: orbitPivot,
@@ -3650,7 +3679,11 @@ self.onmessage = function(e) {
                         displayName: data.displayName,
                         type: "Asteroid",
                         radius: data.radius
-                    });
+                    };
+                    celestialObjects.push(asteroidObject);
+                    // Lazy requests can arrive after the initial orbital update pass.
+                    // Place the new object immediately; the animation loop keeps it in sync.
+                    updateOrbitalPosition(asteroidObject);
                 })
                 .finally(() => clearTimeout(timer));
         }
@@ -3667,7 +3700,8 @@ self.onmessage = function(e) {
                 bakeSize: activeQuality === 'low' ? 768 : activeQuality === 'balanced' ? 1024 : 1536,
                 spikes: !lowDetailMode,
                 constellations: !!window.SkyCatalog,
-                constellationMode: 'off'
+                constellationMode: 'off',
+                dataMaps: false
             });
             sky.name = "starfield";
             skyGalaxyObject = sky;
@@ -4085,12 +4119,19 @@ self.onmessage = function(e) {
             setStarMapEnabled: (enabled, style) => {
                 starMapEnabled = Boolean(enabled);
                 if (style === 'focus' || style === 'all') starMapStyle = style;
+                if (starMapEnabled) skyGalaxyObject?.userData.loadDataMaps?.();
                 if (!starMapEnabled) clearHoveredStar();
                 if (skyGalaxyObject && skyGalaxyObject.userData.setConstellationMode) {
                     skyGalaxyObject.userData.setConstellationMode(starMapEnabled ? starMapStyle : 'off');
                 }
                 return starMapEnabled;
             },
+            ensureFeaturedAsteroid: name => ensureFeaturedAsteroid(name),
+            featuredAsteroids: () => featuredAsteroids.map(data => ({
+                name: data.name,
+                displayName: data.displayName,
+                isAsteroid:true, type:'Asteroid'
+            })),
             setConstellationStyle: (style) => {
                 if (style === 'focus' || style === 'all') starMapStyle = style;
                 if (starMapEnabled && skyGalaxyObject && skyGalaxyObject.userData.setConstellationMode) {
@@ -4316,10 +4357,18 @@ self.onmessage = function(e) {
         }
 
         function monitorRuntimePerformance(frameTimestamp) {
-            if (qualityPreference !== 'auto' || activeQuality === 'low' || runtimeReliefLevel >= 2 || document.hidden) {
+            if (qualityPreference !== 'auto' || activeQuality === 'low' || runtimeReliefLevel >= 2) {
                 return;
             }
-            if (!performanceSampleStartedAt) {
+            if (document.hidden || !Number.isFinite(frameTimestamp)) {
+                // A background tab has no meaningful frame rate. Reset the
+                // sample so the first frame after returning cannot look like
+                // a zero-FPS device and trigger an unnecessary downgrade.
+                performanceSampleStartedAt = 0;
+                performanceSampleFrames = 0;
+                return;
+            }
+            if (!performanceSampleStartedAt || frameTimestamp <= performanceSampleStartedAt) {
                 performanceSampleStartedAt = frameTimestamp;
                 performanceSampleFrames = 0;
                 return;
@@ -4330,10 +4379,14 @@ self.onmessage = function(e) {
             if (elapsed < 8000) return;
 
             const measuredFps = performanceSampleFrames * 1000 / elapsed;
-            const threshold = runtimeReliefLevel === 0 ? 42 : 38;
-            if (measuredFps < threshold) applyRuntimePerformanceRelief(measuredFps);
+            // A sample can only be actionable when at least one frame was
+            // observed. In particular, do not turn a paused/just-resumed
+            // animation into a misleading 0-FPS quality downgrade.
             performanceSampleStartedAt = frameTimestamp;
             performanceSampleFrames = 0;
+            if (!Number.isFinite(measuredFps) || Math.round(measuredFps) <= 0) return;
+            const threshold = runtimeReliefLevel === 0 ? 42 : 38;
+            if (measuredFps < threshold) applyRuntimePerformanceRelief(measuredFps);
         }
 
         function frameExplorerView() {

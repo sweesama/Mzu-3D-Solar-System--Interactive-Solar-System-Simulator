@@ -109,6 +109,8 @@
 
     <script src="analytics.js?v=2026122101"></script>
     <link rel="stylesheet" href="site-language.css">
+    <link rel="stylesheet" href="explorer-library.css?v=2026122102">
+    <link rel="stylesheet" href="explorer-guide.css?v=2026122102">
     <script>window.INITIAL_PLANET = "Saturn";</script>
 </head>
 <body data-page-kind="planet" data-page-planet="Saturn">
@@ -131,7 +133,7 @@
             <div class="cosmos-search" id="cosmos-search">
                 <div class="cosmos-search-field">
                     <span class="cosmos-search-icon" aria-hidden="true">⌕</span>
-                    <input id="cosmos-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search planets, moons and stars" aria-label="Search Solar System, stars, and constellations" data-zh-label="搜索太阳系天体、恒星和星座" aria-controls="cosmos-search-results" aria-expanded="false">
+                    <input id="cosmos-search-input" type="search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="Search planets, moons and stars" aria-label="Search Solar System, stars, and constellations" data-zh-label="搜索太阳系天体、恒星和星座" aria-controls="cosmos-search-results" aria-expanded="false">
                     <kbd id="cosmos-search-kbd" class="search-kbd" aria-hidden="true">/</kbd>
                     <button id="cosmos-search-clear" class="cosmos-search-clear" type="button" aria-label="Clear search" data-zh-label="清空搜索" hidden>×</button>
                 </div>
@@ -339,7 +341,7 @@
             <button class="close-button" type="button" aria-label="Close object details" data-zh-label="关闭天体资料">×</button>
             <button id="info-toggle" type="button" aria-expanded="true" aria-controls="info-solar-fields info-sky-fields" data-zh="收起">Less</button>
             <p id="info-badge" class="info-badge" hidden></p>
-            <h2 id="info-title" data-zh="所选天体">Celestial object</h2>
+            <h2 tabindex="-1" id="info-title" data-zh="所选天体">Celestial object</h2>
         </div>
         <div id="info-solar-fields">
             <p id="simulation-note" hidden></p>
@@ -350,6 +352,10 @@
             <p id="info-orbit-scene" data-zh="轨道（视觉单位）：">Orbit (visual units): </p>
             <p id="info-eccentricity" data-zh="轨道偏心率：">Orbital eccentricity: </p>
             <p id="info-light-solar" class="info-light-solar" hidden></p>
+            <div class="related-lab" translate="no" hidden>
+                <button type="button" id="save-favorite" hidden></button>
+                <a id="related-experiment"></a>
+            </div>
             <div id="info-solar-actions" class="info-solar-actions" hidden></div>
         </div>
         <div id="info-sky-fields" hidden>
@@ -448,6 +454,8 @@
 
     <script src="site-language.js"></script>
     <script src="locales/explorer.js?v=2026122101"></script>
+    <script src="explorer-library.js?v=2026122102"></script>
+    <script src="explorer-guide.js?v=2026122102"></script>
     <script src="explorer-start.js"></script>
     <script src="vendor/three.min.js"></script>
     <script src="vendor/OrbitControls.js"></script>
@@ -456,12 +464,12 @@
     <script src="vendor/tween.umd.js"></script>
     <script src="quality-policy.js"></script>
     <script src="sky-catalog.js?v=20261220"></script>
-    <script src="sky-galaxy.js"></script>
+    <script src="sky-galaxy.js?v=2026122102"></script>
     <script src="sky-ephemeris.js?v=20261220"></script>
-    <script src="main.js?v=20261221"></script>
-    <script src="experience.js?v=20261220"></script>
+    <script src="main.js?v=2026122102"></script>
+    <script src="experience.js?v=2026122102"></script>
     <script src="passport-state.js?v=20261220"></script>
-    <script src="explorer-tools.js"></script>
+    <script src="explorer-tools.js?v=2026122102"></script>
     <script src="solar-journey.js"></script>
 </body>
 </html>
