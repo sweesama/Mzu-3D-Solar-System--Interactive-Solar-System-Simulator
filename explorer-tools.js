@@ -56,7 +56,8 @@ window.SolarTimeline = (() => {
         const refresh = orbit.date === undefined || Math.abs(jd - orbit.date) > 1 || orbit.radius !== body.orbitRadius;
         const xyz = SkyEphemeris.heliocentric(body.displayName, jd, refresh ? orbit : null);
         const scale = isRealDistance() ? AU_SCENE : body.orbitRadius / orbit.a;
-        body.axialTiltGroup.position.set(xyz.x * scale, xyz.z * scale, -xyz.y * scale);
+        body.pivot.position.set(xyz.x * scale, xyz.z * scale, -xyz.y * scale);
+        if (body.displayName === 'Earth') setEarthPole(body.axialTiltGroup, jd);
         if (refresh) {
             orbit.date = jd;
             orbit.radius = body.orbitRadius;
@@ -146,7 +147,8 @@ window.SolarTimeline = (() => {
         mode = 'off';
         ms = null;
         for (const body of planets) {
-            body.axialTiltGroup.position.y = 0;
+            body.pivot.position.y = 0;
+            if (body.displayName === 'Earth') setEarthPole(body.axialTiltGroup);
             body.orbitLine.geometry = body.calendarOrbit.original;
             body.calendarOrbit.date = body.calendarOrbit.lastJD = undefined;
             updateOrbitalPosition(body);

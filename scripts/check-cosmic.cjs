@@ -37,6 +37,11 @@ run(async (browser, baseURL) => {
     assert.match(await page.textContent('#cosmic-title'), /Viagem/);
     assert.equal(await page.locator('.cosmic-stop[aria-current="step"]').getAttribute('data-stop-id'), 'proxima');
     assert.ok(await page.locator('#cosmic-canvas').boundingBox());
+    assert.ok(await page.locator('#cosmic-distance').count());
+    assert.equal(await page.locator('#cosmic-distance').count(), 1);
+    assert.equal(await page.locator('#cosmic-distance-sun').count(), 0);
+    assert.equal(await page.locator('#cosmic-distance-label').textContent(), 'Distância aproximada da Terra');
+    assert.equal(await page.locator('a[data-cosmic="sourceVoyager"]').getAttribute('href'), 'https://science.nasa.gov/mission/voyager/fast-facts/');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'mobile overflow');
     assert.equal(await page.locator('#cosmic-speed').getAttribute('aria-label'), 'Velocidade de reprodução');
     assert.equal(await page.locator('.cosmic-top nav').getAttribute('aria-label'), 'Navegação da página');
@@ -47,6 +52,9 @@ run(async (browser, baseURL) => {
     assert.equal(await page.locator('html').getAttribute('lang'), 'es');
     assert.match(await page.textContent('#cosmic-title'), /Viaje/);
     assert.match(await page.textContent('#cosmic-distance'), /años luz/);
+    assert.equal(await page.locator('#cosmic-distance-label').textContent(), 'Distancia aproximada desde la Tierra');
+    await page.locator('[data-stop-id="neptune"]').click();
+    assert.equal(await page.locator('#cosmic-distance-label').textContent(), 'Distancia aproximada desde el Sol');
 
     await page.evaluate(() => CosmicJourney.setProgress(1));
     assert.ok(await page.evaluate(() => OrbitProgress.snapshot().activities.includes('voyage:beyond')));
@@ -65,9 +73,12 @@ run(async (browser, baseURL) => {
     assert.match(await page.textContent('#cosmic-title'), /宇宙/);
     assert.equal(await page.locator('.cosmic-stop[aria-current="step"]').getAttribute('data-stop-id'), 'andromeda');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Chinese mobile overflow');
+    assert.equal(await page.locator('#cosmic-distance-label').textContent(), '距地球（近似）');
     assert.ok(!await page.evaluate(() => OrbitProgress.snapshot().activities.includes('voyage:beyond')), 'a shared link is a preview');
     await page.evaluate(() => CosmicJourney.setProgress(Number('NaN')));
     assert.equal(await page.evaluate(() => CosmicJourney.getProgress()), 1, 'NaN does not reset completed progress');
+    await page.locator('[data-stop-id="heliopause"]').click();
+    assert.equal(await page.locator('#cosmic-distance-label').textContent(), '距太阳（近似）');
     await page.goto('/cosmic-journey.html?lang=zh&progress=NaN', { waitUntil: 'domcontentloaded' });
     assert.equal(await page.evaluate(() => CosmicJourney.getProgress()), 0, 'NaN query falls back to the starting point');
     await page.screenshot({path:path.join(process.cwd(), '.playwright-mcp/overnight-earth.jpg'),quality:88,scale:'css'});

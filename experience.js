@@ -196,6 +196,43 @@ function refreshAssetNote() {
     }
 }
 
+// The stylised 304 Å view is opt-in and only lasts for the Sun card.
+function updateSolarIllustration(data, note) {
+    const solar = data.type === 'Star';
+    let button = document.getElementById('solar-band-toggle');
+    if (!solar) {
+        shaderUniforms.extremeUV.value = false;
+        if (button) button.hidden = true;
+        const caption = data.name === 'Moon' ? (isZh() ? "月球轨道为示意，位置和月相不随行星日历更新。" : SiteLanguage.t("Illustrative orbit. The Moon’s position and phase do not follow the calendar."))
+            : data.type === 'Comet' ? (isZh() ? "示例轨道，彗星位置仅作演示。" : SiteLanguage.t("Example orbit. The comet’s position is illustrative."))
+            : REAL_TEXTURES[data.name]?.includes('_fictional') ? (isZh() ? "表面为示意图，部分细节经过重建。" : SiteLanguage.t("Illustrated surface. Some details are reconstructed.")) : '';
+        if (caption) {
+            note.textContent = caption;
+            note.hidden = false;
+        }
+        return;
+    }
+    if (!button) {
+        button = document.createElement('button');
+        button.id = 'solar-band-toggle';
+        button.type = 'button';
+        button.className = 'info-mini-btn';
+        button.setAttribute('aria-describedby', note.id);
+        note.after(button);
+    }
+    button.hidden = note.hidden = false;
+    const refresh = () => {
+        const uv = shaderUniforms.extremeUV.value;
+        note.textContent = uv ? (isZh() ? "极紫外 · 304 Å · 模拟配色" : SiteLanguage.t("Extreme UV · 304 Å · simulated colors")) : (isZh() ? "可见光示意" : SiteLanguage.t("Visible light · illustration"));
+        button.textContent = uv ? (isZh() ? "切换到可见光" : SiteLanguage.t("Show visible light")) : (isZh() ? "切换到极紫外" : SiteLanguage.t("Show extreme UV"));
+    };
+    button.onclick = () => {
+        shaderUniforms.extremeUV.value = !shaderUniforms.extremeUV.value;
+        refresh();
+    };
+    refresh();
+}
+
 function fillObjectInfo(data) {
     if (!data) return;
     lastInspected = { kind: 'solar', data };
@@ -205,14 +242,16 @@ function fillObjectInfo(data) {
     const badge = document.getElementById('info-badge');
     if (solarFields) solarFields.hidden = false;
     if (skyFields) skyFields.hidden = true;
+    document.getElementById('info-observation-photo')?.remove();
 
     const enName = data.displayName || data.name || 'Celestial object';
     window.SolarTimeline?.updateDistance();
     const simulated = data.simulated === true;
     const note = document.getElementById('simulation-note');
     note.hidden = !simulated;
+    updateSolarIllustration(data, note);
     for (const id of ['radius-metric', 'radius-relative', 'orbit-au', 'orbit-scene', 'eccentricity']) {
-        document.getElementById('info-' + id).hidden = simulated;
+        document.getElementById('info-' + id).hidden = simulated || (data.type === 'Star' && id === 'eccentricity');
     }
     if (simulated) {
         const number = enName.split(' ').pop();
@@ -239,7 +278,7 @@ function fillObjectInfo(data) {
         badge.textContent = zh ? `太阳系 · ${typeLabel}` : `Solar System · ${rawType}`;
         badge.hidden = false;
     }
-    document.getElementById('info-title').innerText = zh ? (zhName || enName) : enName;
+    document.getElementById('info-title').innerText = zh ? (zhName || enName) : enName === 'Hiaka' ? 'Hiʻiaka' : enName;
     const km = Number.isFinite(data.radiusMetric) ? data.radiusMetric.toLocaleString(zh ? 'zh-CN' : 'en') : (zh ? '暂无数据' : 'N/A');
     document.getElementById('info-radius-metric').textContent = zh
         ? `平均半径（千米）：${estimate}${km}`
@@ -305,10 +344,260 @@ function fillObjectInfo(data) {
     document.getElementById('info-panel').style.display = 'block';
 }
 
+// Official, local observation plates for the eight deep-sky targets. These
+// are intentionally kept beside the panel renderer so the image is requested
+// only after a visitor selects a target and opens its details disclosure.
+const OBSERVATION_PHOTOS = Object.freeze({
+    GalacticCenter: {
+        image: 'textures/observations/opo0928e.jpg',
+        source: 'https://esahubble.org/images/opo0928e/',
+        field: '20.99 × 9.99′',
+        instrument: 'Hubble · NICMOS',
+        band: 'Pa-α 1.87 μm · 1.90 μm',
+        processing: {
+            en: 'Near-infrared observation with composite colours.', zh: '近红外观测图，经过合成色处理。',
+            pt: 'Observação no infravermelho próximo com cores compostas.', es: 'Observación en infrarrojo cercano con colores compuestos.'
+        },
+        credit: 'NASA, ESA, Q.D. Wang (Univ. of Massachusetts, Amherst, USA) and STScI',
+        alt: { en: 'Hubble near-infrared view of the Galactic Center', zh: '哈勃望远镜拍摄的银河系中心近红外图像', pt: 'Vista infravermelha do centro galáctico pelo Hubble', es: 'Vista infrarroja del centro galáctico por Hubble' }
+    },
+    AndromedaGalaxy: {
+        image: 'textures/observations/heic1502a.jpg',
+        source: 'https://esahubble.org/images/heic1502a/',
+        field: '57.98 × 18.54′',
+        instrument: 'Hubble · ACS',
+        band: 'b 475 nm · I 814 nm',
+        processing: {
+            en: 'A cropped section of the PHAT mosaic with processed composite colours.', zh: 'PHAT 拼接图的局部视场，经过合成色处理。',
+            pt: 'Recorte do mosaico PHAT com cores compostas processadas.', es: 'Recorte del mosaico PHAT con colores compuestos procesados.'
+        },
+        credit: 'NASA, ESA, J. Dalcanton (University of Washington, USA), B. F. Williams (University of Washington, USA), L. C. Johnson (University of Washington, USA), the PHAT team, and R. Gendler',
+        alt: { en: 'Hubble view of the Andromeda Galaxy', zh: '哈勃望远镜拍摄的仙女座星系图像', pt: 'Vista do Hubble da galáxia de Andrômeda', es: 'Vista de Hubble de la galaxia de Andrómeda' }
+    },
+    OrionNebula: {
+        image: 'textures/observations/opo9424a.jpg',
+        source: 'https://esahubble.org/images/opo9424a/',
+        field: '2.48 × 2.49′',
+        instrument: 'Hubble · WFPC2',
+        band: '[O III] 502 nm · H-alpha 656 nm · [N II] 658 nm',
+        processing: {
+            en: 'Local narrowband field shown as a processed composite; it is not a naked-eye colour view.', zh: '局部窄带视场的合成色图像，不等同于肉眼看到的颜色。',
+            pt: 'Campo local de banda estreita em composição processada; não representa as cores a olho nu.', es: 'Campo local de banda estrecha con composición procesada; no representa los colores a simple vista.'
+        },
+        credit: "C.R. O'Dell/Rice University NASA/ESA",
+        alt: { en: 'Hubble image of the Orion Nebula', zh: '哈勃望远镜拍摄的猎户座大星云图像', pt: 'Imagem do Hubble da nebulosa de Órion', es: 'Imagen de Hubble de la nebulosa de Orión' }
+    },
+    Pleiades: {
+        image: 'textures/observations/opo0036a.jpg',
+        source: 'https://esahubble.org/images/opo0036a/',
+        field: '0.49 × 0.55′',
+        instrument: 'Hubble · WFPC2',
+        band: 'B 439 nm · V 555 nm · I 814 nm',
+        processing: {
+            en: 'A local field around the Merope reflection nebula with processed composite colours.', zh: '昴星团梅罗普反射星云附近的局部视场，经过合成色处理。',
+            pt: 'Campo local da nebulosa de reflexão de Merope com cores compostas processadas.', es: 'Campo local de la nebulosa de reflexión de Merope con colores compuestos procesados.'
+        },
+        credit: 'NASA/ESA and The Hubble Heritage Team (STScI/AURA), George Herbig and Theodore Simon (University of Hawaii).',
+        alt: { en: 'Hubble view of the Merope reflection nebula in the Pleiades', zh: '哈勃望远镜拍摄的昴星团梅罗普反射星云局部图像', pt: 'Vista do Hubble da nebulosa de reflexão de Merope nas Plêiades', es: 'Vista de Hubble de la nebulosa de reflexión de Merope en las Pléyades' }
+    },
+    CarinaNebula: {
+        image: 'textures/observations/carinanebula3.jpg',
+        source: 'https://esawebb.org/images/carinanebula3/',
+        field: '7.29 × 4.23′',
+        instrument: 'Webb · NIRCam',
+        band: 'Pa-α 1.87 μm · 4.44 μm · H₂ 4.7 μm',
+        processing: {
+            en: 'This detail maps 4.7 μm to red, 4.44 μm to green and 1.87 μm to blue.', zh: '这张局部图把 4.7、4.44 和 1.87 微米的红外光分别映射为红、绿、蓝。',
+            pt: 'Este recorte representa 4,7 μm em vermelho, 4,44 μm em verde e 1,87 μm em azul.', es: 'En este detalle, 4,7 μm se representa en rojo, 4,44 μm en verde y 1,87 μm en azul.'
+        },
+        credit: 'NASA, ESA, CSA, and STScI, J. DePasquale (STScI)',
+        alt: { en: 'Webb NIRCam image of jets in the Carina Nebula', zh: '韦布望远镜 NIRCam 拍摄的船底座大星云喷流图像', pt: 'Imagem NIRCam do Webb com jatos na nebulosa de Carina', es: 'Imagen NIRCam de Webb con chorros en la nebulosa de Carina' }
+    },
+    LMC: {
+        image: 'textures/observations/lmc-schmidt-1986-6000p.jpg',
+        source: 'https://www.eso.org/public/images/lmc-schmidt-1986-6000p/',
+        field: '242.21 × 264.71′',
+        instrument: 'ESO Schmidt · 1 m',
+        band: { en: 'Optical; the page does not list individual central wavelengths.', zh: '光学波段；官方页面未列出单独的中心波长。', pt: 'Óptico; a página não lista comprimentos de onda centrais individuais.', es: 'Óptico; la página no indica longitudes de onda centrales individuales.' },
+        processing: {
+            en: 'Wide-field optical survey image; colours are processed for the observation.', zh: '宽场光学巡天图像，颜色经过观测数据处理。',
+            pt: 'Imagem óptica de campo amplo; as cores foram processadas para a observação.', es: 'Imagen óptica de campo amplio; los colores fueron procesados para la observación.'
+        },
+        credit: 'ESO',
+        alt: { en: 'Wide-field optical image of the Large Magellanic Cloud', zh: '大麦哲伦云宽场光学图像', pt: 'Imagem óptica de campo amplo da Grande Nuvem de Magalhães', es: 'Imagen óptica de campo amplio de la Gran Nube de Magallanes' }
+    },
+    SMC: {
+        image: 'textures/observations/eso1008b.jpg',
+        source: 'https://www.eso.org/public/images/eso1008b/',
+        field: '222.57 × 231.42′',
+        instrument: 'Digitized Sky Survey 2',
+        band: 'B · R',
+        processing: {
+            en: 'Wide-field two-band optical survey composite centred on NGC 346.', zh: '以 NGC 346 为中心的宽场双波段光学巡天合成图。',
+            pt: 'Composição óptica de campo amplo em duas bandas, centrada em NGC 346.', es: 'Composición óptica de campo amplio en dos bandas, centrada en NGC 346.'
+        },
+        credit: 'ESO/Digitized Sky Survey 2. Acknowledgements: Davide De Martin',
+        alt: { en: 'Wide-field optical image of the Small Magellanic Cloud', zh: '小麦哲伦云宽场光学图像', pt: 'Imagem óptica de campo amplo da Pequena Nuvem de Magalhães', es: 'Imagen óptica de campo amplio de la Pequeña Nube de Magallanes' }
+    },
+    Coalsack: {
+        image: 'textures/observations/eso1539a.jpg',
+        source: 'https://www.eso.org/public/images/eso1539a/',
+        field: '34.02 × 37.71′',
+        instrument: 'MPG/ESO 2.2 m · WFI',
+        band: 'V · Rc · I',
+        processing: {
+            en: 'Local optical and infrared composite; the dark cloud appears by blocking background starlight.', zh: '局部光学与红外合成图；暗云通过遮挡背景星光显现。',
+            pt: 'Composição local óptica e infravermelha; a nuvem escura aparece ao bloquear a luz estelar de fundo.', es: 'Composición local óptica e infrarroja; la nube oscura aparece al bloquear la luz estelar de fondo.'
+        },
+        credit: 'ESO',
+        alt: { en: 'Wide-field view of the Coalsack dark nebula', zh: '煤袋暗星云宽场图像', pt: 'Vista de campo amplo da nebulosa escura Saco de Carvão', es: 'Vista de campo amplio de la nebulosa oscura Saco de Carbón' }
+    }
+});
+
+const OBSERVATION_LABELS = Object.freeze({
+    en: { zoom: 'Enlarge image', close: 'Close', open: 'Telescope image', heading: 'Official observation image', field: 'Field of view', instrument: 'Instrument / telescope', band: 'Band / filters', credit: 'Credit', source: 'Official source ↗', license: 'CC BY 4.0', failure: 'The local preview could not be loaded. Use the official source below.' },
+    zh: { zoom: '放大观测图', close: '关闭', open: '望远镜观测图', heading: '官方观测图', field: '视场', instrument: '仪器 / 望远镜', band: '波段 / 滤镜', credit: '署名', source: '官方来源 ↗', license: 'CC BY 4.0', failure: '本地预览加载失败，请打开下方的官方来源。' },
+    pt: { zoom: 'Ampliar imagem', close: 'Fechar', open: 'Imagem do telescópio', heading: 'Imagem de observação oficial', field: 'Campo de visão', instrument: 'Instrumento / telescópio', band: 'Banda / filtros', credit: 'Crédito', source: 'Fonte oficial ↗', license: 'CC BY 4.0', failure: 'A prévia local não pôde ser carregada. Use a fonte oficial abaixo.' },
+    es: { zoom: 'Ampliar imagen', close: 'Cerrar', open: 'Imagen del telescopio', heading: 'Imagen de observación oficial', field: 'Campo de visión', instrument: 'Instrumento / telescopio', band: 'Banda / filtros', credit: 'Crédito', source: 'Fuente oficial ↗', license: 'CC BY 4.0', failure: 'No se pudo cargar la vista previa local. Usa la fuente oficial de abajo.' }
+});
+
+function openObservationPreview(figure, credit, source, labels) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'observation-preview';
+    dialog.setAttribute('aria-label', labels.heading);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'info-mini-btn';
+    close.textContent = labels.close + ' ×';
+    close.onclick = () => dialog.close();
+    const preview = figure.cloneNode(true);
+    const img = preview.querySelector('img');
+    preview.querySelector('button').replaceWith(img);
+    img.loading = 'eager';
+    dialog.append(close, preview, credit.cloneNode(true), source.cloneNode(true));
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    dialog.addEventListener('keydown', event => event.stopPropagation());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    document.body.append(dialog);
+    dialog.showModal();
+}
+
+function renderObservationPhoto(item, skyFields, actionsEl) {
+    // Official observation plate. The disclosure is deliberately created
+    // after selection and the local image receives src only when opened.
+    const previousObservation = document.getElementById('info-observation-photo');
+    const keepObservationOpen = previousObservation?.open && previousObservation.dataset.target === item.id;
+    previousObservation?.remove();
+    const observation = OBSERVATION_PHOTOS[item.id];
+    if (observation) {
+        const language = ['zh', 'pt', 'es'].includes(window.UI_LANG) ? window.UI_LANG : 'en';
+        const labels = OBSERVATION_LABELS[language];
+        const localized = value => typeof value === 'string' ? value : (value[language] || value.en);
+        const details = document.createElement('details');
+        details.id = 'info-observation-photo';
+        details.className = 'info-observation';
+        details.dataset.target = item.id;
+
+        const summary = document.createElement('summary');
+        summary.textContent = labels.open;
+        details.appendChild(summary);
+
+        const body = document.createElement('div');
+        body.className = 'info-observation-body';
+        const heading = document.createElement('p');
+        heading.className = 'info-observation-heading';
+        heading.textContent = labels.heading;
+        body.appendChild(heading);
+
+        const status = document.createElement('p');
+        status.className = 'info-observation-status';
+        status.hidden = true;
+        body.appendChild(status);
+
+        const figure = document.createElement('figure');
+        figure.className = 'info-observation-figure';
+        const image = document.createElement('img');
+        image.className = 'info-observation-image';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.alt = observation.alt[language] || observation.alt.en;
+        const caption = document.createElement('figcaption');
+        caption.textContent = localized(observation.processing);
+        const zoom = document.createElement('button');
+        zoom.type = 'button';
+        zoom.className = 'observation-zoom';
+        zoom.title = labels.zoom;
+        zoom.setAttribute('aria-label', labels.zoom);
+        zoom.setAttribute('aria-haspopup', 'dialog');
+        zoom.appendChild(image);
+        figure.append(zoom, caption);
+        body.appendChild(figure);
+
+        const metadata = document.createElement('dl');
+        metadata.className = 'info-observation-meta';
+        for (const [label, value] of [
+            [labels.field, observation.field],
+            [labels.instrument, observation.instrument],
+            [labels.band, localized(observation.band)]
+        ]) {
+            const term = document.createElement('dt');
+            term.textContent = label;
+            const description = document.createElement('dd');
+            description.textContent = value;
+            metadata.append(term, description);
+        }
+        body.appendChild(metadata);
+
+        const credit = document.createElement('p');
+        credit.className = 'info-observation-credit';
+        credit.append(document.createTextNode(`${labels.credit}: ${observation.credit} · `));
+        const license = document.createElement('a');
+        license.href = 'https://creativecommons.org/licenses/by/4.0/';
+        license.target = '_blank';
+        license.rel = 'noopener noreferrer';
+        license.textContent = labels.license;
+        credit.appendChild(license);
+        body.appendChild(credit);
+
+        const source = document.createElement('p');
+        source.className = 'info-observation-source';
+        const sourceLink = document.createElement('a');
+        sourceLink.href = observation.source;
+        sourceLink.target = '_blank';
+        sourceLink.rel = 'noopener noreferrer';
+        sourceLink.textContent = labels.source;
+        source.appendChild(sourceLink);
+        body.appendChild(source);
+        zoom.onclick = () => openObservationPreview(figure, credit, source, labels);
+        details.appendChild(body);
+        skyFields.insertBefore(details, actionsEl);
+
+        let imageRequested = false;
+        const loadObservationImage = () => {
+            if (imageRequested) return;
+            imageRequested = true;
+            image.addEventListener('error', () => {
+                zoom.hidden = true;
+                status.hidden = false;
+                status.textContent = labels.failure;
+            }, { once: true });
+            image.src = observation.image;
+        };
+        details.addEventListener('toggle', () => {
+            if (details.open) loadObservationImage();
+        });
+        if (keepObservationOpen) {
+            details.open = true;
+            loadObservationImage();
+        }
+    }
+}
+
 function fillSkyObjectInfo(item) {
     const solarFields = document.getElementById('info-solar-fields');
     const skyFields = document.getElementById('info-sky-fields');
     if (!skyFields || !item) return;
+    shaderUniforms.extremeUV.value = false;
     lastInspected = { kind: 'sky', data: item };
     refreshAssetNote();
     if (solarFields) solarFields.hidden = true;
@@ -450,6 +739,9 @@ function fillSkyObjectInfo(item) {
     // 4. 关联操作按钮
     const actionsEl = document.getElementById('info-sky-actions');
     actionsEl.innerHTML = '';
+
+    renderObservationPhoto(item, skyFields, actionsEl);
+
     if (item.kind === 'star' && item.con && window.SkyCatalog) {
         const con = window.SkyCatalog.getConstellation(item.con);
         if (con) {
@@ -1208,6 +1500,7 @@ function setupExperienceUi() {
         }
         focusReturn=null;
         lastInspected = null;
+        shaderUniforms.extremeUV.value = false;
         if (window.SKY_EXPLORER) window.SKY_EXPLORER.clearSkySelection();
     });
     document.getElementById('music-button').addEventListener('click', toggleMusic);

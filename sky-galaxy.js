@@ -123,7 +123,7 @@
                      + 0.10 * ring(p, vec2(-153.0, -17.5), 7.0, 0.6) * smoothstep(0.45, 0.8, n2) // 巴纳德环
                      + 0.06 * blob(p, vec2(-102.0, -2.0), vec2(15.0, 13.0)) * n1  // 船帆座 Gum 星云
                      + 0.30 * blob(p, vec2(-80.5, -31.7), vec2(0.45, 0.45));  // 大麦哲伦云里的蜘蛛星云
-            col += vec3(1.0, 0.28, 0.32) * ha * mix(0.5, 1.3, n2) * mix(0.5, 1.0, trans);
+            col += vec3(0.46, 0.28, 0.30) * ha * mix(0.5, 1.3, n2) * mix(0.5, 1.0, trans);
 
             // 河外星系：仙女座星系太小，Gaia 天区分辨不出，始终用模型；大、小麦哲伦云在数据模式下直接来自 Gaia
             col += vec3(0.86, 0.88, 1.0) * 0.10 * blob(p, vec2(121.2, -21.6), vec2(1.6, 0.6));
@@ -180,9 +180,9 @@
         void main(){
             float flux = pow(10.0, -0.4 * (aMag - 4.0));                   // 星等 → 亮度（4 等星为 1）
             vColor = aColor * pow(clamp(flux, 0.015, 2.6), 0.68) * uGain * uFade;
-            float baseSize = clamp(1.45 + (4.5 - aMag) * 0.82, 1.4, 6.2);
+            float baseSize = clamp(1.45 + (4.5 - aMag) * 0.82, 1.0, 6.2);
             // 一等亮星（视星等 < 1.8）适度扩大画布以容纳纤细十字微星芒，同时按比例缩小核心半径避免星点发胖
-            float bright = uSpikes * smoothstep(1.85, -0.6, aMag);
+            float bright = uSpikes * (1.0 - smoothstep(-0.6, 1.85, aMag));
             float fullSize = mix(baseSize, clamp(10.0 + (1.8 - aMag) * 4.2, 10.0, 20.0), step(0.02, bright));
             vSpike = bright;
             vCoreScale = fullSize / baseSize;

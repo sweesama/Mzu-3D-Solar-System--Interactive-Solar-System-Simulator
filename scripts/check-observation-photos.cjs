@@ -1,0 +1,46 @@
+'use strict';
+
+// Static guard for the local, opt-in deep-sky observation viewer. This keeps
+// the eight official IDs, local asset names and attribution links together
+// without starting WebGL or issuing any network request.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const experience = fs.readFileSync('experience.js', 'utf8');
+const styles = fs.readFileSync('style.css', 'utf8');
+const ids = [
+    ['GalacticCenter', 'opo0928e'],
+    ['AndromedaGalaxy', 'heic1502a'],
+    ['OrionNebula', 'opo9424a'],
+    ['Pleiades', 'opo0036a'],
+    ['CarinaNebula', 'carinanebula3'],
+    ['LMC', 'lmc-schmidt-1986-6000p'],
+    ['SMC', 'eso1008b'],
+    ['Coalsack', 'eso1539a']
+];
+
+assert.match(experience, /const OBSERVATION_PHOTOS = Object\.freeze/);
+assert.match(experience, /const OBSERVATION_LABELS = Object\.freeze/);
+assert.match(experience, /details\.addEventListener\('toggle'/);
+assert.match(experience, /image\.src = observation\.image/);
+assert.match(experience, /textures\/observations\//);
+assert.match(experience, /creativecommons\.org\/licenses\/by\/4\.0/);
+assert.match(experience, /info-observation-photo/);
+
+for (const [id, imageId] of ids) {
+    const file = fs.readFileSync(`textures/observations/${imageId}.jpg`);
+    assert.equal(file.readUInt16BE(0), 0xffd8, `${id} must have a local JPEG`);
+    assert.match(experience, new RegExp(`${id}: \\{`), `${id} metadata missing`);
+    assert.match(experience, new RegExp(`textures/observations/${imageId}\\.jpg`), `${id} local image missing`);
+    assert.match(experience, /source: 'https:\/\/(?:esahubble|esawebb|www\.eso)\./, `${id} official source missing`);
+}
+
+for (const selector of [
+    '.info-observation', '.info-observation-body', '.info-observation-image',
+    '.info-observation-meta', '.info-observation-credit', '.info-observation-source'
+]) assert.match(styles, new RegExp(selector.replace('.', '\\.'), 'i'), `${selector} style missing`);
+
+// The viewer must not put a literal src on the generated image before the
+// disclosure is opened. The only assignment is inside the toggle loader.
+assert.doesNotMatch(experience, /image\.setAttribute\(['"]src['"]/);
+console.log(`Observation viewer metadata passed for ${ids.length} official targets`);

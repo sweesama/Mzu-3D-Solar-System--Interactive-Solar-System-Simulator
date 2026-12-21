@@ -30,7 +30,7 @@
         eclipse: [
             ['Whose shadow falls where?', '谁的影子落在了谁身上？'],
             ['Move the Moon, then change the viewing angle. The inset shows the Sun from the marked point on Earth during a solar eclipse or on the Moon during a lunar eclipse.', '日食时月影落在地球上，月食时月球进入地影。移动月球，再调节观察角度。左上小窗显示从地球或月球上标记的位置看见的太阳。'],
-            ['The dark inner cone is the umbra. The lighter region is the penumbra. The diagram uses enlarged disks and simplified cross-sections. It illustrates alignment and cannot predict eclipse dates.', '深色内锥是本影，浅色外层是半影。图中放大天体并简化了阴影截面，用于解释对齐关系，无法预报日月食。']
+            ['The dark inner cone is the umbra. The lighter region is the penumbra. The diagram uses enlarged disks and simplified cross-sections. It does not model antumbra, annular or hybrid eclipses, and cannot predict eclipse dates.', '深色内锥是本影，浅色外层是半影。图中放大天体并简化了阴影截面，没有模拟反本影、日环食或混合食，也无法预报日月食。']
         ],
         seasons: [
             ['Why does daylight change?', '白昼为什么有长有短？'],

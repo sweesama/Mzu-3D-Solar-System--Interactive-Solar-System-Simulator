@@ -8,7 +8,8 @@
         const clock = new THREE.Clock();
         // Uniforms for shaders that need time
         const shaderUniforms = {
-            time: { value: 0 }
+            time: { value: 0 },
+            extremeUV: { value: false }
         };
         // Raycaster for object picking
         const raycaster = new THREE.Raycaster();
@@ -174,7 +175,11 @@
         }
         // 当前模式下的公转、自转角速度（弧度/秒）
         function orbitRateFor(obj) {
-            return realDaysPerSecond > 0 ? clampVisualRate(realRates(obj).orbit * realDaysPerSecond) : (obj.speed || 0) * ORBIT_SPEED_MULTIPLIER;
+            if (realDaysPerSecond <= 0) return (obj.speed || 0) * ORBIT_SPEED_MULTIPLIER;
+            const rate = realRates(obj).orbit * realDaysPerSecond;
+            // Preserve the planetary phase even at one year/second. Only
+            // satellite orbits and spins can run too fast to resolve.
+            return obj.isMoon ? clampVisualRate(rate) : rate;
         }
         function spinRateFor(obj) {
             const artistic = (obj.rotationSpeed || 0) * ARTISTIC_SPIN_MULTIPLIER;
@@ -394,11 +399,11 @@
                 speed: 0.0479, rotationSpeed: 0.005, axialTilt: 0.00052, materialProps: { roughness: 0.9, metalness: 0.1 }, isMercury: true },
             { name: 'Venus', displayName: 'Venus', type: "Planet", e: 0.0067, color: 0xf8e0a0,
                 radius: 0.95, radiusMetric: 6051.8, orbitRadius: 22, orbitSemiMajorAxisAU: 0.723332,
-                speed: 0.0350, rotationSpeed: 0.002, axialTilt: 3.0959, materialProps: { roughness: 0.8, metalness: 0.15 }, isVenus: true, hasAtmosphere: true, atmosphereColor: 0xffe080, atmosphereScale: 1.03 },
+                speed: 0.0350, rotationSpeed: 0.002, axialTilt: 3.0959, materialProps: { roughness: 0.8, metalness: 0.15 }, isVenus: true, hasAtmosphere: true, atmosphereColor: 0xffe080, atmosphereScale: 1.015 },
             {
                 name: 'Earth', displayName: 'Earth', type: "Planet", e: 0.0167, color: 0x5070bb,
                 radius: 1.0, radiusMetric: 6371.0, orbitRadius: 30, orbitSemiMajorAxisAU: 1.000000,
-                speed: 0.0298, rotationSpeed: 0.020, axialTilt: 0.4091, materialProps: { roughness: 0.5, metalness: 0.15 }, isEarth: true, hasAtmosphere: true, atmosphereColor: 0x87ceeb, atmosphereScale: 1.025,
+                speed: 0.0298, rotationSpeed: 0.020, axialTilt: 0.4091, materialProps: { roughness: 0.5, metalness: 0.15 }, isEarth: true, hasAtmosphere: true, atmosphereColor: 0x87ceeb, atmosphereScale: 1.012,
                 moons: [
                     { name: 'Moon', displayName: 'Moon', type: "Moon", e: 0.0549,
                       radius: 0.27, radiusMetric: 1737.4, orbitRadius: 2.5, orbitSemiMajorAxisAU: 384400 / KM_PER_AU,
@@ -419,7 +424,7 @@
                 radius: 4.2, radiusMetric: 69911, orbitRadius: 65, orbitSemiMajorAxisAU: 5.2044,
                 speed: 0.0131, rotationSpeed: 0.045, axialTilt: 0.0547, materialProps: { roughness: 0.7, metalness: 0.0 }, isJupiter: true, hasRings: true, ringType: "jupiter",
                 moons: [
-                    { name: 'Io', displayName: 'Io', type: "Moon", e: 0.0041, radius: 0.45, radiusMetric: 1821.49, orbitRadius: 7, orbitSemiMajorAxisAU: 421800 / KM_PER_AU, speed: 0.173, color: 0xfdd835, materialProps: { roughness: 0.7, metalness: 0.1 }, isIo: true, rotationSpeed: 0.015 },
+                    { name: 'Io', displayName: 'Io', type: "Moon", e: 0.0041, radius: 0.45, radiusMetric: 1821.49, orbitRadius: 8.7, orbitSemiMajorAxisAU: 421800 / KM_PER_AU, speed: 0.173, color: 0xfdd835, materialProps: { roughness: 0.7, metalness: 0.1 }, isIo: true, rotationSpeed: 0.015 },
                     { name: 'Europa', displayName: 'Europa', type: "Moon", e: 0.0094, radius: 0.38, radiusMetric: 1560.8, orbitRadius: 10, orbitSemiMajorAxisAU: 671100 / KM_PER_AU, speed: 0.137, color: 0xeeeeee, materialProps: { roughness: 0.6, metalness: 0.05 }, isEuropa: true, rotationSpeed: 0.012 },
                     { name: 'Ganymede', displayName: 'Ganymede', type: "Moon", e: 0.0013, radius: 0.65, radiusMetric: 2631.2, orbitRadius: 14, orbitSemiMajorAxisAU: 1070400 / KM_PER_AU, speed: 0.108, color: 0xa0a0a0, materialProps: { roughness: 0.8, metalness: 0.1 }, isGanymede: true, rotationSpeed: 0.01 },
                     { name: 'Callisto', displayName: 'Callisto', type: "Moon", e: 0.0074, radius: 0.60, radiusMetric: 2410.3, orbitRadius: 19, orbitSemiMajorAxisAU: 1882700 / KM_PER_AU, speed: 0.082, color: 0x606060, materialProps: { roughness: 0.9, metalness: 0.05 }, isCallisto: true, rotationSpeed: 0.009 }
@@ -430,23 +435,23 @@
                 radius: 3.8, radiusMetric: 58232, orbitRadius: 95, orbitSemiMajorAxisAU: 9.5826,
                 speed: 0.0097, rotationSpeed: 0.040, axialTilt: 0.4660, materialProps: { roughness: 0.75, metalness: 0.05 }, isSaturn: true, hasRings: true, ringType: "saturn",
                 moons: [
-                    { name: 'Mimas', displayName: 'Mimas', type: "Moon", e: 0.0196, radius: 0.1, radiusMetric: 198.2, orbitRadius: 6, orbitSemiMajorAxisAU: 186000 / KM_PER_AU, speed: 0.07, color: 0xbbbbbb, materialProps: { roughness: 0.85, metalness: 0.05 }, isMimas: true, rotationSpeed: 0.008 },
-                    { name: 'Titan', displayName: 'Titan', type: "Moon", e: 0.0288, radius: 0.7, radiusMetric: 2574.76, orbitRadius: 11.5, orbitSemiMajorAxisAU: 1221900 / KM_PER_AU, speed: 0.017, color: 0xffa500, materialProps: { roughness: 0.6, metalness: 0.1 }, isTitan: true, hasAtmosphere: true, atmosphereColor:0xffc04d, atmosphereScale: 1.05, rotationSpeed: 0.003 },
-                    { name: 'Rhea', displayName: 'Rhea', type: "Moon", e: 0.001, radius: 0.25, radiusMetric: 763.5, orbitRadius: 9.5, orbitSemiMajorAxisAU: 527200 / KM_PER_AU, speed: 0.032, color: 0xb0b0b0, materialProps: { roughness: 0.8, metalness: 0.05 }, isRhea: true, rotationSpeed: 0.005 },
-                    { name: 'Enceladus', displayName: 'Enceladus', type: "Moon", e: 0.0047, radius: 0.11, radiusMetric: 252.1, orbitRadius: 6.6, orbitSemiMajorAxisAU: 238400 / KM_PER_AU, speed: 0.058, color: 0xe8f0f5, materialProps: { roughness: 0.6, metalness: 0.05 }, rotationSpeed: 0.007 },
-                    { name: 'Tethys', displayName: 'Tethys', type: "Moon", e: 0.0001, radius: 0.18, radiusMetric: 531.1, orbitRadius: 8.0, orbitSemiMajorAxisAU: 295000 / KM_PER_AU, speed: 0.049, color: 0xd0d0d0, materialProps: { roughness: 0.8, metalness: 0.05 }, rotationSpeed: 0.006 },
-                    { name: 'Dione', displayName: 'Dione', type: "Moon", e: 0.0022, radius: 0.19, radiusMetric: 561.4, orbitRadius: 8.6, orbitSemiMajorAxisAU: 377700 / KM_PER_AU, speed: 0.041, color: 0xc8c8c8, materialProps: { roughness: 0.8, metalness: 0.05 }, rotationSpeed: 0.005 },
-                    { name: 'Iapetus', displayName: 'Iapetus', type: "Moon", e: 0.0283, radius: 0.23, radiusMetric: 734.3, orbitRadius: 14.5, orbitSemiMajorAxisAU: 3561700 / KM_PER_AU, speed: 0.0076, color: 0x7a6e60, materialProps: { roughness: 0.85, metalness: 0.05 }, rotationSpeed: 0.002 },
+                    { name: 'Mimas', displayName: 'Mimas', type: "Moon", e: 0.0196, radius: 0.1, radiusMetric: 198.2, orbitRadius: 10.2, orbitSemiMajorAxisAU: 186000 / KM_PER_AU, speed: 0.07, color: 0xbbbbbb, materialProps: { roughness: 0.85, metalness: 0.05 }, isMimas: true, rotationSpeed: 0.008 },
+                    { name: 'Titan', displayName: 'Titan', type: "Moon", e: 0.0288, radius: 0.7, radiusMetric: 2574.76, orbitRadius: 15.1, orbitSemiMajorAxisAU: 1221900 / KM_PER_AU, speed: 0.017, color: 0xffa500, materialProps: { roughness: 0.6, metalness: 0.1 }, isTitan: true, hasAtmosphere: true, atmosphereColor:0xffc04d, atmosphereScale: 1.05, rotationSpeed: 0.003 },
+                    { name: 'Rhea', displayName: 'Rhea', type: "Moon", e: 0.001, radius: 0.25, radiusMetric: 763.5, orbitRadius: 13.5, orbitSemiMajorAxisAU: 527200 / KM_PER_AU, speed: 0.032, color: 0xb0b0b0, materialProps: { roughness: 0.8, metalness: 0.05 }, isRhea: true, rotationSpeed: 0.005 },
+                    { name: 'Enceladus', displayName: 'Enceladus', type: "Moon", e: 0.0047, radius: 0.11, radiusMetric: 252.1, orbitRadius: 10.9, orbitSemiMajorAxisAU: 238400 / KM_PER_AU, speed: 0.058, color: 0xe8f0f5, materialProps: { roughness: 0.6, metalness: 0.05 }, rotationSpeed: 0.007 },
+                    { name: 'Tethys', displayName: 'Tethys', type: "Moon", e: 0.0001, radius: 0.18, radiusMetric: 531.1, orbitRadius: 11.65, orbitSemiMajorAxisAU: 295000 / KM_PER_AU, speed: 0.049, color: 0xd0d0d0, materialProps: { roughness: 0.8, metalness: 0.05 }, rotationSpeed: 0.006 },
+                    { name: 'Dione', displayName: 'Dione', type: "Moon", e: 0.0022, radius: 0.19, radiusMetric: 561.4, orbitRadius: 12.45, orbitSemiMajorAxisAU: 377700 / KM_PER_AU, speed: 0.041, color: 0xc8c8c8, materialProps: { roughness: 0.8, metalness: 0.05 }, rotationSpeed: 0.005 },
+                    { name: 'Iapetus', displayName: 'Iapetus', type: "Moon", e: 0.0283, radius: 0.23, radiusMetric: 734.3, orbitRadius: 18.5, orbitSemiMajorAxisAU: 3561700 / KM_PER_AU, speed: 0.0076, color: 0x7a6e60, materialProps: { roughness: 0.85, metalness: 0.05 }, rotationSpeed: 0.002 },
                 ]
             },
             { name: 'Uranus', displayName: 'Uranus', type: "Planet", e: 0.0457, color: 0xafdde9,
                 radius: 2.2, radiusMetric: 25362, orbitRadius: 125, orbitSemiMajorAxisAU: 19.2184,
                 speed: 0.0068, rotationSpeed: 0.025, axialTilt: 1.709, materialProps: { roughness: 0.7, metalness: 0.1 }, isUranus: true, hasRings: true, ringType: "uranus",
                 moons: [
-                    { name: 'Miranda', displayName: 'Miranda', type: "Moon", e: 0.0013, radius: 0.09, radiusMetric: 235.8, orbitRadius: 3.5, orbitSemiMajorAxisAU: 129846 / KM_PER_AU, speed: 0.085, color: 0x9fb3cc, materialProps: { roughness: 0.8, metalness: 0.05 }, isMiranda: true, rotationSpeed: 0.008 },
-                    { name: 'Ariel', displayName: 'Ariel', type: "Moon", e: 0.0012, radius: 0.12, radiusMetric: 578.9, orbitRadius: 4.5, orbitSemiMajorAxisAU: 190929 / KM_PER_AU, speed: 0.062, color: 0xafc3dc, materialProps: { roughness: 0.75, metalness: 0.08 }, isAriel: true, rotationSpeed: 0.006 },
-                    { name: 'Umbriel', displayName: 'Umbriel', type: "Moon", e: 0.0039, radius: 0.11, radiusMetric: 584.7, orbitRadius: 5.5, orbitSemiMajorAxisAU: 265986 / KM_PER_AU, speed: 0.048, color: 0x7f8fa0, materialProps: { roughness: 0.85, metalness: 0.06 }, isUmbriel: true, rotationSpeed: 0.005 },
-                    { name: 'Titania', displayName: 'Titania', type: "Moon", e: 0.0011, radius: 0.16, radiusMetric: 788.9, orbitRadius: 7.0, orbitSemiMajorAxisAU: 436298 / KM_PER_AU, speed: 0.035, color: 0xbfd3e0, materialProps: { roughness: 0.7, metalness: 0.1 }, isTitania: true, rotationSpeed: 0.004 },
+                    { name: 'Miranda', displayName: 'Miranda', type: "Moon", e: 0.0013, radius: 0.09, radiusMetric: 235.8, orbitRadius: 5.05, orbitSemiMajorAxisAU: 129846 / KM_PER_AU, speed: 0.085, color: 0x9fb3cc, materialProps: { roughness: 0.8, metalness: 0.05 }, isMiranda: true, rotationSpeed: 0.008 },
+                    { name: 'Ariel', displayName: 'Ariel', type: "Moon", e: 0.0012, radius: 0.12, radiusMetric: 578.9, orbitRadius: 5.8, orbitSemiMajorAxisAU: 190929 / KM_PER_AU, speed: 0.062, color: 0xafc3dc, materialProps: { roughness: 0.75, metalness: 0.08 }, isAriel: true, rotationSpeed: 0.006 },
+                    { name: 'Umbriel', displayName: 'Umbriel', type: "Moon", e: 0.0039, radius: 0.11, radiusMetric: 584.7, orbitRadius: 6.5, orbitSemiMajorAxisAU: 265986 / KM_PER_AU, speed: 0.048, color: 0x7f8fa0, materialProps: { roughness: 0.85, metalness: 0.06 }, isUmbriel: true, rotationSpeed: 0.005 },
+                    { name: 'Titania', displayName: 'Titania', type: "Moon", e: 0.0011, radius: 0.16, radiusMetric: 788.9, orbitRadius: 7.4, orbitSemiMajorAxisAU: 436298 / KM_PER_AU, speed: 0.035, color: 0xbfd3e0, materialProps: { roughness: 0.7, metalness: 0.1 }, isTitania: true, rotationSpeed: 0.004 },
                     { name: 'Oberon', displayName: 'Oberon', type: "Moon", e: 0.0014, radius: 0.15, radiusMetric: 761.4, orbitRadius: 8.5, orbitSemiMajorAxisAU: 583511 / KM_PER_AU, speed: 0.028, color: 0x8fa0b0, materialProps: { roughness: 0.8, metalness: 0.07 }, isOberon: true, rotationSpeed: 0.003 }
                 ]
             },
@@ -454,8 +459,8 @@
                 radius: 2.1, radiusMetric: 24622, orbitRadius: 150, orbitSemiMajorAxisAU: 30.110,
                 speed: 0.0054, rotationSpeed: 0.026, axialTilt: 0.4945, materialProps: { roughness: 0.65, metalness: 0.1 }, isNeptune: true, hasRings: true, ringType: "neptune",
                 moons: [
-                    { name: 'Triton', displayName: 'Triton', type: "Moon", e: 0.000016, radius: 0.21, radiusMetric: 1352.6, orbitRadius: 4.2, orbitSemiMajorAxisAU: 354800 / KM_PER_AU, speed: -0.025, color: 0xb8c6db, materialProps: { roughness: 0.6, metalness: 0.15 }, isTriton: true, hasAtmosphere: true, atmosphereColor: 0xc8d6e8, atmosphereScale: 1.02, rotationSpeed: -0.008 },
-                    { name: 'Nereid', displayName: 'Nereid', type: "Moon", e: 0.7512, radius: 0.08, radiusMetric: 170, orbitRadius: 12.5, orbitSemiMajorAxisAU: 5513900 / KM_PER_AU, speed: 0.003, color: 0x8a9bb0, materialProps: { roughness: 0.9, metalness: 0.05 }, isNereid: true, isTinyMoon: true, rotationSpeed: 0.002 }
+                    { name: 'Triton', displayName: 'Triton', type: "Moon", e: 0.000016, radius: 0.21, radiusMetric: 1352.6, orbitRadius: 6.2, orbitSemiMajorAxisAU: 354800 / KM_PER_AU, speed: -0.025, color: 0xb8c6db, materialProps: { roughness: 0.6, metalness: 0.15 }, isTriton: true, hasAtmosphere: true, atmosphereColor: 0xc8d6e8, atmosphereScale: 1.02, rotationSpeed: -0.008 },
+                    { name: 'Nereid', displayName: 'Nereid', type: "Moon", e: 0.7512, radius: 0.08, radiusMetric: 170, orbitRadius: 28, orbitSemiMajorAxisAU: 5513900 / KM_PER_AU, speed: 0.003, color: 0x8a9bb0, materialProps: { roughness: 0.9, metalness: 0.05 }, isNereid: true, isTinyMoon: true, rotationSpeed: 0.002 }
                 ]
             },
             // Dwarf Planet System
@@ -481,7 +486,7 @@
                 speed: 0.0040, rotationSpeed: 0.018, axialTilt: 0.1571, materialProps: { roughness: 0.85, metalness: 0.05 }, isMakemake: true },
             { name: 'Haumea', displayName: 'Haumea', type: "Dwarf Planet", e: 0.1951, color: 0x8b7b6b,
                 radius: 0.14, radiusMetric: 797.5, orbitRadius: 270, orbitSemiMajorAxisAU: 43.335,
-                speed: 0.0042, rotationSpeed: 0.030, axialTilt: 0.5934, materialProps: { roughness: 0.8, metalness: 0.1 }, isHaumea: true,
+                speed: 0.0042, rotationSpeed: 0.030, axialTilt: 0.5934, materialProps: { roughness: 0.8, metalness: 0.1 }, isHaumea: true, hasRings: true, ringType: "haumea",
                 moons: [
                     // Hi'iaka: triaxial ellipsoid a x b x c = 240 x 180 x 143 km (Ortiz et al., 2025, stellar occultations); visible albedo 0.76, so icy-bright
                     // Ragozzine & Brown (2009), Table 2. Namaka's size is only an estimate.
@@ -571,7 +576,7 @@ self.onmessage = function(e) {
             
             scene = new THREE.Scene();
             camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 12000);
-            camera.position.set(0, 100, 200);
+            camera.position.set(0, 130, 182);
             frameExplorerView();
 
             renderer = new THREE.WebGLRenderer({
@@ -608,7 +613,7 @@ self.onmessage = function(e) {
 
             // 夜面只有环境光。0.08 时背光的火星会暗成一颗看不出纹理的黑球；
             // 略抬到 0.14，夜面仍明显暗于昼面，但表面颜色还留得住。地球夜灯是自发光，不受这点环境光盖掉。
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.14);
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.085);
             scene.add(ambientLight);
 
             const totalPlanets = planetData.length;
@@ -800,11 +805,70 @@ self.onmessage = function(e) {
         // ✨ 解析式日食阴影（替代锯齿严重的点光源阴影贴图）
         // 太阳在世界原点。对每个像素，沿"指向太阳"的射线检查是否被某个球体（行星/卫星）挡住：
         // 射线到球心的最近距离 < 球半径 → 在阴影里；边缘按太阳视大小做平滑半影，所以永远没有锯齿。
+        // A displayed radius or orbit may be magnified by orders of magnitude.
+        // Derive solar irradiance from AU, then compensate the display exposure
+        // in close-ups. Moons and their planet share one exposure.
+        const lightSystems = [];
+        function createSystemLight(mesh) {
+            const light = { mesh, solarFlux: 1, display: { value: 1 } };
+            if (mesh.userData.isSaturn) {
+                light.shadow = {
+                    ringCenter: { value: new THREE.Vector3() },
+                    ringAxis: { value: new THREE.Vector3() },
+                    ringRange: { value: new THREE.Vector2() },
+                    ringMask: { value: null }
+                };
+            }
+            lightSystems.push(light);
+            return light;
+        }
+
+        const lightCameraOffset = new THREE.Vector3();
+        function updateSystemLights() {
+            for (const system of lightSystems) {
+                const { mesh, shadow } = system;
+                const data = mesh.userData;
+                const position = mesh.parent.parent.position;
+                const unitsPerAU = isRealDistance() ? AU_SCENE : data.orbitRadius / data.orbitSemiMajorAxisAU;
+                const distanceAU = Math.max(0.01, position.length() / unitsPerAU);
+                system.solarFlux = 1 / (distanceAU * distanceAU);
+                const radius = data.radius * mesh.scale.x;
+                const range = lightCameraOffset.subVectors(camera.position, position).length() / radius;
+                const overview = THREE.MathUtils.clamp(0.86 * Math.pow(system.solarFlux, 0.085), 0.38, 1.08);
+                system.display.value = THREE.MathUtils.lerp(0.76, overview, THREE.MathUtils.smoothstep(range, 6, 24));
+                if (shadow && system.ring) {
+                    shadow.ringMask.value = system.ring.material.map;
+                    shadow.ringCenter.value.copy(position);
+                    shadow.ringAxis.value.copy(sceneNorth).applyQuaternion(mesh.parent.quaternion);
+                    const bounds = system.ring.geometry.parameters;
+                    shadow.ringRange.value.set(bounds.innerRadius, bounds.outerRadius).multiplyScalar(system.ring.scale.x);
+                }
+            }
+        }
+
+        // Intersect the sunward ray with Saturn's equatorial plane. Reuse the
+        // displayed ring's alpha profile, including the Cassini Division.
+        const RING_SHADOW_GLSL = `
+            uniform sampler2D ringMask;
+            uniform vec3 ringAxis, ringCenter;
+            uniform vec2 ringRange;
+            float ringTransmission(vec3 p) {
+                vec3 towardSun = normalize(-p);
+                float slope = dot(towardSun, ringAxis);
+                if (abs(slope) < 0.001) return 1.0;
+                vec3 localPos = p - ringCenter;
+                float alongRay = -dot(localPos, ringAxis) / slope;
+                float r = length(localPos + alongRay * towardSun);
+                if (alongRay <= 0.0 || r < ringRange.x || r > ringRange.y) return 1.0;
+                float u = (r - ringRange.x) / (ringRange.y - ringRange.x);
+                return 1.0 - 0.82 * texture2D(ringMask, vec2(u, 0.5)).a;
+            }`;
+
         const eclipseReceivers = [];
-        const ECLIPSE_MAX_OCCLUDERS = 4;
+        const ECLIPSE_MAX_OCCLUDERS = 7;
         const ECLIPSE_GLSL = `
             uniform vec4 uOccluders[${ECLIPSE_MAX_OCCLUDERS}];
-            uniform float uSunRadius;
+            uniform float uSunRadius, uSolarLight;
             varying vec3 vEclipseWorld;
             float eclipseShadow(vec3 p) {
                 vec3 toSun = -p;
@@ -824,8 +888,10 @@ self.onmessage = function(e) {
                 return lit;
             }`;
         // 给材质注入日食阴影；occluders 是一个可以后续继续 push 的 Mesh 数组（例如行星的卫星）
-        function addEclipseShadows(material, occluders) {
+        function addEclipseShadows(material, occluders, system, surface = false) {
+            const ringShadow = surface && system.shadow;
             const uniforms = {
+                uSolarLight: system.display,
                 uOccluders: { value: Array.from({ length: ECLIPSE_MAX_OCCLUDERS }, () => new THREE.Vector4()) },
                 uSunRadius: { value: 1 }
             };
@@ -833,6 +899,10 @@ self.onmessage = function(e) {
             material.onBeforeCompile = (shader, rendererRef) => {
                 if (previous) previous(shader, rendererRef);
                 Object.assign(shader.uniforms, uniforms);
+                if (ringShadow) {
+                    Object.assign(shader.uniforms, system.shadow);
+                    shader.fragmentShader = RING_SHADOW_GLSL + '\n' + shader.fragmentShader;
+                }
                 shader.vertexShader = 'varying vec3 vEclipseWorld;\n' + shader.vertexShader.replace(
                     '#include <project_vertex>',
                     '#include <project_vertex>\nvEclipseWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;'
@@ -842,18 +912,18 @@ self.onmessage = function(e) {
                     // 受光材质：只压暗太阳直射光，环境光和地球夜灯不受影响
                     shader.fragmentShader = shader.fragmentShader.replace(
                         '#include <lights_fragment_end>',
-                        '#include <lights_fragment_end>\nfloat eclLit = eclipseShadow(vEclipseWorld);\nreflectedLight.directDiffuse *= eclLit;\nreflectedLight.directSpecular *= eclLit;'
+                        '#include <lights_fragment_end>\nfloat eclLit = uSolarLight * eclipseShadow(vEclipseWorld)' + (ringShadow ? ' * ringTransmission(vEclipseWorld)' : '') + ';\nreflectedLight.directDiffuse *= eclLit;\nreflectedLight.directSpecular *= eclLit;'
                     );
                 } else {
                     // 不受光材质（土星环贴图）：直接压暗颜色
                     shader.fragmentShader = shader.fragmentShader.replace(
                         '#include <fog_fragment>',
-                        'gl_FragColor.rgb *= mix(0.2, 1.0, eclipseShadow(vEclipseWorld));\n#include <fog_fragment>'
+                        'gl_FragColor.rgb *= sqrt(uSolarLight) * mix(0.2, 1.0, eclipseShadow(vEclipseWorld));\n#include <fog_fragment>'
                     );
                 }
             };
             // 地球材质还有昼夜着色器，缓存键必须区分，否则不同材质会错用同一个编译结果
-            const cacheKey = 'eclipse|' + (previous ? previous.toString() : '');
+            const cacheKey = (ringShadow ? 'rings|' : 'eclipse|') + (previous ? previous.toString() : '');
             material.customProgramCacheKey = () => cacheKey;
             material.needsUpdate = true;
             eclipseReceivers.push({ uniforms, occluders });
@@ -897,6 +967,7 @@ self.onmessage = function(e) {
         }
 
         function updateEclipseShadows() {
+            updateSystemLights();
             const sunRadius = (sun && sun.geometry && sun.geometry.parameters ? sun.geometry.parameters.radius : 1) * (sun ? sun.scale.x : 1);
             for (const receiver of eclipseReceivers) {
                 receiver.uniforms.uSunRadius.value = sunRadius;
@@ -932,9 +1003,7 @@ self.onmessage = function(e) {
             const sunMaterial = new THREE.ShaderMaterial({ /* ... NO CHANGE ... */
                 uniforms: {
                     time: shaderUniforms.time,
-                    uColor1: { value: new THREE.Color(0xFF8C00) },
-                    uColor2: { value: new THREE.Color(0xFFD700) },
-                    uColor3: { value: new THREE.Color(0xFF4500) }
+                    uExtremeUV: shaderUniforms.extremeUV
                 },
                 // ✨ 太阳表面：用球面三维坐标采样噪声（没有贴图接缝、两极不挤压），叠加
                 // 大尺度对流 + 细密米粒组织 + 偶尔出现的黑子，再做"临边昏暗"（中心亮、边缘暗而偏红）。
@@ -952,9 +1021,7 @@ self.onmessage = function(e) {
                 `,
                 fragmentShader: `
                     uniform float time;
-                    uniform vec3 uColor1;
-                    uniform vec3 uColor2;
-                    uniform vec3 uColor3;
+                    uniform bool uExtremeUV;
                     varying vec3 vSunPos;
                     varying vec3 vSunNormal;
                     varying vec3 vSunView;
@@ -967,6 +1034,20 @@ self.onmessage = function(e) {
                         // 明亮的活动区斑块，暗色细丝，边缘一圈更亮的辉光。
                         vec3 p = vSunPos;
                         float t = time;
+                        if (!uExtremeUV) {
+                            // Visible-light illustration. A photospheric disk has
+                            // limb darkening. Keep granulation subtle.
+                            vec3 n = normalize(p);
+                            float mu = clamp(dot(normalize(vSunNormal), normalize(vSunView)), 0.0, 1.0);
+                            float convection = noise2(n * 9.0 + t * 0.003);
+                            float grain = snoise(n * 72.0 + convection + t * 0.014);
+                            float spots = smoothstep(0.65, 0.85, noise2(n * 5.0) + 0.12 * grain);
+                            float textureLight = 1.0 + 0.047 * convection + 0.029 * grain - 0.48 * spots;
+                            vec3 disk = vec3(1.0, 0.977, 0.924) * textureLight;
+                            disk *= sqrt(0.40 + 0.60 * mu);
+                            gl_FragColor = vec4(disk, 1.0);
+                            return;
+                        }
                         // 扭曲噪声（domain warping）：先用一层噪声把坐标"拧"一下，再采样，得到被拉扯、翻卷的流体纹理
                         // （这里用 2–4 层的轻量噪声叠加，完整 6 层 fbm 叠太多次会让部分显卡编译失败）
                         vec3 warp = vec3(
@@ -1038,7 +1119,7 @@ self.onmessage = function(e) {
 
             const lensflare = new THREE.Lensflare(); /* ... NO CHANGE ... */
             // 只保留柔和的主光晕；原来的六边形/圆环"鬼影"像贴纸，太阳在画面中央时会直接盖在日面上
-            sunPrimaryFlareElement = new THREE.LensflareElement(textureFlare0, 700, 0, pointLight.color);
+            sunPrimaryFlareElement = new THREE.LensflareElement(textureFlare0, 700, 0, new THREE.Color(0x797266));
             lensflare.addElement(sunPrimaryFlareElement);
             lensflare.name = "sunLensflareSystem";
             pointLight.add(lensflare);
@@ -1048,7 +1129,7 @@ self.onmessage = function(e) {
             // 并沿径向加入缓慢流动的噪声"冕流"，替代原来静止的渐变贴图。
             const CORONA_EXTENT = 4.0; // 平面半宽 = 4 倍太阳半径
             const coronaMaterial = new THREE.ShaderMaterial({
-                uniforms: { time: shaderUniforms.time, uExtent: { value: CORONA_EXTENT } },
+                uniforms: { time: shaderUniforms.time, uExtremeUV: shaderUniforms.extremeUV, uExtent: { value: CORONA_EXTENT } },
                 vertexShader: `
                     varying vec2 vCoronaUv;
                     void main() {
@@ -1059,6 +1140,7 @@ self.onmessage = function(e) {
                 fragmentShader: `
                     uniform float time;
                     uniform float uExtent;
+                    uniform bool uExtremeUV;
                     varying vec2 vCoronaUv;
                     ${const_shader_noise_functions}
                     void main() {
@@ -1067,6 +1149,12 @@ self.onmessage = function(e) {
                         if (r < 0.98) discard;
                         vec2 dir = q / r;
                         float h = r - 1.0;
+                        if (!uExtremeUV) {
+                            // Subtle camera glare, not a constant visible corona.
+                            float veil = 0.34 * exp(-max(h, 0.0) * 6.0) + 0.12 * exp(-max(h, 0.0) * 1.8);
+                            gl_FragColor = vec4(1.0, 0.94, 0.78, veil);
+                            return;
+                        }
                         // 冕流：沿径向拉长的噪声，缓慢向外流动
                         float streamer = fbm(vec3(dir * 2.6, h * 0.9 - time * 0.06)) * 0.5 + 0.5;
                         streamer = mix(0.55, 1.35, smoothstep(0.35, 0.8, streamer));
@@ -1203,6 +1291,68 @@ self.onmessage = function(e) {
             return texture;
         }
 
+        // Equatorial, polar, and second equatorial semi-axes in km.
+        // NAIF pck00011 BODY*_RADII; Haumea uses the 2017 occultation solution
+        // (Ortiz et al., doi:10.1038/nature24051), an approximate shape.
+        const BODY_AXES_KM = {
+            Jupiter: [71492, 66854, 71492], Saturn: [60268, 54364, 60268],
+            Uranus: [25559, 24973, 25559], Neptune: [24764, 24341, 24764],
+            Haumea: [1161, 513, 852]
+        };
+        // Radial extent of the drawn bands. Faint outer dust is omitted.
+        // PDS Ring-Moon Systems Node, https://pds-rings.seti.org/
+        const RING_BOUNDS_KM = {
+            Jupiter: [100000, 129100], Saturn: [66900, 140612],
+            Uranus: [41000, 51350], Neptune: [41000, 62941], Haumea: [2252, 2322]
+        };
+
+        // IAU pole directions near J2000, in equatorial degrees. The mesh spins
+        // positively about +Y, so reverse the pole for retrograde Venus/Uranus.
+        // Approximate fixed poles (NAIF pck00011), not an attitude ephemeris.
+        const PLANET_POLES = {
+            Mercury: [281.0103, 61.4155], Venus: [272.76, 67.16],
+            Mars: [317.68, 52.89], Jupiter: [268.0566, 64.4953],
+            Saturn: [40.589, 83.537], Uranus: [257.311, -15.175], Neptune: [299.36, 43.46]
+        };
+        const sceneNorth = new THREE.Vector3(0, 1, 0);
+        const poleVector = new THREE.Vector3();
+
+        function setEarthPole(group, jd = 2451545) {
+            // Invert the mean-equator transform used by sky-horizon.js (IAU 1976).
+            // Precession changes the pole, not the ecliptic frame of the Moon.
+            const t = (jd - 2451545) / 36525;
+            const s = t * Math.PI / (180 * 3600);
+            const zeta = (2306.2181 + 0.30188*t + 0.017998*t*t) * s;
+            const theta = (2004.3109 - 0.42665*t - 0.041833*t*t) * s;
+            SkyGalaxy.equatorialToScene(-zeta, Math.PI/2 - theta, poleVector);
+            group.quaternion.setFromUnitVectors(sceneNorth, poleVector);
+        }
+
+        function orientEquator(group, data) {
+            if (data.isEarth) return setEarthPole(group);
+            const pole = PLANET_POLES[data.name];
+            if (!pole) {
+                group.rotation.z = data.axialTilt;
+                return;
+            }
+            const rad = Math.PI / 180;
+            SkyGalaxy.equatorialToScene(pole[0] * rad, pole[1] * rad, poleVector);
+            if (data.isVenus || data.isUranus) poleVector.negate();
+            group.quaternion.setFromUnitVectors(sceneNorth, poleVector);
+        }
+
+        // Sample the locus in eccentric anomaly, not in time. This also keeps
+        // highly eccentric orbits smooth at periapsis without any iteration.
+        function ellipseGeometry(a, e) {
+            const points = [];
+            const b = a * Math.sqrt(1 - e*e);
+            for (let i = 0; i <= 128; i++) {
+                const E = i * Math.PI / 64;
+                points.push(new THREE.Vector2(a * (Math.cos(E) - e), -b * Math.sin(E)));
+            }
+            return new THREE.BufferGeometry().setFromPoints(points);
+        }
+
         function createPlanet(planetData) { // userData now includes metric data from planetData
             const upgrades = [];
             let planetMaterial;
@@ -1251,10 +1401,9 @@ self.onmessage = function(e) {
                             vec3 sunDirDN = normalize(-vWorldPosDN);
                             float facingDN = dot(vWorldNormalDN, sunDirDN);
                             // facingDN > 0 = 白天，< 0 = 夜晚；用 smoothstep 平滑过渡（晨昏线）
-                            float nightMixDN = smoothstep(0.15, -0.05, facingDN);
+                            float nightMixDN = 1.0 - smoothstep(-0.16, 0.02, facingDN);
                             vec3 nightColDN = texture2D(nightMap, vUvDN).rgb;
-                            // 把夜晚灯光以自发光形式叠加（亮度 2.5 倍让灯火更明显）
-                            totalEmissiveRadiance += nightColDN * nightMixDN * 2.5;`
+                            totalEmissiveRadiance += nightColDN * nightMixDN * 1.25;`
                         );
                     };
                 }
@@ -2599,6 +2748,8 @@ self.onmessage = function(e) {
             const planetGeometry = lowDetailMode ? new THREE.SphereGeometry(visualRadius, 48, 48) : new THREE.SphereGeometry(visualRadius, 96, 64);
             const planetMesh = new THREE.Mesh(planetGeometry, planetMaterial);
             planetMesh.name = planetData.name;
+            const axes = BODY_AXES_KM[planetData.name];
+            if (axes) planetMesh.scale.set(...axes).divideScalar(planetData.radiusMetric);
             if (upgrades.length && !saveDataEnabled) {
                 planetMesh.onBeforeRender = () => {
                     const distance = moonPosition.setFromMatrixPosition(planetMesh.matrixWorld).distanceTo(camera.position);
@@ -2613,14 +2764,29 @@ self.onmessage = function(e) {
             // 行星表面接收自己卫星的影子（如木卫一投在木星上的黑点）；卫星创建时会加入这个数组
             const planetOccluders = [];
             planetMesh.userData.eclipseOccluders = planetOccluders;
-            addEclipseShadows(planetMaterial, planetOccluders);
+            // Suppress the strong false-color contrast of the legacy ice
+            // giant maps. Keep spatial cloud variation in linear light.
+            if (planetData.isNeptune || planetData.isUranus) {
+                planetMaterial.onBeforeCompile = shader => {
+                    shader.uniforms.iceBase = { value: planetData.isNeptune
+                        ? new THREE.Vector3(0.30, 0.51, 0.59)
+                        : new THREE.Vector3(0.355, 0.565, 0.588) };
+                    shader.uniforms.mapLuma = { value: planetData.isNeptune ? 0.113 : 0.54 };
+                    shader.fragmentShader = 'uniform vec3 iceBase; uniform float mapLuma;\n' +
+                        shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                            float cloudLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                            diffuseColor.rgb = iceBase * clamp(1.0 + 0.30 * (cloudLuma / mapLuma - 1.0), 0.72, 1.45);`);
+                };
+            }
+            const systemLight = createSystemLight(planetMesh);
+            addEclipseShadows(planetMaterial, planetOccluders, systemLight, true);
             
  
             
-            // 为矮行星增加发光效果以提高可见度
+            // A very small lift keeps dwarf planets selectable on a dark background.
             if (planetData.type === "Dwarf Planet") {
                 planetMaterial.emissive = new THREE.Color(planetData.color);
-                planetMaterial.emissiveIntensity = 0.15;
+                planetMaterial.emissiveIntensity = 0.025;
             }
 
             // 地球独立云层（Phase 2）：在地球本体外套一个稍大一点的透明球，贴上 2k_earth_clouds.jpg
@@ -2630,7 +2796,7 @@ self.onmessage = function(e) {
                 cloudsTex.encoding = THREE.sRGBEncoding;
                 cloudsTex.wrapS = THREE.RepeatWrapping;
                 cloudsTex.wrapT = THREE.RepeatWrapping;
-                const cloudsGeometry = new THREE.SphereGeometry(visualRadius * 1.012, 48, 48);
+                const cloudsGeometry = new THREE.SphereGeometry(visualRadius * 1.003, 96, 64);
                 const cloudsMaterial = new THREE.MeshStandardMaterial({
                     map: cloudsTex,
                     alphaMap: cloudsTex,    // 同一张图既作色彩又作 alpha：白云不透明，黑色背景透明
@@ -2640,6 +2806,7 @@ self.onmessage = function(e) {
                     roughness: 0.95,
                     metalness: 0.0
                 });
+                addEclipseShadows(cloudsMaterial, planetOccluders, systemLight);
                 const cloudsMesh = new THREE.Mesh(cloudsGeometry, cloudsMaterial);
                 cloudsMesh.name = "EarthClouds";
                 cloudsMesh.castShadow = false;
@@ -2649,15 +2816,16 @@ self.onmessage = function(e) {
                 planetMesh.userData.earthCloudsMesh = cloudsMesh;
             }
 
-            const axialTiltGroup = new THREE.Object3D(); /* ... NO CHANGE ... */
-            axialTiltGroup.rotation.z = planetData.axialTilt;
+            const axialTiltGroup = new THREE.Object3D();
+            orientEquator(axialTiltGroup, planetData);
             axialTiltGroup.add(planetMesh);
 
             // A numeric tap target needs no transparent mesh or draw call.
             if (visualRadius < 1.5) planetData.pickRadius = Math.max(visualRadius * 6, 2.5);
 
 
-            const orbitPivot = new THREE.Object3D();  /* ... NO CHANGE ... */
+            // The orbit pivot carries the translation but no obliquity.
+            const orbitPivot = new THREE.Object3D();
             scene.add(orbitPivot);
             orbitPivot.add(axialTiltGroup);
 
@@ -2898,13 +3066,23 @@ self.onmessage = function(e) {
                     moonData.focusMesh = moonMesh;
                     deferMoonMap(moonMesh);
                     // 卫星进入母星影子时会变暗（月食），同时它也会把影子投到母星上
-                    addEclipseShadows(moonMaterial, [planetMesh]);
+                    addEclipseShadows(moonMaterial, [planetMesh], systemLight);
                     if (planetMesh.userData.eclipseOccluders && planetMesh.userData.eclipseOccluders.length < ECLIPSE_MAX_OCCLUDERS) planetMesh.userData.eclipseOccluders.push(moonMesh);
                     
  
 
                     const moonOrbitPivot = new THREE.Object3D();
-                    axialTiltGroup.add(moonOrbitPivot);
+                    if (moonData.name === 'Moon') {
+                        // JPL mean elements, J2000 ecliptic. The calendar covers
+                        // planets only, so this is an illustrative lunar orbit.
+                        // https://ssd.jpl.nasa.gov/sats/elem/
+                        const rad = Math.PI / 180;
+                        moonOrbitPivot.rotation.set(5.16 * rad, 125.08 * rad, 0, 'YXZ');
+                        moonOrbitPivot.rotateY(318.15 * rad);
+                        orbitPivot.add(moonOrbitPivot);
+                    } else {
+                        axialTiltGroup.add(moonOrbitPivot);
+                    }
 
                     moonOrbitPivot.add(moonMesh);
 
@@ -2930,26 +3108,10 @@ self.onmessage = function(e) {
                     });
 
                     const moonOrbitLineMat = new THREE.LineBasicMaterial({ color: 0x444444, transparent: true, opacity: 0.3 });
-                    const moonPoints = [];
-                    const moon_e = moonData.e || 0;
-                    const moon_a = moonData.orbitRadius;
-                    for (let i = 0; i <= 128; i++) {
-                        const M = (i / 128) * Math.PI * 2;
-                        let r = moon_a;
-                        if (moon_e > 0.0001) {
-                            let E = M;
-                            for (let j = 0; j < 7; j++) { E = M + moon_e * Math.sin(E); }
-                            r = moon_a * (1 - moon_e * Math.cos(E));
-                            let trueAnomaly = 2 * Math.atan2(Math.sqrt(1 + moon_e) * Math.sin(E / 2), Math.sqrt(1 - moon_e) * Math.cos(E / 2));
-                            moonPoints.push(new THREE.Vector2(r * Math.cos(trueAnomaly), -r * Math.sin(trueAnomaly)));
-                        } else {
-                            moonPoints.push(new THREE.Vector2(r * Math.cos(M), -r * Math.sin(M)));
-                        }
-                    }
-                    const moonOrbitGeom = new THREE.BufferGeometry().setFromPoints(moonPoints);
+                    const moonOrbitGeom = ellipseGeometry(moonData.orbitRadius, moonData.e || 0);
                     const moonOrbitLine = new THREE.Line(moonOrbitGeom, moonOrbitLineMat);
                     moonOrbitLine.rotation.x = Math.PI / 2;
-                    axialTiltGroup.add(moonOrbitLine);
+                    moonOrbitPivot.add(moonOrbitLine);
                     
                     // Store moon orbit line reference for glow toggle
                     moonOrbitLine.userData = { isMoonOrbit: true };
@@ -2983,20 +3145,20 @@ self.onmessage = function(e) {
                         varying vec3 vPositionWorld;
                         void main() {
                             vec3 viewDirection = normalize(viewVector - vPositionWorld);
-                            float intensity = pow( 1.0 - abs(dot(vNormalWorld, viewDirection)), 3.0 );
-                            intensity = clamp(intensity * 1.5, 0.0, 1.0);
-                            gl_FragColor = vec4( glowColor, intensity * 0.8 );
+                            vec3 outward = normalize(vNormalWorld);
+                            vec3 sunward = normalize(-vPositionWorld);
+                            float cosine = clamp(dot(outward, viewDirection), 0.0, 1.0);
+                            float rim = pow(1.0 - cosine, 3.6);
+                            float sunlit = smoothstep(-0.18, 0.28, dot(outward, sunward));
+                            float intensity = rim * mix(0.015, 0.68, sunlit);
+                            gl_FragColor = vec4(glowColor, intensity);
                         }
                     `,
-                    side: THREE.BackSide,
+                    side: THREE.FrontSide,
                     blending: THREE.AdditiveBlending,
                     transparent: true,
                     depthWrite: false
                 });
-                 if (planetData.isVenus || planetData.isTitan) {
-                    let alphaFactor = planetData.isVenus ? 0.95 : (planetData.isTitan ? 0.9 : 0.8);
-                    atmosphereMaterial.fragmentShader = atmosphereMaterial.fragmentShader.replace('intensity * 0.8',`intensity * ${alphaFactor.toFixed(2)}`);
-                }
                 const atmosphereMesh = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
                 // 设置大气层mesh的userData，与主行星相同，这样点击大气层时也能显示信息卡片
                 atmosphereMesh.userData = planetData;
@@ -3005,17 +3167,14 @@ self.onmessage = function(e) {
 
 
             if (planetData.hasRings) { 
-                let ringGeometry, ringMaterial, ringInner = visualRadius * 1.35, ringOuter = visualRadius * 2.7;
+                const km = visualRadius / planetData.radiusMetric;
+                const [ringInner, ringOuter] = RING_BOUNDS_KM[planetData.name].map(r => r * km);
+                let ringMaterial;
                 const ringSegments = 128; // 环的角向分段数（越多越圆滑）
 
-                // 根据行星类型创建不同的环系统
-                switch (planetData.ringType || "saturn") {
+                const ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments);
+                switch (planetData.ringType) {
                     case "saturn": {
-                        // 土星环 - 用真实 NASA 贴图（含 alpha 通道）
-                        ringInner = visualRadius * 1.35;
-                        ringOuter = visualRadius * 2.7;
-                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
-                        // 加载真实环贴图
                         const ringTex = new THREE.TextureLoader().load(EXTRA_TEXTURES.saturnRing,
                             undefined, undefined,
                             () => {
@@ -3033,7 +3192,7 @@ self.onmessage = function(e) {
                         ringTex.encoding = THREE.sRGBEncoding;
                         ringMaterial = new THREE.MeshBasicMaterial({
                             map: ringTex,
-                            alphaMap: ringTex,    // 同一张图既做颜色又做透明（亮处=粒子密集，暗处=空隙）
+                            // PNG alpha already stores the gaps and translucency.
                             transparent: true,
                             side: THREE.DoubleSide,
                             depthWrite: false
@@ -3041,37 +3200,17 @@ self.onmessage = function(e) {
                         break;
                     }
                         
-                    case "uranus":
-                        // 天王星环 - 暗淡细窄
-                        ringInner = visualRadius * 1.64;
-                        ringOuter = visualRadius * 2.05;
-                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
-                        ringMaterial = createRingMaterial("uranus", visualRadius);
+                    case "haumea":
+                        ringMaterial = new THREE.MeshBasicMaterial({
+                            color: 0xaaa498, transparent: true, opacity: 0.47,
+                            side: THREE.DoubleSide, depthWrite: false
+                        });
                         break;
-                        
-                    case "neptune":
-                        // 海王星环 - 非常暗淡，有弧段
-                        ringInner = visualRadius * 1.6;
-                        ringOuter = visualRadius * 2.2;
-                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
-                        ringMaterial = createRingMaterial("neptune", visualRadius);
-                        break;
-                        
-                    case "jupiter":
-                        // 木星环 - 非常暗淡，主要由尘埃组成
-                        ringInner = visualRadius * 1.2;
-                        ringOuter = visualRadius * 1.8;
-                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
-                        ringMaterial = createRingMaterial("jupiter", visualRadius);
-                        break;
-                        
                     default:
-                        ringGeometry = new THREE.RingGeometry(ringInner, ringOuter, ringSegments, 10, 0, Math.PI * 2);
-                        ringMaterial = createRingMaterial("saturn", visualRadius);
+                        ringMaterial = createRingMaterial(planetData.ringType, visualRadius);
                 }
 
-                // 统一把四颗巨行星 RingGeometry 的平面矩形 UV 改为极坐标 UV（u=径向内到外，v=圆周角），
-                // 修复此前木星/天王星/海王星把条带贴图当方桌布平铺在圆环上的问题
+                // Radial maps use U for radius and V for azimuth.
                 {
                     const pos = ringGeometry.attributes.position;
                     const uv = ringGeometry.attributes.uv;
@@ -3087,39 +3226,15 @@ self.onmessage = function(e) {
                 
                 const ringMesh = new THREE.Mesh(ringGeometry, ringMaterial);
                 // 行星投在自己环上的影子（土星照片里最经典的那块暗区）
-                addEclipseShadows(ringMaterial, [planetMesh]);
+                addEclipseShadows(ringMaterial, [planetMesh], systemLight);
+                systemLight.ring = ringMesh;
                 ringMesh.rotation.x = Math.PI / 2;
                 // 光环挂在 axialTiltGroup 上（已随行星赤道倾角倾斜，与规则卫星轨道严格共面，且不会随行星表面高速自转而乱甩）
                 axialTiltGroup.add(ringMesh);
                 const ringOwner = celestialObjects.find(o => o.mesh === planetMesh);
                 if (ringOwner) ringOwner.ringMesh = ringMesh;
             }
-            // Use planetData.orbitRadius for orbit line (scene units)
-            // 创建与实际运动机制完全一致的轨道线
-            const points = [];
-            const a = planetData.orbitRadius;
-            const e = planetData.e;
-            
-            for (let i = 0; i <= 128; i++) {
-                const M = (i / 128) * 2 * Math.PI; // Mean Anomaly
-                let r = a;
-                
-                if (e > 0.0001) {
-                    let E = M; // Eccentric Anomaly
-                    for (let k = 0; k < 7; k++) { E = M + e * Math.sin(E); }
-                    r = a * (1 - e * Math.cos(E));
-                    let trueAnomaly = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
-                    const x = r * Math.cos(trueAnomaly);
-                    const y = -r * Math.sin(trueAnomaly);
-                    points.push(new THREE.Vector2(x, y));
-                } else {
-                    const x = r * Math.cos(M);
-                    const y = -r * Math.sin(M);
-                    points.push(new THREE.Vector2(x, y));
-                }
-            }
-            
-            const orbitLineGeometry = new THREE.BufferGeometry().setFromPoints(points);
+            const orbitLineGeometry = ellipseGeometry(planetData.orbitRadius, planetData.e || 0);
             const orbitLineMaterial = new THREE.LineBasicMaterial({ color: 0x282828, transparent: true, opacity: 0.25 });
             const orbitLine = new THREE.Line(orbitLineGeometry, orbitLineMaterial);
             orbitLine.rotation.x = Math.PI / 2;
@@ -3742,13 +3857,16 @@ self.onmessage = function(e) {
                 pixelRatio: renderer.getPixelRatio(),
                 renderer,
                 bakeSize: activeQuality === 'low' ? 768 : activeQuality === 'balanced' ? 1024 : 1536,
-                spikes: !lowDetailMode,
+                spikes: false,
+                intensity: 0.80,
+                starGain: 0.95,
                 constellations: !!window.SkyCatalog,
                 constellationMode: 'off',
                 dataMaps: false
             });
             sky.name = "starfield";
             skyGalaxyObject = sky;
+            sky.userData.exposure = 0.61;
             starTwinkleUniforms = sky.userData.setPixelRatio;
             scene.add(sky);
         }
@@ -4088,7 +4206,7 @@ self.onmessage = function(e) {
         function flyToOverview() {
             releaseTracking();
             controls.minDistance = 20;
-            const destination = isRealDistance() ? { x: 0, y: 900, z: 1700 } : { x: 0, y: 100, z: 200 };
+            const destination = isRealDistance() ? { x: 0, y: 900, z: 1700 } : { x: 0, y: 130, z: 182 };
             const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1050;
             activeCameraTweens = [
                 new TWEEN.Tween(camera.position).to(destination, duration).easing(TWEEN.Easing.Quadratic.InOut).start(),
@@ -4192,6 +4310,7 @@ self.onmessage = function(e) {
             setStarMapEnabled: (enabled, style) => {
                 starMapEnabled = Boolean(enabled);
                 if (style === 'focus' || style === 'all') starMapStyle = style;
+                skyGalaxyObject?.userData.setSpikes?.(starMapEnabled && !lowDetailMode);
                 if (starMapEnabled) skyGalaxyObject?.userData.loadDataMaps?.();
                 if (!starMapEnabled) {
                     if (hoverPointerFrame) cancelAnimationFrame(hoverPointerFrame);
@@ -4285,8 +4404,11 @@ self.onmessage = function(e) {
                         distance = isRealSize() ? objectRadius * 6 : Math.max(objectRadius * 4, 60); // 太阳保留较远距离
                         controls.minDistance = isRealSize() ? objectRadius * 1.5 : 20;
                     } else {
-                        const framing = data.isSaturn ? 5.5 : data.isUranus || data.isNeptune ? 4.4 : 2.5;
-                        distance = objectRadius * (compactExplorer.matches || camera.aspect < 1 ? framing : 2.5);
+                        // frameExplorerView normalizes the smaller unobscured
+                        // viewport dimension. Fit the entire ring with a margin.
+                        const ring = RING_BOUNDS_KM[tempObj.name];
+                        const diskRadius = ring ? objectRadius * ring[1] / BODY_AXES_KM[tempObj.name][0] : 0;
+                        distance = Math.max(objectRadius * 2.5, diskRadius * 2.28);
                         controls.minDistance = Math.max(1e-5, objectRadius * 1.2);
                     }
 
@@ -4294,6 +4416,16 @@ self.onmessage = function(e) {
                     // 镜头飞行每一帧都追着天体的"实时位置"插值，而不是飞向预测的终点：
                     // 真实大小模式下镜头只离行星千分之几个单位，预测哪怕差 1% 都会让镜头停在很远的地方
                     const preferredOffset = camera.position.clone().sub(controls.target);
+                    // Avoid looking straight along Saturn's rings when first
+                    // framing it. Move only the camera, never tilt the system.
+                    if (data.isSaturn && preferredOffset.lengthSq() > 1e-6) {
+                        const axis = sceneNorth.clone().applyQuaternion(tempObj.parent.quaternion);
+                        const facing = preferredOffset.normalize().dot(axis);
+                        if (Math.abs(facing) < 0.35) {
+                            const sign = axis.dot(targetPosition) > 0 ? -1 : 1;
+                            preferredOffset.addScaledVector(axis, sign * 0.5 - facing);
+                        }
+                    }
                     const offset = data.type === "Star"
                         ? (preferredOffset.lengthSq() < 1e-4 ? new THREE.Vector3(0, 0, 1) : preferredOffset.normalize()).multiplyScalar(distance)
                         : sunlitFocusOffset(targetPosition, preferredOffset, distance);
@@ -4341,7 +4473,12 @@ self.onmessage = function(e) {
             function consider(mesh, bodyRadius, hitRadius = 0, irregular = false) {
                 center.setFromMatrixPosition(mesh.matrixWorld);
                 const d2 = raycaster.ray.distanceSqToPoint(center);
-                const radius = Math.max(bodyRadius, camera.position.distanceToSquared(center) > hitRadius*hitRadius ? hitRadius : 0);
+                // Keep the edge of a tracked disk easy to tap even when a
+                // thinner atmosphere reveals a little more of the background.
+                const dCamera2 = camera.position.distanceToSquared(center);
+                const padding = event.pointerType === 'touch' && trackedObject === mesh
+                    ? 4 * 2 * Math.sqrt(dCamera2) / (innerHeight * camera.projectionMatrix.elements[5]) : 0;
+                const radius = Math.max(bodyRadius + padding, dCamera2 > hitRadius*hitRadius ? hitRadius : 0);
                 if (d2 > radius*radius || radius <= 0) return;
                 const score = d2 / (radius*radius);
                 if (score >= bestScore) return;
@@ -4476,8 +4613,12 @@ self.onmessage = function(e) {
             const calendar = document.getElementById('calendar');
             const card = calendar?.offsetHeight ? calendar : guide.classList.contains('touring') ? guide : document.getElementById('info-panel');
             if (!card.offsetHeight) {
-                camera.zoom = Math.min(1, camera.aspect);
-                camera.clearViewOffset();
+                // Keep the Sun centred in the usable sky when the desktop
+                // explorer is docked. The camera still covers the full canvas.
+                const inset = !compactExplorer.matches && guide.offsetWidth ? guide.offsetLeft + guide.offsetWidth : 0;
+                camera.zoom = Math.min(1, (width - inset) / height);
+                if (inset) camera.setViewOffset(width, height, -inset / 2, 0, width, height);
+                else camera.clearViewOffset();
                 return;
             }
             let left = 0, right = width, bottom = height;
@@ -4506,6 +4647,42 @@ self.onmessage = function(e) {
 
         // 根据平近点角把天体摆到椭圆轨道真实位置上（不旋转父节点 pivot.rotation.y，从而保持行星地轴北极指向、
         // 光环平面空间姿态恒定，且不把公转角速度错误叠加到恒星自转或潮汐锁定卫星上）
+        // Solve M = E - e sin(E) with a safeguarded Newton iteration. The
+        // previous fixed-point pass was fine for planets but did not converge
+        // reliably for the near-parabolic example comets.
+        function solveEccentricAnomaly(meanAnomaly, eccentricity) {
+            const pi = Math.PI;
+            const twoPi = pi * 2;
+            const M = (((meanAnomaly + pi) % twoPi) + twoPi) % twoPi - pi;
+            const e = Math.max(0, Math.min(0.999999999999, eccentricity));
+            let lo = -pi;
+            let hi = pi;
+            let E = M + e * Math.sin(M);
+            if (!(E > lo && E < hi)) E = M;
+
+            for (let i = 0; i < 14; i++) {
+                const f = E - e * Math.sin(E) - M;
+                if (Math.abs(f) <= 1e-13) return E;
+                if (f > 0) hi = E;
+                else lo = E;
+                const candidate = E - f / (1 - e * Math.cos(E));
+                E = Number.isFinite(candidate) && candidate > lo && candidate < hi
+                    ? candidate
+                    : (lo + hi) / 2;
+            }
+
+            // The bracket makes the result deterministic even in the unlikely
+            // case that Newton's method has not reached the requested tolerance.
+            for (let i = 0; i < 64; i++) {
+                E = (lo + hi) / 2;
+                const f = E - e * Math.sin(E) - M;
+                if (Math.abs(f) <= 1e-13) return E;
+                if (f > 0) hi = E;
+                else lo = E;
+            }
+            return E;
+        }
+
         function updateOrbitalPosition(obj) {
             if (obj.calendarOrbit && window.SolarTimeline.place(obj)) return;
             if (obj.meanAnomaly === undefined) obj.meanAnomaly = 0;
@@ -4519,14 +4696,13 @@ self.onmessage = function(e) {
             let trueAnomaly = M_wrapped;
 
             if (e > 0.0001) {
-                let E = M_wrapped; // Eccentric Anomaly
-                for (let i = 0; i < 7; i++) { E = M_wrapped + e * Math.sin(E); }
+                const E = solveEccentricAnomaly(M_wrapped, e);
                 r = a * (1 - e * Math.cos(E));
                 trueAnomaly = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
             }
             obj.trueAnomaly = trueAnomaly;
 
-            const positionedObject = obj.axialTiltGroup || obj.mesh;
+            const positionedObject = obj.isPlanet ? obj.pivot : obj.mesh;
             if (positionedObject) {
                 positionedObject.position.x = r * Math.cos(trueAnomaly);
                 positionedObject.position.z = -r * Math.sin(trueAnomaly);
@@ -4713,6 +4889,13 @@ self.onmessage = function(e) {
                 // 正对太阳中心（夹角 < ~15°）俯瞰太阳系时抑制自动聚光灯，保持初始太阳系画面纯净；视线移向周围星空时自动浮现
                 const camLen = camera.position.length() || 1;
                 const toSunDot = -(_skyViewDir.x * camera.position.x + _skyViewDir.y * camera.position.y + _skyViewDir.z * camera.position.z) / camLen;
+                // Keep the chart legible. In the unassisted view, attenuate
+                // faint stars gradually when looking into a bright Sun.
+                const glare = _sunOcclusionVisible ? THREE.MathUtils.smoothstep(toSunDot, 0.78, 1) : 0;
+                const skyExposure = starMapEnabled ? 1 : 0.90 - 0.29 * glare;
+                const skyInfo = skyGalaxyObject.userData;
+                skyInfo.exposure += (skyExposure - skyInfo.exposure) * (1 - Math.exp(-5 * frameDelta));
+                skyInfo.setFade(skyInfo.exposure);
                 const gazeForSpotlight = toSunDot > 0.966 ? null : _skyViewDir;
                 skyGalaxyObject.userData.updateConstellations(frameDelta, gazeForSpotlight, isOrbitDragging);
                 const labelEl = document.getElementById('sky-constellation-label');
@@ -4848,7 +5031,7 @@ self.onmessage = function(e) {
                 if (realDaysPerSecond > 0) {
                     const yearSeconds = 365.256 / realDaysPerSecond;
                     const fmt = s => s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
-                    text = isZh ? `真实周期 · 地球年 ≈ ${fmt(yearSeconds)}` : `Real ratios · Earth year ≈ ${fmt(yearSeconds)}`;
+                    text = isZh ? `地球年 ≈ ${fmt(yearSeconds)}` : `Earth year ≈ ${fmt(yearSeconds)}`;
                 }
                 if (status) status.textContent = window.SolarTimeline?.active()
                     ? (isZh ? '行星日历已接管时间' : 'Planet calendar active') : text;

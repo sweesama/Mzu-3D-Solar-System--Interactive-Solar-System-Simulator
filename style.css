@@ -1067,3 +1067,89 @@ body.embed-mode #clean-view-exit { display: none !important; }
     #experience-panel:not([hidden]) { animation: reveal-guide 0.22s ease-out; }
     @keyframes reveal-guide { from { opacity: 0; translate: 0 24px; } }
 }
+
+/* Official deep-sky observation disclosure. The image stays unset until the
+   user opens the details element, so selecting a target never preloads a plate. */
+.info-observation {
+    margin: 10px 0 8px;
+    border: 1px solid rgba(150, 180, 232, 0.24);
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(25, 38, 64, 0.5), rgba(10, 15, 28, 0.7));
+    overflow: hidden;
+}
+.info-observation > summary {
+    padding: 8px 11px;
+    color: #dce8ff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 650;
+    list-style-position: inside;
+}
+.info-observation > summary:hover { color: #ffe59e; }
+.info-observation-body { padding: 0 11px 11px; }
+.info-observation-heading {
+    margin: 0 0 7px !important;
+    color: #fff2c6;
+    font-size: 12px;
+    font-weight: 650;
+}
+#solar-band-toggle { min-height: 36px; padding-inline: 12px; margin-block: 4px; }
+.observation-zoom {
+    position: relative; display: block; width: 100%; padding: 0; border: none;
+    background: transparent; cursor: zoom-in; border-radius: 7px;
+}
+.observation-zoom::after {
+    content: '⤢'; position: absolute; right: 6px; bottom: 6px; color: white;
+    background: #000a; border-radius: 5px; font-size: 20px; line-height: 26px; width: 28px;
+}
+.observation-preview {
+    width: min(94vw, 1200px); max-height: 94dvh; box-sizing: border-box;
+    padding: 14px; background: #060911; color: #e6eaf1;
+    border: 1px solid #394459; border-radius: 14px; overflow: auto; overscroll-behavior: contain;
+}
+.observation-preview::backdrop { background: #010309dc; }
+.observation-preview .info-mini-btn { display: block; margin: 0 0 10px auto; min-height: 36px; }
+.observation-preview .info-observation-image { max-height: 68vh; max-height: 68dvh; }
+.observation-preview :is(figcaption, p, a) { font-size: 13px; }
+.info-observation-figure { margin: 0 0 9px; }
+.info-observation-image {
+    display: block;
+    width: 100%;
+    max-height: 240px;
+    border-radius: 7px;
+    background: #05080e;
+    object-fit: contain;
+}
+.info-observation-figure figcaption {
+    margin-top: 5px;
+    color: #aebbd2;
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+.info-observation-meta {
+    display: grid;
+    grid-template-columns: minmax(94px, 0.72fr) minmax(0, 1.6fr);
+    gap: 4px 8px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.42;
+}
+.info-observation-meta dt { color: #8296b5; }
+.info-observation-meta dd { margin: 0; color: #e1e9f8; overflow-wrap: anywhere; }
+.info-observation-credit,
+.info-observation-source,
+.info-observation-status {
+    margin: 8px 0 0 !important;
+    color: #aebbd2;
+    font-size: 12px;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+}
+.info-observation-credit a,
+.info-observation-source a { color: #a7d8ff; }
+.info-observation-status { color: #ffd89b; }
+@media (max-width: 420px) {
+    .info-observation-meta { grid-template-columns: 1fr; gap: 1px; }
+    .info-observation-meta dd { margin-bottom: 4px; }
+    .info-observation-image { max-height: 190px; }
+}

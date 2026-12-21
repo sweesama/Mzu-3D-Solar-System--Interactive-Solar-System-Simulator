@@ -6,6 +6,8 @@ const html = fs.readFileSync('classroom.html','utf8');
 assert.match(html, /canonical" href="https:\/\/www\.3dsolarsystem\.net\/classroom\.html/);
 assert.equal((html.match(/class="lesson-card"/g) || []).length, 3);
 assert.equal((html.match(/class="lesson-link(?:\s|"|')/g) || []).length, 4);
+assert.match(html, /Use Earth as the reference, then choose the Moon and Mars/);
+assert.match(html, /以地球为参照，再选择月球和火星/);
 run(async (browser, baseURL) => {
     const ctx = await browser.newContext({ baseURL, locale:'pt-BR', viewport:{width:390,height:844}, isMobile:true, hasTouch:true });
     const page = await ctx.newPage();
@@ -26,6 +28,7 @@ run(async (browser, baseURL) => {
     assert.equal(await page.getAttribute('html','lang'),'es');
     assert.match(await page.textContent('#page-title'),/clase|Solar System/i);
     assert.match(await page.textContent('#show-answers'),/Ocultar/);
+    assert.match(await page.textContent('#gravity'),/Luna|Marte/i);
     await page.setViewportSize({ width:320, height:568 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.emulateMedia({media:'print'});

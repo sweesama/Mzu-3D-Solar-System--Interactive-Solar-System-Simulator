@@ -10,7 +10,7 @@
             routeEyebrow: 'THE ROUTE', routeHeading: 'Eight distances', scaleNoteTitle: 'A logarithmic view',
             scaleNote: 'Use the numbered stops to compare distances. The logarithmic scale keeps the Moon and Andromeda on the same line.',
             stageEyebrow: 'READ THE DISTANCE', stageHeading: 'From a world to a galaxy',
-            distanceLabel: 'Distance from Earth', lightLabel: 'Light travel time', contextLabel: 'What you are seeing',
+            distanceFromEarthLabel: 'Approx. distance from Earth', distanceFromSunLabel: 'Approx. distance from Sun', lightLabel: 'Light travel time', contextLabel: 'What you are seeing',
             previous: 'Previous', play: 'Play journey', pause: 'Pause', replay: 'Replay', next: 'Next',
             speedLabel: 'Speed', progressLabel: 'Journey progress', complete: 'Journey complete',
             current: 'Current stop', factsEyebrow: 'WHY THESE STOPS', factsHeading: 'A scale you can hold in your head',
@@ -20,7 +20,7 @@
             routeMap: 'Interactive cosmic scale map', earth: 'Earth', moon: 'Moon', sun: 'Sun', neptune: 'Neptune',
             heliopause: 'Heliopause', proxima: 'Proxima Centauri', center: 'Milky Way centre', andromeda: 'Andromeda Galaxy',
             earthDistance: 'Our home', moonDistance: '384,400 km', sunDistance: '1 AU · 149.6 million km',
-            neptuneDistance: '30.1 AU · 4.50 billion km', heliopauseDistance: '120 AU · 18.0 billion km',
+            neptuneDistance: '≈30.1 AU · 4.50 billion km', heliopauseDistance: '≈120 AU · 18.0 billion km',
             proximaDistance: '4.246 light-years', centerDistance: '26,000 light-years', andromedaDistance: '2.5 million light-years',
             earthLight: 'Now', moonLight: '1.28 seconds', sunLight: '8 min 20 sec', neptuneLight: '4 h 10 min',
             heliopauseLight: '16 h 40 min', proximaLight: '4.246 years', centerLight: '26,000 years', andromedaLight: '2.5 million years',
@@ -35,7 +35,7 @@
             routeEyebrow: '旅程路线', routeHeading: '八个距离节点', scaleNoteTitle: '对数尺度视图',
             scaleNote: '对照编号选择一站。对数刻度让月球和仙女座星系的距离可以放在同一条轴上。',
             stageEyebrow: '读懂距离', stageHeading: '从一个世界到一个星系',
-            distanceLabel: '距地球的距离', lightLabel: '光行时间', contextLabel: '你正在看到什么',
+            distanceFromEarthLabel: '距地球（近似）', distanceFromSunLabel: '距太阳（近似）', lightLabel: '光行时间', contextLabel: '你正在看到什么',
             previous: '上一个', play: '播放旅程', pause: '暂停', replay: '重新播放', next: '下一个',
             speedLabel: '速度', progressLabel: '旅程进度', complete: '旅程完成',
             current: '当前节点', factsEyebrow: '为什么选择这些节点', factsHeading: '把宇宙尺度装进脑海',
@@ -45,7 +45,7 @@
             routeMap: '可交互的宇宙尺度地图', earth: '地球', moon: '月球', sun: '太阳', neptune: '海王星',
             heliopause: '日球层顶', proxima: '比邻星', center: '银河系中心', andromeda: '仙女座星系',
             earthDistance: '我们的家园', moonDistance: '38.44 万千米', sunDistance: '1 天文单位 · 1.496 亿千米',
-            neptuneDistance: '30.1 天文单位 · 45.0 亿千米', heliopauseDistance: '120 天文单位 · 180 亿千米',
+            neptuneDistance: '约 30.1 天文单位 · 45.0 亿千米', heliopauseDistance: '约 120 天文单位 · 180 亿千米',
             proximaDistance: '4.246 光年', centerDistance: '26,000 光年', andromedaDistance: '250 万光年',
             earthLight: '现在', moonLight: '1.28 秒', sunLight: '8 分 20 秒', neptuneLight: '4 小时 10 分',
             heliopauseLight: '16 小时 40 分', proximaLight: '4.246 年', centerLight: '26,000 年', andromedaLight: '250 万年',
@@ -62,7 +62,7 @@
             routeEyebrow: 'A ROTA', routeHeading: 'Oito distâncias', scaleNoteTitle: 'Uma visão logarítmica',
             scaleNote: 'Compare as distâncias pelas paradas numeradas. A escala logarítmica coloca a Lua e Andrômeda na mesma linha.',
             stageEyebrow: 'LEIA A DISTÂNCIA', stageHeading: 'De um mundo a uma galáxia',
-            distanceLabel: 'Distância da Terra', lightLabel: 'Tempo de viagem da luz', contextLabel: 'O que você está vendo',
+            distanceFromEarthLabel: 'Distância aproximada da Terra', distanceFromSunLabel: 'Distância aproximada do Sol', lightLabel: 'Tempo de viagem da luz', contextLabel: 'O que você está vendo',
             previous: 'Anterior', play: 'Iniciar viagem', pause: 'Pausar', replay: 'Repetir', next: 'Próximo',
             speedLabel: 'Velocidade', progressLabel: 'Progresso da viagem', complete: 'Viagem concluída',
             current: 'Parada atual', factsEyebrow: 'POR QUE ESTAS PARADAS', factsHeading: 'Uma escala que cabe na cabeça',
@@ -72,7 +72,7 @@
             routeMap: 'Mapa interativo da escala cósmica', earth: 'Terra', moon: 'Lua', sun: 'Sol', neptune: 'Netuno',
             heliopause: 'Heliopausa', proxima: 'Proxima Centauri', center: 'Centro da Via Láctea', andromeda: 'Galáxia de Andrômeda',
             earthDistance: 'Nossa casa', moonDistance: '384.400 km', sunDistance: '1 UA · 149,6 milhões de km',
-            neptuneDistance: '30,1 UA · 4,50 bilhões de km', heliopauseDistance: '120 UA · 18,0 bilhões de km',
+            neptuneDistance: '≈30,1 UA · 4,50 bilhões de km', heliopauseDistance: '≈120 UA · 18,0 bilhões de km',
             proximaDistance: '4,246 anos-luz', centerDistance: '26.000 anos-luz', andromedaDistance: '2,5 milhões de anos-luz',
             earthLight: 'Agora', moonLight: '1,28 segundo', sunLight: '8 min 20 s', neptuneLight: '4 h 10 min',
             heliopauseLight: '16 h 40 min', proximaLight: '4,246 anos', centerLight: '26.000 anos', andromedaLight: '2,5 milhões de anos',
@@ -89,7 +89,7 @@
             routeEyebrow: 'LA RUTA', routeHeading: 'Ocho distancias', scaleNoteTitle: 'Una vista logarítmica',
             scaleNote: 'Compara las distancias con las paradas numeradas. La escala logarítmica sitúa la Luna y Andrómeda en la misma línea.',
             stageEyebrow: 'LEE LA DISTANCIA', stageHeading: 'De un mundo a una galaxia',
-            distanceLabel: 'Distancia desde la Tierra', lightLabel: 'Tiempo de viaje de la luz', contextLabel: 'Qué estás viendo',
+            distanceFromEarthLabel: 'Distancia aproximada desde la Tierra', distanceFromSunLabel: 'Distancia aproximada desde el Sol', lightLabel: 'Tiempo de viaje de la luz', contextLabel: 'Qué estás viendo',
             previous: 'Anterior', play: 'Reproducir viaje', pause: 'Pausar', replay: 'Repetir', next: 'Siguiente',
             speedLabel: 'Velocidad', progressLabel: 'Progreso del viaje', complete: 'Viaje completado',
             current: 'Parada actual', factsEyebrow: 'POR QUÉ ESTAS PARADAS', factsHeading: 'Una escala que cabe en la mente',
@@ -99,7 +99,7 @@
             routeMap: 'Mapa interactivo de escala cósmica', earth: 'Tierra', moon: 'Luna', sun: 'Sol', neptune: 'Neptuno',
             heliopause: 'Heliopausa', proxima: 'Próxima Centauri', center: 'Centro de la Vía Láctea', andromeda: 'Galaxia de Andrómeda',
             earthDistance: 'Nuestro hogar', moonDistance: '384.400 km', sunDistance: '1 UA · 149,6 millones de km',
-            neptuneDistance: '30,1 UA · 4.500 millones de km', heliopauseDistance: '120 UA · 18.000 millones de km',
+            neptuneDistance: '≈30,1 UA · 4.500 millones de km', heliopauseDistance: '≈120 UA · 18.000 millones de km',
             proximaDistance: '4,246 años luz', centerDistance: '26.000 años luz', andromedaDistance: '2,5 millones de años luz',
             earthLight: 'Ahora', moonLight: '1,28 segundos', sunLight: '8 min 20 s', neptuneLight: '4 h 10 min',
             heliopauseLight: '16 h 40 min', proximaLight: '4,246 años', centerLight: '26.000 años', andromedaLight: '2,5 millones de años',
@@ -115,8 +115,8 @@
         { id: 'earth', key: 'earth', distanceKey: 'earthDistance', lightKey: 'earthLight', contextKey: 'earthContext', au: 0 },
         { id: 'moon', key: 'moon', distanceKey: 'moonDistance', lightKey: 'moonLight', contextKey: 'moonContext', au: 0.00257 },
         { id: 'sun', key: 'sun', distanceKey: 'sunDistance', lightKey: 'sunLight', contextKey: 'sunContext', au: 1 },
-        { id: 'neptune', key: 'neptune', distanceKey: 'neptuneDistance', lightKey: 'neptuneLight', contextKey: 'neptuneContext', au: 30.1 },
-        { id: 'heliopause', key: 'heliopause', distanceKey: 'heliopauseDistance', lightKey: 'heliopauseLight', contextKey: 'heliopauseContext', au: 120 },
+        { id: 'neptune', key: 'neptune', distanceKey: 'neptuneDistance', distanceReference: 'sun', lightKey: 'neptuneLight', contextKey: 'neptuneContext', au: 30.1 },
+        { id: 'heliopause', key: 'heliopause', distanceKey: 'heliopauseDistance', distanceReference: 'sun', lightKey: 'heliopauseLight', contextKey: 'heliopauseContext', au: 120 },
         { id: 'proxima', key: 'proxima', distanceKey: 'proximaDistance', lightKey: 'proximaLight', contextKey: 'proximaContext', au: 268420 },
         { id: 'center', key: 'center', distanceKey: 'centerDistance', lightKey: 'centerLight', contextKey: 'centerContext', au: 1644266000 },
         { id: 'andromeda', key: 'andromeda', distanceKey: 'andromedaDistance', lightKey: 'andromedaLight', contextKey: 'andromedaContext', au: 158102500000 }
@@ -146,6 +146,9 @@
     }
     function title(stop) { return label(stop.key); }
     function formatStopDistance(stop) { return label(stop.distanceKey); }
+    function formatDistanceLabel(stop) {
+        return label(stop.distanceReference === 'sun' ? 'distanceFromSunLabel' : 'distanceFromEarthLabel');
+    }
 
     function buildRoute() {
         routeList.textContent = '';
@@ -401,6 +404,7 @@
             byId('cosmic-progress').setAttribute('aria-label', label('progressControl'));
             byId('cosmic-current-name').textContent = title(stops[index]);
             byId('cosmic-current-distance').textContent = formatStopDistance(stops[index]);
+            byId('cosmic-distance-label').textContent = formatDistanceLabel(stops[index]);
             byId('cosmic-distance').textContent = formatStopDistance(stops[index]);
             byId('cosmic-light').textContent = label(stops[index].lightKey);
             byId('cosmic-context').textContent = label(stops[index].contextKey);

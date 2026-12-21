@@ -111,11 +111,20 @@ Never hand-edit `mercury.html` … `neptune.html`: change `index.html` or the da
 - `expedition-look.js` (`ExpeditionLook.applyDrag`) is the drag-to-look maths used by all eight expeditions: sensitivity, yaw wrap-around and pitch limits in one place. It is a pure function, so `node` can check it against the old formula (the maximum difference was 0).
 - **Moon sun and horizon:** The Sun is a bright (4x) basic sphere, so the existing bloom pass makes its glow. The Moon no longer uses the screen-space lens flare (its halo ring read as a pasted sticker). The horizon glow is a vertically oriented plane with vertex-colour falloff, not a canvas texture.
 
+## What the explorer depicts
+
+- The default Sun is a visible-light illustration. Its card can switch to a false-colour 304 Å illustration inspired by [SDO](https://science.nasa.gov/photojournal/comparing-wavelengths/). Both are procedural. Planetary irradiance varies with inverse squared distance in AU. The display compresses contrast and adapts exposure in close-ups. Cloud patterns, surface longitudes, shadows and the compressed belts are illustrative.
+- Calendar positions use the J2000 ecliptic frame. Earth’s pole includes approximate mean precession, consistent with the sky planner. The other major planets use approximate fixed pole directions. The lunar orbit uses [JPL mean elements](https://ssd.jpl.nasa.gov/sats/elem/) at J2000. Satellite phases do not follow the calendar. Use the separate phase calculator for a dated lunar phase.
+- The giant planets use [NAIF radii](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc). Main ring extents follow [PDS tables](https://pds-rings.seti.org/). Haumea uses an [occultation-based shape and narrow ring](https://www.nature.com/articles/nature24051). Ice giant colours are qualitative approximations informed by [Irwin et al.](https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0).
+- Select a deep-sky target and expand its telescope image to load the local observation. The image card and enlarged view include the source and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) credit. See [image provenance](textures/observations/credits.md).
+
+Run `node scripts/check-orbit-solver.cjs`, `node scripts/check-observation-photos.cjs` and `node scripts/check-expedition-facts.cjs` for numerical and source checks. Run `node scripts/check-realism.cjs` with the browser setup above to verify projected geometry, illumination, the Sun switch and the observation viewer.
+
 ## Speed control (main explorer)
 
 - The **Speed** menu switches between *Artistic* (compressed, for easy viewing) and *Real* speeds at 1 hour / 1 day / 1 week / 1 month / 1 year per second. The choice is saved in `localStorage` (`mzu-time-scale`).
 - Real mode uses true sidereal orbital and rotation periods from `REAL_PERIODS` in `main.js` (NASA fact sheets; tidally locked moons spin once per orbit). Bodies without table data (asteroids, comets, Kuiper objects) use Kepler's third law from their semi-major axis. Retrograde motion keeps its sign (Triton); Venus and Uranus get their backward/sideways spin from their axial tilt.
-- Any motion faster than 2 turns per second is capped for display only, to avoid stroboscopic "backwards" spinning.
+- In Real mode, planet orbits retain their full rate. Spin and satellite motion above 1.5 turns per second are progressively slowed to limit strobing.
 
 ## Scale control (main explorer)
 

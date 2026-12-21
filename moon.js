@@ -23,7 +23,7 @@
                 ['Glass-bead soil', 'The regolith glints — Apollo crews called the soil "sparkly". Watch for bright specks near your boots.'],
                 ['Micro-craters', 'The ground is peppered with centimetre-scale pits from endless micrometeorite rain.'],
                 ['Rock fillets', 'Dust ramped against the base of every big boulder — a signature lunar look.'],
-                ['Black-sky daylight', 'No air to scatter light: the sky stays black at noon and shadows are razor-sharp.'],
+                ['Black-sky daylight', 'No air to scatter light: the sky stays black at noon and shadows are razor-sharp. Stars are physically present, but direct sunlight and bright ground can hide all but the brightest from eyes or cameras.'],
                 ['Earth overhead', 'It hangs almost still in the lunar sky — from here it never sets, and it shines roughly forty times brighter than a full Moon does at home.'],
                 ['Horizon glow', 'A faint bright band hugs the horizon toward the Sun — Apollo crews reported dust levitating and scattering light there.'],
                 ['Your footprints', 'Nothing erodes them — Apollo’s boot prints are still up there after fifty years.']
@@ -54,7 +54,7 @@
                 ['玻璃微珠月壤', '月壤会闪光——阿波罗宇航员形容它"亮晶晶的"。注意你靴边零星的光点。'],
                 ['微小撞击坑', '地面布满厘米级小坑，来自永不停歇的微陨石雨。'],
                 ['岩根土堆', '每块巨石根部都堆起一圈月壤——月球上标志性的细节。'],
-                ['白昼黑天', '没有大气散射阳光：正午的天空依然漆黑，影子边缘锋利如刀。'],
+                ['白昼黑天', '没有大气散射阳光：正午的天空依然漆黑，影子边缘锋利如刀。星星依然存在，但直射阳光和明亮地面会让肉眼或相机难以看清暗星。'],
                 ['头顶的地球', '它几乎一动不动地挂在月空——从这里看它永不落下，亮度约是满月的四十倍。'],
                 ['地平线辉光', '朝着太阳方向的地平线有一圈微弱亮带——阿波罗宇航员报告过悬浮尘埃散射出的这种光。'],
                 ['你的脚印', '没有风没有水，脚印永不磨灭——阿波罗的靴印至今仍留在月面。']
@@ -471,8 +471,8 @@
         scene.add(gravel);
     }
     function buildSky() {
-        // The Moon has no air, so the sky is black at all times and stars never fade out.
-        // In sunlight the ground is so bright that only the brighter stars read to the eye.
+        // The Moon has no air, so the sky is black at all times. Stars remain above,
+        // but direct sunlight, bright ground and camera exposure control what is visible.
         // Real star catalogue + procedural Milky Way (sky-galaxy.js), the same sky as the home page.
         // The galactic centre is turned to the upper right of the starting view, away from the Sun.
         if (window.SkyGalaxy) scene.add(SkyGalaxy.create({

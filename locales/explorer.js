@@ -1,5 +1,12 @@
 // English source → Brazilian Portuguese and Spanish.
 SiteLanguage.register({
+    "Visible light · illustration": ["Luz visível · ilustração","Luz visible · ilustración"],
+    "Extreme UV · 304 Å · simulated colors": ["Ultravioleta extremo · 304 Å · cores simuladas","Ultravioleta extremo · 304 Å · colores simulados"],
+    "Show visible light": ["Ver luz visível","Ver luz visible"],
+    "Show extreme UV": ["Ver ultravioleta extremo","Ver ultravioleta extremo"],
+    "Illustrated surface. Some details are reconstructed.": ["Superfície ilustrativa com alguns detalhes reconstruídos.","Superficie ilustrativa con algunos detalles reconstruidos."],
+    "Illustrative orbit. The Moon’s position and phase do not follow the calendar.": ["Órbita ilustrativa. A posição e a fase da Lua não seguem o calendário.","Órbita ilustrativa. La posición y la fase de la Luna no siguen el calendario."],
+    "Example orbit. The comet’s position is illustrative.": ["Órbita de exemplo. A posição do cometa é ilustrativa.","Órbita de ejemplo. La posición del cometa es ilustrativa."],
     "This interactive visualization requires JavaScript and WebGL.": ["Esta visualização interativa requer JavaScript e WebGL.","Esta visualización interactiva requiere JavaScript y WebGL."],
     "Read the guide without 3D": ["Ler o guia sem 3D","Leer la guía sin 3D"],
     "Classroom activities": ["Atividades em sala de aula","Actividades de clase"],
@@ -712,7 +719,7 @@ SiteLanguage.register({
         if ((m = s.match(/^Auto selected (.+)$/))) return 'Auto · ' + tr(m[1]);
         if ((m = s.match(/^(Low|Balanced|High)( selected|, adjusted for smoothness)$/))) return tr(m[1]) + (s.endsWith('selected') ? '' : pick(' · ajustada',' · ajustada'));
         if (s.startsWith('Auto quality reduced')) return pick('Qualidade ajustada para melhorar a fluidez.','Calidad ajustada para mejorar la fluidez.');
-        if (s.startsWith('Real ratios ·')) return s.replace('Real ratios · Earth year',pick('Períodos reais · Ano terrestre','Periodos reales · Año terrestre'));
+        if (s.startsWith('Earth year ≈')) return s.replace('Earth year',pick('Ano terrestre','Año terrestre'));
         if (s.startsWith('Live ')) return pick('Agora ', 'Ahora ') + s.slice(5);
         if (s.startsWith('Time left ')) return tr('Time left') + s.slice(9);
         if (s.startsWith('Route ≈ ')) return pick('Rota ≈ ', 'Ruta ≈ ') + num(s.slice(8));
