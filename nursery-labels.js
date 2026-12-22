@@ -11,6 +11,8 @@ window.NurseryLabels = {
     flat:['Telescope image','观测图','Imagem','Imagen'],
     volume:['3D view','三维模拟','Ver em 3D','Ver en 3D'],
     data:['Telescope observations','望远镜观测','Observações','Observaciones'],
+    pivot:['Orbit around the centre','绕画面中心观察','Girar em torno do centro','Girar alrededor del centro'],
+    pivotHint:['Centre locked · Drag to change your viewing angle','已锁定中心，拖动切换观察角度','Centro fixo · Arraste para mudar o ângulo','Centro fijo · Arrastra para cambiar el ángulo'],
     drag:['Drag to explore · Scroll or pinch to zoom','拖动探索 · 滚轮或双指缩放','Arraste para explorar · Use a roda ou a pinça para ampliar','Arrastra para explorar · Usa la rueda o pellizca para ampliar'],
     model:['3D simulation · Depth inferred','三维模拟　·　纵深为推测','Simulação 3D · Profundidade estimada','Simulación 3D · Profundidad estimada'],
     limit:['The colours come from processed telescope images. The cavities, folds and distances along the line of sight are illustrative. The flight does not measure the distance between objects.','颜色取自经过处理的望远镜观测图。空腔、褶皱和视线方向上的远近由程序模拟。穿行时看到的前后间距不能用于测量。','As cores vêm de imagens processadas. As cavidades, dobras e profundidades são ilustrativas. O voo não mede a distância entre objetos.','Los colores proceden de imágenes procesadas. Las cavidades, los pliegues y las profundidades son ilustrativos. El vuelo no mide la distancia entre objetos.'],

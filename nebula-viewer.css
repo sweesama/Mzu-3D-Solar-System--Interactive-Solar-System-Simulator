@@ -47,7 +47,18 @@ nav button[aria-pressed=true]{background:#233b56;color:#fff}
 #track{position:absolute;bottom:-10px;height:2px;width:100%;background:#304155}
 #track div{width:100%;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:left}
 body:not([data-scene=ready]) :is(.zoom,.dock,.tip),[data-photo=true] #waiting{display:none}
-[data-photo=true] :is(.zoom,.dock,.tip){visibility:hidden}
+[data-photo=true] :is(.dock,.tip){visibility:hidden}
+[data-photo=true] #spin{display:none}
+[data-photo=true] #camera-tools{z-index:3}
+#photo-view{touch-action:none;user-select:none;cursor:zoom-in}
+#photo-view.magnified{cursor:grab}
+#photo-view.magnified:active{cursor:grabbing}
+#photo-view.magnified p{background:#02040bd9;box-shadow:0 0 12px 8px #02040bd9}
+#observation{transform-origin:0 0}
+@media(max-width:780px) and (orientation:portrait){
+  [data-photo=true] #camera-tools{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 80px);justify-content:center}
+  [data-photo=true] #photo-view p{font-size:13px;line-height:1.38}
+}
 #photo-view{overflow:hidden;background:#000;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;padding:65px var(--edge) max(24px,env(safe-area-inset-bottom));text-align:center;gap:10px}
 #observation{height:100%;width:100%;object-fit:contain}
 [data-render=volume] #observation{position:absolute;clip-path:inset(2px);max-width:none}

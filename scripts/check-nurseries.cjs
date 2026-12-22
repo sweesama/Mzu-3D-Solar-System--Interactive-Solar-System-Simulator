@@ -119,6 +119,16 @@ run(async(browser,baseURL)=>{
         }
         await page.keyboard.press('2');
         await page.waitForSelector('[data-stop="1"][aria-pressed="true"]');
+        if(!pillars&&!ring){
+            const pivot=page.locator('#pivot');
+            await pivot.click();
+            assert.equal(await pivot.getAttribute('aria-pressed'),'true');
+            await page.keyboard.press('ArrowLeft');
+            await page.click('#photo-toggle');
+            assert.ok(await pivot.isHidden(),'Pivot should be unavailable on photographs');
+            await page.click('#photo-toggle');
+            assert.equal(await pivot.getAttribute('aria-pressed'),'false');
+        }
         await page.click('#plus');
         await page.click('#minus');
         await page.click('#flight');
@@ -160,6 +170,16 @@ run(async(browser,baseURL)=>{
             for(const lang of ['en','pt','es','zh']){
                 await switchLanguage(page,lang);
                 await checkControls(page,[name,width,lang].join(' '));
+            }
+        }
+        if(!pillars&&!ring){
+            await page.click('#photo-toggle');
+            for(const [width,height] of [[320,568],[568,320],[390,844]]){
+                await page.setViewportSize({width,height});
+                for(const lang of ['en','pt','es','zh']){
+                    await switchLanguage(page,lang);
+                    await checkControls(page,[name,'3D',width,lang].join(' '));
+                }
             }
         }
         await page.close();

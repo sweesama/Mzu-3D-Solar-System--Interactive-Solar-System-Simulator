@@ -12,8 +12,11 @@ precision highp float;
 precision highp sampler3D;
 uniform sampler3D shape,grains;
 uniform vec3 center,right,up,dir;
-uniform vec2 extent;
-uniform float moving;
+uniform vec2 extent, shift;
+uniform float moving, distanceToTarget;
+vec3 viewRay(vec2 xy){
+    return normalize(dir*distanceToTarget+right*xy.x+up*xy.y);
+}
 in vec2 uv;
 out vec4 colour;
 float noise3(vec3 p){return texture(grains,p/64.).r-.5;}
@@ -37,14 +40,19 @@ vec3 stars(vec2 p, float size){
     vec3 col=mix(vec3(.64,.79,1.),vec3(1.,.84,.61),r.y*r.y);
     return col*lum*pow(r.z,3.)*1.34;
 }
-vec3 backdrop(vec2 p){
-    // A sparse, distant sky. This background is illustrative.
-    vec3 q=vec3(p*.032,8.1);
+// Sample the same distant sky from every camera position. Project onto
+// the dominant cube face. Fade only the stars at seams, not the gas.
+vec3 backdrop(vec3 ray){
+    vec3 a=abs(ray);
+    vec2 p=a.z>=max(a.x,a.y)?ray.xy/a.z:a.x>=a.y?ray.yz/a.x:ray.xz/a.y;
+    float seam=1.-smoothstep(.975,1.,max(abs(p.x),abs(p.y)));
+    p*=119.;
+    vec3 q=ray*7.7;
     float n=curl(q)+.36*curl(q*4.6);
-    float veil=exp(-.00032*dot(p,p))*(.65+.54*n);
+    float veil=max(0.,.36+.65*n);
     vec3 light=vec3(.007,.012,.032)+vec3(.066,.16,.305)*veil;
     light+=vec3(.045,.017,.012)*max(0.,n+.22);
-    light+=stars(p*.13,.012)+.62*stars(p*.35,.027)+.26*stars(p*.76,.056);
+    light+=seam*(stars(p*.13,.013)+.55*stars(p*.35,.028)+.22*stars(p*.76,.06));
     return light;
 }
 ${window.CloudObject.shader}`;
@@ -83,18 +91,24 @@ function setup(gl,sdf){
     }
     texture(1,'grains',64,64,64,noise,gl.REPEAT);
     if(gl.getError()!==gl.NO_ERROR)throw Error('3D texture unavailable');
-    const keys=['center','right','up','dir','extent','moving'];
+    const keys=['center','right','up','dir','extent','shift','distanceToTarget','moving'];
     const at=Object.fromEntries(keys.map(id=>[id,loc(id)]));
     return ({state,view,moving})=>{
         const {yaw,pitch,tx,ty,tz,zoom}=state;
         const {width,height}=view;
         const sn=Math.sin(yaw),cs=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
         const portrait=height>width;
-        const span=CloudObject.span(portrait,view,sn)/zoom;
-        const off=portrait?0:.084*width/height*span;
+        // A distant overview has little perspective distortion. Dolly into
+        // the volume on approach, keeping the selected 3D position fixed
+        // under the optical centre even with a portrait control dock.
+        const u=Math.min(1,Math.max(0,(zoom-1)/1.35));
+        const near=u*u*(3-2*u);
+        const span=CloudObject.span(portrait,view,sn*(1-near))/zoom;
+        const distance=CloudObject.cameraDistance(near)/zoom;
         gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
-        const dy=(view.cy/height-.5)*span;
-        gl.uniform3f(at.center,tx-cs*off-sn*sp*dy,ty-sn*off+cs*sp*dy,tz+cp*dy);
+        gl.uniform2f(at.shift,portrait?0:-.084,view.cy/height-.5);
+        gl.uniform1f(at.distanceToTarget,distance);
+        gl.uniform3f(at.center,tx,ty,tz);
         gl.uniform3f(at.right,cs,sn,0);
         gl.uniform3f(at.up,-sn*sp,cs*sp,cp);
         gl.uniform3f(at.dir,-sn*cp,cs*cp,-sp);

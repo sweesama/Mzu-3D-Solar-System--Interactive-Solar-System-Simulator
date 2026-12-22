@@ -51,6 +51,7 @@ main.insertAdjacentHTML('beforeend',`
   <div class="zoom" id="camera-tools">
     <button class="round" id="plus" data-label="plus">${icon('M5 12h14M12 5v14')}</button>
     <button class="round" id="minus" data-label="minus">${icon('M5 12h14')}</button>
+    ${orbital?'':'<button class="round" id="pivot" data-label="pivot" aria-pressed="false" hidden>'+icon('M3 12a9 5 0 1 0 3.5-4M3 4v5h5M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0')+'</button>'}
     <button class="round" id="reset" data-label="reset">${icon('M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4M12 16a4 4 0 1 0 0-8 4 4 0 1 0 0 8')}</button>
   </div>
   <section class="dock" id="dock">
@@ -98,10 +99,11 @@ const orbit=ring?[
     [26,0,6,1.96,.63,.14],[0,0,0,.91,1.46,.17]
 ]:[
     [5,0,61,1,-.088,.045],[-11,47,82,2.10,-.59,.14],
-    [16,5,69,2.57,.52,.27],[25,-56,50,2.95,-.34,-.11]
+    [16,5,77,2.52,.47,.21],[25,-56,50,2.95,-.34,-.11]
 ];
 const pose=([x,y,zoom,yaw,pitch])=>({x,y,zoom,yaw,pitch});
-let modelDraw,modelPending=false;
+let modelDraw,modelPending=false,pivot=false;
+let lastOrbit,lastPlate;
 let state=pose(poses[0]), stop=0, mode=0, wanted=0, divider=.5;
 let flat=orbital,manualFlat=orbital,ready=false,engine3d=false;
 let draw,workerField,frame=0,transition=null,tour=null,elapsed=0,last=0,settle=0,dragging=false;
@@ -123,7 +125,13 @@ function renderLabels(){
     $('photo-toggle').hidden=!engine3d&&ready;
     $('photo-toggle').querySelector('span').textContent=t(flat?'volume':'flat');
     $('photo-toggle').setAttribute('aria-pressed',String(flat));
-    document.querySelector('.tip').textContent=mode===2?t('slide'):t(orbiting?'orbitTip':'drag');
+    if(!orbital){
+        $('pivot').hidden=flat||!ready;
+        $('pivot').setAttribute('aria-pressed',String(pivot));
+    }
+    const tip=t(orbiting?'orbitTip':pivot?'pivotHint':'drag');
+    document.querySelector('.tip').textContent=mode===2?t('slide'):tip;
+    canvas.setAttribute('aria-label',tip);
     stops.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===stop)));
     buttons.forEach((b,i)=>{
         b.setAttribute('aria-pressed',String(!orbiting&&mode===i));
@@ -165,7 +173,11 @@ function viewBox(){
         cy=(top+bottom)*.5;
         space=Math.max(height*.23,bottom-top-14);
     }
-    const px=state.zoom*(orbital?Math.min(width,space/aspect):flat&&mode!==2?full:base);
+    // Keep a close-up at the same magnification when switching between a
+    // plate, its registered partner and the inferred depth view. Ease back
+    // to a fully fitted photo at 1x, including on narrow phones.
+    const fit=flat?Math.min(1,Math.max(0,(state.zoom-1)*1.5)):1;
+    const px=state.zoom*(orbital?Math.min(width,space/aspect):full+(base-full)*fit);
     return {width,height,px,aspect,cy,space};
 }
 function resetAt(index){
@@ -174,7 +186,7 @@ function resetAt(index){
         return {tx,ty,tz,zoom,yaw,pitch};
     }
     const to=pose(poses[index]);
-    if(flat&&mode!==2&&index===0){to.x=.5;to.y=.5}
+    if(flat&&index===0){to.x=.5;to.y=.5}
     return to;
 }
 function applyMode(i){
@@ -185,12 +197,25 @@ function applyMode(i){
     body.dataset.flat=String(flat);
     body.dataset.band=String(mode);
     $('divider').hidden=mode!==2;
-    if(flat)stopFlight();
+    if(flat){clearPivot();stopFlight()}
     if(orbital&&flat!==wasFlat){
-        transition=null;state=resetAt(stop);
+        // The Webb field and the orbit model have independent coordinate
+        // systems. Remember each camera until a different stop is selected.
+        if(flat)lastOrbit=state;
+        else lastPlate=state;
+        transition=null;
+        state=(flat?lastPlate:lastOrbit)||resetAt(stop);
+    }else if(!orbital&&wasFlat!==flat&&state.zoom===1&&stop===0){
+        // Fit the entire registered pair at 1x without discarding a
+        // manually tilted overview when the observer returns to 3D.
+        if(flat)lastOrbit=state;
+        state=flat?resetAt(0):lastOrbit||resetAt(0);
     }
-    if(state.zoom===1&&stop===0)state=resetAt(0);
     renderLabels();redraw();
+}
+function limitTilt(){
+    state.yaw=clamp(state.yaw,-.34,.34);
+    state.pitch=clamp(state.pitch,-.24,.24);
 }
 function limitState(){
     state.zoom=clamp(state.zoom,1,7);
@@ -198,8 +223,7 @@ function limitState(){
     const dx=Math.min(.5,width/(px*2)*.74),dy=Math.min(.5,height/(px*aspect*2)*.74);
     state.x=clamp(state.x,dx,1-dx);
     state.y=clamp(state.y,dy,1-dy);
-    state.yaw=clamp(state.yaw,-.34,.34);
-    state.pitch=clamp(state.pitch,-.24,.24);
+    limitTilt();
 }
 function interpolate(a,b,t){
     const out={};
@@ -208,7 +232,13 @@ function interpolate(a,b,t){
     return out;
 }
 const ease=t=>t*t*(3-2*t);
+function clearPivot(){
+    pivot=false;
+    if($('notice').dataset.t!=='failure')$('notice').hidden=true;
+}
 function go(i){
+    lastOrbit=lastPlate=null;
+    clearPivot();
     stopFlight();
     stop=i;
     renderLabels();
@@ -220,6 +250,8 @@ function go(i){
 function flight(){
     if(body.dataset.flight==='running'){pause();return}
     if(!tour){
+        lastOrbit=lastPlate=null;
+        clearPivot();
         transition=null;
         elapsed=0;
         tour=[state,resetAt(1),resetAt(2),resetAt(3),resetAt(0)];
@@ -279,16 +311,16 @@ function interact(){
 }
 function zoom(factor,cx=innerWidth/2,cy=innerHeight/2){
     stopFlight();
-    const {width,height,px,aspect,cy:centerY}=viewBox();
+    const {width,px,aspect,cy:centerY}=viewBox();
     if(orbital&&!flat){
         state.zoom=clamp(state.zoom*factor,.67,5);
         interact();return;
     }
     const next=clamp(state.zoom*factor,1,7);
-    const shift=(1-state.zoom/next)/px;
+    state.zoom=next;
+    const shift=pivot?0:1/px-1/viewBox().px;
     state.x+=(cx-width/2)*shift;
     state.y+=(cy-centerY)*shift/aspect;
-    state.zoom=next;
     limitState();interact();
 }
 let pinch=0;
@@ -299,6 +331,7 @@ const distance=()=>{
 canvas.onpointerdown=e=>{
     if(!ready||e.button!==0||pointers.size>=2)return;
     stopFlight();
+    if(pivot)$('notice').hidden=true;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pointers.size===2)pinch=distance();
@@ -318,6 +351,10 @@ canvas.onpointermove=e=>{
     if(orbital&&!flat){
         turn(dx*5/innerWidth,dy*3/innerHeight);
         return;
+    }
+    if(pivot){
+        state.yaw+=1.35*dx/innerWidth;state.pitch+=dy/innerHeight;
+        limitTilt();interact();return;
     }
     const {px,aspect}=viewBox();
     state.x-=dx/px;state.y-=dy/(px*aspect);
@@ -366,8 +403,13 @@ document.addEventListener('keydown',e=>{
                 ((e.key==='ArrowDown')-(e.key==='ArrowUp'))*.12);
             e.preventDefault();return;
         }
-        state.x+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*.06/state.zoom;
-        state.y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*.06/state.zoom;
+        const dx=(e.key==='ArrowRight')-(e.key==='ArrowLeft');
+        const dy=(e.key==='ArrowDown')-(e.key==='ArrowUp');
+        if(pivot){
+            state.yaw+=dx*.08;state.pitch+=dy*.06;
+            limitTilt();interact();e.preventDefault();return;
+        }
+        state.x+=dx*.06/state.zoom;state.y+=dy*.06/state.zoom;
         limitState();interact();
     }else return;
     e.preventDefault();
@@ -406,6 +448,7 @@ async function changeBand(i){
             if(i!==wanted)return;
             wanted=mode;
             renderLabels();
+            $('notice').dataset.t='failure';
             $('notice').textContent=t('failure');
             $('notice').hidden=false;
             clearTimeout(noticeTimer);
@@ -423,6 +466,16 @@ stops.forEach((button,i)=>button.onclick=()=>go(i));
 $('plus').onclick=()=>zoom(1.34);
 $('minus').onclick=()=>zoom(1/1.34);
 $('reset').onclick=()=>{go(0);divide(.5)};
+if(!orbital)$('pivot').onclick=()=>{
+    stopFlight();
+    pivot=!pivot;
+    renderLabels();
+    clearTimeout(noticeTimer);
+    $('notice').dataset.t=pivot?'pivotHint':'drag';
+    $('notice').textContent=t($('notice').dataset.t);
+    $('notice').hidden=false;
+    noticeTimer=setTimeout(()=>$('notice').hidden=true,2100);
+};
 $('flight').onclick=flight;
 $('sources').onclick=()=>{pause();$('credits').showModal()};
 $('retry').onclick=()=>location.reload();
@@ -472,6 +525,7 @@ async function initialize(){
                     console.warn(e.message);
                     if(wanted===-1){
                         wanted=mode;
+                        $('notice').dataset.t='modelFailure';
                         $('notice').textContent=t('modelFailure');
                         $('notice').hidden=false;
                         clearTimeout(noticeTimer);

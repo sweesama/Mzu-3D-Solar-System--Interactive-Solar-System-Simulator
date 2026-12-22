@@ -186,6 +186,10 @@ async function buildVolume(mesh,low) {
     const uniforms={
         detail:{value:noise}, volume:{value:volume}, emission:{value:emission},
         plateLevel:{value:0},
+        // Depth relief is deliberately zero at the registered observation
+        // angle. It only becomes visible after the camera leaves that view,
+        // where the extra structure is an explicitly labelled reconstruction.
+        depthCue:{value:0},
         steps:{value:layers}, layers:{value:layers}, alignment:{value:1},
         plateUV:{value:new THREE.Vector4(registration.x/w,1-registration.y/h,registration.scale/w,registration.scale/h)},
         viewSize:{value:new THREE.Vector4(view.eye,view.span,view.offset,view.halfZ)}
@@ -205,7 +209,7 @@ async function buildVolume(mesh,low) {
             uniform sampler3D volume,detail;
             uniform sampler2D emission;
             uniform vec4 viewSize,plateUV;
-            uniform float steps,layers,alignment,plateLevel;
+            uniform float steps,layers,alignment,plateLevel,depthCue;
             void main(){
                 vec3 eye=cameraPosition;
                 vec3 dir=normalize(surface-eye);
@@ -223,9 +227,16 @@ async function buildVolume(mesh,low) {
                 float zScale=layers/(2.*viewSize.w);
                 // In the reference direction use the centres of the depth
                 // samples. Jitter suppresses banding on oblique traversals.
-                vec3 pos=eye+dir*start+d*mix(grain,.5,alignment);
+                vec3 pos=eye+dir*start+d*mix(.5,grain,(1.-alignment)*.53);
                 float warp=mix(3.9,0.,alignment);
                 vec3 spectrum=vec3(0.);
+                vec3 axis=normalize(vec3(.547,.583,-.601));
+                float column=0.;
+                // Weight the luminous near folds against the diffuse
+                // background only in reconstructed views. Integrate in
+                // world units so the moving sample budget does not change
+                // brightness or apparent depth.
+                float cellLength=dt*zScale;
                 for(int i=0;i<200;i++){
                     if(float(i)>=steps)break;
                     vec4 fine=vec4(0.);
@@ -238,9 +249,31 @@ async function buildVolume(mesh,low) {
                     vec2 onRay=q.xy/(1.-q.z/viewSize.x);
                     vec3 tex=vec3((onRay-vec2(0.,viewSize.z))/viewSize.y,q.z/(2.*viewSize.w))+.5;
                     float w=texture(volume,tex).r;
+                    if(w<=0.){pos+=d;continue;}
+                    float mass=w*cellLength;
+                    float front=1./(1.+.56*(column+.5*mass));
+                    column+=mass;
+                    w*=mix(1.,.35+.81*front,depthCue);
                     vec2 uv=plateUV.xy+onRay*plateUV.zw;
                     #ifndef CAS_A
                     vec3 rgb=texture(emission,uv).rgb;
+                    if(depthCue>0.){
+                        // Follow the reconstructed flow around the axis.
+                        // Compress variation along the jet and along the
+                        // disk tangent. The noise is anchored in 3D.
+                        float axial=dot(axis,pos);
+                        vec3 ortho=pos-axis*axial;
+                        float radius=length(ortho);
+                        float jet=1.-smoothstep(10.,32.,radius);
+                        float disk=1.-smoothstep(8.,35.,abs(axial));
+                        vec3 threadPos=pos-.80*jet*axial*axis;
+                        threadPos=mix(threadPos,vec3(radius*.84,axial*1.4,ortho.x*.22),
+                                      disk*(1.-jet));
+                        vec4 fibers=texture(detail,threadPos*.032+fine.xyz*.08)-.5;
+                        float edge=abs(fibers.x+.32*fine.g+.20*fibers.w);
+                        float curl=1./(1.+edge*edge*340.);
+                        w*=mix(1.,.72+1.21*curl+.87*fibers.z,depthCue*(.29+.46*max(jet,disk)));
+                    }
                     #else
                         vec3 rgb=textureLod(emission,uv,plateLevel*alignment).rgb;
                         vec2 edge=min(uv,1.-uv);
@@ -253,11 +286,19 @@ async function buildVolume(mesh,low) {
                         if(alignment<.9999&&w>0.){
                             // Resolve thin, irregular strands on the shell in
                             // object space, so they persist during a flyby.
-                            vec4 threads=texture(detail,pos*.061+fine.xyz*.30)-.5;
-                            float crest=abs(fine.r+threads.g*.43+.18*fine.b);
-                            float strand=.46+2.82/(1.+crest*crest*260.);
-                            float knot=clamp(.78+threads.a*1.6+fine.b,0.,1.7);
-                            w*=mix(.24+strand*knot,1.,alignment);
+                            // Filaments stay coherent along folds in the shell.
+                            // Broad emission is kept separate from the fine
+                            // structure actually resolved in the composite.
+                            vec4 threads=texture(detail,pos*.052+fine.xyz*.21)-.5;
+                            float crest=abs(fine.r+threads.g*.30+.18*fine.b);
+                            float strand=.31+3.96/(1.+crest*crest*510.);
+                            float knot=clamp(.71+threads.a*1.86+fine.b*1.34,0.,1.85);
+                            float ridge=abs(length(pos)-106.+fine.b*19.+threads.r*4.);
+                            float shell=1./(1.+ridge*ridge*.24);
+                            w*=mix(.19+strand*knot+.73*shell,1.,alignment);
+                            vec3 coarse=textureLod(emission,uv,2.15).rgb*vignette;
+                            vec3 residual=rgb-coarse;
+                            rgb+=depthCue*clamp(.68*residual,-.37*rgb,.27*rgb);
                         }
                     #endif
                     float contrast=max(0.,1.+fine.a*(1.-alignment)*2.25);
@@ -266,17 +307,16 @@ async function buildVolume(mesh,low) {
                 }
                 spectrum*=dt*zScale*mix(1.,abs(dir.z),alignment);
                 #ifdef CAS_A
-                vec3 lit=max(spectrum-.043,0.)*.94;
+                vec3 lit=max(spectrum-.044,0.)*.99;
                 lit=mix(vec3(dot(lit,vec3(.27,.54,.19))),lit,1.21);
                 vec3 peak=max(lit-.56,0.);
                 lit=min(lit,vec3(.56))+peak/(1.+peak*2.28);
                 gl_FragColor=vec4(mix(lit,spectrum,alignment),1.);
                 #else
                 float energy=dot(spectrum,vec3(.23,.51,.26));
-                float exposure=mix(.52,1.0,alignment);
+                float exposure=mix(.50,1.0,alignment);
                 // Equatorial wisps. Evaluate the thin layers at the actual
                 // ray-plane intersection so they survive a close fly-through.
-                vec3 axis=normalize(vec3(.547,.583,-.601));
                 float face=dot(dir,axis);
                 float sheet=0.;
                 if(abs(face)>.035){
@@ -294,7 +334,8 @@ async function buildVolume(mesh,low) {
                                 .67/(1.+pow(abs(r-23.7+folds.b*6.)*1.45,2.))+
                                 .54/(1.+pow(abs(r-37.1-folds.r*8.)*1.21,2.))+
                                 .51/(1.+pow(abs(r-54.+folds.a*10.)*1.5,2.));
-                            sheet=fil*knots*smoothstep(.035,.2,abs(face));
+                            // Suppress razor-thin rings against the diffuse wind.
+                            sheet=fil*knots*smoothstep(.035,.2,abs(face))*(1.08+folds.r*.58);
                         }
                     }
                 }
@@ -495,6 +536,11 @@ function adjustSampling(moving,dt) {
     const {x,y,z}=camera.position;
     const separation=Math.hypot(x,y,z-view.eye)/view.eye;
     cloud.alignment.value=1-THREE.MathUtils.smoothstep(separation,0,.73);
+    // Fade the depth-only lighting in slowly. The first few degrees of
+    // rotation still read as the registered observation, while a true
+    // interior view gains enough front-to-back separation to reveal the
+    // inferred filaments.
+    if(cloud.depthCue) cloud.depthCue.value=THREE.MathUtils.smoothstep(separation,.08,.58);
     cloud.extras.value=THREE.MathUtils.smoothstep(separation,0,.45);
     if(casa)cloud.extras.value=.27+.73*cloud.extras.value;
 }
@@ -650,7 +696,11 @@ function resize() {
         cy=top+registration.y*pixel;
         span=pixel*lens;
     }
-    if(photo)return;
+    if(photo){
+        plateView.originX=cx;plateView.originY=cy;
+        movePlate();
+        return;
+    }
     camera.aspect=w/h;
     camera.zoom=span/h;
     camera.setViewOffset(w,h,w/2-cx,h/2-cy,w,h);
@@ -663,7 +713,59 @@ function status(state) {
     $('retry').hidden=state!=='error';
     renderLabels();
 }
+// Inspect the registered photograph independently of OrbitControls. At 1x
+// leave the original CSS pixel alignment untouched for direct comparison.
+const plateView={scale:1,x:0,y:0,originX:0,originY:0};
+const touches=new Map();
+const viewport=$('photo-view'), plate=$('observation');
+plate.draggable=false;
+function movePlate(factor=1,x=plateView.originX,y=plateView.originY,dx=0,dy=0){
+    const v=plateView;
+    const next=Math.max(1,Math.min(6,v.scale*factor));
+    const ratio=next/v.scale;
+    v.scale=next;
+    if(next===1){
+        v.x=v.y=0;
+        plate.style.transform='';
+        viewport.classList.remove('magnified');
+        return;
+    }
+    // Keep the point under the cursor/fingers stationary on zoom. Permit
+    // panning until a plate edge reaches the centre, never beyond it.
+    const left=plate.offsetLeft,top=plate.offsetTop;
+    const bound=(n,start,size,centre)=>Math.max(centre-start-size*next,Math.min(centre-start,n));
+    v.x=bound(v.x*ratio+(x-left)*(1-ratio)+dx,left,plate.offsetWidth,innerWidth*.5);
+    v.y=bound(v.y*ratio+(y-top)*(1-ratio)+dy,top,plate.offsetHeight,innerHeight*.5);
+    viewport.classList.add('magnified');
+    plate.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+next+')';
+}
+viewport.addEventListener('wheel',e=>{
+    e.preventDefault();
+    movePlate(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0024),e.clientX,e.clientY);
+},{passive:false});
+viewport.ondblclick=e=>{
+    if(!e.target.closest('a'))movePlate(plateView.scale===1?2.5:0,e.clientX,e.clientY);
+};
+viewport.onpointerdown=e=>{
+    if(e.button!==0||touches.size>=2||e.target.closest('a'))return;
+    viewport.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+};
+viewport.onpointermove=e=>{
+    const point=touches.get(e.pointerId);
+    if(!point)return;
+    const dx=e.clientX-point.x,dy=e.clientY-point.y;
+    if(touches.size===2){
+        const other=[...touches.values()].find(p=>p!==point);
+        const distance=(x,y)=>Math.max(1,Math.hypot(x-other.x,y-other.y));
+        movePlate(distance(e.clientX,e.clientY)/distance(point.x,point.y),
+            (point.x+other.x)/2,(point.y+other.y)/2,dx/2,dy/2);
+    }else movePlate(1,point.x,point.y,dx,dy);
+    point.x=e.clientX;point.y=e.clientY;
+};
+viewport.onlostpointercapture=viewport.onpointerup=viewport.onpointercancel=e=>touches.delete(e.pointerId);
 function showPhoto(enabled) {
+    touches.clear();
     photo=enabled;body.dataset.photo=String(enabled);
     $('photo-view').hidden=!enabled;
     $('space').setAttribute('aria-hidden',String(enabled));
@@ -696,6 +798,15 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && (photo || photoRequested) && !$('credits').open){
         photoRequested=false;
         showPhoto(false);
+        e.preventDefault();
+    }else if(photo&&!document.querySelector('dialog[open]')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+        if(e.key==='+'||e.key==='=')movePlate(1.35);
+        else if(e.key==='-')movePlate(1/1.35);
+        else if(e.key==='Home')movePlate(0);
+        else if(e.key.startsWith('Arrow'))movePlate(1,0,0,
+            48*((e.key==='ArrowLeft')-(e.key==='ArrowRight')),
+            48*((e.key==='ArrowUp')-(e.key==='ArrowDown')));
+        else return;
         e.preventDefault();
     }
 });
@@ -750,9 +861,9 @@ function init(){
     document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>go(b.dataset.stop));
     $('flight').onclick=fly;
     $('spin').onclick=()=>{const next=!spin;manual();setSpin(next)};
-    $('reset').onclick=()=>go('overview');
-    $('plus').onclick=()=>zoom(.74);
-    $('minus').onclick=()=>zoom(1/.74);
+    $('reset').onclick=()=>photo?movePlate(0):go('overview');
+    $('plus').onclick=()=>photo?movePlate(1/.74):zoom(.74);
+    $('minus').onclick=()=>photo?movePlate(.74):zoom(1/.74);
     window.addEventListener('resize',resize);
     if(window.ResizeObserver) {
         const observer=new ResizeObserver(resize);

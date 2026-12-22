@@ -41,10 +41,20 @@ vec2 projectRay(vec2 pos,vec2 slope,vec2 axis,float z){
 // screen. Keep stellar cores distinct from the extended nebular emission.
 float sheet(vec2 p){
     if(cliffs){
-        return .022+.024*sin(13.*p.x+4.*p.y)+.015*cos(15.*p.y-6.*p.x);
+        // Put the two eroded spires in front of the diffuse cavity.
+        // The transition is deliberately wide to avoid folding the
+        // diffraction spikes of compact sources over themselves.
+        vec2 tip=(p-vec2(.194,.332))/vec2(.087,.19);
+        vec2 ridge=(p-vec2(.453,.41))/vec2(.105,.18);
+        float wall=smoothstep(.20,.56,p.y+.04*sin(11.*p.x));
+        return -.049+.097*wall+.057*exp(-dot(tip,tip))+.038*exp(-dot(ridge,ridge))
+            +.015*sin(13.*p.x+4.*p.y)+.012*cos(15.*p.y-6.*p.x);
     }
     vec2 delta=(p-vec2(.444,.449))*vec2(3.4,3.8);
-    return .041-.090*exp(-dot(delta,delta))+.019*sin(10.*p.x+7.*p.y);
+    vec2 lane=(p-vec2(.263,.336))/vec2(.101,.18);
+    vec2 m43=(p-vec2(.321,.206))/vec2(.097,.10);
+    return .044-.132*exp(-dot(delta,delta))+.014*sin(10.*p.x+7.*p.y)
+        +.055*exp(-dot(lane,lane))-.053*exp(-dot(m43,m43));
 }
 void main(){
     vec2 front=center+(uv-.5)*stretch;
@@ -59,36 +69,54 @@ void main(){
     vec2 position=(front-.5)*axis;
     vec2 target=(center-.5)*axis;
     vec2 slope=-position/.96+(target-position)*(1./eye-1./.96)+tilt;
+    // Orbit the chosen point on the emission front. The central ray
+    // always hits that point, including when changing wavelength.
+    position-=tilt*sheet(center);
     vec3 colour=vec3(0.);
-    float alpha=0.;
+    float alpha=0.,column=0.,visibility=1.;
     // Integrate the emissivity from the camera through the cavity. The
     // coordinate of a voxel in the source image is independent of the eye.
     float dz=1./float(steps);
-    float weight=textureSize(volume,0).z>70?96.:64.;
+    float weight=float(textureSize(volume,0).z)*dz;
     float angle=length(tilt)+(.96-eye);
+    float relief=smoothstep(0.,.33,angle);
+    float spread=min(3.6,angle*16.);
     for(int i=0;i<96;i++){
         if(i>=steps)break;
         float t=1.-(float(i)+.5)*dz;
         float z=(t-.5)*.46;
         if(z>=eye)continue;
-        vec2 p=.5+(position+slope*z)/(axis*(1.-z/.96));
-        float value=texture(volume,vec3(p,t)).r*weight*dz*boundary(p);
+        vec2 p=projectRay(position,slope,axis,z);
+        float value=texture(volume,vec3(p,t)).r*weight*boundary(p);
         if(value<=0.)continue;
-        vec3 lit=diffuse(p,second,min(3.9,angle*20.));
-        colour+=lit*value;
-        alpha+=value;
+        vec3 lit=diffuse(p,second,spread);
+        // Front-to-back compositing. Near dust attenuates more distant
+        // emission. The near-IR plate is less sensitive to obscuration.
+        float opacity=value*relief*(second?.54:1.12)*smoothstep(-.03,.13,z);
+        float mass=value*visibility/(1.+.5*opacity);
+        visibility/=1.+opacity;
+        colour+=lit*mass;
+        alpha+=mass;
+        column+=value;
     }
-    vec3 gas=colour/max(.54,alpha)*clamp(.78+.22*alpha,.76,1.14);
+    vec3 gas=colour/max(.36,alpha)*clamp(.70+.3*column,.72,1.20);
     // Intersect a thin front inside the cloud. Reproject each iteration
     // into the reference frame to follow the curve of the cavity.
     vec2 skin=front;
-    for(int k=0;k<4;k++)skin=projectRay(position,slope,axis,sheet(skin));
+    for(int k=0;k<6;k++)skin=mix(skin,projectRay(position,slope,axis,sheet(skin)),.80);
     // Use a single depth for each compact source, including its diffraction
     // spikes. Adding the high-pass residual on another plane would duplicate
     // thin bright rims and stellar halos when the camera moves.
-    vec3 surface=source(skin,second)*boundary(skin);
-    vec3 low=diffuse(skin,second,min(3.9,angle*20.))*boundary(skin);
-    vec3 result=surface+.36*(gas-low);
+    float coverage=boundary(skin);
+    vec3 surface=source(skin,second)*coverage;
+    vec3 low=diffuse(skin,second,spread)*coverage;
+    vec3 structure=surface-diffuse(skin,second,1.65)*coverage;
+    // Only add fine contrast where the plate resolves it. Leave clipped
+    // stellar cores intact and bound spill across the dark rims.
+    vec3 gain=min(surface,1.-surface);
+    vec3 variation=clamp(.46*(gas-low),-.46*surface,.30*surface+.015);
+    vec3 result=surface+relief*(variation+clamp(.29*structure,-.4*gain,.45*gain)
+        +surface*(1.-surface)*(.36*visibility-.30));
     outputColor=vec4(result,1.);
 }`;
 

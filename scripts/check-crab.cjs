@@ -124,6 +124,18 @@ async function checkSceneControls(page) {
     assert.equal(await page.locator('#photo-toggle').getAttribute('aria-pressed'),'true');
     await page.waitForFunction(() => document.querySelector('#observation')?.complete && document.querySelector('#observation')?.naturalWidth > 0);
     assert.ok(await observation.getAttribute('src'));
+    const original=await observation.boundingBox();
+    await page.locator('#plus').click();
+    const magnified=await observation.boundingBox();
+    assert.ok(magnified.width>original.width*1.3,'Photo did not zoom');
+    await page.mouse.move(600,320);
+    await page.mouse.down();
+    await page.mouse.move(654,350);
+    await page.mouse.up();
+    assert.ok((await observation.boundingBox()).x>magnified.x+40,'Photo did not pan');
+    await page.keyboard.press('Home');
+    assert.deepEqual(await observation.boundingBox(),original,'Registered framing was lost');
+    assert.ok(await page.locator('#spin').isHidden(),'Photo cannot orbit');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#photo-toggle').getAttribute('aria-pressed'), 'false');
     assert.ok(await observation.isHidden());
@@ -201,6 +213,12 @@ run(async (browser, baseURL) => {
                 bounds('#reset').right > bounds('#flight').left ? ['overlap'] : []);
         });
         assert.deepEqual(clipped, [], language + ' narrow-screen controls: ' + clipped);
+    }
+    await page.click('#photo-toggle');
+    for(const language of ['en','pt','es','zh']){
+        await switchLanguage(page, language);
+        assert.ok(await page.evaluate(() => document.querySelector('#reset').getBoundingClientRect().bottom <
+            document.querySelector('#photo-view p').getBoundingClientRect().top),language+' photo caption overlaps controls');
     }
     await context.close();
     await checkDelayedGalaxyReturn(browser, baseURL);
