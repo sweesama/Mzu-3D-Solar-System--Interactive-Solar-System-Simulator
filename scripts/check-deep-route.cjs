@@ -74,6 +74,19 @@ run(async(browser,baseURL)=>{
         await p.waitForURL(url=>url.searchParams.get('target')!==id);
     }
     assert.equal(new URL(p.url()).hash,'#E0102');
+    // Sharing must not gate returning to the selected point in the Galaxy.
+    const noShare='**/flight-links.js*';
+    await p.route(noShare,route=>route.request().frame().url().includes('/deep-space.html')?route.abort():route.continue());
+    const viaGalaxy='/deep-space.html?lang=zh&from=galaxy&stop=OrionNebula#Orion';
+    await p.goto(viaGalaxy);
+    await p.click('[data-stop=Orion]');
+    assert.equal(new URL(p.url()).searchParams.get('via'),'galaxy');
+    assert.equal(new URL(p.url()).searchParams.get('stop'),'OrionNebula');
+    await p.goto(viaGalaxy);
+    await p.click('#back');
+    assert.equal(new URL(p.url()).searchParams.get('stop'),'OrionNebula');
+    assert.equal(new URL(p.url()).searchParams.get('view'),'galaxy');
+    await p.unroute(noShare);
     await p.goto('/local-group.html?lang=pt&target=SMC&photo=wide');
     await p.click('#oxygen-flight');
     await ready();

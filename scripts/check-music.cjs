@@ -75,6 +75,22 @@ run(async(browser,baseURL)=>{
     await verify('on');
     await btn.press('Enter');
     await verify('off');
+    // Start two fresh visits with deterministic network signals. The same
+    // external audio URL is blocked in both to avoid depending on its CDN.
+    await p.addInitScript(()=>{
+        localStorage.removeItem('mzu-last-music');
+        Object.defineProperty(navigator,'connection',{value:{
+            saveData:location.search.includes('save=1'),effectiveType:'4g',downlink:10,type:'wifi'
+        }});
+    });
+    for(const save of [0,1]){
+        await p.goto('/?quality=low&save='+save,{waitUntil:'domcontentloaded'});
+        await p.waitForSelector('#loading-screen[hidden]',{state:'attached'});
+        await p.waitForTimeout(5100);
+        assert.equal(await p.locator('audio').getAttribute('preload'),save?'none':'metadata');
+        assert.equal(await p.evaluate(()=>requests.length),0);
+        await verify('off');
+    }
     assert.deepEqual(errors,[]);
     console.log('Music button: no autoplay, interrupted start, denial, retry, buffering, external pause, 4 locales and 8 viewport widths passed');
 });

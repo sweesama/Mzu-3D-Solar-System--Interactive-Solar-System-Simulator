@@ -5188,7 +5188,7 @@ self.onmessage = function(e) {
             musicButton.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')prime()});
             musicButton.addEventListener('focus',prime);
             musicButton.addEventListener('pointerdown',prime,{passive:true});
-            // Returning listeners can get a small head start, even on touch.
+            // Avoid competing with scene startup. Never call play() from a timer.
             // A previous play is never permission to turn the sound on again.
             const network = navigator.connection;
             if (network?.saveData || /2g|3g/.test(network?.effectiveType || '') ||
@@ -5198,14 +5198,26 @@ self.onmessage = function(e) {
             preconnect.href = new URL(backgroundMusic.querySelector('source').src).origin;
             preconnect.crossOrigin = 'anonymous';
             document.head.append(preconnect);
+            let returning = false;
             try {
                 const last = Number(localStorage.getItem('mzu-last-music'));
-                if (last > 0 && Date.now() - last < 30 * 86400000) {
-                    setTimeout(() => {
-                        if (!document.hidden && !document.querySelector('dialog[open]')) prime();
-                    }, 1200);
-                }
+                returning = last > 0 && Date.now() - last < 30 * 86400000;
             } catch { /* Storage is optional. */ }
+            // Metadata is only a hint. Skip speculative first-visit requests
+            // on unknown, slow or metered connections and on planet pages.
+            const fastHome = () => document.body.dataset.pageKind === 'home' &&
+                network?.effectiveType === '4g' && network.downlink >= 1.5 &&
+                network.type !== 'cellular' && !network.saveData;
+            if (!returning && !fastHome()) return;
+            const warm = () => {
+                if (musicRequest || document.hidden || document.querySelector('dialog[open]') ||
+                    !document.getElementById('loading-screen').hidden || /2g|3g/.test(network?.effectiveType || '')) return;
+                if (returning || fastHome()) prime();
+            };
+            setTimeout(() => {
+                if (window.requestIdleCallback) window.requestIdleCallback(warm,{ timeout:1200 });
+                else warm();
+            }, returning ? 1200 : 3500);
         }
 
         // 速度下拉框：艺术化速度 / 真实速度（多种时间倍率），并把选择记在本机
