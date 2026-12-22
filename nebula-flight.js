@@ -1,27 +1,41 @@
-import {createRenderer,loadVolume} from './flight-volume.js?v=2026122218';
-import {pathFor,poseAt,axes,locator,extinction} from './cloud-path.js?v=2026122218';
-import {translate} from './flight-words.js?v=2026122218';
+import {createRenderer,loadVolume} from './flight-volume.js?v=2026122219';
+import {pathFor,poseAt,axes,locator,extinction,orbit} from './cloud-path.js?v=2026122219';
+import {translate} from './flight-words.js?v=2026122219';
 
 const $=id=>document.getElementById(id);
 const space=$('space'),rail=$('progress'),play=$('play'),dialog=$('reference');
-const targets=['Homunculus','Orion','Rosette'];
+const url=new URL(location.href);
+const remnants=['G292','E0102'];
+const remnant=remnants.includes(url.searchParams.get('target'));
+const targets=remnant?remnants:['Homunculus','Orion','Rosette'];
+$('cloud-nav').hidden=remnant;
+document.body.classList.toggle('remnant',remnant);
+$('remnant-nav').hidden=!remnant;
+$('slice').hidden=!remnant;
+$('eso-terms').hidden=remnant;
+$('model-credit').hidden=!remnant;
 const photos={
     Homunculus:['homunculus-eso1637a-wallpaper.jpg','eso1637a','ESO/G. Weigelt'],
     Orion:['orion-a-eso1701a.jpg','eso1701a','ESO/VISION survey'],
-    Rosette:['rosette-potw1847a.jpg','potw1847a','ESO']
+    Rosette:['rosette-potw1847a.jpg','potw1847a','ESO'],
+    E0102:['e0102_xray.jpg','2018/e0102','NASA/CXC/ESO/F.Vogt et al.'],
+    G292:['g292_xray.jpg','2007/g292','NASA/CXC/Penn State/S.Park et al.']
 };
-const url=new URL(location.href);
 let id=targets.includes(url.searchParams.get('target'))?url.searchParams.get('target'):targets[0];
 const clamp=(n,min=0,max=1)=>Math.min(max,Math.max(min,n));
+// Limit the cut to the sampled far side of each reconstruction.
+const cutLimit=id==='E0102'?78:92;
+$('section').max=cutLimit;
+let section=remnant?clamp(Number(url.searchParams.get('cut'))/100||0,0,cutLimit/100):0;
 let progress=clamp(Number(url.searchParams.get('at'))/100||0);
 let renderer,request,volume,route,pose,drawMap,frame,lastTime,settle;
 let playing=false,free=false,state='loading',lang=SiteLanguage.read();
 const t=key=>translate(key,lang);
 const pointers=new Map(),keys=new Set(),buttons=new Map();
 const touch=matchMedia('(pointer:coarse)');
-const kind=()=>id==='Homunculus'?'shell':'dust';
+const kind=()=>remnant?id:id==='Homunculus'?'shell':'dust';
 const ready=()=>state==='ready'&&!dialog.open;
-const stops=()=>kind()==='shell'?['overview','lobe1','waist','lobe2','far']:['overview','edge','peak','second','far'];
+const stops=()=>remnant?['overview','rim','inside','reverseView','far']:kind()==='shell'?['overview','lobe1','waist','lobe2','far']:['overview','edge','peak','second','far'];
 const label=(el,text)=>{
     el.title=text;
     el.setAttribute('aria-label',text);
@@ -31,6 +45,8 @@ function syncURL(){
     next.searchParams.set('target',id);
     if(progress>0)next.searchParams.set('at',Math.round(progress*1000)/10);
     else next.searchParams.delete('at');
+    if(section)next.searchParams.set('cut',Math.round(section*100));
+    else next.searchParams.delete('cut');
     history.replaceState(history.state,'',next);
 }
 function setState(value){
@@ -43,7 +59,7 @@ function renderReference(){
     const [file,source,credit]=photos[id];
     $('caption').textContent=$('observation').alt=t(id+'Cap');
     $('credit').textContent=credit;
-    $('original').href=$('credit').href='https://www.eso.org/public/images/'+source+'/';
+    $('original').href=$('credit').href=remnant?'https://chandra.harvard.edu/photo/'+source+'/more.html':'https://www.eso.org/public/images/'+source+'/';
     $('basis').textContent=t(id+'Title')+' · '+t(kind());
     $('scope').textContent=t(kind()+'Info');
     const shell=kind()==='shell';
@@ -51,13 +67,36 @@ function renderReference(){
     $('study').textContent=shell?'Steffen et al. · NASA SVS ↗':'Dharmawardena et al. ↗';
     $('data').href=shell?'https://science.nasa.gov/3d-resources/eta-carinae-homunculus-nebula/':'https://zenodo.org/records/7061955';
     $('data').textContent=shell?'NASA · STL ↗':'Zenodo · FITS · CC BY 4.0 ↗';
-    if(dialog.open)$('observation').src='models/cloud-flight/'+file;
+    if(id==='G292'){
+        $('model-credit').textContent='INAF-Osservatorio Astronomico di Palermo / S. Orlando · NASA/CXC/SAO/A. Jubett & N. Wolk';
+        $('study').href='https://chandra.si.edu/deadstar/g292.html';
+        $('study').textContent='Chandra · G292 ↗';
+        $('data').href='https://science.nasa.gov/3d-resources/g292-01-8-supernova-remnant/';
+        $('data').textContent='NASA 3D ↗';
+    }
+    $('headers').hidden=$('terms').hidden=id!=='E0102';
+    if(id==='E0102'){
+        $('model-credit').textContent='© ESO · MUSE-DEEP · 297.D-5058(A) · 3D Solar System';
+        $('study').href='https://doi.org/10.18727/archive/42';
+        $('study').textContent='ESO · MUSE-DEEP ↗';
+        $('data').href='https://archive.eso.org/dataset/ADP.2017-06-19T13:08:47.981';
+        $('data').textContent='ADP.2017-06-19T13:08:47.981 ↗';
+    }
+    if(dialog.open)$('observation').src=(remnant?'models/remnants/':'models/cloud-flight/')+file;
 }
 function render(){
     document.title=t(id+'Title')+' · 3D Solar System';
     $('title').textContent=t(id+'Title');
     $('back').href='./?deep=1&lang='+lang;
-    $('hint').textContent=t(touch.matches?'touch':'mouse');
+    $('hint').textContent=t(remnant?(touch.matches?'meshTouch':'meshMouse'):(touch.matches?'touch':'mouse'));
+    if(remnant){
+        updateSlice();
+        for(const link of $('remnant-nav').children){
+            const target=link.dataset.target;
+            link.setAttribute('aria-current',target===id?'page':'false');
+            link.href='nebula-flight.html?'+new URLSearchParams({target,lang,from:'gallery'});
+        }
+    }
     for(const el of document.querySelectorAll('[data-word]'))el.textContent=t(el.dataset.word);
     for(const el of document.querySelectorAll('[data-label]'))label(el,t(el.dataset.label));
     for(const el of document.querySelectorAll('nav button'))el.setAttribute('aria-pressed',el.dataset.id===id);
@@ -68,7 +107,7 @@ function render(){
     setState(state);
     renderReference();
     if(volume&&state==='ready'){
-        $('method').textContent=t(kind())+(volume.scale?' · '+Math.round(volume.scale*2)+' pc':'');
+        $('method').textContent=t(kind())+(volume.kind==='dust'?' · '+Math.round(volume.scale*2)+' pc':'');
         updateUI();
     }
 }
@@ -89,15 +128,15 @@ function updateUI(){
         el.setAttribute('aria-current',!free&&i===step?'step':'false');
     $('station').textContent=free?t('manual'):t(kind()+step);
     const sample=volume.kind==='dust'?extinction(volume,pose.eye):null;
-    $('readout').textContent=volume.kind==='shell'?(free?t('manual'):t(stops()[step])):
+    $('readout').textContent=volume.kind!=='dust'?(free?t('manual'):t(stops()[step])):
         (sample===null?'—':'≈ '+sample.toLocaleString(SiteLanguage.tag(),{maximumSignificantDigits:3}))+' mag/pc';
     space.dataset.eye=pose.eye.map(n=>n.toFixed(5)).join(',');
 }
 function draw(moving=false){
     if(state!=='ready'||document.hidden)return;
     const camera=axes(pose);
-    renderer.draw(camera,moving);
-    drawMap(camera);
+    renderer.draw(camera,moving,section);
+    drawMap(camera,section);
     updateUI();
 }
 let pendingPreview;
@@ -136,10 +175,12 @@ async function load(){
     render();
     try{
         if(!window.DecompressionStream)throw new Error('gzip unsupported');
-        renderer??=createRenderer(space);
-        const next=await loadVolume(id,signal);
+        const surface=id==='G292'?await import('./remnant-surface.js?v=2026122219'):null;
         if(signal.aborted)return;
-        renderer.upload(next,targets.indexOf(id));
+        renderer??=surface?surface.createSurface(space):createRenderer(space);
+        const next=await (surface?surface.loadSurface:loadVolume)(id,signal);
+        if(signal.aborted)return;
+        renderer.upload(next,id==='E0102'?3:targets.indexOf(id));
         volume=next;
         route=pathFor(id,next);
         drawMap=locator($('map'),next,route);
@@ -161,8 +202,10 @@ function move(f,r=0,u=0){
     pose.eye=next.map(v=>v/scale);
 }
 function steer(dx,dy){
+    const before=remnant&&Math.hypot(...pose.eye)>1.35?axes(pose):null;
     pose.yaw+=dx;
     pose.pitch=clamp(pose.pitch+dy,-1.53,1.53);
+    if(before)orbit(pose,before);
 }
 function detach(){
     if(playing){playing=false;syncURL()}
@@ -199,7 +242,25 @@ play.onclick=()=>{
     updateUI();
     start();
 };
-$('reset').onclick=()=>seek(0);
+function updateSlice(){
+    const pct=Math.round(section*100);
+    $('section').value=pct;
+    $('section').style.setProperty('--at',pct/cutLimit*100+'%');
+    $('depth').textContent=pct+'%';
+    $('halve').textContent=t(section?'restore':'halve');
+}
+function slice(value,moving=false){
+    if(!ready())return;
+    stopMotion();
+    section=value;
+    updateSlice();
+    if(moving)preview();
+    else{draw();syncURL()}
+}
+$('section').oninput=e=>slice(e.target.valueAsNumber/100,true);
+$('section').onchange=e=>slice(e.target.valueAsNumber/100);
+$('halve').onclick=()=>slice(section?0:.5);
+$('reset').onclick=()=>{section=0;if(remnant)updateSlice();seek(0)};
 rail.oninput=()=>seek(rail.valueAsNumber/1000,true);
 rail.onchange=()=>seek(rail.valueAsNumber/1000);
 for(let i=0;i<=4;i++){
@@ -212,7 +273,7 @@ for(const tab of document.querySelectorAll('nav button')){
     tab.onclick=()=>{
         if(tab.dataset.id===id)return;
         id=tab.dataset.id;
-        progress=0;
+        progress=section=0;
         syncURL();
         load();
     };
@@ -267,7 +328,7 @@ for(const control of [$('forward'),$('reverse')]){
 window.addEventListener('keydown',e=>{
     if(!ready()||e.ctrlKey||e.altKey||e.metaKey)return;
     const key=e.key.toLowerCase();
-    if(e.target===rail&&key.startsWith('arrow'))return;
+    if((e.target===rail||e.target===$('section'))&&key.startsWith('arrow'))return;
     if(!['w','s','a','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(key))return;
     e.preventDefault();
     if(e.repeat)return;

@@ -57,6 +57,9 @@ const words={
     title:['Deep space','深空探索','Espaço profundo','Espacio profundo'],
     explore:['Explore in 3D','进入三维探索','Explorar em 3D','Explorar en 3D'],
     guided:['Nebulae and star clusters','星云与星团 · 高清导览','Nebulosas e aglomerados','Nebulosas y cúmulos'],
+    oxygenNote:['Explore oxygen filaments in 3D','穿行于氧发射丝之间','Explore filamentos de oxigênio','Explora filamentos de oxígeno'],
+    remnantBadge:['Supernova remnant','超新星遗迹','Remanescente de supernova','Resto de supernova'],
+    remnantNote:['Slice through the debris and fly inside','剖开抛射物表面，飞进遗迹内部','Corte a superfície e voe entre os detritos','Corta la superficie y vuela entre los restos'],
     cloudHeading:['Fly through nebulae','飞入星云','Voe pelas nebulosas','Vuela por las nebulosas'],
     cloudSubtitle:['3D models from spectra and dust extinction','三维光谱与尘埃消光重建','Reconstruções espectrais e de extinção','Reconstrucciones espectrales y de extinción'],
     inspect:['Inspect image','查看高清观测图','Ampliar imagem','Ampliar imagen'],
@@ -284,6 +287,22 @@ function cloudFlightSection(){
     cloudFlights.forEach(cloud=>cards.appendChild(cloudFlightCard(cloud)));
     return [heading,cards];
 }
+function remnantCard(id){
+    const link=element('a','deep-remnant-card');
+    link.dataset.remnant=id;
+    link.href=cloudFlightHref(id);
+    const image=element('img','deep-remnant-preview');
+    image.alt='';
+    image.loading='lazy';
+    image.decoding='async';
+    image.src='models/remnants/'+id+'.webp';
+    const copy=element('span','deep-remnant-copy');
+    copy.append(element('small','',t('remnantBadge')),element('strong','',id==='G292'?'G292.0+1.8':'E0102'),
+        element('span','',t(id==='G292'?'remnantNote':'oxygenNote')));
+    link.append(image,copy,element('span','deep-remnant-arrow','↗'));
+    link.addEventListener('click',()=>trackExperienceEvent('remnant_flight_open',{object_name:id}));
+    return link;
+}
 let restore,top=0;
 function galleryPage(){
     const contents=$('deep-content');
@@ -318,7 +337,9 @@ function galleryPage(){
     }
     const models=element('div','deep-row');
     models.append(element('h3','',t('explore')));
-    contents.append(journeyCard(),routes,cloudHeading,cloudCards,heading,tours,models,features);
+    const remnants=element('div','deep-remnants');
+    remnants.append(remnantCard('G292'),remnantCard('E0102'));
+    contents.append(journeyCard(),routes,cloudHeading,cloudCards,remnants,heading,tours,models,features);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
     bar.append(element('h3','',t('photos')),credits);

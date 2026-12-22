@@ -86,6 +86,23 @@
 .deep-galaxy-link:hover{background:#49344b;color:#fff}
 .deep-local-link{display:inline-flex;align-items:center;justify-content:center;width:max-content;margin-top:10px;padding:9px 14px;border-radius:22px;border:1px solid #84cfc288;background:#163235;color:#d9fff5;text-decoration:none;font-size:13px;font-weight:600}
 .deep-local-link:hover{background:#285a58;color:#fff}
+.deep-remnants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.deep-remnant-card{position:relative;display:flex;align-items:center;isolation:isolate;min-height:119px;gap:6px;padding:13px 14px;overflow:hidden;border-radius:15px;border:1px solid #9bb8e14d;color:#f3f7ff;background:linear-gradient(100deg,#102335,#0a101e 48%,#02070e 75%);text-decoration:none}
+.deep-remnant-card:hover{border-color:#f3ce8db3}
+.deep-remnant-preview{position:absolute;right:3%;height:117%;width:47%;object-fit:contain;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 22% 80%,transparent)}
+.deep-remnant-copy{display:grid;gap:1px;max-width:54%;font-size:13px;color:#ccdaeb}
+.deep-remnant-copy small{color:#f2c98e;font-size:11px;letter-spacing:.08em;font-weight:600}
+.deep-remnant-copy strong{font-size:21px;line-height:1.35;letter-spacing:.01em;color:#f5f8ff}
+.deep-remnant-arrow{margin-left:auto;border:1px solid #a3b9d885;background:#0b1727b0;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;flex:none;font-size:17px}
+@media(max-width:580px){
+    .deep-remnants{grid-template-columns:1fr;gap:6px;margin-top:7px}
+    .deep-remnant-card{min-height:90px;padding:10px 12px;gap:5px}
+    .deep-remnant-copy{max-width:63%;font-size:11px}
+    .deep-remnant-copy strong{font-size:17px}
+    .deep-remnant-copy small{letter-spacing:0;font-size:10px}
+    .deep-remnant-preview{right:0;width:42%;height:100%}
+    .deep-remnant-arrow{height:23px;width:23px;align-self:end;font-size:13px}
+}
 .deep-cloud-heading{align-items:baseline;margin-bottom:10px}
 .deep-cloud-heading h3{font-size:17px;font-weight:600}
 .deep-cloud-subtitle{color:#aabed8;font-size:12px;line-height:1.35}

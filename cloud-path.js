@@ -4,6 +4,14 @@ function position({center,scale},[x,y,z]){
     return [(center[0]-x)/scale,(z-center[2])/scale,(y-center[1])/scale];
 }
 export function pathFor(id,volume){
+    if(id==='G292')return g292Path;
+    if(id==='E0102')return [
+        [0,.03,2.19,0,0],
+        [-.48,.18,.81,.39,-.24],
+        [.02,.03,.005,1.56,-.09],
+        [.39,-.12,-.43,2.51,.2],
+        [.92,-.21,-2.1,3.56,.075]
+    ];
     // x,y,z plus unwrapped yaw and pitch in radians. Waypoints are camera
     // choices. The middle two dust stops use published catalogue peaks.
     if(id==='Homunculus')return [
@@ -71,7 +79,7 @@ export function extinction({dims,half,field,floor,ceiling},eye){
 // Top-down maximum projection of the same field, cached per target.
 // The small locator keeps the camera visible even during free flight.
 export function locator(canvas,volume,path){
-    const {dims:[w,h,d],field,half}=volume;
+    const {dims:[w,h,d],field,half}=volume.kind==='mesh'?meshProjection(volume):volume;
     const ctx=canvas.getContext('2d'),map=document.createElement('canvas');
     map.width=w;map.height=d;
     const c=map.getContext('2d'),im=c.createImageData(w,d);
@@ -84,13 +92,18 @@ export function locator(canvas,volume,path){
     }
     c.putImageData(im,0,0);
     const track=Array.from({length:81},(_,i)=>poseAt(path,i/80).eye);
-    return ({eye,forward})=>{
+    return ({eye,forward},section=0)=>{
         const scale=Math.min(124,137/Math.max(Math.abs(eye[0]),Math.abs(eye[2]),1));
         const xy=p=>[160+p[0]*scale,148+p[2]*scale];
         ctx.clearRect(0,0,320,296);
         const a=scale*half[0],b=scale*half[2];
         ctx.drawImage(map,160-a,148-b,a*2,b*2);
         ctx.lineWidth=2;ctx.strokeStyle='#c0d6f63a';ctx.strokeRect(160-a,148-b,2*a,2*b);
+        if(section>0){
+            const y=148+b*(1-2*section);
+            ctx.fillStyle="#040811ba";ctx.fillRect(160-a,y,2*a,2*b*section);
+            ctx.fillStyle="#ffd582";ctx.fillRect(160-a,y-1,2*a,3);
+        }
         ctx.beginPath();
         for(const p of track)ctx.lineTo(...xy(p));
         ctx.setLineDash([6,6]);ctx.strokeStyle='#ffda96b0';ctx.stroke();ctx.setLineDash([]);
@@ -100,4 +113,41 @@ export function locator(canvas,volume,path){
         ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#ffd899';
         ctx.fill();ctx.strokeStyle='#201308';ctx.stroke();
     };
+}
+
+// The positions are normalized mesh units. They carry no parsec scale.
+const g292Path=[
+    [0,.08,3.02,0,-.047],
+    [-.62,.16,1.04,.48,-.16],
+    [-.055,.04,.04,1.32,.10],
+    [.34,-.12,-.53,2.52,.17],
+    [1.1,-.35,-2.82,3.51,.09]
+];
+
+function meshProjection({vertices,field,half}){
+    // XZ projection of actual vertices for the locator, independent of
+    // camera orientation. The orange line represents the world-Z cut.
+    const view=new DataView(field.buffer,field.byteOffset);
+    const w=86,d=86,grid=new Uint8Array(w*d);
+    for(let i=0;i<vertices;i++){
+        const coord=k=>view.getInt16(i*10+k,true)/32767;
+        const x=Math.round((1+coord(0)/half[0])*.5*(w-1));
+        const z=Math.round((1+coord(4)/half[2])*.5*(d-1));
+        const j=x+w*z;
+        grid[j]=Math.min(245,grid[j]+75);
+    }
+    const projected=grid.slice();
+    for(let i=w+1;i<grid.length-w-1;i++){
+        projected[i]=Math.round((grid[i]*4+grid[i-1]+grid[i+1]+grid[i-w]+grid[i+w])/8);
+    }
+    return {half,dims:[w,1,d],field:projected};
+}
+
+// Rotate the camera as a rigid frame about the object when outside.
+// In the interior, the eye remains fixed for a first-person look around.
+export function orbit(pose,before){
+    const after=axes(pose);
+    const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
+    pose.eye=pose.eye.map((_,i)=>['forward','right','up'].reduce(
+        (sum,k)=>sum+dot(before.eye,before[k])*after[k][i],0));
 }

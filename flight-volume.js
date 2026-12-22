@@ -12,7 +12,7 @@ out vec4 color;
 uniform sampler3D volume;
 uniform vec3 eye, extent, forward, right, up;
 uniform vec2 size;
-uniform float tangent, steps;
+uniform float tangent, steps, cut;
 uniform int model;
 
 // Sparse directional background. It rotates with the view, with no
@@ -73,6 +73,20 @@ void main(){
             if(v<.035){wall=false;t+=dt;continue;}
             if(!wall){paint=surface(point,ray);wall=true;}
             depth=v*dt*26.;
+        }else if(model==3){
+            // E0102 is a spectral cube. Hue encodes Doppler sign, and
+            // attenuation traces the log-scaled [O III] residual brightness.
+            if(point.z>1.-cut||v<.01){t+=dt;continue;}
+            float along=point.z-.5;
+            vec3 hue=mix(vec3(1.46,.33,.105),vec3(.076,.61,1.42),smoothstep(-.04,.04,along));
+            // Highlight three levels of the measured line signal. Sample
+            // neighboring voxels for shading without adding procedural noise.
+            vec3 light=vec3(-.005,.006,.006);
+            float shade=clamp(.52+(at(point-light)-at(point+light))*1.7,.1,1.);
+            float offset=min(abs(v-.18),min(abs(v-.385),abs(v-.62)));
+            float layer=exp(-offset*38.);
+            paint=hue*(.16+.87*shade+.31*v)+vec3(.95,.84,.74)*(.42*layer+smoothstep(.45,.92,v));
+            depth=dt*(7.+115.*layer)*sqrt(v)*smoothstep(.005,.08,t);
         }else{
             float q=(model==1?v-.357:v-.308)*(model==1?1.64:1.99);
             if(q<=0.){t+=dt;continue;}
@@ -112,7 +126,7 @@ export function createRenderer(canvas) {
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    const u=Object.fromEntries('extent eye right forward up size tangent steps model'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
+    const u=Object.fromEntries('extent eye right forward up size tangent steps cut model'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
     gl.bindTexture(gl.TEXTURE_3D,gl.createTexture());
     gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
     for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])
@@ -135,7 +149,7 @@ export function createRenderer(canvas) {
             gl.uniform3fv(u.extent,half);
             gl.uniform1i(u.model,model);
         },
-        draw({eye,right,up,forward},moving){
+        draw({eye,right,up,forward},moving,section=0){
             const w=canvas.clientWidth,h=canvas.clientHeight;
             if(!w||!h)return;
             const mobile=Math.min(w,h)<600;
@@ -147,6 +161,7 @@ export function createRenderer(canvas) {
                 gl.viewport(0,0,width,height);
             }
             gl.uniform2f(u.size,width,height);
+            gl.uniform1f(u.cut,section);
             gl.uniform1f(u.steps,moving?[124,108,94][tier]:256);
             gl.uniform1f(u.tangent,Math.max(.48*Math.max(1,1.12*h/w),1.03-Math.hypot(...eye)*.32));
             for(const [key,value] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],value);
@@ -156,7 +171,8 @@ export function createRenderer(canvas) {
 }
 
 export async function loadVolume(id,signal){
-    const res=await fetch('models/cloud-flight/'+id+'.bin?v=2026122218',{signal});
+    const folder=id==='E0102'?'remnants':'cloud-flight';
+    const res=await fetch('models/'+folder+'/'+id+'.bin?v=2026122219',{signal});
     if(!res.ok)throw new Error('Model HTTP '+res.status);
     const raw=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const bytes=new Uint8Array(raw),end=bytes.indexOf(10);

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#04070c">
 <title>Nebula flight · 3D Solar System</title>
 <link rel="stylesheet" href="site-language.css">
-<link rel="stylesheet" href="nebula-flight.css?v=2026122218">
+<link rel="stylesheet" href="nebula-flight.css?v=2026122219">
 </head>
 <body translate="no" data-state="loading">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -22,10 +22,14 @@
 <canvas id="space" data-label="look" tabindex="0"></canvas>
 <header>
     <a class="glass" id="back" href="./?deep=1" data-label="back"><svg><use href="#back-icon"/></svg><span data-word="back"></span></a>
-    <nav data-label="targets">
+    <nav id="cloud-nav" data-label="targets">
         <button data-id="Homunculus" data-word="Homunculus"></button>
         <button data-id="Orion" data-word="Orion"></button>
         <button data-id="Rosette" data-word="Rosette"></button>
+    </nav>
+    <nav id="remnant-nav" data-label="remnants" hidden>
+        <a data-target="G292">G292.0+1.8</a>
+        <a data-target="E0102">E0102</a>
     </nav>
     <div class="actions">
         <button class="glass" id="photo" data-label="photo"><svg><use href="#photo-icon"/></svg><span data-word="photo"></span></button>
@@ -34,6 +38,11 @@
 </header>
 <div id="status" role="status"><p></p><button id="retry" class="glass" data-word="retry"></button></div>
 <main>
+    <div id="slice" class="glass" hidden>
+        <button id="halve"></button>
+        <input id="section" type="range" min="0" max="92" step="1" value="0" data-label="section">
+        <output id="depth" for="section">0%</output>
+    </div>
     <div class="thrust">
         <button id="forward" data-label="forward"><svg><use href="#up-icon"/></svg></button>
         <button id="reverse" data-label="reverse"><svg><use href="#up-icon"/></svg></button>
@@ -60,15 +69,19 @@
 <dialog id="reference" aria-labelledby="heading">
     <div class="top"><h2 id="heading" data-word="photo"></h2><button class="glass" id="close" data-label="close" autofocus><svg><use href="#close-icon"/></svg></button></div>
     <a id="original" target="_blank" rel="noopener"><img id="observation" alt=""></a>
-    <div class="caption"><span id="caption"></span> <a id="credit" target="_blank" rel="noopener"></a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+    <div class="caption"><span id="caption"></span> <a id="credit" target="_blank" rel="noopener"></a><span id="eso-terms"> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span></div>
     <h3 id="basis"></h3>
     <p id="scope"></p>
+    <p id="model-credit" hidden></p>
     <p data-word="limits"></p>
-    <div class="links"><a id="study" target="_blank" rel="noopener"></a><a id="data" target="_blank" rel="noopener"></a></div>
+    <div class="links"><a id="study" target="_blank" rel="noopener"></a><a id="data" target="_blank" rel="noopener"></a>
+        <a id="terms" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" hidden>CC BY 4.0 ↗</a>
+        <a id="headers" href="models/remnants/MUSE-headers.bin" download hidden>FITS · MUSE ↓</a>
+    </div>
     <p data-word="help"></p>
 </dialog>
 <noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
 <script src="site-language.js"></script>
-<script type="module" src="nebula-flight.js?v=2026122218"></script>
+<script type="module" src="nebula-flight.js?v=2026122219"></script>
 </body>
 </html>
