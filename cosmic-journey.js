@@ -1,6 +1,6 @@
-import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122206';
-import {LY_AU as LY} from './zoom-orbits.js?v=2026122205';
-import {t} from './zoom-words.js?v=2026122206';
+import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122207';
+import {LY_AU as LY} from './zoom-orbits.js?v=2026122207';
+import {t} from './zoom-words.js?v=2026122207';
 (function () {
     'use strict';
 
@@ -191,7 +191,7 @@ import {t} from './zoom-words.js?v=2026122206';
         lightKey:'triangulumLight',contextKey:'triangulumContext'};
     const solarNames=['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'];
     const groupNames=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair'];
-    const nebulaNames=['CrabNebula','OrionNebula','CosmicCliffs','CassiopeiaA'];
+    const nebulaNames=['CrabNebula','OrionNebula','CosmicCliffs','CassiopeiaA','PillarsOfCreation','RingNebula'];
     let zoomed=query.get('view')==='zoom',scene,glide=null,pendingSave,previousBand;
     const ui=key=>byId('z-'+key);
     function updateUrl(){

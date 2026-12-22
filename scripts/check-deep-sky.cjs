@@ -9,13 +9,15 @@ const { run, switchLanguage } = require('./browser-test-server.cjs');
 
 const EXPECTED_IDS = [
     'CrabNebula', 'CassiopeiaA', 'GalacticCenter', 'AndromedaGalaxy', 'TriangulumGalaxy',
-    'OrionNebula', 'Pleiades', 'CarinaNebula', 'CosmicCliffs', 'LMC', 'SMC', 'Coalsack'
+    'OrionNebula', 'Pleiades', 'CarinaNebula', 'CosmicCliffs', 'PillarsOfCreation', 'RingNebula', 'LMC', 'SMC', 'Coalsack'
 ];
 const THREE_D_PATHS = {
     CrabNebula: '/crab-nebula.html',
     CassiopeiaA: '/cassiopeia-a.html',
     OrionNebula: '/orion-nebula.html',
-    CosmicCliffs: '/cosmic-cliffs.html'
+    CosmicCliffs: '/cosmic-cliffs.html',
+    PillarsOfCreation: '/pillars-of-creation.html',
+    RingNebula: '/ring-nebula.html'
 };
 const LOCAL_GROUP_IDS = ['LMC', 'SMC', 'AndromedaGalaxy', 'TriangulumGalaxy'];
 const DEEP_ASSET = /(?:^|\/)textures\/(?:deep-sky\/|observations\/|nurseries\/)|(?:^|\/)textures\/(?:casa|crab3d_xray)\.jpg$|(?:^|\/)models\/(?:cassiopeia-a\.bin|orion-nebula\.bin|cosmic-cliffs\.bin)$/i;
@@ -27,7 +29,7 @@ function assertNoRuntimeErrors(errors, label) {
 async function waitForReady(page) {
     await page.waitForSelector('#loading-screen[hidden]', { state: 'attached' });
     await page.waitForFunction(() =>
-        window.SkyCatalog?.DEEP_SKY?.length >= 12 &&
+        window.SkyCatalog?.DEEP_SKY?.length >= 14 &&
         window.SKY_EXPLORER &&
         typeof window.focusSkyObject === 'function'
     );
@@ -37,7 +39,7 @@ async function openGallery(page) {
     const button = page.locator('#sky-hub-guide:visible, #sky-hub-open:visible').first();
     await button.click();
     await page.waitForSelector('#deep-sky[open]', { state: 'attached' });
-    await page.waitForFunction(() => document.querySelectorAll('#deep-sky [data-id]').length === 12);
+    await page.waitForFunction(() => document.querySelectorAll('#deep-sky [data-id]').length === 14);
 }
 
 async function closeGallery(page) {
@@ -147,7 +149,7 @@ run(async (browser, baseURL) => {
     mark('desktop ready');
 
     const catalogIds = await page.evaluate(() => window.SkyCatalog.DEEP_SKY.map(item => item.id));
-    assert.deepEqual(new Set(catalogIds), new Set(EXPECTED_IDS), 'the gallery and star map must share all twelve deep-sky entries');
+    assert.deepEqual(new Set(catalogIds), new Set(EXPECTED_IDS), 'the gallery and star map must share all fourteen deep-sky entries');
     assert.deepEqual(deepRequests, [], 'deep-sky assets must not preload at startup');
 
     await openGallery(page);
@@ -206,7 +208,7 @@ run(async (browser, baseURL) => {
     assert.equal(localUrl.searchParams.get('lang'), 'en');
     assert.equal(localUrl.searchParams.has('target'), false, 'Local Group card should open its overview');
     const previewInfo = await page.locator('#deep-sky img.deep-preview').evaluateAll(images => images.map(image => image.getAttribute('src')));
-    assert.equal(previewInfo.length, 12, 'gallery should preview twelve targets');
+    assert.equal(previewInfo.length, 14, 'gallery should preview fourteen targets');
     assert.deepEqual(new Set(previewInfo.map(src => src.split('/').pop().replace(/\.webp$/i, ''))), new Set(EXPECTED_IDS));
     assert.deepEqual(deepRequests.filter(path => /\/textures\/nurseries\//i.test(path)), [],
         'page-specific nursery observations must not preload in the gallery');
@@ -241,7 +243,7 @@ run(async (browser, baseURL) => {
         mark(`featured observation ${id}`);
         await page.locator('#deep-sky .deep-link').filter({ hasText: 'Image credits' }).click();
         await page.waitForSelector('#deep-sky .deep-source .deep-link');
-        assert.equal(await page.locator('.deep-source .deep-credit a').filter({hasText:'Cover image'}).count(),2);
+        assert.equal(await page.locator('.deep-source .deep-credit a').filter({hasText:'Cover image'}).count(),4);
         const name = await page.evaluate(targetId => {
             const item = window.SkyCatalog.findSkyTarget(targetId);
             return item.en.replace(/\s*\([^)]*\)$/, '');
@@ -267,11 +269,13 @@ run(async (browser, baseURL) => {
         await page.waitForFunction(expected => document.documentElement.lang.toLowerCase().startsWith(expected === 'zh' ? 'zh' : expected), language);
         await openGallery(page);
         assert.match(await page.locator('#deep-title').innerText(), titlePatterns[language], `${language} gallery title missing`);
-        assert.equal(await page.locator('#deep-sky [data-id]').count(), 12, `${language} gallery lost a target`);
+        assert.equal(await page.locator('#deep-sky [data-id]').count(), 14, `${language} gallery lost a target`);
         assert.match(await page.locator('#deep-sky .deep-nearby-card').innerText(), language === 'zh' ? /太阳附近恒星|近邻恒星/ : language === 'pt' ? /Estrelas próximas/ : /Estrellas cercanas/);
         assert.match(await page.locator('#deep-sky .deep-galaxy-card').innerText(), language === 'zh' ? /银河系地图/ : language === 'pt' ? /Via Láctea/ : language === 'es' ? /Vía Láctea/ : /Milky Way/);
         assert.match(await page.locator('#deep-sky .deep-local-card').innerText(), language === 'zh' ? /本星系群/ : /Grupo Local|Local Group/);
         assert.match(await page.locator('#deep-sky [data-id=TriangulumGalaxy]').innerText(), {zh:/三角座/,es:/Triángulo/,pt:/Triângulo/,en:/Triangulum/}[language]);
+        assert.match(await page.locator('#deep-sky [data-id=PillarsOfCreation]').innerText(), {zh:/创生之柱/,es:/Pilares de la Creación/,pt:/Pilares da Criação/}[language]);
+        assert.match(await page.locator('#deep-sky [data-id=RingNebula]').innerText(), {zh:/环状星云/,es:/Nebulosa del Anillo/,pt:/Nebulosa do Anel/}[language]);
         assert.match(await page.locator('#deep-sky .deep-journey-card').innerText(), language === 'zh' ? /地球.*仙女座/ : language === 'pt' ? /Terra.*Andrômeda/ : language === 'es' ? /Tierra.*Andrómeda/ : /Earth.*Andromeda/);
         const localizedSolarUrl = new URL(await page.locator('.beyond-links a[href*="cosmic-journey.html"]').getAttribute('href'), page.url());
         assert.equal(localizedSolarUrl.searchParams.get('lang'), language, `${language} homepage journey link lost language`);
@@ -327,7 +331,7 @@ run(async (browser, baseURL) => {
     assert.deepEqual(mobileRequests, [], 'mobile startup must not preload deep-sky assets');
     await openGallery(mobile);
     mark('mobile gallery open');
-    assert.equal(await mobile.locator('#deep-sky [data-id]').count(), 12, 'mobile gallery should preview twelve targets');
+    assert.equal(await mobile.locator('#deep-sky [data-id]').count(), 14, 'mobile gallery should preview fourteen targets');
     assert.equal(await mobile.locator('#deep-sky .deep-journey-card').count(), 1, 'mobile cosmic journey launch missing');
     assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'mobile gallery overflows horizontally');
     await mobile.locator('#deep-sky [data-id="CrabNebula"] .deep-locate').click();

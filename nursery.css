@@ -106,3 +106,28 @@ header>*{pointer-events:auto}
   .catalog,.identity p,.tag{display:none}
 }
 @media(prefers-reduced-motion:reduce){#bands [aria-busy=true]::before{animation:none}}
+
+:is([data-target=PillarsOfCreation],[data-target=RingNebula]) #photo-toggle[aria-busy=true] svg{animation:orbit 1.4s linear infinite}
+:is([data-target=PillarsOfCreation],[data-target=RingNebula])[data-flat=true] #photo-toggle{border-color:#ffce77bc;color:#ffdb9d}
+:is([data-target=PillarsOfCreation],[data-target=RingNebula]) #bands button::before{background-color:#90cbff}
+:is([data-target=PillarsOfCreation],[data-target=RingNebula]) #bands [data-band="1"]::before{background-color:#ffaf72}
+:is([data-target=PillarsOfCreation],[data-target=RingNebula]) #bands [data-band="2"]::before{background:linear-gradient(to right,#90cbff 45%,transparent 45% 55%,#ffaf72 55%)}
+@media(max-width:490px){
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #home{width:39px}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #home span{display:none}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #home svg{display:block}
+}
+@media(orientation:portrait) and (max-width:780px){
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) .dock .notes{margin:0}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #bands{top:140px}
+}
+@media(orientation:portrait) and (max-height:730px){
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #bands{top:109px}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) .notes p{line-height:1.3}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) .dock{gap:53px}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) .notes h2{margin:1px 0}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #divider::before{top:29%;bottom:34%}
+}
+@media(prefers-reduced-motion:reduce){
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #photo-toggle[aria-busy=true] svg{animation:none}
+}

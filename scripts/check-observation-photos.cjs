@@ -16,6 +16,8 @@ const ids = [
     ['Pleiades', 'opo0036a'],
     ['CarinaNebula', 'carina-wide-eso1208dc'],
     ['CosmicCliffs', 'carinanebula3'],
+    ['PillarsOfCreation', 'weic2218d', 'textures/nurseries'],
+    ['RingNebula', 'weic2320b', 'textures/nurseries'],
     ['LMC', 'lmc-schmidt-1986-6000p'],
     ['SMC', 'eso1008b'],
     ['Coalsack', 'eso1539a']
@@ -29,11 +31,11 @@ assert.match(experience, /textures\/observations\//);
 assert.match(experience, /creativecommons\.org\/licenses\/by\/4\.0/);
 assert.match(experience, /info-observation-photo/);
 
-for (const [id, imageId] of ids) {
-    const file = fs.readFileSync(`textures/observations/${imageId}.jpg`);
+for (const [id, imageId, folder = 'textures/observations'] of ids) {
+    const file = fs.readFileSync(`${folder}/${imageId}.jpg`);
     assert.equal(file.readUInt16BE(0), 0xffd8, `${id} must have a local JPEG`);
     assert.match(experience, new RegExp(`${id}: \\{`), `${id} metadata missing`);
-    assert.match(experience, new RegExp(`textures/observations/${imageId}\\.jpg`), `${id} local image missing`);
+    assert.match(experience, new RegExp(`${folder}/${imageId}\\.jpg`), `${id} local image missing`);
     assert.match(experience, /source: 'https:\/\/(?:esahubble|esawebb|www\.eso)\./, `${id} official source missing`);
 }
 
@@ -58,6 +60,18 @@ assert.ok(cliffs.includes("image: 'textures/observations/carinanebula3.jpg'"));
 assert.ok(cliffs.includes('https://esawebb.org/images/carinanebula3/'));
 assert.ok(cliffs.includes('NGC 3324'));
 assert.ok(cliffs.includes('7.29 × 4.23′'));
+
+const pillars = experience.slice(experience.indexOf('    PillarsOfCreation: {'), experience.indexOf('    RingNebula: {'));
+assert.ok(pillars.includes("image: 'textures/nurseries/weic2218d.jpg'"));
+assert.ok(pillars.includes('≈ 3.57′ × 3.36′'));
+assert.ok(pillars.includes('鹰状星云'));
+assert.ok(pillars.includes('right side is cropped'));
+
+const ring = experience.slice(experience.indexOf('    RingNebula: {'), experience.indexOf('    LMC: {'));
+assert.ok(ring.includes("image: 'textures/nurseries/weic2320b.jpg'"));
+assert.ok(ring.includes('2.14′ × 2.17′'));
+assert.ok(ring.includes('planetary nebula'));
+assert.ok(ring.includes('https://esawebb.org/images/weic2320b/'));
 
 for (const selector of [
     '.info-observation', '.info-observation-body', '.info-observation-image',

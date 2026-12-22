@@ -5,10 +5,14 @@
 const $=id=>document.getElementById(id);
 const body=document.body;
 const cliffs=body.dataset.target==='CosmicCliffs';
-const files=cliffs?['weic2205a','carinanebula3']:['heic0601a','eso1006a'];
+const pillars=body.dataset.target==='PillarsOfCreation';
+const ring=body.dataset.target==='RingNebula';
+const orbital=pillars||ring;
+const files=ring?['weic2320b','weic2320c']:pillars?['weic2218d','weic2218a']:cliffs?['weic2205a','carinanebula3']:['heic0601a','eso1006a'];
 const labels=window.NurseryLabels;
 const langKeys=['en','zh','pt','es'];
-const t=key=>(labels[cliffs?'cliffs':'orion'][key]||labels[key])[langKeys.indexOf(SiteLanguage.read())];
+const targetLabels=ring?window.RingLabels:pillars?window.PillarsLabels:labels[cliffs?'cliffs':'orion'];
+const t=key=>(targetLabels[key]||labels[key])[langKeys.indexOf(SiteLanguage.read())];
 const query=new URLSearchParams(location.search);
 const gallery=query.get('from')==='gallery';
 const fromGalaxy=query.get('from')==='galaxy';
@@ -74,41 +78,63 @@ const canvas=$('space');
 const images=[];
 const engine=window.NurseryRenderer;
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
-const poses=cliffs ? [
+const poses=ring ? [
+    [.5,.5,1,0,0], [.502,.487,3.15,0,0],
+    [.747,.458,2.5,0,0], [.196,.371,1.93,0,0]
+] : pillars ? [
+    [.5,.5,1,0,0], [.711,.195,2.36,0,0],
+    [.792,.49,2.8,0,0], [.787,.73,3.15,0,0]
+] : cliffs ? [
     [.5,.452,1,0,0], [.193,.342,2.77,-.215,.085],
     [.465,.428,2.06,.112,-.106], [.69,.644,2.63,.173,.077]
 ] : [
     [.432,.446,1,0,0], [.444,.449,3.32,.102,.042],
     [.273,.352,2.55,-.182,.053], [.321,.207,2.87,.148,-.058]
 ];
+// Separate camera tracks. The mesh axes and the Webb fields have
+// different orientations and cannot be registered by a flat transform.
+const orbit=ring?[
+    [0,0,0,1,0,-.06],[0,0,0,2.26,-.42,.12],
+    [26,0,6,1.96,.63,.14],[0,0,0,.91,1.46,.17]
+]:[
+    [5,0,61,1,-.088,.045],[-11,47,82,2.10,-.59,.14],
+    [16,5,69,2.57,.52,.27],[25,-56,50,2.95,-.34,-.11]
+];
 const pose=([x,y,zoom,yaw,pitch])=>({x,y,zoom,yaw,pitch});
+let modelDraw,modelPending=false;
 let state=pose(poses[0]), stop=0, mode=0, wanted=0, divider=.5;
-let flat=false,manualFlat=false,ready=false,engine3d=false;
+let flat=orbital,manualFlat=orbital,ready=false,engine3d=false;
 let draw,workerField,frame=0,transition=null,tour=null,elapsed=0,last=0,settle=0,dragging=false;
 let secondRequest,noticeTimer,quality=small?.75:1;
 const pointers=new Map();
 
 function renderLabels(){
     const flight=body.dataset.flight;
+    const orbiting=orbital&&!flat;
     $('scene-tag').textContent=mode===2?t('paired'):!engine3d&&ready?t('fallback'):flat?t(mode===1?'bandB':'bandA'):t('model');
     $('focus-title').textContent=t('title'+stop);
     $('focus-text').textContent=t('text'+stop);
     $('flight').querySelector('span').textContent=t(flight==='idle'?'play':flight==='running'?'pause':'resume');
     $('track').hidden=flight==='idle';
+    if(orbital){
+        $('photo-toggle').querySelector('path').setAttribute('d',flat?
+            'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10':'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6');
+    }
     $('photo-toggle').hidden=!engine3d&&ready;
     $('photo-toggle').querySelector('span').textContent=t(flat?'volume':'flat');
     $('photo-toggle').setAttribute('aria-pressed',String(flat));
-    document.querySelector('.tip').textContent=mode===2?t('slide'):t('drag');
+    document.querySelector('.tip').textContent=mode===2?t('slide'):t(orbiting?'orbitTip':'drag');
     stops.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===stop)));
     buttons.forEach((b,i)=>{
-        b.setAttribute('aria-pressed',String(mode===i));
+        b.setAttribute('aria-pressed',String(!orbiting&&mode===i));
         b.setAttribute('aria-busy',String(i===wanted&&i!==mode));
         b.title=t(i===2?'slide':i===0?'bandA':'bandB');
     });
 }
 SiteLanguage.bind('lang-toggle',lang=>{
     $('home').href=returnHref(lang);
-    document.title=t('name')+(cliffs?' · NGC 3324':' · M42');
+    $('home').setAttribute('aria-label',t(homeLabel));
+    document.title=t('name')+(ring?' · M57':pillars?' · M16':cliffs?' · NGC 3324':' · M42');
     document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
     document.querySelectorAll('[data-label]').forEach(el=>{
         const label=t(el.dataset.label);
@@ -129,25 +155,40 @@ function pause(){
 }
 function viewBox(){
     const width=innerWidth, height=innerHeight;
-    const aspect=cliffs?2317/4000:1;
     const full=Math.min(width,height/aspect);
     const base=Math.min(Math.max(width,height/aspect),width*(cliffs?1.68:1.54),height/aspect*1.52);
-    const px=state.zoom*(flat&&mode!==2?full:base);
-    return {width,height,px,aspect};
+    // Show the tips in both Webb bands with identical framing.
+    let cy=height*.5,space=height;
+    if(orbital&&height>width&&width<=780){
+        const top=$('bands').getBoundingClientRect().bottom;
+        const bottom=document.querySelector('.notes').getBoundingClientRect().top;
+        cy=(top+bottom)*.5;
+        space=Math.max(height*.23,bottom-top-14);
+    }
+    const px=state.zoom*(orbital?Math.min(width,space/aspect):flat&&mode!==2?full:base);
+    return {width,height,px,aspect,cy,space};
 }
 function resetAt(index){
+    if(orbital&&!flat){
+        const [tx,ty,tz,zoom,yaw,pitch]=orbit[index];
+        return {tx,ty,tz,zoom,yaw,pitch};
+    }
     const to=pose(poses[index]);
     if(flat&&mode!==2&&index===0){to.x=.5;to.y=.5}
     return to;
 }
 function applyMode(i){
 
+    const wasFlat=flat;
     mode=i;
     flat=manualFlat||mode===2||!engine3d;
     body.dataset.flat=String(flat);
     body.dataset.band=String(mode);
     $('divider').hidden=mode!==2;
     if(flat)stopFlight();
+    if(orbital&&flat!==wasFlat){
+        transition=null;state=resetAt(stop);
+    }
     if(state.zoom===1&&stop===0)state=resetAt(0);
     renderLabels();redraw();
 }
@@ -171,7 +212,9 @@ function go(i){
     stopFlight();
     stop=i;
     renderLabels();
-    transition={from:state,to:resetAt(i),start:performance.now()};
+    const to=resetAt(i);
+    if(orbital&&!flat)state.yaw-=Math.round((state.yaw-to.yaw)/(2*Math.PI))*2*Math.PI;
+    transition={from:state,to,start:performance.now()};
     redraw();
 }
 function flight(){
@@ -179,7 +222,7 @@ function flight(){
     if(!tour){
         transition=null;
         elapsed=0;
-        tour=[state,pose(poses[1]),pose(poses[2]),pose(poses[3]),pose(poses[0])];
+        tour=[state,resetAt(1),resetAt(2),resetAt(3),resetAt(0)];
     }
     body.dataset.flight='running';
     last=performance.now();
@@ -210,12 +253,19 @@ function animate(now){
     const view=viewBox();
     const moving=!!transition||body.dataset.flight==='running';
     const fast=moving||dragging;
-    if(moving&&dt>0&&dt<500)quality=clamp(quality*(dt>70?.92:dt<30?1.05:1),.57,1.25);
-    const budget=fast&&engine3d&&!flat?750*quality:small?1000:1550;
+    if(moving&&dt>0&&(orbital||dt<500))quality=clamp(quality*(dt>70?.92:dt<30?1.05:1),.57,1.25);
+    const budget=orbital&&!flat?(fast?490*quality:small?790:1150):
+        fast&&engine3d&&!flat?750*quality:small?1000:1550;
     const scale=Math.min(devicePixelRatio,2,budget/Math.sqrt(innerWidth*innerHeight));
     const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-    draw({state,view,flat,moving:fast,mode,divider});
+    if(orbital&&flat){
+        // The photo renderer has its origin at viewport centre. Align the
+        // comparison handle and the optical centre inside the free space.
+        const offset=(view.height*.5-view.cy)/(view.px*view.aspect);
+        if(mode===2)$('divider').firstElementChild.style.top=view.cy+'px';
+        draw({state:{...state,y:state.y+offset},view,flat,moving:fast,mode,divider});
+    }else draw({state,view,flat,moving:fast,mode,divider});
     if(moving)redraw();
 }
 function redraw(){if(!frame&&ready)frame=requestAnimationFrame(animate)}
@@ -226,11 +276,15 @@ function interact(){
 }
 function zoom(factor,cx=innerWidth/2,cy=innerHeight/2){
     stopFlight();
-    const {width,height,px,aspect}=viewBox();
+    const {width,height,px,aspect,cy:centerY}=viewBox();
+    if(orbital&&!flat){
+        state.zoom=clamp(state.zoom*factor,.67,5);
+        interact();return;
+    }
     const next=clamp(state.zoom*factor,1,7);
     const shift=(1-state.zoom/next)/px;
     state.x+=(cx-width/2)*shift;
-    state.y+=(cy-height/2)*shift/aspect;
+    state.y+=(cy-centerY)*shift/aspect;
     state.zoom=next;
     limitState();interact();
 }
@@ -258,6 +312,10 @@ canvas.onpointermove=e=>{
         pinch=next;
         return;
     }
+    if(orbital&&!flat){
+        turn(dx*5/innerWidth,dy*3/innerHeight);
+        return;
+    }
     const {px,aspect}=viewBox();
     state.x-=dx/px;state.y-=dy/(px*aspect);
     if(!flat){state.yaw+=1.35*dx/innerWidth;state.pitch+=dy/innerHeight}
@@ -267,6 +325,11 @@ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointer
 canvas.addEventListener('wheel',e=>{
     e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-150,150)*.0021),e.clientX,e.clientY);
 },{passive:false});
+function turn(yaw,pitch){
+    state.yaw=(state.yaw+yaw)%(2*Math.PI);
+    state.pitch=clamp(state.pitch+pitch,-1.46,1.46);
+    interact();
+}
 function divide(u){
     divider=clamp(u,.05,.95);
     $('divider').style.left=divider*100+'%';
@@ -286,12 +349,20 @@ window.addEventListener('resize',redraw);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else redraw()});
 document.addEventListener('keydown',e=>{
     if(!ready||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]'))return;
-    if(e.key==='Escape'){manualFlat=false;wanted=mode===2?0:mode;applyMode(wanted);go(0)}
+    if(e.key==='Escape'){
+        if(!orbital)manualFlat=false;
+        wanted=mode===2?0:mode;applyMode(wanted);go(0);
+    }
     else if(/^[1-4]$/.test(e.key))go(Number(e.key)-1);
     else if(e.key==='+'||e.key==='=')zoom(1.28);
     else if(e.key==='-')zoom(1/1.28);
     else if(e.key.startsWith('Arrow')){
         stopFlight();
+        if(orbital&&!flat){
+            turn(((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*.14,
+                ((e.key==='ArrowDown')-(e.key==='ArrowUp'))*.12);
+            e.preventDefault();return;
+        }
         state.x+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*.06/state.zoom;
         state.y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*.06/state.zoom;
         limitState();interact();
@@ -301,15 +372,19 @@ document.addEventListener('keydown',e=>{
 
 // Coefficients [a,b,c,d,e,f] for x'=a*x+c*y+e, y'=b*x+d*y+f.
 // Derived by matching stars in each pair of published fields.
-const registration=cliffs?
+// The NIRCam and MIRI releases share a pixel origin and scale.
+// M57 also needs rotation, translation and a common crop. The affine
+// coefficients below were fitted on the original 4097 and 1257 px JPEGs.
+const primary=ring?[3910/4097,0,0,2990/4156,90/4097,500/4156]:[1,0,0,1,0,0];
+const registration=ring?[.8716641,-.1375210,.0849962,.8255132,.0037026,.1659791]:pillars?[1931/1987,0,0,1,0,0]:cliffs?
     [1.0003065,.0000674,-.0000476,.9986403,.0002617,.0009993]:
     [.4173833,.0002474,.0004106,.3395591,.2913140,.3930142];
-const aspect=cliffs?2317/4000:1;
+const aspect=ring?2990/3910:pillars?1817/1931:cliffs?2317/4000:1;
 async function loadPlate(i){
     const img=new Image();
     img.src='textures/nurseries/'+files[i]+'.jpg';
     await img.decode();
-    const transform=i===0?[1,0,0,1,0,0]:registration;
+    const transform=i===0?primary:registration;
     const plate=engine.register(img,aspect,transform,small?2048:3200);
     images[i]=plate;
     return plate;
@@ -328,13 +403,17 @@ async function changeBand(i){
             if(i!==wanted)return;
             wanted=mode;
             renderLabels();
+            $('notice').textContent=t('failure');
             $('notice').hidden=false;
             clearTimeout(noticeTimer);
             noticeTimer=setTimeout(()=>$('notice').hidden=true,4500);
             return;
         }
     }
-    if(i===wanted)applyMode(i);
+    if(i===wanted){
+        if(orbital)manualFlat=true;
+        applyMode(i);
+    }
 }
 buttons.forEach((button,i)=>button.onclick=()=>changeBand(i));
 stops.forEach((button,i)=>button.onclick=()=>go(i));
@@ -355,7 +434,7 @@ async function initialize(){
     buttons.forEach(b=>b.disabled=true);
     $('photo-toggle').disabled=true;
     const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'low-power'});
-    const field=gl&&typeof Worker!=='undefined'?
+    const field=!orbital&&gl&&typeof Worker!=='undefined'?
         Promise.resolve().then(()=>engine.buildField(cliffs,small)).catch(()=>null):null;
     try{
         await loadPlate(0);
@@ -373,7 +452,41 @@ async function initialize(){
             engine3d=true;
         }catch(e){console.warn(e.message)}
     }
-    if(!engine3d){
+    if(orbital){
+        engine3d=!!(gl&&(ring||(window.DecompressionStream&&gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)>=328)));
+        // Only compile the orbit shader and load any field on explicit request.
+        const toggle=$('photo-toggle');
+        toggle.onclick=async()=>{
+            if(!ready||!engine3d||modelPending)return;
+            if(!flat){manualFlat=true;wanted=mode;applyMode(mode);return}
+            wanted=-1;
+            if(!modelDraw){
+                modelPending=true;toggle.setAttribute('aria-busy','true');
+                try{
+                    workerField=await CloudObject.load?.();
+                    if(ready)modelDraw=CloudRenderer.setup(gl,workerField);
+                }catch(e){
+                    console.warn(e.message);
+                    if(wanted===-1){
+                        wanted=mode;
+                        $('notice').textContent=t('modelFailure');
+                        $('notice').hidden=false;
+                        clearTimeout(noticeTimer);
+                        noticeTimer=setTimeout(()=>$('notice').hidden=true,4500);
+                    }
+                    return;
+                }finally{
+                    toggle.removeAttribute('aria-busy');modelPending=false;
+                }
+            }
+            if(wanted!==-1||!ready||!modelDraw)return;
+            $('notice').hidden=true;
+            manualFlat=false;
+            wanted=mode===2?0:mode;
+            applyMode(wanted);
+        };
+    }
+    if(!engine3d||orbital){
         // WebGL cannot be reused for 2D drawing. Keep the same interactive
         // event target and place the flat canvas just behind it.
         const screen=document.createElement('canvas');
@@ -383,6 +496,8 @@ async function initialize(){
         canvas.after(screen);
         const ctx=screen.getContext('2d',{alpha:false});
         draw=settings=>{
+            screen.hidden=!settings.flat;
+            if(!settings.flat)return modelDraw(settings);
             if(screen.width!==canvas.width||screen.height!==canvas.height){
                 screen.width=canvas.width;screen.height=canvas.height;
             }
@@ -404,8 +519,12 @@ async function initialize(){
         $('waiting').hidden=$('retry').hidden=false;
     });
     canvas.addEventListener('webglcontextrestored',()=>{
-        if(!engine3d)return;
-        draw=engine.setup(gl,workerField,images);
+        if(orbital){
+            if(modelDraw)modelDraw=CloudRenderer.setup(gl,workerField);
+        }else{
+            if(!engine3d)return;
+            draw=engine.setup(gl,workerField,images);
+        }
         body.dataset.scene='ready';
         $('waiting').hidden=true;ready=true;redraw();
     });

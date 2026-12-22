@@ -183,6 +183,21 @@ run(async(browser,baseURL)=>{
     assert.equal(get('lang'),'pt');
     assert.equal(get('focus'),'TriangulumGalaxy');
     assert.equal(await progress(),1);
+    // A nearby nursery deep-link must keep its measured position and return
+    // to the corresponding Milky Way map marker.
+    await page.goto('/cosmic-journey.html?view=zoom&lang=en&from=galaxy&focus=PillarsOfCreation&jd=2460310.5');
+    await page.waitForSelector('body.zoom-mode[data-scene=ready]');
+    assert.ok(await page.getAttribute('body','data-landmark'));
+    await page.click('#zoom-open');
+    await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point=PillarsOfCreation]');
+    assert.equal(new URL(page.url()).searchParams.get('stop'),'PillarsOfCreation');
+    await page.goto('/cosmic-journey.html?view=zoom&lang=en&from=galaxy&focus=RingNebula&jd=2460310.5');
+    await page.waitForSelector('body.zoom-mode[data-scene=ready]');
+    await page.click('#zoom-open');
+    await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point=RingNebula]');
+    assert.equal(new URL(page.url()).searchParams.get('stop'),'RingNebula');
+    await page.goto('/cosmic-journey.html'+query);
+    await page.waitForSelector('body.zoom-mode[data-scene=ready]');
     await page.setViewportSize({width:1100,height:740});
     await page.emulateMedia({reducedMotion:'no-preference'});
     // Measure the real canvas label and use a touch event, so a wrong shared

@@ -477,6 +477,62 @@ const OBSERVATION_PHOTOS = Object.freeze({
         credit: 'NASA, ESA, CSA, and STScI, J. DePasquale (STScI)',
         alt: { en: 'Webb NIRCam narrowband view of jets in the Cosmic Cliffs of NGC 3324', zh: '韦布望远镜 NIRCam 拍摄的 NGC 3324 宇宙悬崖喷流窄带图像', pt: 'Imagem NIRCam de banda estreita do Webb com jatos nos Penhascos Cósmicos de NGC 3324', es: 'Imagen NIRCam de banda estrecha de Webb con chorros en los Acantilados Cósmicos de NGC 3324' }
     },
+    PillarsOfCreation: {
+        image: 'textures/nurseries/weic2218d.jpg',
+        source: 'https://esawebb.org/images/weic2218d/',
+        field: '≈ 3.57′ × 3.36′',
+        orientation: {
+            en: 'North is about 7° to the right of vertical. In the comparison, the MIRI frame’s right side is cropped to match NIRCam.',
+            zh: '北向从正上方往右偏约 7°。对照时裁去 MIRI 图像右侧的窄边，匹配 NIRCam 的视场。',
+            pt: 'O norte fica cerca de 7° à direita da vertical. Na comparação, o lado direito da imagem MIRI é recortado para coincidir com a NIRCam.',
+            es: 'El norte está unos 7° a la derecha de la vertical. En la comparación se recorta el borde derecho de la imagen MIRI para igualar el campo de NIRCam.'
+        },
+        instrument: 'Webb · NIRCam',
+        band: {
+            en: 'Near-infrared multi-filter composite',
+            zh: '近红外多滤镜合成',
+            pt: 'Composição infravermelha próxima em vários filtros',
+            es: 'Composición infrarroja cercana de varios filtros'
+        },
+        processing: {
+            en: 'A near-infrared multi-filter composite of the Pillars of Creation in the Eagle Nebula. The vivid colours encode different wavelengths and are not natural naked-eye colours.',
+            zh: '鹰状星云创生之柱的近红外多滤镜合成图。鲜艳色彩编码了不同波长，并不是肉眼看到的自然色。',
+            pt: 'Composição infravermelha próxima em vários filtros dos Pilares da Criação na Nebulosa da Águia. As cores vivas codificam diferentes comprimentos de onda e não são cores naturais a olho nu.',
+            es: 'Composición infrarroja cercana de varios filtros de los Pilares de la Creación en la Nebulosa del Águila. Los colores intensos codifican distintas longitudes de onda y no son colores naturales a simple vista.'
+        },
+        credit: 'NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI)',
+        alt: {
+            en: 'Webb NIRCam view of the Pillars of Creation in the Eagle Nebula',
+            zh: '韦布望远镜 NIRCam 拍摄的鹰状星云创生之柱',
+            pt: 'Vista NIRCam do Webb dos Pilares da Criação na Nebulosa da Águia',
+            es: 'Vista NIRCam de Webb de los Pilares de la Creación en la Nebulosa del Águila'
+        }
+    },
+    RingNebula: {
+        image: 'textures/nurseries/weic2320b.jpg',
+        source: 'https://esawebb.org/images/weic2320b/',
+        field: '2.14′ × 2.17′',
+        instrument: 'Webb · NIRCam',
+        band: {
+            en: 'Near-infrared multi-filter composite',
+            zh: '近红外多滤镜合成',
+            pt: 'Composição infravermelha próxima em vários filtros',
+            es: 'Composición infrarroja cercana de varios filtros'
+        },
+        processing: {
+            en: 'Webb’s near-infrared image reveals fine filaments in this planetary nebula, a shell of gas expelled by a Sun-like star.',
+            zh: '韦布望远镜的近红外图像揭示了气体外壳中的细密丝状结构。这些气体来自一颗步入晚年的类太阳恒星。',
+            pt: 'A imagem do Webb no infravermelho próximo mostra filamentos na camada de gás expelida por uma estrela semelhante ao Sol.',
+            es: 'La imagen del Webb en el infrarrojo cercano muestra filamentos en la capa de gas expulsada por una estrella similar al Sol.'
+        },
+        credit: 'ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson',
+        alt: {
+            en: 'Webb NIRCam view of the Ring Nebula in Lyra',
+            zh: '韦布望远镜 NIRCam 拍摄的天琴座环状星云',
+            pt: 'Vista NIRCam do Webb da Nebulosa do Anel na Lira',
+            es: 'Vista NIRCam de Webb de la Nebulosa del Anillo en Lira'
+        }
+    },
     LMC: {
         image: 'textures/observations/lmc-schmidt-1986-6000p.jpg',
         source: 'https://www.eso.org/public/images/lmc-schmidt-1986-6000p/',
@@ -756,7 +812,7 @@ function fillSkyObjectInfo(item) {
             : (item.kind === 'asterism' ? 'Classic sky landmark pattern' : (item.category || 'Deep-sky object'));
     }
 
-    for (const id of ['crab-explore', 'casa-explore', 'orion-explore', 'cliffs-explore']) {
+    for (const id of ['crab-explore', 'casa-explore', 'orion-explore', 'cliffs-explore', 'pillars-explore', 'ring-explore']) {
         document.getElementById(id)?.remove();
     }
     const expeditionCta = {
@@ -771,6 +827,18 @@ function fillSkyObjectInfo(item) {
             href: 'cosmic-cliffs.html?lang=',
             zh: '进入宇宙悬崖 3D',
             key: 'Explore the Cosmic Cliffs in 3D'
+        },
+        PillarsOfCreation: {
+            id: 'pillars-explore',
+            href: 'pillars-of-creation.html?lang=',
+            zh: '进入创生之柱 3D',
+            key: 'Explore the Pillars of Creation in 3D'
+        },
+        RingNebula: {
+            id: 'ring-explore',
+            href: 'ring-nebula.html?lang=',
+            zh: '进入环状星云 3D',
+            key: 'Explore the Ring Nebula in 3D'
         },
         CrabNebula: {
             id: 'crab-explore',

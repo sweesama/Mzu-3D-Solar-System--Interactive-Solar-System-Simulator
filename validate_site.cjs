@@ -125,7 +125,19 @@ for (const name of ['M42', 'NGC 1976', '猎户座大星云', 'Orion Nebula']) {
 for (const name of ['NGC 3324', 'Cosmic Cliffs', 'CosmicCliffs', '宇宙悬崖', 'Carina Cliffs', 'Penhascos Cósmicos', 'Acantilados Cósmicos']) {
     assert.equal(skyCatalog.search(name)[0]?.id, 'CosmicCliffs', name);
 }
-assert.equal(skyCatalog.DEEP_SKY.length, 12);
+const pillars=skyCatalog.findSkyTarget('M16');
+assert.deepEqual([pillars.id,pillars.ra,pillars.dec,pillars.ly],['PillarsOfCreation',274.726792,-13.837672,6500]);
+for(const alias of ['创生之柱','M16','Eagle Nebula','Pillars of Creation','鹰状星云','鹰星云','Pilares da Criação','Pilares de la Creación']){
+    assert.equal(skyCatalog.findSkyTarget(alias),pillars);
+    assert.equal(skyCatalog.search(alias)[0].id,pillars.id);
+}
+const ring=skyCatalog.findSkyTarget('M57');
+assert.deepEqual([ring.id,ring.ra,ring.dec,ring.ly],['RingNebula',283.395042,33.029278,2500]);
+for(const alias of ['环状星云','天琴座环状星云','M57','NGC 6720','Ring Nebula','Nebulosa do Anel','Nebulosa del Anillo']){
+    assert.equal(skyCatalog.findSkyTarget(alias),ring);
+    assert.equal(skyCatalog.search(alias)[0].id,ring.id);
+}
+assert.equal(skyCatalog.DEEP_SKY.length, 14);
 const m33=skyCatalog.findSkyTarget('M33');
 assert.deepEqual([m33.id,m33.ra,m33.dec,m33.ly],['TriangulumGalaxy',23.462069,30.660175,2740000]);
 assert.equal(skyCatalog.findSkyTarget('Triangulum').id,'Tri');
@@ -137,7 +149,7 @@ for (const target of skyCatalog.DEEP_SKY) {
     const path = 'textures/deep-sky/' + target.id + '.webp';
     assert.equal(fs.readFileSync(path).toString('ascii', 8, 12), 'WEBP', path);
 }
-for (const file of ['heic0601a.jpg', 'eso1006a.jpg', 'weic2205a.jpg', 'carinanebula3.jpg']) {
+for (const file of ['heic0601a.jpg', 'eso1006a.jpg', 'weic2205a.jpg', 'weic2218d.jpg', 'weic2320b.jpg', 'carinanebula3.jpg']) {
     const image = path.join(root, 'textures', 'nurseries', file);
     assert.equal(fs.readFileSync(image).readUInt16BE(0), 0xffd8, image);
 }

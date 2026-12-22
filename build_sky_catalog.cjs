@@ -427,6 +427,20 @@ const deepSky = [
         storyZh: '韦布望远镜拍摄的宇宙悬崖，是 Gum 31 内气体空腔被侵蚀的边缘，属于年轻星团 NGC 3324 的局部区域。'
     },
     {
+        id: 'PillarsOfCreation', en: 'Pillars of Creation (M16)', zh: '创生之柱',
+        aliases: ['M16', 'Eagle Nebula', 'Pillars of Creation', 'PillarsOfCreation', '创生之柱星云', '鹰状星云', '鹰星云', 'Pilares da Criação', 'Pilares de la Creación', 'chuangshengzhizhu'],
+        kind: 'Stellar Nursery', kindZh: '恒星形成区', ra: 274.726792, dec: -13.837672, ly: 6500,
+        storyEn: 'A star-forming region inside the Eagle Nebula. The famous pillars are columns of cold gas and dust sculpted by young stars.',
+        storyZh: '鹰状星云中的恒星形成区。年轻恒星的辐射和星风把冷气体与尘埃塑造成高耸的云柱。'
+    },
+    {
+        id: 'RingNebula', en: 'Ring Nebula (M57)', zh: '环状星云',
+        aliases: ['M57', 'NGC 6720', 'NGC6720', 'Ring Nebula', 'Planetary Nebula', '天琴座环状星云', '环状星云', 'Nebulosa do Anel', 'Nebulosa del Anillo', 'huanzhuangxingyun'],
+        kind: 'Planetary Nebula', kindZh: '行星状星云', ra: 283.395042, dec: 33.029278, ly: 2500,
+        storyEn: 'A planetary nebula in Lyra. A Sun-like star shed its outer layers, leaving a hot white dwarf at the centre.',
+        storyZh: '天琴座中的行星状星云。一颗类太阳恒星在晚年抛出外层气体，中心留下了一颗炽热的白矮星。'
+    },
+    {
         id: 'LMC', en: 'Large Magellanic Cloud', zh: '大麦哲伦云',
         aliases: ['大麦哲伦星系'],
         kind: 'Satellite Galaxy', kindZh: '伴星系', ra: 80.894, dec: -69.756, ly: 163000,

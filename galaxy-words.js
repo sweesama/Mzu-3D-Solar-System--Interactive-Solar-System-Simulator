@@ -19,7 +19,7 @@ export const words={
     short:['{0} ly','{0} 光年','{0} al','{0} al'],
     overviewTitle:['Where is the Sun?','太阳在银河系的哪里？','Onde fica o Sol?','¿Dónde está el Sol?'],
     overviewText:['Follow the gold line from the centre to the Sun on the Orion Arm. Select the Sun to find nearby nebulae.','从银心沿金线向外，就能找到猎户支臂上的太阳。点选太阳，看看周围的星云。','Siga a linha dourada do centro até o Sol, no braço de Órion. Selecione o Sol para encontrar nebulosas.','Sigue la línea dorada desde el centro hasta el Sol, en el brazo de Orión. Elige el Sol para ver nebulosas.'],
-    sunTitle:['The Sun and four nebulae','从太阳出发，看四处星云','O Sol e quatro nebulosas','El Sol y cuatro nebulosas'],
+    sunTitle:['The Sun and six nebulae','从太阳出发，看六处星云','O Sol e seis nebulosas','El Sol y seis nebulosas'],
     sunText:['Choose a marker to explore a nebula. Positions are projected onto the Galactic plane.','点选星标，进入星云。这里显示的是星云在银河盘上的投影，省略了它们离开盘面的高度。','Escolha um ponto para visitar uma nebulosa. As posições são projetadas no plano galáctico.','Selecciona un punto para visitar una nebulosa. Las posiciones se proyectan en el plano galáctico.'],
     edgeTitle:['A thin disc with a bright bulge','薄薄的星盘，隆起的中心','Um disco fino com bojo brilhante','Un disco fino con un bulbo brillante'],
     edgeText:['The dark lane across the disc traces interstellar dust. Follow the outer disc to see how it bends.','横穿星盘的暗带勾勒出星际尘埃。沿着它看向两端，会发现外侧的星盘微微翘曲。','A faixa escura revela poeira interestelar. Siga o disco até as bordas para ver sua curvatura.','La franja oscura revela polvo interestelar. Sigue el disco hasta los extremos para ver su curvatura.'],

@@ -1,8 +1,8 @@
 // A single orthographic camera from Earth to the Local Group. Every position
 // stays in heliocentric Galactic coordinates, using double-precision AU.
-import {solarSnapshot,LY_AU as LY,AU_KM} from './zoom-orbits.js?v=2026122205';
-import {images,sphere,star} from './zoom-surfaces.js?v=2026122206';
-import {t} from './zoom-words.js?v=2026122206';
+import {solarSnapshot,LY_AU as LY,AU_KM} from './zoom-orbits.js?v=2026122207';
+import {images,sphere,star} from './zoom-surfaces.js?v=2026122207';
+import {t} from './zoom-words.js?v=2026122207';
 const $=id=>document.getElementById(id);
 export const clamp=(a,l=0,h=1)=>Math.min(h,Math.max(l,a));
 const tween=(a,b,x)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)};
@@ -19,7 +19,7 @@ const gc=[target('GalacticCenter').ly*LY,0,0];
 const north=[0,0,1],origin=[0,0,0];
 const galaxies=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC'].map(id=>({id,p:skyPoint(target(id))}));
 const spiralMidpoint=mix(galaxies[0].p,galaxies[1].p,.5);
-const nebulae=['OrionNebula','CrabNebula','CassiopeiaA','CosmicCliffs','Pleiades'].map(id=>({id,p:skyPoint(target(id))}));
+const nebulae=['OrionNebula','CrabNebula','CassiopeiaA','CosmicCliffs','PillarsOfCreation','RingNebula','Pleiades'].map(id=>({id,p:skyPoint(target(id))}));
 const sizes=[24000/AU_KM,.0056,3.7,82,345,13.8*LY,145000*LY,4.4e6*LY];
 const logs=sizes.map(v=>Math.log(v));
 export function spanAt(value){

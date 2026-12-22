@@ -87,7 +87,9 @@ const words={
  Pleiades:['Pleiades','昴星团','Plêiades','Pléyades'],
  CrabNebula:['Crab Nebula','蟹状星云','Nebulosa do Caranguejo','Nebulosa del Cangrejo'],
  CassiopeiaA:['Cassiopeia A','仙后座 A','Cassiopeia A','Casiopea A'],
- CosmicCliffs:['Cosmic Cliffs','宇宙悬崖','Penhascos Cósmicos','Acantilados Cósmicos']
+    CosmicCliffs:['Cosmic Cliffs','宇宙悬崖','Penhascos Cósmicos','Acantilados Cósmicos'],
+    PillarsOfCreation:['Pillars of Creation','创生之柱','Pilares da Criação','Pilares de la Creación'],
+    RingNebula:['Ring Nebula','环状星云','Nebulosa do Anel','Nebulosa del Anillo']
 };
 export const locale=()=>['en','zh','pt','es'].indexOf(SiteLanguage.read());
 export const t=key=>words[key]?.[locale()]??key;

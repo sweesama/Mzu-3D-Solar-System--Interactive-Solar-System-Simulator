@@ -21,16 +21,18 @@ const targets = [
     ['TriangulumGalaxy', 'textures/observations/eso1424a.jpg', 480],
     ['OrionNebula', 'textures/nurseries/heic0601a.jpg', 640],
     ['Pleiades', 'textures/observations/opo0036a.jpg', 480],
+    ['PillarsOfCreation', 'textures/nurseries/weic2218d.jpg', 340, .60],
+    ['RingNebula', 'textures/nurseries/weic2320b.jpg', 380, .72],
     ['CosmicCliffs', 'textures/nurseries/weic2205a.jpg', 640],
     ['CarinaNebula', 'textures/observations/carina-wide-eso1208dc.jpg', 480],
     ['LMC', 'textures/observations/lmc-schmidt-1986-6000p.jpg', 480],
     ['SMC', 'textures/observations/eso1008b.jpg', 480],
-    ['Coalsack', 'textures/observations/eso1539a.jpg', 480],
+    ['Coalsack', 'textures/observations/eso1539a.jpg', 414, .66],
     ['CrabNebula', 'textures/crab3d_xray.jpg', 650],
     ['CassiopeiaA', 'textures/casa.jpg', 650]
 ];
 
-const encode = async (page, source, longestEdge) => page.evaluate(async ({ dataUrl, longestEdge }) => {
+const encode = async (page, source, longestEdge, quality) => page.evaluate(async ({ dataUrl, longestEdge, quality }) => {
     const image = new Image();
     image.src = dataUrl;
     await image.decode();
@@ -47,11 +49,11 @@ const encode = async (page, source, longestEdge) => page.evaluate(async ({ dataU
     return {
         width,
         height,
-        dataUrl: canvas.toDataURL('image/webp', 0.78)
+        dataUrl: canvas.toDataURL('image/webp', quality)
     };
 }, {
     dataUrl: `data:image/jpeg;base64,${source.toString('base64')}`,
-    longestEdge
+    longestEdge, quality
 });
 
 (async () => {
@@ -66,14 +68,14 @@ const encode = async (page, source, longestEdge) => page.evaluate(async ({ dataU
         const selected = process.argv.slice(2);
         for (const id of selected) assert.ok(targets.some(t=>t[0]===id), 'Unknown gallery target '+id);
         let total = 0;
-        for (const [id, relativeSource, longestEdge] of targets) {
+        for (const [id, relativeSource, longestEdge, quality=.78] of targets) {
             if (selected.length && !selected.includes(id)) {
                 total += fs.statSync(path.join(outputDir, id + '.webp')).size;
                 continue;
             }
             const sourcePath = path.join(root, relativeSource);
             assert.ok(fs.existsSync(sourcePath), `Missing source plate for ${id}: ${relativeSource}`);
-            const result = await encode(page, fs.readFileSync(sourcePath), longestEdge);
+            const result = await encode(page, fs.readFileSync(sourcePath), longestEdge, quality);
             assert.match(result.dataUrl, /^data:image\/webp;base64,/i, `${id} was not encoded as WebP`);
             const outputPath = path.join(outputDir, `${id}.webp`);
             const bytes = Buffer.from(result.dataUrl.slice(result.dataUrl.indexOf(',') + 1), 'base64');

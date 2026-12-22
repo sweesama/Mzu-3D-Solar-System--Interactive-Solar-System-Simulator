@@ -21,7 +21,11 @@ async function observePlates(page){
 }
 
 async function checkAlignment(page,first){
-    const stars=first==='heic0601a'?
+    const stars=first==='weic2320b'?
+        [[.066749,.371345],[.837256,.970732],[.971769,.637087],[.191212,.873705],[.114146,.105213]]:
+        first==='weic2218d'?
+        [[.0904,.3321],[.9811,.6011],[.3695,.2852],[.9409,.7768],[.6068,.0953]]:
+        first==='heic0601a'?
         [[.1501533,.1892336],[.8560633,.1584049],[.4850159,.5397877],[.1862951,.8255742],[.8640431,.8640881]]:
         [[.1464450,.2040370],[.8557479,.1783526],[.4658787,.5267981],[.1757349,.8294217],[.8502168,.8416726]];
     const checks=await page.evaluate(coords=>window.plates.map(plate=>{
@@ -78,9 +82,12 @@ run(async(browser,baseURL)=>{
     const failures=[];
     for(const [name,first,other] of [
         ['orion-nebula','heic0601a','eso1006a'],
-        ['cosmic-cliffs','weic2205a','carinanebula3']
+        ['cosmic-cliffs','weic2205a','carinanebula3'],
+        ['pillars-of-creation','weic2218d','weic2218a'],
+        ['ring-nebula','weic2320b','weic2320c']
     ]){
-        const images=[];
+        const pillars=first==='weic2218d',ring=first==='weic2320b';
+        const images=[];let models=0;
         const page=await browser.newPage({baseURL,viewport:{width:1040,height:710},locale:'zh-CN',
             hasTouch:true,reducedMotion:'reduce'});
         page.setDefaultTimeout(60000);
@@ -92,7 +99,8 @@ run(async(browser,baseURL)=>{
         await page.route('**/*',route=>{
             const url=new URL(route.request().url());
             if(url.origin!==baseURL)return route.abort();
-            if(url.pathname.includes('/textures/nurseries/'))images.push(url.pathname.split('/').pop());
+            if(url.pathname.endsWith('/pillars-volume.bin'))models++;
+            else if(url.pathname.includes('/textures/nurseries/'))images.push(url.pathname.split('/').pop());
             return route.continue();
         });
         await observePlates(page);
@@ -102,6 +110,13 @@ run(async(browser,baseURL)=>{
         assert.deepEqual(images,[first+'.jpg']);
         assert.equal(new URL(await page.getAttribute('#home','href'),page.url()).searchParams.get('deep'),'1');
         await checkControls(page,name+' desktop');
+        if(pillars||ring){
+            assert.equal(models,0);
+            assert.equal(await page.getAttribute('body','data-flat'),'true');
+            await page.tap('#photo-toggle');
+            await page.waitForSelector('body[data-flat=false] #flight');
+            assert.equal(models,pillars?1:0);
+        }
         await page.keyboard.press('2');
         await page.waitForSelector('[data-stop="1"][aria-pressed="true"]');
         await page.click('#plus');
@@ -130,15 +145,15 @@ run(async(browser,baseURL)=>{
         await page.locator('#divider').press('Home');
         assert.equal(await page.locator('#divider').getAttribute('aria-valuenow'),'5');
         await page.keyboard.press('Escape');
-        await page.locator('[data-band="1"]').tap();
+        await page.locator('button[data-band="1"]').tap();
         await page.locator('body[data-band="1"] #space').waitFor();
-        await page.locator('[data-band="0"]').tap();
-        await page.locator('[data-band="1"]').tap();
+        await page.locator('button[data-band="0"]').tap();
+        await page.locator('button[data-band="1"]').tap();
         assert.deepEqual(images,[first+'.jpg',other+'.jpg']);
         await page.locator('#sources').click();
-        assert.equal(await page.locator('#credits a').count(),3);
+        assert.equal(await page.locator('#credits a').count(),pillars||ring?5:3);
         await page.keyboard.press('Escape');
-        await page.locator('[data-band="2"]').tap();
+        await page.locator('button[data-band="2"]').tap();
         await page.locator('#reset').tap();
         for(const [width,height] of [[320,640],[390,844],[667,375],[844,390],[1024,720]]){
             await page.setViewportSize({width,height});
@@ -174,6 +189,12 @@ run(async(browser,baseURL)=>{
     await fallback.unroute('**/weic2205a.jpg');
     await fallback.locator('#retry').click();
     await fallback.waitForSelector('body[data-render="photo"] #flat-space');
+    await fallback.goto('/pillars-of-creation.html?from=galaxy&lang=zh');
+    await fallback.waitForSelector('body[data-render=photo] #flat-space');
+    await fallback.click('button[data-band="2"]');
+    await fallback.waitForSelector('#divider');
+    assert.equal(new URL(await fallback.getAttribute('#home','href'),fallback.url()).searchParams.get('stop'),'PillarsOfCreation');
+    assert(await fallback.isHidden('#photo-toggle'));
     await fallback.close();
 
     const noWorker=await browser.newPage({baseURL,viewport:{width:390,height:844}});

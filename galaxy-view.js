@@ -1,13 +1,13 @@
 // A solar-centred catalogue projected on the ESA/Gaia map. The two artist's
 // views are separate from the published telescope fields. All assets here
 // are lazy, including the optional high-resolution version of the disc.
-import './sky-catalog.js?v=2026122202';
-import {words} from './galaxy-words.js?v=2026122204';
+import './sky-catalog.js?v=2026122207';
+import {words} from './galaxy-words.js?v=2026122207';
 
 const $=id=>document.getElementById(id);
 const stops=['overview','sun','edge','center'];
 const fields=['combo','hubble','spitzer','chandra','core'];
-const nebulae={OrionNebula:'orion-nebula',CrabNebula:'crab-nebula',CosmicCliffs:'cosmic-cliffs',CassiopeiaA:'cassiopeia-a'};
+const nebulae={OrionNebula:'orion-nebula',CrabNebula:'crab-nebula',CosmicCliffs:'cosmic-cliffs',CassiopeiaA:'cassiopeia-a',PillarsOfCreation:'pillars-of-creation',RingNebula:'ring-nebula'};
 const locales=['en','zh','pt','es'];
 const t=(key,value)=>(words[key]||window.NearbyWords[key])[locales.indexOf(SiteLanguage.read())].replace('{0}',()=>String(value));
 const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
@@ -69,8 +69,20 @@ const spotName=spot=>({
     OrionNebula:['Orion Nebula','猎户座大星云','Nebulosa de Órion','Nebulosa de Orión'],
     CrabNebula:['Crab Nebula','蟹状星云','Nebulosa do Caranguejo','Nebulosa del Cangrejo'],
     CosmicCliffs:['Cosmic Cliffs','宇宙悬崖','Penhascos Cósmicos','Acantilados Cósmicos'],
-    CassiopeiaA:['Cassiopeia A','仙后座 A','Cassiopeia A','Casiopea A']
+    CassiopeiaA:['Cassiopeia A','仙后座 A','Cassiopeia A','Casiopea A'],
+    PillarsOfCreation:['Pillars of Creation','创生之柱','Pilares da Criação','Pilares de la Creación'],
+    RingNebula:['Ring Nebula','环状星云','Nebulosa do Anel','Nebulosa del Anillo']
 })[spot.id][locales.indexOf(SiteLanguage.read())];
+
+// Preserve the full accessible names on phones where the visible labels
+// use Messier numbers to keep all six markers clear of the controls.
+const compactSpotName=spot=>{
+    if(innerWidth<=410){
+        if(spot.id==='PillarsOfCreation')return 'M16';
+        if(spot.id==='RingNebula')return 'M57';
+    }
+    return spotName(spot);
+};
 
 export function createGalaxy(root,address){
     root.innerHTML=`
@@ -174,7 +186,10 @@ export function createGalaxy(root,address){
         });
         for(const [key,el] of marks){
             const s=spots.find(p=>p.id===key);
-            el.firstChild.textContent=s?spotName(s):key==='sgra'?'Sgr A*':t(key);
+            const full=s?spotName(s):key==='sgra'?'Sgr A*':t(key);
+            el.firstChild.textContent=s?compactSpotName(s):full;
+            el.setAttribute('aria-label',full);
+            el.title=full;
         }
         if(!status.hidden)status.firstElementChild.textContent=t(retry?'failed':'loading');
         labels();drawSoon();
@@ -260,6 +275,14 @@ export function createGalaxy(root,address){
     // Put the labels around the actual coordinates. Leaders and rings are
     // drawn on the chart, so moving the text never moves the data point.
     function markers(){
+        for(const spot of spots){
+            const pin=marks.get(spot.id);
+            const label=compactSpotName(spot);
+            if(pin.firstChild.textContent!==label){
+                pin.firstChild.textContent=label;
+                measure=true;
+            }
+        }
         if(measure)measureBoxes();
         const occupied=blocks.slice(),visible=new Set();
         hits=[];
@@ -324,6 +347,8 @@ export function createGalaxy(root,address){
                     const offsets={
                         CassiopeiaA:[[17,22],[15,0],[12,-30],[12,43],[9,-25],[9,25]],
                         CosmicCliffs:[[-20,-23],[-16,-42],[15,-20]],
+                        PillarsOfCreation:[[-22,-24],[-18,-44],[16,-20]],
+                        RingNebula:[[20,22],[18,42],[-16,20]],
                         OrionNebula:[[19,19],[14,25],[0,31],[-18,19]],
                         CrabNebula:[[20,26],[18,0],[-18,22],[0,32],[-21,26],[-28,21]]
                     };

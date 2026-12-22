@@ -11,17 +11,23 @@ const solarJourneyLink=body.dataset.pageKind==='home'
     : null;
 const destinations={
     OrionNebula:'orion-nebula.html', CosmicCliffs:'cosmic-cliffs.html',
+    PillarsOfCreation:'pillars-of-creation.html',
+    RingNebula:'ring-nebula.html',
     CrabNebula:'crab-nebula.html', CassiopeiaA:'cassiopeia-a.html'
 };
 const codes={
     OrionNebula:'M42   /   NGC 1976', CosmicCliffs:'NGC 3324   /   GUM 31',
+    PillarsOfCreation:'M16   ·   Webb NIRCam',
+    RingNebula:'M57   ·   Webb NIRCam',
     CrabNebula:'M1   /   NGC 1952', CassiopeiaA:'CAS A   /   3C 461'
 };
-// The two new cards use wide-field plates from the tours. The catalog
+// Nursery cards feature source plates from the tours. The catalog
 // also retains the older narrow-band observations of those same regions.
 const coverSources={
     OrionNebula:['https://esahubble.org/images/heic0601a/','NASA, ESA, M. Robberto (STScI/ESA) & the Hubble Space Telescope Orion Treasury Project Team'],
-    CosmicCliffs:['https://esawebb.org/images/weic2205a/','NASA, ESA, CSA, STScI']
+    CosmicCliffs:['https://esawebb.org/images/weic2205a/','NASA, ESA, CSA, STScI'],
+    PillarsOfCreation:['https://esawebb.org/images/weic2218d/','NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI)'],
+    RingNebula:['https://esawebb.org/images/weic2320b/','ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson']
 };
 const galleryOrder=['AndromedaGalaxy','TriangulumGalaxy','CarinaNebula','Pleiades','GalacticCenter','LMC','SMC','Coalsack'];
 const words={

@@ -117,9 +117,10 @@ run(async (browser, baseURL) => {
     await page.evaluate(()=>focusSkyObject('OrionNebula',{duration:0}));
     assert.ok(await isUV());
     assert.deepEqual(images,[],'No observation images before opt-in');
+    assert.deepEqual(nurseryImages,[],'No nursery images before opt-in');
     const viewer = page.locator('#info-observation-photo');
     const targets = await page.evaluate(()=>SkyCatalog.DEEP_SKY.map(o=>o.id));
-    assert.equal(targets.length,11);
+    assert.equal(targets.length,14);
     for (const id of targets) {
         await page.evaluate(name=>focusSkyObject(name,{duration:0}),id);
         assert.equal(await viewer.getAttribute('data-target'),id);
@@ -130,14 +131,18 @@ run(async (browser, baseURL) => {
         const isCasa = id==='CassiopeiaA';
         const isOrion = id==='OrionNebula';
         const isCliffs = id==='CosmicCliffs';
+        const isPillars = id==='PillarsOfCreation';
+        const isRing = id==='RingNebula';
         assert.equal(await page.locator('#crab-explore').count(), isCrab ? 1 : 0);
         assert.equal(await page.locator('#casa-explore').count(), isCasa ? 1 : 0);
         assert.equal(await page.locator('#orion-explore').count(), isOrion ? 1 : 0);
         assert.equal(await page.locator('#cliffs-explore').count(), isCliffs ? 1 : 0);
+        assert.equal(await page.locator('#pillars-explore').count(), isPillars ? 1 : 0);
+        assert.equal(await page.locator('#ring-explore').count(), isRing ? 1 : 0);
         assert.ok(await viewer.locator((isCrab || isCasa) ? 'a[href*="chandra.si.edu/photo/image_use.html"]' : 'a[href*="creativecommons.org"]').count());
     }
-    assert.equal(new Set(images).size,11);
-    assert.deepEqual(nurseryImages, [], 'nursery page images must not preload in the solar-system explorer');
+    assert.equal(new Set(images).size,12);
+    assert.deepEqual(new Set(nurseryImages), new Set(['/textures/nurseries/weic2218d.jpg','/textures/nurseries/weic2320b.jpg']), 'only selected nursery observations may load from the nursery folder');
     await viewer.locator('.observation-zoom').evaluate(button => button.click());
     const enlarged = page.locator('dialog.observation-preview[open]');
     await enlarged.waitFor();
@@ -218,5 +223,5 @@ run(async (browser, baseURL) => {
     await enter.waitFor();
     assert.equal(models,1);
     assert.deepEqual(errors,[]);
-    console.log('Passed Sun and ice giant modes and all eleven local observation images, M1/Cas A/M42/NGC 3324 search, four nursery links and return with four languages');
+    console.log('Passed Sun and ice giant modes and all fourteen local observation images, M1/Cas A/M42/NGC 3324 search, six nursery links and return with four languages');
 });

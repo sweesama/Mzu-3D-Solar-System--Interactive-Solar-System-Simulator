@@ -155,7 +155,7 @@ run(async (browser, baseURL) => {
         for (const [width,height] of [[390,844],[320,568]]) {
             await page.setViewportSize({width,height});
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-            await page.waitForFunction(() => [...document.querySelectorAll('.mw-nebula')].filter(el => !el.hidden).length === 4, null, { timeout:5000 });
+            await page.waitForFunction(() => [...document.querySelectorAll('.mw-nebula')].filter(el => !el.hidden).length === 6, null, { timeout:5000 });
             await assertLayout(page, language+' Sun '+width);
         }
         await page.locator('[data-mw-stop=center]').click();
@@ -191,9 +191,9 @@ run(async (browser, baseURL) => {
     assert.deepEqual(requests.filter(path => /bsc5_stars|galaxy_stars|gaia-detail|opo0928/.test(path)), []);
     await page.locator('[data-point=solar]').tap();
     await page.waitForSelector('#milky[data-stop=sun] .mw-nebula');
-    assert.equal(await page.locator('.mw-nebula:visible').count(), 4);
+    assert.equal(await page.locator('.mw-nebula:visible').count(), 6);
     for (const [id,path] of Object.entries({
-        OrionNebula:'orion-nebula',CassiopeiaA:'cassiopeia-a',CrabNebula:'crab-nebula',CosmicCliffs:'cosmic-cliffs'
+        OrionNebula:'orion-nebula',CassiopeiaA:'cassiopeia-a',CrabNebula:'crab-nebula',CosmicCliffs:'cosmic-cliffs',RingNebula:'ring-nebula',PillarsOfCreation:'pillars-of-creation'
     })) {
         await page.locator('button[data-point="'+id+'"]').tap();
         await page.waitForSelector('#milky[data-point="'+id+'"] #mw-visit');
@@ -203,7 +203,7 @@ run(async (browser, baseURL) => {
     await page.locator('#switch-scale').click();
     await waitNearby(page, 'history');
     await page.goBack();
-    await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point=CosmicCliffs] #mw-visit');
+    await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point=PillarsOfCreation] #mw-visit');
     await page.goForward();
     await waitNearby(page, 'history forward');
     assert.deepEqual(errors, [], 'errors before the failure tests');
