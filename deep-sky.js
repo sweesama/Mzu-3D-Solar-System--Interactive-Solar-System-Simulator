@@ -23,7 +23,7 @@ const coverSources={
     OrionNebula:['https://esahubble.org/images/heic0601a/','NASA, ESA, M. Robberto (STScI/ESA) & the Hubble Space Telescope Orion Treasury Project Team'],
     CosmicCliffs:['https://esawebb.org/images/weic2205a/','NASA, ESA, CSA, STScI']
 };
-const galleryOrder=['AndromedaGalaxy','CarinaNebula','Pleiades','GalacticCenter','LMC','SMC','Coalsack'];
+const galleryOrder=['AndromedaGalaxy','TriangulumGalaxy','CarinaNebula','Pleiades','GalacticCenter','LMC','SMC','Coalsack'];
 const words={
     open:['Deep space','深空','Espaço','Espacio'],
     title:['Deep space','深空探索','Espaço profundo','Espacio profundo'],
@@ -47,8 +47,8 @@ const words={
     galaxyOpen:['Open Milky Way map','打开银河系地图','Abrir mapa da Via Láctea','Abrir mapa de la Vía Láctea'],
     galaxyCenter:['Explore the Galactic Center','探索银河系中心','Explorar o centro galáctico','Explorar el centro galáctico'],
     localTitle:['Local Group','本星系群','Grupo Local','Grupo Local'],
-    localSubtitle:['Andromeda and the Magellanic Clouds','仙女座星系与麦哲伦双云','Andrômeda e as Nuvens de Magalhães','Andrómeda y las Nubes de Magallanes'],
-    localRange:['Four galaxies in 3D','四个星系 · 三维地图','Quatro galáxias em 3D','Cuatro galaxias en 3D'],
+    localSubtitle:['Andromeda, Triangulum and the Magellanic Clouds','仙女座、三角座与麦哲伦双云','Andrômeda, Triângulo e as Nuvens de Magalhães','Andrómeda, Triángulo y las Nubes de Magallanes'],
+    localRange:['Five galaxies in 3D','五个星系 · 三维地图','Cinco galáxias em 3D','Cinco galaxias en 3D'],
     localOpen:['Open Local Group map','打开本星系群地图','Abrir o mapa do Grupo Local','Abrir el mapa del Grupo Local'],
     localExplore:['Explore in the Local Group','在本星系群中探索','Explorar no Grupo Local','Explorar en el Grupo Local'],
     journeyRange:['Continuous cosmic scale','连续宇宙尺度','Escala cósmica contínua','Escala cósmica continua'],
@@ -278,7 +278,7 @@ function details(item,origin){
             center.addEventListener('click',()=>trackExperienceEvent('galaxy_map_open',{source:'galactic-center-photo'}));
             contents.append(center);
         }
-        if(['LMC','SMC','AndromedaGalaxy'].includes(item.id)){
+        if(['LMC','SMC','AndromedaGalaxy','TriangulumGalaxy'].includes(item.id)){
             const local=element('a','deep-local-link deep-local-group-link',t('localExplore')+' →');
             local.href=localGroupHref('gallery',item.id);
             local.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'deep-sky-photo',object_name:item.id}));

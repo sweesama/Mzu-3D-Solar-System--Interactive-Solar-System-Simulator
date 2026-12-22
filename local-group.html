@@ -7,9 +7,9 @@
 <meta name="theme-color" content="#040811">
 <title>Local Group · 3D Solar System</title>
 <link rel="stylesheet" href="site-language.css">
-<link rel="stylesheet" href="nearby-stars.css?v=2026122203">
-<link rel="stylesheet" href="galaxy-view.css?v=2026122205">
-<link rel="stylesheet" href="local-group.css?v=2026122205">
+<link rel="stylesheet" href="nearby-stars.css?v=2026122206">
+<link rel="stylesheet" href="galaxy-view.css?v=2026122206">
+<link rel="stylesheet" href="local-group.css?v=2026122206">
 </head>
 <body translate="no">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,10 +29,11 @@
   <canvas id="chart" tabindex="0" data-label="hint"></canvas>
   <div id="markers">
     <a id="marker-MilkyWay" class="pin" data-text="MilkyWay"></a>
-    <button id="marker-AndromedaGalaxy" class="pin" data-text="AndromedaGalaxy"></button>
+    <button id="marker-AndromedaGalaxy" class="pin" data-label="AndromedaGalaxy"><span data-text="AndromedaGalaxy"></span><span class="compact">M31</span></button>
+    <button id="marker-TriangulumGalaxy" class="pin" data-label="TriangulumGalaxy"><span data-text="TriangulumGalaxy"></span><span class="compact">M33</span></button>
     <button id="marker-LMC" class="pin" data-text="LMC"></button>
     <button id="marker-SMC" class="pin" data-text="SMC"></button>
-    <button id="marker-clouds" class="pin" data-text="clouds"></button>
+    <button id="marker-clouds" class="pin" data-label="clouds"><span data-text="clouds"></span><span class="compact">LMC + SMC ↗</span></button>
   </div>
   <header>
     <a class="glass" id="back" href="./?deep=1"><svg><use href="#left"/></svg><span></span></a>
@@ -47,10 +48,11 @@
     <p class="kicker" data-text="model"></p>
     <h1 data-text="group"></h1>
     <nav class="glass tabs" data-label="choose" id="routes">
-      <button data-route="AndromedaGalaxy" data-text="m31"></button>
-      <button data-route="LMC" data-text="lmc"></button>
-      <button data-route="SMC" data-text="smc"></button>
-      <button data-route="pair" data-text="pair"></button>
+      <button data-route="AndromedaGalaxy" data-label="AndromedaGalaxy"><span data-text="m31"></span><span class="compact">M31</span></button>
+      <button data-route="TriangulumGalaxy" data-label="TriangulumGalaxy"><span data-text="m33"></span><span class="compact">M33</span></button>
+      <button data-route="LMC" data-label="LMC"><span data-text="lmc"></span><span class="compact">LMC</span></button>
+      <button data-route="SMC" data-label="SMC"><span data-text="smc"></span><span class="compact">SMC</span></button>
+      <button data-route="pair" data-label="pair"><span data-text="pair"></span><span class="compact">LMC ↔ SMC</span></button>
     </nav>
   </div>
   <div class="tools" id="map-tools">
@@ -86,6 +88,7 @@
     <button class="round glass" id="close-view" data-label="close"><svg><use href="#cross"/></svg></button>
   </div>
   <div id="photo-frame">
+    <button id="ngc604" type="button" hidden data-label="locate604"><span>NGC 604 ↗</span></button>
     <p id="photo-status" role="status" hidden><span></span> <button id="retry" class="glass" data-text="retry"></button></p>
     <div class="tools">
       <button id="photo-in" class="round glass" data-label="plus"><svg><use href="#plus"/></svg></button>
@@ -95,6 +98,7 @@
   </div>
   <section class="photo-caption">
     <p id="instrument" class="kicker"></p><h2 id="field"></h2>
+    <p id="photo-note" hidden></p>
     <a id="credit" rel="noopener noreferrer" target="_blank"></a>
   </section>
 </dialog>
@@ -106,9 +110,9 @@
 </dialog>
 <noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
 <script src="site-language.js"></script>
-<script src="zoom-navigation.js?v=2026122205"></script>
-<script src="sky-catalog.js?v=2026122202"></script>
-<script src="nearby-scene.js?v=2026122203"></script>
-<script type="module" src="local-group.js?v=2026122205"></script>
+<script src="zoom-navigation.js?v=2026122206"></script>
+<script src="sky-catalog.js?v=2026122206"></script>
+<script src="nearby-scene.js?v=2026122206"></script>
+<script type="module" src="local-group.js?v=2026122206"></script>
 </body>
 </html>

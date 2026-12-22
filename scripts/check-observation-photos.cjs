@@ -11,6 +11,7 @@ const styles = fs.readFileSync('style.css', 'utf8');
 const ids = [
     ['GalacticCenter', 'opo0928e'],
     ['AndromedaGalaxy', 'heic1502a'],
+    ['TriangulumGalaxy', 'eso1424a'],
     ['OrionNebula', 'opo9424a'],
     ['Pleiades', 'opo0036a'],
     ['CarinaNebula', 'carina-wide-eso1208dc'],

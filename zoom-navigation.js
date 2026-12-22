@@ -27,6 +27,7 @@ window.ZoomNavigation=(()=>{
             const n=Number(params.get(key));
             if(params.has(key)&&Number.isFinite(n)&&min<=n&&n<=max)q.set(name,String(n));
         }
+        if(params.get('zfocus')==='TriangulumGalaxy')q.set('focus','TriangulumGalaxy');
         if(params.get('zl')==='off')q.set('labels','off');
         // Keep the original entry point even if the user changed languages.
         if(previous){
@@ -50,7 +51,8 @@ window.ZoomNavigation=(()=>{
         const between=from==='nearby'&&!['Sun','ProximaCentauri'].includes(focus)
             ||from==='group'&&focus!=='AndromedaGalaxy'
             ||from==='galaxy'&&!['center','sun','overview','edge'].includes(focus);
-        if(!between)query.set('stop',stop);
+        if(from==='group'&&focus==='TriangulumGalaxy')query.set('stop','triangulum');
+        else if(!between)query.set('stop',stop);
         a.href='cosmic-journey.html?'+query;
         a.querySelector('span').textContent=label;
         a.setAttribute('aria-label',title);a.title=title;

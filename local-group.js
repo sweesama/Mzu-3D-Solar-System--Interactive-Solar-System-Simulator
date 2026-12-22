@@ -1,5 +1,5 @@
-import {words} from './group-words.js?v=2026122204';
-import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026122204';
+import {words} from './group-words.js?v=2026122206';
+import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026122206';
 
 const $=id=>document.getElementById(id);
 const languages=['en','zh','pt','es'];
@@ -17,6 +17,8 @@ const catalogs=[
     ['https://simbad.u-strasbg.fr/simbad/sim-id?Ident=M31','SIMBAD · M31'],
     ['https://simbad.u-strasbg.fr/simbad/sim-id?Ident=LMC','SIMBAD · LMC'],
     ['https://simbad.u-strasbg.fr/simbad/sim-id?Ident=SMC','SIMBAD · SMC'],
+    ['https://simbad.cds.unistra.fr/simbad/sim-basic?Ident=M33','SIMBAD · M33'],
+    ['https://arxiv.org/abs/2304.00037','Breuval et al. · 2023 · M33'],
     ['https://svs.gsfc.nasa.gov/11293/','NASA · Swift'],
     [overviewURL,'ESA/Gaia/DPAC, Stefan Payne-Wardenaar'],
     ['https://creativecommons.org/licenses/by-sa/3.0/igo/','ESA/Gaia · CC BY-SA 3.0 IGO'],
@@ -35,6 +37,10 @@ const images={
     SMC:[
         ['eso1008b','www.eso.org/public','DSS2 · 222.57′ × 231.42′','ESO/Digitized Sky Survey 2. Acknowledgements: Davide De Martin'],
         ['weic2301a','esawebb.org','Webb NIRCam · 4.11′ × 5.96′','NASA, ESA, CSA, STScI, A. Pagan (STScI)']
+    ],
+    TriangulumGalaxy:[
+        ['eso1424a','www.eso.org/public','ESO VST OmegaCAM · 68.01′ × 57.04′','ESO'],
+        ['weic2407a','esawebb.org','Webb NIRCam · 2.16′ × 1.76′','NASA, ESA, CSA, STScI']
     ]
 };
 const source=([id,host])=>'https://'+host+'/images/'+id+'/';
@@ -83,7 +89,10 @@ function links(){
     const c=$('map-credits');
     c.replaceChildren(link(overviewURL,'ESA/Gaia/DPAC, Stefan Payne-Wardenaar'),
         link(source(images.LMC[0]),'ESO'),link(source(images.SMC[0]),images.SMC[0][3]));
-    if(target==='AndromedaGalaxy')c.append(link(source(images.AndromedaGalaxy[0]),images.AndromedaGalaxy[0][3]));
+    if(target==='AndromedaGalaxy'||target==='TriangulumGalaxy'){
+        c.append(link(source(images.AndromedaGalaxy[0]),images.AndromedaGalaxy[0][3]),
+            link(source(images.TriangulumGalaxy[0]),'ESO · M33'));
+    }
 }
 function status(){
     const moving=flight!=='idle';
@@ -127,6 +136,20 @@ for(const b of document.querySelectorAll('[data-route]'))b.onclick=()=>choose(b.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else map.boundsChanged()});
 
 let image=null,zoom=1,panX=0,panY=0;
+const locator=$('ngc604');
+// Centre of the Webb NIRCam pointing, projected onto the unrotated ESO
+// plate. These fractions are specific to eso1424a (see credits.md).
+const ngc604={x:.404093,y:.657466};
+function locate604(width,height){
+    if(dest()!=='TriangulumGalaxy'||field!==0)return;
+    const x=frame.clientWidth/2+panX+width*(ngc604.x-.5);
+    const y=frame.clientHeight/2+panY+height*(ngc604.y-.5);
+    locator.hidden=x<15||x>frame.clientWidth-15||y<15||y>frame.clientHeight-15;
+    locator.style.left=x+'px';
+    locator.style.top=y+'px';
+    locator.classList.toggle('left',x>frame.clientWidth-164);
+    locator.classList.toggle('magnified',zoom>2);
+}
 function fit(){
     if(!image)return;
     const w=frame.clientWidth,h=frame.clientHeight;
@@ -137,6 +160,7 @@ function fit(){
     image.style.width=width+'px';
     image.style.transform='translate('+(panX-width/2)+'px,'+(panY-height/2)+'px)';
     frame.dataset.zoom=zoom.toFixed(2);
+    locate604(width,height);
 }
 function pan(dx,dy,factor,x,y){
     if(!image)return;
@@ -153,11 +177,18 @@ function caption(){
     const plate=images[dest()][field];
     $('field').textContent=t(dest()+(field?'Detail':''));
     $('instrument').textContent=plate[2];
+    const isM33=dest()==='TriangulumGalaxy';
+    $('detail').textContent=isM33?'NGC 604':t('detail');
+    $('photo-note').hidden=!isM33||field!==1;
+    $('photo-note').textContent=isM33&&field===1?t('note604'):'';
+    if(image)image.alt=$('field').textContent;
     $('credit').textContent=plate[3]+' ↗';$('credit').href=source(plate);
 }
 async function showPlate(index){
     const ticket=++revision;
     field=index;
+    if(document.activeElement===locator)$('detail').focus({preventScroll:true});
+    locator.hidden=true;
     image?.remove();image=null;
     viewer.dataset.state='loading';viewer.dataset.field=String(field);
     $('wide').setAttribute('aria-pressed',String(field===0));
@@ -187,10 +218,10 @@ function openImages(){
 }
 $('observe').onclick=openImages;
 $('wide').onclick=()=>showPlate(0);
-$('detail').onclick=()=>showPlate(1);
+$('detail').onclick=locator.onclick=()=>showPlate(1);
 $('retry').onclick=()=>showPlate(field);
 $('close-view').onclick=()=>viewer.close();
-viewer.onclose=()=>{revision++;image?.remove();image=null;map.boundsChanged()};
+viewer.onclose=()=>{revision++;locator.hidden=true;image?.remove();image=null;map.boundsChanged()};
 gesture($('photo-frame'),pan);
 $('photo-in').onclick=()=>pan(0,0,1.5);
 $('photo-out').onclick=()=>pan(0,0,1/1.5);

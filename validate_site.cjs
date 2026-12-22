@@ -125,7 +125,14 @@ for (const name of ['M42', 'NGC 1976', '猎户座大星云', 'Orion Nebula']) {
 for (const name of ['NGC 3324', 'Cosmic Cliffs', 'CosmicCliffs', '宇宙悬崖', 'Carina Cliffs', 'Penhascos Cósmicos', 'Acantilados Cósmicos']) {
     assert.equal(skyCatalog.search(name)[0]?.id, 'CosmicCliffs', name);
 }
-assert.equal(skyCatalog.DEEP_SKY.length, 11);
+assert.equal(skyCatalog.DEEP_SKY.length, 12);
+const m33=skyCatalog.findSkyTarget('M33');
+assert.deepEqual([m33.id,m33.ra,m33.dec,m33.ly],['TriangulumGalaxy',23.462069,30.660175,2740000]);
+assert.equal(skyCatalog.findSkyTarget('Triangulum').id,'Tri');
+for(const alias of ['三角座星系','M 33','NGC598','NGC 598','Messier 33','Galáxia do Triângulo','Galaxia del Triángulo']){
+    assert.equal(skyCatalog.findSkyTarget(alias),m33);
+    assert.equal(skyCatalog.search(alias)[0].id,m33.id);
+}
 for (const target of skyCatalog.DEEP_SKY) {
     const path = 'textures/deep-sky/' + target.id + '.webp';
     assert.equal(fs.readFileSync(path).toString('ascii', 8, 12), 'WEBP', path);

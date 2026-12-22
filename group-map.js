@@ -8,14 +8,22 @@ const ease=t=>t*t*(3-2*t);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 export const objects={MilkyWay:{p:[0,0,0],icon:'galactic-center/gaia-face.webp'}};
 const m31='AndromedaGalaxy';
+const m33='TriangulumGalaxy';
+const largeRoutes=new Set([m31,m33]);
 const radius=SkyCatalog.findSkyTarget('GalacticCenter').ly;
-for(const id of [m31,'LMC','SMC']){
+for(const id of [m31,'LMC','SMC',m33]){
     const {ra,dec,ly}=SkyCatalog.findSkyTarget(id);
     const p=NearbyScene.position(ra,dec,ly);
     p[0]-=radius;
     objects[id]={p,ly,icon:id===m31?'observations/heic1112f.jpg':'deep-sky/'+id+'.webp'};
 }
-export const paths={AndromedaGalaxy:['MilkyWay',m31],LMC:['MilkyWay','LMC'],SMC:['MilkyWay','SMC'],pair:['LMC','SMC']};
+export const paths={
+    AndromedaGalaxy:['MilkyWay',m31],
+    TriangulumGalaxy:['MilkyWay',m33],
+    LMC:['MilkyWay','LMC'],
+    SMC:['MilkyWay','SMC'],
+    pair:['LMC','SMC']
+};
 
 export function gesture(el,move,pick){
     const points=new Map();
@@ -89,17 +97,20 @@ export function createMap({choose,progress,arrive,step}){
     let w,h,cx,cy,frame,view,route,from,to,anim,screen={},hits=[],bounds=[],grid=true;
     let flying=false,elapsed=0,last=0,travel=0,dirty=true;
     const small=()=>w<=640&&h>w;
-    const adjacent=()=>route!==m31;
+    const adjacent=()=>!largeRoutes.has(route);
     function queue(){if(!frame&&!document.hidden)frame=requestAnimationFrame(render)}
     function boundsChanged(){dirty=true;queue()}
     function preset(){
         const clouds=adjacent(),mobile=small();
-        const yaw=clouds?(mobile?-.40:-.80):(mobile ? .94:1.435);
-        const pitch=clouds?(mobile?-.80:-1.04):(mobile?1.18:1.08);
-        const focus=clouds?mix([0,0,0],mix(objects.LMC.p,objects.SMC.p,.5),.54):mix(from,to,.5);
+        const yaw=clouds?(mobile?-.40:-.80):(mobile ? .68:1.135);
+        const pitch=clouds?(mobile?-.80:-1.04):(mobile ? .95:.56);
+        // Frame both spiral galaxies. Moving between routes changes the
+        // camera target, never the relative position of either galaxy.
+        const far=mix(objects[m31].p,objects[m33].p,route===m33 ? .4:.15);
+        const focus=clouds?mix([0,0,0],mix(objects.LMC.p,objects.SMC.p,.5),.54):mix(from,far,.5);
         const scale=clouds?
             (mobile?Math.min(w*.53/94000,h*.25/64000):Math.min(w*.5/124000,h*.33/67000)):
-            (mobile?Math.min(w*.46/895000,h*.27/1679000):Math.min(w*.48/1832000,h*.36/893000));
+            (mobile?Math.min(w*.59/1000000,h*(h<680 ? .24:.31)/1365000):Math.min(w*.50/1300000,h*(h<355 ? .61:.70)/1000000));
         return {focus,scale,yaw,pitch,zoom:1};
     }
     function resize(){
@@ -109,7 +120,7 @@ export function createMap({choose,progress,arrive,step}){
         ctx.setTransform(dpr,0,0,dpr,0,0);
         background.width=w;background.height=h;
         backdrop(background.getContext('2d'),w,h);
-        cx=w*(small() ? .45:.515);cy=h*(small() ? (h<680 ? .477:.495):.47);
+        cx=w*(small() ? .45:.515);cy=h*(small() ? (h<680 ? .464:.495):.47);
         if(route){anim=null;view=preset()}
         boundsChanged();
     }
@@ -122,7 +133,7 @@ export function createMap({choose,progress,arrive,step}){
         [from,to]=paths[name].map(id=>objects[id].p);
         elapsed=travel=0;flying=false;anim=null;
         const goal=preset();
-        if(prev&&prev!==name&&(prev===m31||name===m31)&&!reduced.matches)
+        if(prev&&prev!==name&&(largeRoutes.has(prev)||largeRoutes.has(name))&&!reduced.matches)
             anim={before:view,goal,time:performance.now()};
         else view=goal;
         boundsChanged();
@@ -187,7 +198,7 @@ export function createMap({choose,progress,arrive,step}){
             }
             ctx.setLineDash([3,5]);
             for(const id of ids){
-                if(id==='MilkyWay'||(adjacent()?id===m31:id!==m31))continue;
+                if(id==='MilkyWay'||adjacent()===largeRoutes.has(id))continue;
                 const [x,y]=objects[id].p;
                 const foot=project([x,y,0]);
                 line(foot,screen[id],'#b1d7ff75');
@@ -203,7 +214,7 @@ export function createMap({choose,progress,arrive,step}){
         if(dirty){
             const credits=$('map-credits').getBoundingClientRect();
             $('trip').style.setProperty('--clearance',Math.ceil(h-credits.top+11)+'px');
-            bounds=['back','mw-link','help','lang-toggle','map-tools','trip','map-credits'].map(id=>$(id).getBoundingClientRect());
+            bounds=['back','zoom-journey','mw-link','help','lang-toggle','map-tools','trip','map-credits'].map(id=>$(id).getBoundingClientRect());
             bounds.push(document.querySelector('.heading').getBoundingClientRect(),$('routes').getBoundingClientRect(),document.querySelector('aside').getBoundingClientRect());
             for(const el of markers){el.hidden=false;el.size=[el.offsetWidth,el.offsetHeight]}
             dirty=false;
@@ -211,10 +222,18 @@ export function createMap({choose,progress,arrive,step}){
         const occupied=bounds.slice(),shown=new Set();
         const near=adjacent(),collapsed=!near&&view.zoom<2.45;
         const basis=Math.min(w,h);
-        const base=clamp(basis*.255,72,225)*clamp((scale/preset().scale)**.42,.6,1.6);
-        const sizes={MilkyWay:base*(near ? .91:1),AndromedaGalaxy:base*1.40,LMC:collapsed?6:base*.79,SMC:collapsed?5:base*.68};
+        const base=clamp(basis*(h<355 ? .21:.255),64,225)*clamp((scale/preset().scale)**.42,.6,1.6);
+        const gapOnScreen=Math.hypot(screen[m31][0]-screen[m33][0],screen[m31][1]-screen[m33][1]);
+        const spiralSize=Math.min(base,Math.max(19,gapOnScreen*.86));
+        const sizes={
+            MilkyWay:base*(near ? .91:1),
+            AndromedaGalaxy:spiralSize*1.40,
+            TriangulumGalaxy:spiralSize*1.12,
+            LMC:collapsed?6:base*.79,
+            SMC:collapsed?5:base*.68
+        };
         hits=[];
-        const visible=ids.filter(id=>!near||id!==m31||anim);
+        const visible=ids.filter(id=>!near||!largeRoutes.has(id)||anim);
         for(const id of visible.sort((a,b)=>screen[a][2]-screen[b][2])){
             const [x,y]=screen[id],d=sizes[id];
             if(x<-d||x>w+d||y<-d||y>h+d)continue;
@@ -276,7 +295,10 @@ export function createMap({choose,progress,arrive,step}){
             }
         }
         if(!anim){
-            if(!near)label(m31,...screen[m31].slice(0,2),sizes.AndromedaGalaxy,false);
+            if(!near){
+                label(m31,...screen[m31].slice(0,2),sizes.AndromedaGalaxy,false);
+                label(m33,...screen[m33].slice(0,2),sizes.TriangulumGalaxy,true);
+            }
             label('MilkyWay',...screen.MilkyWay.slice(0,2),sizes.MilkyWay,!collapsed);
             if(collapsed){
                 const center=mix(screen.LMC,screen.SMC,.5);
@@ -298,8 +320,9 @@ export function createMap({choose,progress,arrive,step}){
         if(id in icons)return;
         icons[id]=null;
         const img=new Image();
-        img.src='textures/'+objects[id].icon;
         img.onload=()=>{icons[id]=thumbnail(img,id);queue()};
+        img.onerror=()=>{delete icons[id]};
+        img.src='textures/'+objects[id].icon;
     }
     function select(id){
         if(id==='MilkyWay')return $('mw-link').click();
@@ -328,7 +351,7 @@ export function createMap({choose,progress,arrive,step}){
     resize();
     return {
         show(name){
-            if(name===m31)loadIcon(m31);
+            if(largeRoutes.has(name))for(const id of largeRoutes)loadIcon(id);
             setRoute(name);
         },
         boundsChanged,

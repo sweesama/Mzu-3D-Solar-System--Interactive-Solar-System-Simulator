@@ -1,6 +1,6 @@
-import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122205';
+import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122206';
 import {LY_AU as LY} from './zoom-orbits.js?v=2026122205';
-import {t} from './zoom-words.js?v=2026122205';
+import {t} from './zoom-words.js?v=2026122206';
 (function () {
     'use strict';
 
@@ -142,7 +142,7 @@ import {t} from './zoom-words.js?v=2026122205';
         return window.SiteLanguage?.read?.() || 'en';
     }
     function label(key) {
-        return labels[language()]?.[key] || labels.en[key] || key;
+        return labels[language()]?.[key] || labels.en[key] || t(key);
     }
     function title(stop) { return label(stop.key); }
     function formatStopDistance(stop) { return label(stop.distanceKey); }
@@ -183,9 +183,14 @@ import {t} from './zoom-words.js?v=2026122205';
     const epoch=new Date((jd-2440587.5)*86400000);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const source=query.get('from');
-    const focus=query.get('focus')||'';
+    const m33=query.get('stop')==='triangulum'||query.get('focus')==='TriangulumGalaxy';
+    const focus=m33?'TriangulumGalaxy':query.get('focus')||'';
+    // M33 and M31 share the same scale. Keep the original eight stops and
+    // existing shared links, but honour the galaxy chosen in the Local Group.
+    if(m33)stops[7]={id:'triangulum',key:'triangulumFull',distanceKey:'triangulumDistance',
+        lightKey:'triangulumLight',contextKey:'triangulumContext'};
     const solarNames=['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'];
-    const groupNames=['AndromedaGalaxy','LMC','SMC','pair'];
+    const groupNames=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair'];
     const nebulaNames=['CrabNebula','OrionNebula','CosmicCliffs','CassiopeiaA'];
     let zoomed=query.get('view')==='zoom',scene,glide=null,pendingSave,previousBand;
     const ui=key=>byId('z-'+key);
@@ -193,6 +198,7 @@ import {t} from './zoom-words.js?v=2026122205';
         const url=new URL(location.href);
         const index=activeIndex();
         url.searchParams.set('stop',stops[index].id);
+        if(m33)url.searchParams.set('focus',focus);
         if(Math.abs(progress*7-index)<1e-7)url.searchParams.delete('progress');
         else url.searchParams.set('progress',String(Number(progress.toFixed(7))));
         if(zoomed)url.searchParams.set('view','zoom');else url.searchParams.delete('view');
@@ -238,6 +244,7 @@ import {t} from './zoom-words.js?v=2026122205';
             scene.save(u);
             p.set('from','zoom');
             p.set('zp',progress.toFixed(7));
+            if(m33)p.set('zfocus',focus);
             if(calendar)p.set('zjd',jd.toFixed(6));
             if(u.searchParams.has('labels'))p.set('zl','off');
             for(const [src,key] of [['yaw','zy'],['tilt','zt']])if(u.searchParams.has(src))p.set(key,u.searchParams.get(src));
@@ -275,7 +282,7 @@ import {t} from './zoom-words.js?v=2026122205';
         if(ly<325000)return ['galaxy','galaxy','modelNote'];
         if(ly<1900000)return ['satellite','group','satelliteNote'];
         if(ly<2900000)return ['group','group','groupNote'];
-        return ['andromeda','group','groupNote'];
+        return m33?['triangulum','group','m33Note']:['andromeda','group','groupNote'];
     }
     function updateZoom(force){
         const [titleKey,next,note]=band();
@@ -545,7 +552,7 @@ import {t} from './zoom-words.js?v=2026122205';
         window.SiteAnalytics?.trackOnce?.('cosmic-view','cosmic_journey_view');
         document.body.classList.toggle('zoom-mode',zoomed);
         buildRoute();
-        scene=createAtlas(canvas,jd);
+        scene=createAtlas(canvas,jd,m33?'TriangulumGalaxy':'AndromedaGalaxy');
         installInput();
         for(let i=0;i<stops.length;i++){
             const el=document.createElement('button');
@@ -575,6 +582,9 @@ import {t} from './zoom-words.js?v=2026122205';
             e.currentTarget.href=destination(band()[1]);
         };
         window.addEventListener('resize',resizeCanvas,{passive:true});
+        // Direct links can enter full view after the original guide has laid
+        // out. The viewport itself does not resize during this transition.
+        if(window.ResizeObserver)new ResizeObserver(resizeCanvas).observe(canvas);
         document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
         window.addEventListener('pagehide',()=>{pause();journeyExit('pagehide')});
         window.addEventListener('pageshow',e=>{if(e.persisted){render(true);resizeCanvas()}});
@@ -582,6 +592,7 @@ import {t} from './zoom-words.js?v=2026122205';
         if(requested>=0)progress=requested/7;
         else if(source==='nearby'&&Object.hasOwn(NearbyCatalog.byId,focus))
             progress=positionAt(Math.max(30,3*NearbyCatalog.byId[focus].ly)*LY);
+        else if(m33)progress=1;
         else if(source==='group'&&groupNames.includes(focus))
             progress=positionAt(610000*LY);
         else if(source==='galaxy'&&nebulaNames.includes(focus))

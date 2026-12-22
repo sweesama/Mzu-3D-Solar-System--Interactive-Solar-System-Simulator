@@ -37,9 +37,9 @@ run(async(browser,baseURL)=>{
     await open('');
     await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('2k_earth_daymap')));
     assert.equal(await progress(),0);
-    assert.ok(![...assets].some(id=>/gaia-face|heic1112f|zoom-stars|cosmic-cliffs/.test(id)),'distant assets on Earth');
+    assert.ok(![...assets].some(id=>/gaia-face|heic1112f|TriangulumGalaxy|eso1424a|weic2407a|zoom-stars|cosmic-cliffs/.test(id)),'distant assets on Earth');
     const result=await page.evaluate(async()=>{
-        const {positionAt,spanAt}=await import('./zoom-atlas.js?v=2026122205');
+        const {positionAt,spanAt}=await import('./zoom-atlas.js?v=2026122206');
         let previous=0,error=0,maxRatio=1;
         for(let i=0;i<=3500;i++){
             const value=i/3500;
@@ -162,6 +162,29 @@ run(async(browser,baseURL)=>{
     await page.waitForSelector('#zoom-warning',{state:'hidden'});
     await page.waitForTimeout(270);
     assert.equal(await page.locator('#zoom-warning').isVisible(),false);
+    // A deep link can enter full-screen mode after the guide's initial layout.
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.setViewportSize({width:390,height:844});
+    await open('&stop=triangulum');
+    await page.waitForSelector('body[data-landmark=triangulum] #zoom-credit a[href*="eso1424a"]');
+    assert.equal(await progress(),1);
+    await page.waitForFunction(()=>{
+        const c=document.getElementById('cosmic-canvas');
+        return Math.abs(c.width/c.height-c.clientWidth/c.clientHeight)<.003;
+    });
+    await page.tap('#zoom-open');
+    await page.waitForSelector('body[data-scene=ready][data-target=TriangulumGalaxy]');
+    assert.equal(get('zfocus'),'TriangulumGalaxy');
+    const again=new URL(await page.getAttribute('#zoom-journey','href'),page.url());
+    assert.equal(again.searchParams.get('stop'),'triangulum');
+    await switchLanguage(page,'pt');
+    await page.tap('#back');
+    await page.waitForSelector('body.zoom-mode[data-scene=ready][data-landmark=triangulum]');
+    assert.equal(get('lang'),'pt');
+    assert.equal(get('focus'),'TriangulumGalaxy');
+    assert.equal(await progress(),1);
+    await page.setViewportSize({width:1100,height:740});
+    await page.emulateMedia({reducedMotion:'no-preference'});
     // Measure the real canvas label and use a touch event, so a wrong shared
     // stop action cannot silently redirect every selected star to Proxima.
     await page.addInitScript(()=>{

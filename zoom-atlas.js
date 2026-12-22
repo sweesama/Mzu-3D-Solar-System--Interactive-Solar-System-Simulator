@@ -1,8 +1,8 @@
 // A single orthographic camera from Earth to the Local Group. Every position
 // stays in heliocentric Galactic coordinates, using double-precision AU.
 import {solarSnapshot,LY_AU as LY,AU_KM} from './zoom-orbits.js?v=2026122205';
-import {images,sphere,star} from './zoom-surfaces.js?v=2026122205';
-import {t} from './zoom-words.js?v=2026122205';
+import {images,sphere,star} from './zoom-surfaces.js?v=2026122206';
+import {t} from './zoom-words.js?v=2026122206';
 const $=id=>document.getElementById(id);
 export const clamp=(a,l=0,h=1)=>Math.min(h,Math.max(l,a));
 const tween=(a,b,x)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)};
@@ -17,7 +17,8 @@ const skyPoint=s=>NearbyScene.position(s.ra,s.dec,s.ly*LY);
 const target=id=>SkyCatalog.findSkyTarget(id);
 const gc=[target('GalacticCenter').ly*LY,0,0];
 const north=[0,0,1],origin=[0,0,0];
-const galaxies=['AndromedaGalaxy','LMC','SMC'].map(id=>({id,p:skyPoint(target(id))}));
+const galaxies=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC'].map(id=>({id,p:skyPoint(target(id))}));
+const spiralMidpoint=mix(galaxies[0].p,galaxies[1].p,.5);
 const nebulae=['OrionNebula','CrabNebula','CassiopeiaA','CosmicCliffs','Pleiades'].map(id=>({id,p:skyPoint(target(id))}));
 const sizes=[24000/AU_KM,.0056,3.7,82,345,13.8*LY,145000*LY,4.4e6*LY];
 const logs=sizes.map(v=>Math.log(v));
@@ -42,6 +43,7 @@ const farStars=SkyCatalog.STARS.filter(s=>s.ly>30&&s.mag<4.5&&Number.isFinite(s.
 const sources={
  disc:['https://www.esa.int/media/the-best-milky-way-map-by-gaia','ESA/Gaia/DPAC, Stefan Payne-Wardenaar'],
  AndromedaGalaxy:['https://esahubble.org/images/heic1112f/','ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)'],
+ TriangulumGalaxy:['https://www.eso.org/public/images/eso1424a/','ESO'],
  LMC:['https://www.eso.org/public/images/lmc-schmidt-1986-6000p/','ESO'],
  SMC:['https://www.eso.org/public/images/eso1008b/','ESO/Digitized Sky Survey 2. Acknowledgements: Davide De Martin']
 };
@@ -53,7 +55,11 @@ function camera(snapshot,span,yaw,pitch){
     let focus=mix(earth,snapshot.Moon.p,.48*blend(.0023,.0055));
     focus=mix(focus,origin,blend(.6,3.7));
     focus=mix(focus,gc,blend(32000*LY,145000*LY));
-    focus=mix(focus,galaxies[0].p,.5*blend(2.15e6*LY,4.4e6*LY));
+    focus=mix(focus,spiralMidpoint,.5*blend(2.15e6*LY,4.4e6*LY));
+    // Leave the face-on Galactic view gradually so M31 and M33 are
+    // distinguishable without moving their centres or changing the scale.
+    const group=blend(820000*LY,4.4e6*LY);
+    yaw+=group*.30;pitch+=group*.65;
     const orbit=snapshot.Earth.orbit;
     const normal=unit(cross(orbit[0],orbit[1]));
     const view=unit(mix(normal,north,blend(350,7*LY)));
@@ -63,7 +69,7 @@ function camera(snapshot,span,yaw,pitch){
     return {focus,right,up,axis:cross(right,up)};
 }
 
-export function createAtlas(canvas,jd){
+export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
     const ctx=canvas.getContext('2d',{alpha:false});
     const snapshot=solarSnapshot(jd);
     const params=new URLSearchParams(location.search);
@@ -314,27 +320,35 @@ export function createAtlas(canvas,jd){
             }
         }
         if(extent>75000){
-            const m31=galaxies[0];
+            const selected=galaxies.find(item=>item.id===destination);
+            const spirals=galaxies.slice(0,2).map(item=>project(item.p));
+            // Scale the two symbols down if rotation projects their centres
+            // close together. Keep the positions tied to the measured vectors.
+            const gap=hypot(spirals[0][0]-spirals[1][0],spirals[0][1]-spirals[1][1]);
+            const icon=Math.min(w,h)*.28;
             if(extent>1900000){
-                ctx.setLineDash([4,6]);line([a,b],project(m31.p),'#fad998ad');ctx.setLineDash([]);
+                ctx.setLineDash([4,6]);line([a,b],project(selected.p),'#fad998ad');ctx.setLineDash([]);
             }
             for(const item of galaxies){
-                const primary=item===m31;
-                if(primary&&extent<650000)continue;
+                const key=item.id,primary=item===selected;
+                const spiral=key==='AndromedaGalaxy'||key==='TriangulumGalaxy';
+                const amount=spiral?tween(1.4e6,2.5e6,extent):tween(155000,340000,extent);
+                if(!amount)continue;
                 const p=project(item.p);
-                const key=item.id;
-                const image=tiles.use(key);
-                const amount=primary?tween(1.4e6,2.5e6,extent):tween(155000,340000,extent);
-                if(!amount||!inside(p,180))continue;
-                const d=primary?Math.min(w,h)*.34:Math.max(5,Math.min(120,44000*LY*scale));
+                const d=spiral?Math.max(18,Math.min(icon,gap*1.7))*(key==='TriangulumGalaxy' ? .62:1)
+                    :Math.max(5,Math.min(120,44000*LY*scale));
+                if(!inside(p,d/2))continue;
+                const image=d>12?tiles.use(key):null;
                 ctx.globalAlpha=amount;
-                if(image&&d>12){
+                if(image){
                     ctx.save();ctx.globalCompositeOperation='lighter';
                     ctx.drawImage(image,p[0]-d/2,p[1]-d/2,d,d);ctx.restore();
                     ids.push(key);
                 }else star(ctx,...p,2,'#aadcff');
-                if(amount>.25&&(primary||extent<1.5e6))
-                    mark(primary?'andromeda':key,p,d*.37,primary?0:2,'group:'+key,primary?'#ffe2ac':'#d5e9ff');
+                if(amount>.25&&(spiral||extent<1.5e6)){
+                    const name=spiral?(key==='AndromedaGalaxy'?'andromeda':'triangulum'):key;
+                    mark(name,p,d*.37,primary?0:2,'group:'+key,primary?'#ffe2ac':'#d5e9ff');
+                }
             }
         }
         ctx.globalAlpha=1;
@@ -412,6 +426,10 @@ export function createAtlas(canvas,jd){
         span=spanAt(progress);
         canvas.dataset.spanAu=String(span);
         canvas.dataset.orientation=yaw.toFixed(4)+','+pitch.toFixed(4);
+        const far=tween(1800000,4400000,span/LY);
+        const homeY=w<h ? .478:.455;
+        const extraRoom=h<650 ? .063:.043;
+        cy=h*(wide?homeY-extraRoom*far:.53);
         basis=camera(snapshot,span,yaw,pitch);
         scale=scope/span;
         candidates=[];hits=[];guides=[];
@@ -435,7 +453,6 @@ export function createAtlas(canvas,jd){
         compact=w<670||h<460;
         const portrait=w<h;
         cx=w*(wide&&!portrait ? .52:.49);
-        cy=h*(wide?(portrait ? .478:.455):.53);
         scope=Math.min(w*.94,h*(wide ? .93:1.12));
         measure();paint();
     }

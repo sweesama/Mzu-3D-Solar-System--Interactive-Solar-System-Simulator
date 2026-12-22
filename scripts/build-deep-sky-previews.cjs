@@ -18,6 +18,7 @@ const outputDir = path.join(root, 'textures', 'deep-sky');
 const targets = [
     ['GalacticCenter', 'textures/observations/opo0928e.jpg', 480],
     ['AndromedaGalaxy', 'textures/observations/heic1502a.jpg', 480],
+    ['TriangulumGalaxy', 'textures/observations/eso1424a.jpg', 480],
     ['OrionNebula', 'textures/nurseries/heic0601a.jpg', 640],
     ['Pleiades', 'textures/observations/opo0036a.jpg', 480],
     ['CosmicCliffs', 'textures/nurseries/weic2205a.jpg', 640],
@@ -62,8 +63,14 @@ const encode = async (page, source, longestEdge) => page.evaluate(async ({ dataU
     });
     try {
         const page = await browser.newPage();
+        const selected = process.argv.slice(2);
+        for (const id of selected) assert.ok(targets.some(t=>t[0]===id), 'Unknown gallery target '+id);
         let total = 0;
         for (const [id, relativeSource, longestEdge] of targets) {
+            if (selected.length && !selected.includes(id)) {
+                total += fs.statSync(path.join(outputDir, id + '.webp')).size;
+                continue;
+            }
             const sourcePath = path.join(root, relativeSource);
             assert.ok(fs.existsSync(sourcePath), `Missing source plate for ${id}: ${relativeSource}`);
             const result = await encode(page, fs.readFileSync(sourcePath), longestEdge);

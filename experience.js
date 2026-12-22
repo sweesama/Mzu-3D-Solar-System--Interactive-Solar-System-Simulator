@@ -55,17 +55,18 @@ const SOLAR_TYPE_ZH = {
 };
 
 const SKY_CHIP_LABELS = {
-    ProximaCentauri: { en: 'Proxima Centauri', zh: '比邻星' },
-    Sirius: { en: 'Sirius', zh: '天狼星' },
-    Betelgeuse: { en: 'Betelgeuse', zh: '参宿四' },
-    BigDipper: { en: 'Big Dipper', zh: '北斗七星' },
-    Ori: { en: 'Orion', zh: '猎户座' },
-    Polaris: { en: 'Polaris', zh: '北极星' },
-    GalacticCenter: { en: 'Galactic Center', zh: '银河系中心' },
-    AndromedaGalaxy: { en: 'Andromeda (M31)', zh: '仙女座星系' }
+    ProximaCentauri: { en: 'Proxima Centauri', zh: '比邻星', pt: 'Próxima Centauri', es: 'Próxima Centauri' },
+    Sirius: { en: 'Sirius', zh: '天狼星', pt: 'Sírius', es: 'Sirio' },
+    Betelgeuse: { en: 'Betelgeuse', zh: '参宿四', pt: 'Betelgeuse', es: 'Betelgeuse' },
+    BigDipper: { en: 'Big Dipper', zh: '北斗七星', pt: 'Grande Carro', es: 'El Carro' },
+    Ori: { en: 'Orion', zh: '猎户座', pt: 'Órion', es: 'Orión' },
+    Polaris: { en: 'Polaris', zh: '北极星', pt: 'Estrela Polar', es: 'Estrella Polar' },
+    GalacticCenter: { en: 'Galactic Center', zh: '银河系中心', pt: 'Centro galáctico', es: 'Centro galáctico' },
+    AndromedaGalaxy: { en: 'Andromeda (M31)', zh: '仙女座星系', pt: 'Andrômeda (M31)', es: 'Andrómeda (M31)' },
+    TriangulumGalaxy: { en: 'Triangulum (M33)', zh: '三角座星系（M33）', pt: 'Triângulo (M33)', es: 'Triángulo (M33)' }
 };
 
-const LOCAL_GROUP_TARGETS = new Set(['LMC', 'SMC', 'AndromedaGalaxy']);
+const LOCAL_GROUP_TARGETS = new Set(['LMC', 'SMC', 'AndromedaGalaxy', 'TriangulumGalaxy']);
 const LOCAL_GROUP_CTA_LABELS = Object.freeze({
     en: 'Explore in the Local Group',
     zh: '在本星系群中探索',
@@ -392,6 +393,21 @@ const OBSERVATION_PHOTOS = Object.freeze({
         },
         credit: 'NASA, ESA, J. Dalcanton (University of Washington, USA), B. F. Williams (University of Washington, USA), L. C. Johnson (University of Washington, USA), the PHAT team, and R. Gendler',
         alt: { en: 'Hubble view of the Andromeda Galaxy', zh: '哈勃望远镜拍摄的仙女座星系图像', pt: 'Vista do Hubble da galáxia de Andrômeda', es: 'Vista de Hubble de la galaxia de Andrómeda' }
+    },
+    TriangulumGalaxy: {
+        image: 'textures/observations/eso1424a.jpg',
+        source: 'https://www.eso.org/public/images/eso1424a/',
+        field: '68.01 × 57.04′',
+        instrument: 'ESO VST · OmegaCAM',
+        band: { en: 'g · r · H-alpha', zh: 'g · r · Hα', pt: 'g · r · H-alfa', es: 'g · r · H-alfa' },
+        processing: {
+            en: 'Wide-field optical survey image of M33. The colours are processed from VST OmegaCAM g, r and H-alpha observations.',
+            zh: 'M33 的宽场光学巡天图像，颜色由 VST OmegaCAM 的 g、r 和 Hα 观测数据处理得到。',
+            pt: 'Imagem óptica de campo amplo de M33. As cores foram processadas a partir das observações g, r e H-alfa do OmegaCAM do VST.',
+            es: 'Imagen óptica de campo amplio de M33. Los colores se procesaron a partir de observaciones g, r y H-alfa de OmegaCAM en el VST.'
+        },
+        credit: 'ESO',
+        alt: { en: 'Wide-field ESO VST image of the Triangulum Galaxy M33', zh: 'ESO VST 拍摄的三角座星系 M33 宽场图像', pt: 'Imagem de campo amplo da galáxia do Triângulo M33 pelo ESO VST', es: 'Imagen de campo amplio de la galaxia del Triángulo M33 por ESO VST' }
     },
     OrionNebula: {
         image: 'textures/observations/opo9424a.jpg',
@@ -1336,7 +1352,10 @@ function applyInterfaceLanguage(lang, manual) {
     document.querySelectorAll('[data-sky-focus]').forEach(btn => {
         const key = btn.getAttribute('data-sky-focus');
         const entry = SKY_CHIP_LABELS[key];
-        if (entry) btn.textContent = zh ? entry.zh : entry.en;
+        if (entry) {
+            const label = entry[window.UI_LANG] || (zh ? entry.zh : entry.en);
+            btn.textContent = label;
+        }
     });
     document.querySelectorAll('.expedition-tile').forEach(tile => {
         const href = tile.getAttribute('href');
@@ -1386,7 +1405,8 @@ function setupCosmosSearch() {
             { kind: 'constellation', id: 'Ori', en: 'Orion', zh: '猎户座', subtitle: zh ? '冬季代表星座' : 'Constellation · The Hunter', target: window.SkyCatalog.findSkyTarget('Ori') },
             { kind: 'solar', id: 'Saturn', en: 'Saturn', zh: '土星', subtitle: zh ? '拥有壮观光环的气态巨行星' : 'Ringed gas giant' },
             { kind: 'solar', id: 'Titan', en: 'Titan', zh: '土卫六', subtitle: zh ? '土星最大的卫星' : 'Largest moon of Saturn' },
-            { kind: 'deepsky', id: 'AndromedaGalaxy', en: 'Andromeda Galaxy (M31)', zh: '仙女座星系 (M31)', subtitle: zh ? '漩涡星系 · 254 万光年' : 'Spiral Galaxy · 2.54M ly', target: window.SkyCatalog.findSkyTarget('AndromedaGalaxy') }
+            { kind: 'deepsky', id: 'AndromedaGalaxy', en: 'Andromeda Galaxy (M31)', zh: '仙女座星系 (M31)', subtitle: zh ? '漩涡星系 · 254 万光年' : 'Spiral Galaxy · 2.54M ly', target: window.SkyCatalog.findSkyTarget('AndromedaGalaxy') },
+            { kind: 'deepsky', id: 'TriangulumGalaxy', en: 'Triangulum Galaxy (M33)', zh: '三角座星系 (M33)', subtitle: zh ? '本星系群漩涡星系 · 274 万光年' : 'Spiral Galaxy · 2.74M ly', target: window.SkyCatalog.findSkyTarget('TriangulumGalaxy') }
         ];
     }
 

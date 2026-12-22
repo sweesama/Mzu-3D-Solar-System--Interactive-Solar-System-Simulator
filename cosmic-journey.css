@@ -115,5 +115,5 @@ main { max-width: 1420px; margin: auto; padding: 0 clamp(16px, 4vw, 54px) 38px; 
     .cosmic-footer { gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation-duration: .01ms !important; }
 }

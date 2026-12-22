@@ -6,7 +6,7 @@ const textures={
     Mars:'overview/2k_mars.webp',Jupiter:'overview/2k_jupiter.webp',Saturn:'overview/2k_saturn.webp',
     Uranus:'overview/2k_uranus.webp',Neptune:'overview/2k_neptune.webp',
     disc:'galactic-center/gaia-face.webp',AndromedaGalaxy:'observations/heic1112f.jpg',
-    LMC:'deep-sky/LMC.webp',SMC:'deep-sky/SMC.webp'
+    TriangulumGalaxy:'deep-sky/TriangulumGalaxy.webp',LMC:'deep-sky/LMC.webp',SMC:'deep-sky/SMC.webp'
 };
 function surface(n,h=n){
     const tile=document.createElement('canvas');
@@ -76,7 +76,7 @@ export function images(redraw,report){
         loaded.set(key,null);
         const layers=key==='Earth'?['cloud','night']:[];
         Promise.all([raw(key),...layers.map(k=>raw(k).catch(()=>null))]).then(([image,cloud,night])=>{
-            const tile=['disc','LMC','SMC','AndromedaGalaxy'].includes(key)?
+            const tile=['disc','LMC','SMC','AndromedaGalaxy','TriangulumGalaxy'].includes(key)?
                 icon(key,image):hemisphere(key,image,{cloud,night});
             loaded.set(key,tile);redraw();
         }).catch(()=>{failed.add(key);report(failed.size)});

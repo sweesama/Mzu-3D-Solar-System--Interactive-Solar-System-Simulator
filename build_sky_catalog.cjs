@@ -392,6 +392,13 @@ const deepSky = [
         storyZh: '人类肉眼能直接看到的最遥远天体！距离我们约 254 万光年，是一座拥有约一万亿颗恒星的庞大星系岛。'
     },
     {
+        id: 'TriangulumGalaxy', en: 'Triangulum Galaxy (M33)', zh: '三角座星系',
+        aliases: ['M33', 'M 33', 'Messier 33', 'NGC 598', 'NGC598', 'Triangulum Galaxy', 'Galáxia do Triângulo', 'Galaxia del Triángulo', '三角座大星系', 'sanjiaozuoxingxi'],
+        kind: 'Spiral Galaxy', kindZh: '漩涡星系', ra: 23.462069, dec: 30.660175, ly: 2740000,
+        storyEn: 'A nearby spiral galaxy in the Local Group. Its star-forming region NGC 604 is one of the largest known stellar nurseries in the group.',
+        storyZh: '本星系群中的近邻漩涡星系。它内部的 NGC 604 是本星系群中规模最大的恒星形成区之一。'
+    },
+    {
         id: 'OrionNebula', en: 'Orion Nebula (M42)', zh: '猎户座大星云',
         aliases: ['M42', 'NGC 1976', 'Nebulosa de Órion', 'Nebulosa de Orión', '猎户座星云', 'liehuzuodaxingyun'],
         kind: 'Stellar Nursery', kindZh: '恒星摇篮星云', ra: 83.822, dec: -5.391, ly: 1344,
