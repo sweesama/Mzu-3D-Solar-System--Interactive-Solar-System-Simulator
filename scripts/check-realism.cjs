@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { run, switchLanguage } = require('./browser-test-server.cjs');
 run(async (browser, baseURL) => {
     const page = await browser.newPage({baseURL, viewport:{width:390,height:844},hasTouch:true,isMobile:true});
-    const errors = [], images = [];
+    const errors = [], images = [], nurseryImages = [];
     let models = 0;
     page.setDefaultTimeout(60000);
     page.on('pageerror', e => errors.push(e.message));
@@ -17,6 +17,7 @@ run(async (browser, baseURL) => {
         const url = new URL(route.request().url());
         if (url.pathname.endsWith('/models/crab-nebula.glb') || url.pathname.endsWith('/models/cassiopeia-a.bin')) models++;
         if (url.pathname.includes('/textures/observations/') || url.pathname.endsWith('/textures/crab3d_xray.jpg') || url.pathname.endsWith('/textures/casa.jpg')) images.push(url.pathname);
+        if (url.pathname.includes('/textures/nurseries/')) nurseryImages.push(url.pathname);
         if (url.origin === baseURL || !/^https?:$/.test(url.protocol)) return route.continue();
         errors.push('Unexpected external request ' + url.origin);
         return route.abort();
@@ -118,7 +119,7 @@ run(async (browser, baseURL) => {
     assert.deepEqual(images,[],'No observation images before opt-in');
     const viewer = page.locator('#info-observation-photo');
     const targets = await page.evaluate(()=>SkyCatalog.DEEP_SKY.map(o=>o.id));
-    assert.equal(targets.length,10);
+    assert.equal(targets.length,11);
     for (const id of targets) {
         await page.evaluate(name=>focusSkyObject(name,{duration:0}),id);
         assert.equal(await viewer.getAttribute('data-target'),id);
@@ -127,11 +128,16 @@ run(async (browser, baseURL) => {
         await page.waitForFunction(()=>document.querySelector('#info-observation-photo img')?.naturalWidth>0);
         const isCrab = id==='CrabNebula';
         const isCasa = id==='CassiopeiaA';
+        const isOrion = id==='OrionNebula';
+        const isCliffs = id==='CosmicCliffs';
         assert.equal(await page.locator('#crab-explore').count(), isCrab ? 1 : 0);
         assert.equal(await page.locator('#casa-explore').count(), isCasa ? 1 : 0);
+        assert.equal(await page.locator('#orion-explore').count(), isOrion ? 1 : 0);
+        assert.equal(await page.locator('#cliffs-explore').count(), isCliffs ? 1 : 0);
         assert.ok(await viewer.locator((isCrab || isCasa) ? 'a[href*="chandra.si.edu/photo/image_use.html"]' : 'a[href*="creativecommons.org"]').count());
     }
-    assert.equal(new Set(images).size,10);
+    assert.equal(new Set(images).size,11);
+    assert.deepEqual(nurseryImages, [], 'nursery page images must not preload in the solar-system explorer');
     await viewer.locator('.observation-zoom').evaluate(button => button.click());
     const enlarged = page.locator('dialog.observation-preview[open]');
     await enlarged.waitFor();
@@ -175,7 +181,30 @@ run(async (browser, baseURL) => {
         assert.equal(await casaEnter.getAttribute('href'),'cassiopeia-a.html?lang='+lang);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
+    if (!await search.isVisible()) await page.locator('#quick-search-open').click();
+    await search.fill('M42');
+    assert.match(await page.locator('#cosmos-match-0 strong').innerText(),/Orion|Órion|Orión|猎户座/);
+    await search.press('Enter');
+    const orionEnter = page.locator('#orion-explore');
+    await orionEnter.waitFor();
+    for (const lang of ['pt','es','en','zh']) {
+        await switchLanguage(page,lang);
+        assert.match(await orionEnter.innerText(),/Orion|Órion|Orión|猎户座/);
+        assert.equal(await orionEnter.getAttribute('href'),'orion-nebula.html?lang='+lang);
+    }
+    if (!await search.isVisible()) await page.locator('#quick-search-open').click();
+    await search.fill('NGC 3324');
+    assert.match(await page.locator('#cosmos-match-0 strong').innerText(),/Cosmic|NGC 3324|宇宙悬崖|Carina|penhascos|acantilados/i);
+    await search.press('Enter');
+    const cliffsEnter = page.locator('#cliffs-explore');
+    await cliffsEnter.waitFor();
+    for (const lang of ['pt','es','en','zh']) {
+        await switchLanguage(page,lang);
+        assert.match(await cliffsEnter.innerText(),/Cosmic|NGC 3324|宇宙悬崖|Carina|penhascos|acantilados/i);
+        assert.equal(await cliffsEnter.getAttribute('href'),'cosmic-cliffs.html?lang='+lang);
+    }
     assert.equal(models,0,'The solar system never preloads the nebula model');
+    await page.evaluate(()=>focusSkyObject('CassiopeiaA',{duration:0}));
     await casaEnter.click();
     await page.waitForSelector('body[data-scene="ready"] #space');
     assert.equal(new URL(page.url()).pathname,'/cassiopeia-a.html');
@@ -189,5 +218,5 @@ run(async (browser, baseURL) => {
     await enter.waitFor();
     assert.equal(models,1);
     assert.deepEqual(errors,[]);
-    console.log('Passed Sun and ice giant modes and all ten local observation images, M1/Cas A search, 3D entry and return with four languages');
+    console.log('Passed Sun and ice giant modes and all eleven local observation images, M1/Cas A/M42/NGC 3324 search, four nursery links and return with four languages');
 });

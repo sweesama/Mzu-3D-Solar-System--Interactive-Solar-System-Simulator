@@ -4,8 +4,21 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const gallery=$('deep-sky');
-const destinations={CrabNebula:'crab-nebula.html',CassiopeiaA:'cassiopeia-a.html'};
-const galleryOrder=['OrionNebula','AndromedaGalaxy','CarinaNebula','Pleiades','GalacticCenter','LMC','SMC','Coalsack'];
+const destinations={
+    OrionNebula:'orion-nebula.html', CosmicCliffs:'cosmic-cliffs.html',
+    CrabNebula:'crab-nebula.html', CassiopeiaA:'cassiopeia-a.html'
+};
+const codes={
+    OrionNebula:'M42   /   NGC 1976', CosmicCliffs:'NGC 3324   /   GUM 31',
+    CrabNebula:'M1   /   NGC 1952', CassiopeiaA:'CAS A   /   3C 461'
+};
+// The two new cards use wide-field plates from the tours. The catalog
+// also retains the older narrow-band observations of those same regions.
+const coverSources={
+    OrionNebula:['https://esahubble.org/images/heic0601a/','NASA, ESA, M. Robberto (STScI/ESA) & the Hubble Space Telescope Orion Treasury Project Team'],
+    CosmicCliffs:['https://esawebb.org/images/weic2205a/','NASA, ESA, CSA, STScI']
+};
+const galleryOrder=['AndromedaGalaxy','CarinaNebula','Pleiades','GalacticCenter','LMC','SMC','Coalsack'];
 const words={
     open:['Deep space','深空','Espaço','Espacio'],
     title:['Deep space','深空探索','Espaço profundo','Espacio profundo'],
@@ -13,6 +26,7 @@ const words={
     photos:['Telescope images','望远镜观测图','Imagens de telescópios','Imágenes de telescopios'],
     map:['Open star map','打开星图','Abrir mapa celeste','Abrir mapa estelar'],
     locate:['Locate in sky','在星图中定位','Localizar no céu','Localizar en el cielo'],
+    cover:['Cover image','封面图','Capa','Portada'],
     credits:['Image credits','图像来源','Créditos das imagens','Créditos de imágenes'],
     back:['Back to gallery','返回图库','Voltar à galeria','Volver a la galería'],
     ly:['light-years','光年','anos-luz','años luz'],
@@ -42,7 +56,7 @@ function external(href,text) {
 }
 function nameOf(item) {
     if(SiteLanguage.read()==='zh')return item.zh;
-    return SiteLanguage.t(item.en).replace(/ \((?:M\d+|Sgr A\*|Cas A)\)$/,'');
+    return SiteLanguage.t(item.en).replace(/ \((?:M\d+|Sgr A\*|Cas A|NGC 3324)\)$/,'');
 }
 function distance(item){
     const locale=SiteLanguage.tag();
@@ -89,7 +103,7 @@ function galleryPage(){
         const card=element('article','deep-feature');
         card.dataset.id=id;
         const title=element('h3','',nameOf(item));
-        const tag=element('p','deep-code',id==='CrabNebula'?'M1   /   NGC 1952':'CAS A   /   3C 461');
+        const tag=element('p','deep-code',codes[id]);
         const buttons=element('div','deep-buttons');
         buttons.append(launch(item),locate(item));
         card.append(preview(item),tag,title,element('p','deep-distance',distance(item)),buttons);
@@ -150,6 +164,13 @@ function details(item,origin){
             const line=element('div','deep-source');
             const button=action('deep-link',nameOf(target),()=>details(target,origin));
             line.append(button,credit(id));
+            if(coverSources[id]){
+                const [source,by]=coverSources[id];
+                const cover=element('p','deep-credit');
+                cover.append(external(source,t('cover')+' ↗'), ' · '+by+' · ',
+                    external('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'));
+                line.append(cover);
+            }
             contents.append(line);
         }
     }

@@ -13,7 +13,8 @@ const ids = [
     ['AndromedaGalaxy', 'heic1502a'],
     ['OrionNebula', 'opo9424a'],
     ['Pleiades', 'opo0036a'],
-    ['CarinaNebula', 'carinanebula3'],
+    ['CarinaNebula', 'carina-wide-eso1208dc'],
+    ['CosmicCliffs', 'carinanebula3'],
     ['LMC', 'lmc-schmidt-1986-6000p'],
     ['SMC', 'eso1008b'],
     ['Coalsack', 'eso1539a']
@@ -50,6 +51,12 @@ assert.ok(casa.includes('NASA/CXC/RIKEN/T. Sato et al.'));
 assert.ok(casa.includes('https://chandra.si.edu/photo/image_use.html'));
 assert.ok(casa.includes("dimensions: '864 × 645 px'"));
 assert.ok(casa.includes('Original official orientation'));
+
+const cliffs = experience.slice(experience.indexOf('    CosmicCliffs: {'), experience.indexOf('    LMC: {'));
+assert.ok(cliffs.includes("image: 'textures/observations/carinanebula3.jpg'"));
+assert.ok(cliffs.includes('https://esawebb.org/images/carinanebula3/'));
+assert.ok(cliffs.includes('NGC 3324'));
+assert.ok(cliffs.includes('7.29 × 4.23′'));
 
 for (const selector of [
     '.info-observation', '.info-observation-body', '.info-observation-image',

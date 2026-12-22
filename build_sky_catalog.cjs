@@ -387,7 +387,7 @@ const deepSky = [
     },
     {
         id: 'OrionNebula', en: 'Orion Nebula (M42)', zh: '猎户座大星云',
-        aliases: ['M42', 'NGC 1976'],
+        aliases: ['M42', 'NGC 1976', 'Nebulosa de Órion', 'Nebulosa de Orión', '猎户座星云', 'liehuzuodaxingyun'],
         kind: 'Stellar Nursery', kindZh: '恒星摇篮星云', ra: 83.822, dec: -5.391, ly: 1344,
         storyEn: 'A glowing hydrogen cloud below Orion’s belt where hundreds of new stars and planetary systems are being born right now.',
         storyZh: '位于猎户座腰带下方的玫瑰色发光氢云，此时此刻里面正孕育着成百上千颗新生恒星与行星系统。'
@@ -405,6 +405,13 @@ const deepSky = [
         kind: 'Emission Nebula', kindZh: '发射星云', ra: 161.265, dec: -59.868, ly: 8500,
         storyEn: 'One of the largest diffuse nebulae in our sky, home to towering dust pillars and the unstable hypergiant Eta Carinae.',
         storyZh: '全天最壮观的巨型发光星云之一，内部耸立着巨大的尘埃柱，并住着随时可能爆发的极超巨星“海山二”。'
+    },
+    {
+        id: 'CosmicCliffs', en: 'Cosmic Cliffs (NGC 3324)', zh: '宇宙悬崖',
+        aliases: ['NGC 3324', 'NGC3324', 'Cosmic Cliffs', 'CosmicCliffs', 'Gum 31', '宇宙悬崖星云', '船底座NGC3324', 'Carina Cliffs', 'Penhascos Cósmicos', 'Acantilados Cósmicos', 'yuzhouxuanya', 'weic2205a'],
+        kind: 'Emission Nebula', kindZh: '发射星云局部', ra: 159.2130417, dec: -58.6202194, ly: 7600,
+        storyEn: 'A Webb view of the Cosmic Cliffs, the eroded rim of a gas cavity in Gum 31 and the young cluster NGC 3324.',
+        storyZh: '韦布望远镜拍摄的宇宙悬崖，是 Gum 31 内气体空腔被侵蚀的边缘，属于年轻星团 NGC 3324 的局部区域。'
     },
     {
         id: 'LMC', en: 'Large Magellanic Cloud', zh: '大麦哲伦云',

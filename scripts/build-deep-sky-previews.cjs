@@ -18,9 +18,10 @@ const outputDir = path.join(root, 'textures', 'deep-sky');
 const targets = [
     ['GalacticCenter', 'textures/observations/opo0928e.jpg', 480],
     ['AndromedaGalaxy', 'textures/observations/heic1502a.jpg', 480],
-    ['OrionNebula', 'textures/observations/opo9424a.jpg', 480],
+    ['OrionNebula', 'textures/nurseries/heic0601a.jpg', 640],
     ['Pleiades', 'textures/observations/opo0036a.jpg', 480],
-    ['CarinaNebula', 'textures/observations/carinanebula3.jpg', 480],
+    ['CosmicCliffs', 'textures/nurseries/weic2205a.jpg', 640],
+    ['CarinaNebula', 'textures/observations/carina-wide-eso1208dc.jpg', 480],
     ['LMC', 'textures/observations/lmc-schmidt-1986-6000p.jpg', 480],
     ['SMC', 'textures/observations/eso1008b.jpg', 480],
     ['Coalsack', 'textures/observations/eso1539a.jpg', 480],

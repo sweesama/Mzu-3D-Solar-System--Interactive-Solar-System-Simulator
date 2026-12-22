@@ -412,17 +412,46 @@ const OBSERVATION_PHOTOS = Object.freeze({
         alt: { en: 'Hubble view of the Merope reflection nebula in the Pleiades', zh: '哈勃望远镜拍摄的昴星团梅罗普反射星云局部图像', pt: 'Vista do Hubble da nebulosa de reflexão de Merope nas Plêiades', es: 'Vista de Hubble de la nebulosa de reflexión de Merope en las Pléyades' }
     },
     CarinaNebula: {
+        image: 'textures/observations/carina-wide-eso1208dc.jpg',
+        source: 'https://www.eso.org/public/images/eso1208dc/',
+        field: '23.23 × 15.84′',
+        dimensions: '1280 × 873 px',
+        orientation: {
+            en: 'North is up and East is to the left in the official ESO image.',
+            zh: '沿用 ESO 官方原图方向，北方朝上、东方在左侧。',
+            pt: 'Na imagem oficial do ESO, o norte está para cima e o leste para a esquerda.',
+            es: 'En la imagen oficial de ESO, el norte está arriba y el este a la izquierda.'
+        },
+        instrument: 'ESO',
+        band: { en: 'Optical composite', zh: '光学合成', pt: 'Composição óptica', es: 'Composición óptica' },
+        processing: {
+            en: 'Wide-field colour composite showing Eta Carinae, the Keyhole Nebula, Trumpler 14 and Collinder 228.', zh: '宽场彩色合成图，展示海山二、钥匙孔星云、Trumpler 14 和 Collinder 228。',
+            pt: 'Composição colorida de campo amplo que mostra Eta Carinae, a Nebulosa Keyhole, Trumpler 14 e Collinder 228.', es: 'Composición colorida de campo amplio con Eta Carinae, la nebulosa Keyhole, Trumpler 14 y Collinder 228.'
+        },
+        credit: 'ESO',
+        alt: { en: 'Wide-field ESO colour composite of the Carina Nebula', zh: 'ESO 船底座大星云宽场彩色合成图', pt: 'Composição colorida de campo amplo da nebulosa de Carina pelo ESO', es: 'Composición colorida de campo amplio de la nebulosa de Carina por ESO' }
+    },
+    CosmicCliffs: {
         image: 'textures/observations/carinanebula3.jpg',
         source: 'https://esawebb.org/images/carinanebula3/',
         field: '7.29 × 4.23′',
+        dimensions: '1280 × 742 px',
+        orientation: {
+            en: 'North is 103.0° right of vertical in the official ESA/Webb image.',
+            zh: '沿用 ESA/Webb 官方原图方向，北方位于垂直方向右侧 103.0°。',
+            pt: 'Na imagem oficial ESA/Webb, o norte está 103,0° à direita da vertical.',
+            es: 'En la imagen oficial de ESA/Webb, el norte está 103,0° a la derecha de la vertical.'
+        },
         instrument: 'Webb · NIRCam',
         band: 'Pa-α 1.87 μm · 4.44 μm · H₂ 4.7 μm',
         processing: {
-            en: 'This detail maps 4.7 μm to red, 4.44 μm to green and 1.87 μm to blue.', zh: '这张局部图把 4.7、4.44 和 1.87 微米的红外光分别映射为红、绿、蓝。',
-            pt: 'Este recorte representa 4,7 μm em vermelho, 4,44 μm em verde e 1,87 μm em azul.', es: 'En este detalle, 4,7 μm se representa en rojo, 4,44 μm en verde y 1,87 μm en azul.'
+            en: 'This NGC 3324 detail maps 4.7 μm to red, 4.44 μm to green and 1.87 μm to blue. It shows jets and outflows within the Cosmic Cliffs.',
+            zh: '这张 NGC 3324 局部图将 4.7、4.44 和 1.87 微米分别映射为红、绿、蓝，展示宇宙悬崖中的喷流和外流。',
+            pt: 'Este detalhe de NGC 3324 mapeia 4,7 μm para vermelho, 4,44 μm para verde e 1,87 μm para azul. Ele mostra jatos e fluxos nos Penhascos Cósmicos.',
+            es: 'Este detalle de NGC 3324 asigna 4,7 μm al rojo, 4,44 μm al verde y 1,87 μm al azul. Muestra chorros y flujos en los Acantilados Cósmicos.'
         },
         credit: 'NASA, ESA, CSA, and STScI, J. DePasquale (STScI)',
-        alt: { en: 'Webb NIRCam image of jets in the Carina Nebula', zh: '韦布望远镜 NIRCam 拍摄的船底座大星云喷流图像', pt: 'Imagem NIRCam do Webb com jatos na nebulosa de Carina', es: 'Imagen NIRCam de Webb con chorros en la nebulosa de Carina' }
+        alt: { en: 'Webb NIRCam narrowband view of jets in the Cosmic Cliffs of NGC 3324', zh: '韦布望远镜 NIRCam 拍摄的 NGC 3324 宇宙悬崖喷流窄带图像', pt: 'Imagem NIRCam de banda estreita do Webb com jatos nos Penhascos Cósmicos de NGC 3324', es: 'Imagen NIRCam de banda estrecha de Webb con chorros en los Acantilados Cósmicos de NGC 3324' }
     },
     LMC: {
         image: 'textures/observations/lmc-schmidt-1986-6000p.jpg',
@@ -703,9 +732,22 @@ function fillSkyObjectInfo(item) {
             : (item.kind === 'asterism' ? 'Classic sky landmark pattern' : (item.category || 'Deep-sky object'));
     }
 
-    document.getElementById('crab-explore')?.remove();
-    document.getElementById('casa-explore')?.remove();
+    for (const id of ['crab-explore', 'casa-explore', 'orion-explore', 'cliffs-explore']) {
+        document.getElementById(id)?.remove();
+    }
     const expeditionCta = {
+        OrionNebula: {
+            id: 'orion-explore',
+            href: 'orion-nebula.html?lang=',
+            zh: '进入猎户座大星云 3D',
+            key: 'Explore the Orion Nebula in 3D'
+        },
+        CosmicCliffs: {
+            id: 'cliffs-explore',
+            href: 'cosmic-cliffs.html?lang=',
+            zh: '进入宇宙悬崖 3D',
+            key: 'Explore the Cosmic Cliffs in 3D'
+        },
         CrabNebula: {
             id: 'crab-explore',
             href: 'crab-nebula.html?lang=',

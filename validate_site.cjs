@@ -117,10 +117,20 @@ for (const name of ['M1', '蟹状星云', 'Crab Nebula', 'Nebulosa del Cangrejo'
 for (const name of ['Cas A', 'Cassiopeia A', '仙后座A', 'Casiopea A', 'xianhouzuoa']) {
     assert.equal(skyCatalog.search(name)[0]?.id, 'CassiopeiaA', name);
 }
-assert.equal(skyCatalog.DEEP_SKY.length, 10);
+for (const name of ['M42', 'NGC 1976', '猎户座大星云', 'Orion Nebula']) {
+    assert.equal(skyCatalog.search(name)[0]?.id, 'OrionNebula', name);
+}
+for (const name of ['NGC 3324', 'Cosmic Cliffs', 'CosmicCliffs', '宇宙悬崖', 'Carina Cliffs', 'Penhascos Cósmicos', 'Acantilados Cósmicos']) {
+    assert.equal(skyCatalog.search(name)[0]?.id, 'CosmicCliffs', name);
+}
+assert.equal(skyCatalog.DEEP_SKY.length, 11);
 for (const target of skyCatalog.DEEP_SKY) {
     const path = 'textures/deep-sky/' + target.id + '.webp';
     assert.equal(fs.readFileSync(path).toString('ascii', 8, 12), 'WEBP', path);
+}
+for (const file of ['heic0601a.jpg', 'eso1006a.jpg', 'weic2205a.jpg', 'carinanebula3.jpg']) {
+    const image = path.join(root, 'textures', 'nurseries', file);
+    assert.equal(fs.readFileSync(image).readUInt16BE(0), 0xffd8, image);
 }
 assert.equal(fs.statSync('models/cassiopeia-a.bin').size, 173688 * 4);
 const crabEpoch = skyCatalog.describeLightTravel(6500);

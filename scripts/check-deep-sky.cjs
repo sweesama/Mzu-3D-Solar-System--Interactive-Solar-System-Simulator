@@ -9,13 +9,15 @@ const { run, switchLanguage } = require('./browser-test-server.cjs');
 
 const EXPECTED_IDS = [
     'CrabNebula', 'CassiopeiaA', 'GalacticCenter', 'AndromedaGalaxy',
-    'OrionNebula', 'Pleiades', 'CarinaNebula', 'LMC', 'SMC', 'Coalsack'
+    'OrionNebula', 'Pleiades', 'CarinaNebula', 'CosmicCliffs', 'LMC', 'SMC', 'Coalsack'
 ];
 const THREE_D_PATHS = {
     CrabNebula: '/crab-nebula.html',
-    CassiopeiaA: '/cassiopeia-a.html'
+    CassiopeiaA: '/cassiopeia-a.html',
+    OrionNebula: '/orion-nebula.html',
+    CosmicCliffs: '/cosmic-cliffs.html'
 };
-const DEEP_ASSET = /(?:^|\/)textures\/(?:deep-sky\/|observations\/)|(?:^|\/)textures\/(?:casa|crab3d_xray)\.jpg$|(?:^|\/)models\/cassiopeia-a\.bin$/i;
+const DEEP_ASSET = /(?:^|\/)textures\/(?:deep-sky\/|observations\/|nurseries\/)|(?:^|\/)textures\/(?:casa|crab3d_xray)\.jpg$|(?:^|\/)models\/(?:cassiopeia-a\.bin|orion-nebula\.bin|cosmic-cliffs\.bin)$/i;
 
 function assertNoRuntimeErrors(errors, label) {
     assert.deepEqual(errors, [], `${label} page errors: ${errors.join(' | ')}`);
@@ -24,7 +26,7 @@ function assertNoRuntimeErrors(errors, label) {
 async function waitForReady(page) {
     await page.waitForSelector('#loading-screen[hidden]', { state: 'attached' });
     await page.waitForFunction(() =>
-        window.SkyCatalog?.DEEP_SKY?.length >= 10 &&
+        window.SkyCatalog?.DEEP_SKY?.length >= 11 &&
         window.SKY_EXPLORER &&
         typeof window.focusSkyObject === 'function'
     );
@@ -34,7 +36,7 @@ async function openGallery(page) {
     const button = page.locator('#sky-hub-guide:visible, #sky-hub-open:visible').first();
     await button.click();
     await page.waitForSelector('#deep-sky[open]', { state: 'attached' });
-    await page.waitForFunction(() => document.querySelectorAll('#deep-sky [data-id]').length === 10);
+    await page.waitForFunction(() => document.querySelectorAll('#deep-sky [data-id]').length === 11);
 }
 
 async function closeGallery(page) {
@@ -134,14 +136,16 @@ run(async (browser, baseURL) => {
     mark('desktop ready');
 
     const catalogIds = await page.evaluate(() => window.SkyCatalog.DEEP_SKY.map(item => item.id));
-    assert.deepEqual(new Set(catalogIds), new Set(EXPECTED_IDS), 'the gallery and star map must share all ten deep-sky entries');
+    assert.deepEqual(new Set(catalogIds), new Set(EXPECTED_IDS), 'the gallery and star map must share all eleven deep-sky entries');
     assert.deepEqual(deepRequests, [], 'deep-sky assets must not preload at startup');
 
     await openGallery(page);
     mark('gallery open');
     const previewInfo = await page.locator('#deep-sky img.deep-preview').evaluateAll(images => images.map(image => image.getAttribute('src')));
-    assert.equal(previewInfo.length, 10, 'gallery should preview ten targets');
+    assert.equal(previewInfo.length, 11, 'gallery should preview eleven targets');
     assert.deepEqual(new Set(previewInfo.map(src => src.split('/').pop().replace(/\.webp$/i, ''))), new Set(EXPECTED_IDS));
+    assert.deepEqual(deepRequests.filter(path => /\/textures\/nurseries\//i.test(path)), [],
+        'page-specific nursery observations must not preload in the gallery');
     for (let index = 0; index < previewInfo.length; index++) {
         await page.locator('#deep-sky img.deep-preview').nth(index).evaluate(image => image.scrollIntoView({ block: 'center' }));
         await page.waitForFunction(i => {
@@ -158,16 +162,17 @@ run(async (browser, baseURL) => {
         await page.waitForFunction(() => !!document.querySelector('#deep-sky .deep-tile'));
     }
 
-    // The two featured 3D targets are intentionally not duplicate photo tiles;
+    // Featured 3D targets are intentionally not duplicate photo tiles;
     // open them from the credit index so their full observation and 3D links
     // are covered as well.
     for (const id of Object.keys(THREE_D_PATHS)) {
         mark(`featured observation ${id}`);
         await page.locator('#deep-sky .deep-link').filter({ hasText: 'Image credits' }).click();
         await page.waitForSelector('#deep-sky .deep-source .deep-link');
+        assert.equal(await page.locator('.deep-source .deep-credit a').filter({hasText:'Cover image'}).count(),2);
         const name = await page.evaluate(targetId => {
             const item = window.SkyCatalog.findSkyTarget(targetId);
-            return item.en.replace(/ \((?:M\d+|Sgr A\*|Cas A)\)$/, '');
+            return item.en.replace(/\s*\([^)]*\)$/, '');
         }, id);
         await page.locator('#deep-sky .deep-source .deep-link').filter({ hasText: name }).click();
         await inspectDetails(page, id);
@@ -190,11 +195,11 @@ run(async (browser, baseURL) => {
         await page.waitForFunction(expected => document.documentElement.lang.toLowerCase().startsWith(expected === 'zh' ? 'zh' : expected), language);
         await openGallery(page);
         assert.match(await page.locator('#deep-title').innerText(), titlePatterns[language], `${language} gallery title missing`);
-        assert.equal(await page.locator('#deep-sky [data-id]').count(), 10, `${language} gallery lost a target`);
+        assert.equal(await page.locator('#deep-sky [data-id]').count(), 11, `${language} gallery lost a target`);
     }
     await closeGallery(page);
 
-    // Toggle the public star-map control, then invoke the same pointer handler
+    // Toggle the public star-map control, then send a browser click
     // with the exact projected position of a blue deep-sky marker. This tests
     // the actual pick path (including priority over nearby star picking).
     await page.locator('#starmap-toggle').click();
@@ -233,7 +238,7 @@ run(async (browser, baseURL) => {
     assert.deepEqual(mobileRequests, [], 'mobile startup must not preload deep-sky assets');
     await openGallery(mobile);
     mark('mobile gallery open');
-    assert.equal(await mobile.locator('#deep-sky [data-id]').count(), 10, 'mobile gallery should preview ten targets');
+    assert.equal(await mobile.locator('#deep-sky [data-id]').count(), 11, 'mobile gallery should preview eleven targets');
     assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'mobile gallery overflows horizontally');
     await mobile.locator('#deep-sky [data-id="CrabNebula"] .deep-locate').click();
     await mobile.waitForFunction(() => !document.getElementById('deep-sky').open && window.SKY_EXPLORER.isStarMapEnabled());
