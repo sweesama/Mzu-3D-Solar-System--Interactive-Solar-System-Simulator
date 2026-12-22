@@ -448,9 +448,11 @@ async function buildNebula(model,low) {
     }
     background.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
     background.setAttribute('star',new THREE.Float32BufferAttribute(stars,1));
+    const dpr={value:renderer.getPixelRatio()};
+    skyDprUniform=dpr;
     const sky=new THREE.Points(background,new THREE.ShaderMaterial({
         depthWrite:false,transparent:true,blending:THREE.AdditiveBlending,
-        uniforms:{dpr:{value:renderer.getPixelRatio()},extras},
+        uniforms:{dpr,extras},
         vertexShader:`attribute float star; varying float v; uniform float dpr;
             void main(){v=star;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
                 gl_PointSize=dpr*(1.8+star*3.);}`,
@@ -463,7 +465,16 @@ async function buildNebula(model,low) {
 
 let camera,renderer,controls,scene,cloud,transition,path,look,spin=false,flightT=0,queued=false,previous=0;
 let updatingCamera=false, pendingFrame=0, settling=0, interacting=false, animating=false;
+let lowDevice=false, skyDprUniform=null;
 let motionQuality=1, fastFrames=0, slowFrames=0;
+function setRenderPixelRatio(next) {
+    if(Math.abs(renderer.getPixelRatio()-next)<=.001)return;
+    renderer.setPixelRatio(next);
+    // Point-size and surface-particle uniforms use drawing-buffer pixels.
+    // Keep them in step when the adaptive budget changes the DPR.
+    if(skyDprUniform)skyDprUniform.value=renderer.getPixelRatio();
+    if(cloud?.scale)cloud.scale.value=renderer.domElement.height*.5*camera.projectionMatrix.elements[5];
+}
 function adjustSampling(moving,dt) {
     if(moving && animating){
         slowFrames=dt>.067 ? slowFrames+1 : 0;
@@ -475,8 +486,9 @@ function adjustSampling(moving,dt) {
     }
     animating=moving;
     const budget=moving?[380,560,760,960][motionQuality]:1390;
-    const ratio=Math.min(devicePixelRatio,moving?1.23:1.65,budget/Math.sqrt(innerWidth*innerHeight));
-    if(Math.abs(renderer.getPixelRatio()-ratio)>.001)renderer.setPixelRatio(ratio);
+    const cap=moving?(lowDevice?1.15:1.23):1.65;
+    const ratio=Math.min(devicePixelRatio,cap,budget/Math.sqrt(innerWidth*innerHeight));
+    setRenderPixelRatio(ratio);
     cloud.steps.value=moving?[58,78,94,116][motionQuality]:cloud.layers.value;
     // Move from the measured line of sight into the illustrative view as
     // the observer leaves the reference position. The field remains 3D.
@@ -689,7 +701,8 @@ document.addEventListener('keydown',e=>{
 });
 
 function init(){
-    const low=innerWidth<800||navigator.connection?.saveData||navigator.deviceMemory<=4;
+    lowDevice=innerWidth<800||navigator.connection?.saveData||navigator.deviceMemory<=4;
+    const low=lowDevice;
     const canvas=$('space');
     renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
     renderer.setClearColor(0x02040b);

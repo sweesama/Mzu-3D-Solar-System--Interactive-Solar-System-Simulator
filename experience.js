@@ -1798,7 +1798,7 @@ function setupExperienceUi() {
 
     window.addEventListener('solar-quality-adjusted', event => {
         updateQualityUi();
-        showToast(isZh()
+        if (!event.detail.recovering) showToast(isZh()
             ? `检测到每秒 ${event.detail.measuredFps} 帧，已自动调整画质。`
             : `Auto quality reduced render load after ${event.detail.measuredFps} fps.`);
         trackExperienceEvent('solar_quality_auto_adjust', {
@@ -1842,8 +1842,8 @@ function setupExperienceUi() {
             animationFrameId = null;
             clock.stop();
         } else if (renderer && animationFrameId === null) {
-            performanceSampleStartedAt = 0;
-            performanceSampleFrames = 0;
+            frameMonitor.reset();
+            wakeScene();
             clock.start();
             animate();
         }

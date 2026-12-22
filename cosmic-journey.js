@@ -1,4 +1,4 @@
-import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122208';
+import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122210';
 import {LY_AU as LY} from './zoom-orbits.js?v=2026122207';
 import {t} from './zoom-words.js?v=2026122207';
 (function () {
@@ -381,7 +381,7 @@ import {t} from './zoom-words.js?v=2026122207';
         });
     }
 
-    function render(force = false) {
+    function render(force=false,defer=false) {
         const index = activeIndex();
         const lang = language();
         const changed = force || index !== lastRenderedIndex || lang !== lastRenderedLanguage || (progress===1) !== renderedComplete;
@@ -425,7 +425,7 @@ import {t} from './zoom-words.js?v=2026122207';
         byId('cosmic-progress').value = String(Math.round(progress * 1000));
         if(changed)translateZoom();
         const layout=updateZoom(changed);
-        scene.draw(progress,layout);
+        scene.draw(progress,layout,defer);
     }
 
     function stopMotion(){
@@ -495,7 +495,7 @@ import {t} from './zoom-words.js?v=2026122207';
         if(value===1){if(progress<1)setProgress(1)}
         else{
             const force=progress===1||value===0;
-            progress=value;render(force);remember();
+            progress=value;render(force,true);remember();
         }
     }
     function installInput(){

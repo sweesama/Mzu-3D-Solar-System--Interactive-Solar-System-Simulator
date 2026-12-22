@@ -256,7 +256,10 @@ function animate(now){
     if(moving&&dt>0&&(orbital||dt<500))quality=clamp(quality*(dt>70?.92:dt<30?1.05:1),.57,1.25);
     const budget=orbital&&!flat?(fast?490*quality:small?790:1150):
         fast&&engine3d&&!flat?750*quality:small?1000:1550;
-    const scale=Math.min(devicePixelRatio,2,budget/Math.sqrt(innerWidth*innerHeight));
+    // Lower the cost during touch gestures. A settled Webb comparison
+    // must retain its original resolution for inspecting fine filaments.
+    const pixelRatioCap=small&&fast?1.35:2;
+    const scale=Math.min(devicePixelRatio,pixelRatioCap,budget/Math.sqrt(innerWidth*innerHeight));
     const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     if(orbital&&flat){

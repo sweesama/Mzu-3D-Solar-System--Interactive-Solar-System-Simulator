@@ -40,7 +40,55 @@
         return 'balanced';
     }
 
+    // Sample presented frames, not animation callbacks. Leave a gap between
+    // downshift and recovery so a device near a threshold stays in one gear.
+    function createFrameMonitor(base, preference) {
+        const ceiling = base === 'low' ? 1 : 2;
+        let level = 0, started, last, frames, slow, fast, paced, retryAfter = 0;
+        function reset() {
+            started = last = undefined;
+            slow = fast = frames = 0;
+        }
+        reset();
+        function sample(now, idle = false) {
+            if (preference !== 'auto') return;
+            if (!Number.isFinite(now)) { reset(); return; }
+            // Do not include a tab suspension, sleep or a change of pacing.
+            if (last === undefined || now <= last || now - last > 2500 || idle !== paced) {
+                reset();
+                started = last = now;
+                paced = idle;
+                return;
+            }
+            last = now;
+            frames++;
+            const elapsed = now - started;
+            if (elapsed < 4000) return;
+            const fps = frames * 1000 / elapsed;
+            frames = 0;
+            started = now;
+            slow = fps < (idle ? 23 : 34) ? slow + 1 : 0;
+            fast = !idle && fps >= 52 ? fast + 1 : 0;
+            const previous = level;
+            if (level < ceiling && (slow >= 2 || fps < 20)) {
+                level++;
+            } else if (level && fast >= 3 && now >= retryAfter) {
+                level--;
+                // If this step proves too expensive, don't repeat it every
+                // few seconds as the load alternates around the threshold.
+                retryAfter = now + 30000;
+            } else return;
+            slow = fast = 0;
+            const active = level === 0 ? base : level === 1 && base === 'high' ? 'balanced' : 'low';
+            const cap = level === 0 ? RENDER_PROFILES[base].maxPixelRatio
+                : level === 1 && base !== 'low' ? (base === 'high' ? 1.5 : 1.25) : 1;
+            return {level, active, cap, recovering: level < previous, measuredFps: Math.round(fps)};
+        }
+        return {reset, sample, get pendingFrames() { return frames; }};
+    }
+
     return Object.freeze({
+        createFrameMonitor,
         QUALITY_STORAGE_KEY: 'mzu-solar-quality',
         RENDER_PROFILES,
         normalizePreference,

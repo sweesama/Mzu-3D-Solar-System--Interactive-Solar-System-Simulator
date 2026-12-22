@@ -55,18 +55,20 @@ run(async (browser,baseURL)=>{
         return picked;
     }),'Earth');
     const relief = await page.evaluate(()=>{
-        const batches = scene.children.filter(mesh=>mesh.name==='Belt batch');
-        let disposed = 0;
-        batches.forEach(mesh=>mesh.addEventListener('dispose',()=>disposed++));
-        const removed = removeProceduralAsteroids(500);
-        return {removed, disposed, before:batches.length,
-            kept:beltGroups.reduce((sum,group)=>sum+group.members.length,0),
-            capacity:scene.children.filter(mesh=>mesh.name==='Belt batch').reduce((n,mesh)=>n+mesh.instanceMatrix.count,0)};
+        const bodies = beltGroups.flatMap(group=>group.members);
+        const before = beltGroups.map(group=>group.instances);
+        const earth = findCelestialObject('Earth').mesh;
+        const last = findCelestialObject('Asteroid 700')?.mesh;
+        applyRuntimeQuality({level:1,active:'low',cap:1,measuredFps:18});
+        const kept = beltGroups.flatMap(group=>group.members);
+        const stillThere = last && last===findCelestialObject('Asteroid 700')?.mesh;
+        applyRuntimeQuality({level:0,active:'low',cap:1.25,measuredFps:58,recovering:true});
+        return {before:bodies.length, kept:kept.length, stillThere,
+            same:beltGroups.every((group,i)=>group.instances===before[i])&&kept.every((mesh,i)=>mesh===bodies[i]),
+            focused:trackedObject===earth, detail:earth.geometry.parameters.widthSegments,
+            distant:beltGroups.every(group=>group.distant.index.count<group.full.index.count)};
     });
-    assert.equal(relief.removed,200);
-    assert.equal(relief.disposed,relief.before);
-    assert.equal(relief.kept,500);
-    assert.equal(relief.capacity,500);
+    assert.deepEqual(relief,{before:700,kept:700,stillThere:true,same:true,focused:true,detail:48,distant:true});
     assert.deepEqual(errors,[]);
     await page.close();
 });

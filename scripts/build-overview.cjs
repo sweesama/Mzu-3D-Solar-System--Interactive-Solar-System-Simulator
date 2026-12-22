@@ -12,14 +12,19 @@ run(async(browser,baseURL)=>{
     const page = await browser.newPage();
     await page.goto(baseURL+'/textures/2k_saturn_ring_alpha.png');
     let bytes = 0;
+    let built = 0;
     for (const file of maps) {
+        if (process.argv.includes('--dwarfs') && !file.includes('_fictional')) continue;
+        built++;
         const result = await page.evaluate(async name=>{
             const img=new Image();
             img.src='/textures/'+name;
             await img.decode();
             const c=document.createElement('canvas');
-            c.width=1024;
-            c.height=512;
+            // These four small worlds occupy only a few pixels in the
+            // overview. Inspection still loads the original 2K surface.
+            c.width=name.includes('_fictional') ? 512 : 1024;
+            c.height=c.width / 2;
             const g=c.getContext('2d');
             g.imageSmoothingQuality='high';
             g.drawImage(img,0,0,c.width,c.height);
@@ -29,5 +34,5 @@ run(async(browser,baseURL)=>{
         fs.writeFileSync(path.join(dir,file.replace(/\.\w+$/,'.webp')),data);
         bytes+=data.length;
     }
-    console.log('Built',maps.size,'overview maps,',bytes,'bytes');
+    console.log('Built',built,'overview maps,',bytes,'bytes');
 });

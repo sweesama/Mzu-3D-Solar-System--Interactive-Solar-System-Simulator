@@ -790,7 +790,7 @@ for (const page of pages) {
     errors.push(`${file}: accessible quality selector is incomplete`);
   }
   const engine = page === 'moon' ? 'moon' : page === 'mars-expedition' ? 'mars' : page === 'venus-expedition' ? 'venus' : page === 'mercury-expedition' ? 'mercury' : page === 'jupiter-expedition' ? 'jupiter' : page === 'saturn-expedition' ? 'saturn' : page === 'uranus-expedition' ? 'uranus' : page === 'neptune-expedition' ? 'neptune' : 'main';
-  if (!new RegExp(`<script src="quality-policy\\.js"></script>[\\s\\S]*<script src="${engine}\\.js(?:\\?v=\\d+)?"></script>`, 'i').test(html)) {
+  if (!new RegExp(`<script src="quality-policy\\.js(?:\\?v=\\d+)?"></script>[\\s\\S]*<script src="${engine}\\.js(?:\\?v=\\d+)?"></script>`, 'i').test(html)) {
     errors.push(`${file}: quality policy must load before the scene engine`);
   }
   if (!isExpedition && !/href="moon\.html"/.test(html)) errors.push(`${file}: missing Moon expedition link`);

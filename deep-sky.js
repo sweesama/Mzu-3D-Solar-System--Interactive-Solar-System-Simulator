@@ -35,7 +35,7 @@ const words={
     title:['Deep space','深空探索','Espaço profundo','Espacio profundo'],
     explore:['Explore in 3D','进入三维探索','Explorar em 3D','Explorar en 3D'],
     photos:['Telescope images','望远镜观测图','Imagens de telescópios','Imágenes de telescopios'],
-    map:['Open star map','打开星图','Abrir mapa celeste','Abrir mapa estelar'],
+    map:['Open star map','打开星图','Abrir mapa estelar','Abrir mapa estelar'],
     locate:['Locate in sky','在星图中定位','Localizar no céu','Localizar en el cielo'],
     cover:['Cover image','封面图','Capa','Portada'],
     credits:['Image credits','图像来源','Créditos das imagens','Créditos de imágenes'],

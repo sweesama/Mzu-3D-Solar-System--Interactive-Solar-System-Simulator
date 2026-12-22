@@ -137,6 +137,20 @@ export function createGalaxy(root,address){
     const ctx=canvas.getContext('2d',{alpha:false});
     const status=$('mw-status');
     const cache=new Map();
+    // Telescope plates can occupy several tens of megabytes after decode.
+    // Keep the current plate and the optional sharp detail plate warm, while
+    // evicting older decoded plates so switching between bands does not grow
+    // memory for the rest of the visit. Pending requests are never evicted.
+    const constrained=navigator.deviceMemory<=4||navigator.connection?.saveData;
+    const plateCacheLimit=constrained?2:4;
+    function trimPlateCache(keep=''){
+        if(cache.size<=plateCacheLimit)return;
+        for(const [key,record] of cache){
+            if(cache.size<=plateCacheLimit)break;
+            if(key===keep||key==='detail'||!record.ready||record.image===plate)continue;
+            cache.delete(key);
+        }
+    }
     const marks=new Map();
     const clickMap={solar:'sun',centerName:'center'};
     for(const key of ['solar','centerName','perseus','carina','local','sgra',...Object.keys(nebulae)]){
@@ -160,17 +174,25 @@ export function createGalaxy(root,address){
     const isStrip=key=>key==='hubble'||key==='spitzer'||key==='chandra';
     const portrait=()=>innerWidth<680&&innerWidth<innerHeight;
     function fetchPlate(key){
-        if(!cache.has(key)){
-            const image=new Image();
-            image.src=pathFor(key);
-            const record={image,ready:false};
-            record.promise=image.decode().then(()=>{
-                record.ready=true;
-                return image;
-            }).catch(e=>{cache.delete(key);throw e});
-            cache.set(key,record);
+        const hit=cache.get(key);
+        if(hit){
+            cache.delete(key);
+            cache.set(key,hit);
+            return hit.promise;
         }
-        return cache.get(key).promise;
+        const image=new Image();
+        image.src=pathFor(key);
+        const record={image,ready:false};
+        record.promise=image.decode().then(()=>{
+            record.ready=true;
+            trimPlateCache(key);
+            return image;
+        }).catch(error=>{
+            if(cache.get(key)===record)cache.delete(key);
+            throw error;
+        });
+        cache.set(key,record);
+        return record.promise;
     }
     function detail(){
         if(triedDetail||navigator.connection?.saveData||navigator.deviceMemory<=2)return;
@@ -247,8 +269,9 @@ export function createGalaxy(root,address){
         // Reframe when rotating a phone, leaving hand-zoomed maps untouched.
         if(plate&&camera.zoom===1&&w&&w!==canvas.clientWidth&&!tween&&flight==='idle')camera=preset();
         w=canvas.clientWidth;h=canvas.clientHeight;
-        dpr=Math.min(devicePixelRatio||1,2);
-        canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+        dpr=Math.min(devicePixelRatio||1,constrained?1.5:2,Math.sqrt(4e6/(w*h)));
+        const width=Math.round(w*dpr),height=Math.round(h*dpr);
+        if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
         ctx.setTransform(dpr,0,0,dpr,0,0);
         ox=w*(portrait() ? .48:.53);
         oy=h*(portrait() ? .465:.46);
@@ -434,12 +457,13 @@ export function createGalaxy(root,address){
             status.hidden=false;
             return false;
         }
-        if(ticket!==request||!open)return false;
+        if(ticket!==request||!open){trimPlateCache();return false}
         clearTimeout(timer);
         status.hidden=true;
         const match=plate&&stop==='center'&&next==='center'&&isStrip(band)&&isStrip(field)&&field!==band;
         const animate=!reduced.matches&&(pullBack||plate===image&&stop!==next);
         plate=image;stop=next;band=field;
+        trimPlateCache();
         active=spots.find(p=>p.id===point)||null;
         if(!match){
             if(pullBack)camera={...sun,zoom:5};
@@ -578,6 +602,11 @@ export function createGalaxy(root,address){
             stopMotion();points.clear();
             cancelAnimationFrame(raf);raf=0;
             $('mw-notes').close();
+            // A nearby-star map now owns the viewport. Release the hidden
+            // backing store and let low-memory devices discard decoded images.
+            canvas.width=canvas.height=1;
+            plate=null;
+            if(constrained){cache.clear();triedDetail=false}
         },
         help(){pause();$('mw-notes').showModal()}
     };

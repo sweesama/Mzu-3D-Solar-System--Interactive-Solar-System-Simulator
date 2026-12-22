@@ -62,11 +62,14 @@
             group.dataset.group=mode;
             deck.append(group);
         }
+        // The journey already carries ?lang, departure and calendar state
+        // by the time WebGL starts. Match the destination, retaining the
+        // original link and its handlers when moving it between layouts.
+        const destinations=[...guide.querySelectorAll(':is(.mission-links,.planet-links) a[href]')];
         function add(mode,href,local,hint) {
             const group=deck.querySelector('[data-group="'+mode+'"]');
-            const link=local?el('a',''):guide.querySelector(
-                ':is(.mission-links,.planet-links) a:is([href="'+href+'"],[href$="/'+href+'"])'
-            );
+            const link=local?el('a',''):destinations.find(a=>
+                a.origin===location.origin&&(a.pathname+a.hash).endsWith('/'+href));
             if(!link) return;
             if(local) {
                 link.href=href;link.setAttribute('data-guide-label',local);link.translate=false;

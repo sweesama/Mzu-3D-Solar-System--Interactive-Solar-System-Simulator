@@ -53,14 +53,12 @@
         const highDetailMode = activeQuality === 'high';
         const renderProfile = SolarQualityPolicy.RENDER_PROFILES[activeQuality];
         let runtimePixelRatioCap = renderProfile.maxPixelRatio;
-        let runtimeReliefLevel = 0;
-        let performanceSampleStartedAt = 0;
-        let performanceSampleFrames = 0;
+        const frameMonitor = SolarQualityPolicy.createFrameMonitor(activeQuality, qualityPreference);
 
         window.SOLAR_QUALITY = {
             preference: qualityPreference,
             active: activeQuality,
-            runtimeReliefLevel,
+            runtimeReliefLevel: 0,
             signals: { ...qualitySignals, viewportPixels: Math.round(viewportPixels) }
         };
 
@@ -587,6 +585,9 @@ self.onmessage = function(e) {
             });
             renderer.setSize(window.innerWidth, window.innerHeight);
             applyRendererPixelRatio();
+            // Also cover devices without instancing and a failed belt worker.
+            scene.onBeforeRender = (r, _scene, view) =>
+                updateSurfaceLevels(view, r.domElement.height * view.projectionMatrix.elements[5]);
             renderer.outputEncoding = THREE.sRGBEncoding; // 让画面颜色真实不偏暗（修复程序化纹理偏灰问题）
 
             // 阴影改为着色器里的解析式日食阴影（addEclipseShadows），不再使用锯齿明显、
@@ -684,6 +685,10 @@ self.onmessage = function(e) {
             updateProgress(isZh() ? '正在准备视角…' : 'Preparing the view…', 95);
             await yieldThread();
 
+            wakeScene();
+            for (const type of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'resize']) {
+                window.addEventListener(type, wakeScene, {passive:true, capture:true});
+            }
             window.addEventListener('resize', onWindowResize, false);
             window.addEventListener('pointerdown', onPointerDown, false);
             window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -1250,10 +1255,25 @@ self.onmessage = function(e) {
             });
         }
 
+        function loadMoonShape(moonMesh, moonData, moonVisualRadius) {
+            // Published New Horizons shape models (Porter et al., CC BY 4.0), decimated by build_hydra_shape.cjs.
+            // They replace the placeholder sphere after decode. Keep the sphere on failure.
+            fetch(`models/${moonData.shapeModel}_shape.json`).then(r => r.ok ? r.json() : null).then(shape => {
+                if (!shape) return;
+                const shapeGeometry = new THREE.BufferGeometry();
+                shapeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(shape.positions.map(v => v * moonVisualRadius), 3));
+                if (shape.uvs) shapeGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(shape.uvs, 2));
+                shapeGeometry.setIndex(shape.indices);
+                shapeGeometry.computeVertexNormals();
+                moonMesh.geometry.dispose();
+                moonMesh.geometry = shapeGeometry;
+            }).catch(() => { });
+        }
+
         function deferMoonMap(mesh) {
             const data = mesh.userData;
             const url = REAL_TEXTURES[data.name];
-            if (!url) return;
+            if (!url && !data.shapeModel) return;
             let previewStarted = false;
             // Three calls this only for meshes in the view frustum. Use the actual
             // projection and world scale so portrait and true-size modes agree.
@@ -1266,6 +1286,11 @@ self.onmessage = function(e) {
                 if (!focused && pixels < 16) return;
                 if (!previewStarted) {
                     previewStarted = true;
+                    if (data.shapeModel) loadMoonShape(mesh, data, data.radius);
+                    if (!url) {
+                        delete mesh.onBeforeRender;
+                        return;
+                    }
                     const preview = url.replace('textures/', 'textures/previews/').replace(/\.\w+$/, '.webp');
                     loadSurfaceMap(mesh.material, data, preview, true);
                 }
@@ -2758,8 +2783,7 @@ self.onmessage = function(e) {
             }
 
             // 放大观察时球体轮廓要圆润：高画质 96×64 段，低画质保持 48 段
-            const planetGeometry = lowDetailMode ? new THREE.SphereGeometry(visualRadius, 48, 48) : new THREE.SphereGeometry(visualRadius, 96, 64);
-            const planetMesh = new THREE.Mesh(planetGeometry, planetMaterial);
+            const planetMesh = surfaceMesh(visualRadius, planetMaterial, lowDetailMode ? 48 : 96, lowDetailMode ? 48 : 64);
             planetMesh.name = planetData.name;
             const axes = BODY_AXES_KM[planetData.name];
             if (axes) planetMesh.scale.set(...axes).divideScalar(planetData.radiusMetric);
@@ -2814,7 +2838,6 @@ self.onmessage = function(e) {
                 cloudsTex.encoding = THREE.sRGBEncoding;
                 cloudsTex.wrapS = THREE.RepeatWrapping;
                 cloudsTex.wrapT = THREE.RepeatWrapping;
-                const cloudsGeometry = new THREE.SphereGeometry(visualRadius * 1.003, 96, 64);
                 const cloudsMaterial = new THREE.MeshStandardMaterial({
                     map: cloudsTex,
                     alphaMap: cloudsTex,    // 同一张图既作色彩又作 alpha：白云不透明，黑色背景透明
@@ -2825,7 +2848,7 @@ self.onmessage = function(e) {
                     metalness: 0.0
                 });
                 addEclipseShadows(cloudsMaterial, planetOccluders, systemLight);
-                const cloudsMesh = new THREE.Mesh(cloudsGeometry, cloudsMaterial);
+                const cloudsMesh = surfaceMesh(visualRadius * 1.003, cloudsMaterial, 96, 64);
                 cloudsMesh.name = "EarthClouds";
                 cloudsMesh.castShadow = false;
                 cloudsMesh.receiveShadow = false;
@@ -3061,24 +3084,11 @@ self.onmessage = function(e) {
                     }
 
                     const moonMaterial = new THREE.MeshStandardMaterial({ map: moonTexture, ...moonData.materialProps });
-                    const moonGeometry = new THREE.SphereGeometry(moonVisualRadius, lowDetailMode ? 16 : 40, lowDetailMode ? 16 : 28);
-                    const moonMesh = new THREE.Mesh(moonGeometry, moonMaterial);
+                    const moonMesh = moonData.shapeModel || lowDetailMode
+                        ? new THREE.Mesh(new THREE.SphereGeometry(moonVisualRadius, 16, 16), moonMaterial)
+                        : surfaceMesh(moonVisualRadius, moonMaterial, 40, 28);
                     // Triaxial body: squash the sphere to the measured axis ratios (longest axis = the moon's radius)
                     if (moonData.ellipsoid) moonMesh.scale.set(1, moonData.ellipsoid[1] / moonData.ellipsoid[0], moonData.ellipsoid[2] / moonData.ellipsoid[0]);
-                    if (moonData.shapeModel) {
-                        // Published New Horizons shape models (Porter et al., CC BY 4.0), decimated by build_hydra_shape.cjs.
-                        // They replace the placeholder sphere when they arrive; the sphere stays if loading fails.
-                        fetch(`models/${moonData.shapeModel}_shape.json`).then(r => r.ok ? r.json() : null).then(shape => {
-                            if (!shape) return;
-                            const shapeGeometry = new THREE.BufferGeometry();
-                            shapeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(shape.positions.map(v => v * moonVisualRadius), 3));
-                            if (shape.uvs) shapeGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(shape.uvs, 2));
-                            shapeGeometry.setIndex(shape.indices);
-                            shapeGeometry.computeVertexNormals();
-                            moonGeometry.dispose();
-                            moonMesh.geometry = shapeGeometry;
-                        }).catch(() => { });
-                    }
                     moonMesh.name = moonData.name;
                     moonMesh.userData = moonData; // Contains metric data if available
                     moonData.focusMesh = moonMesh;
@@ -3141,7 +3151,6 @@ self.onmessage = function(e) {
 
 
             if (planetData.hasAtmosphere) { /* ... NO CHANGE IN ATMOSPHERE SHADER/LOGIC ... */
-                const atmosphereGeometry = new THREE.SphereGeometry(visualRadius * planetData.atmosphereScale, 48, 48);
                 const atmosphereMaterial = new THREE.ShaderMaterial({
                     uniforms: {
                         glowColor: { value: new THREE.Color(planetData.atmosphereColor) },
@@ -3177,7 +3186,7 @@ self.onmessage = function(e) {
                     transparent: true,
                     depthWrite: false
                 });
-                const atmosphereMesh = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
+                const atmosphereMesh = surfaceMesh(visualRadius * planetData.atmosphereScale, atmosphereMaterial, 48, 48);
                 // 设置大气层mesh的userData，与主行星相同，这样点击大气层时也能显示信息卡片
                 atmosphereMesh.userData = planetData;
                 planetMesh.add(atmosphereMesh);
@@ -3558,21 +3567,54 @@ self.onmessage = function(e) {
             });
         }
 
+        // The same textured sphere is often a dot in the overview and fills
+        // the screen during inspection. Allocate its dense mesh only on approach.
+        const surfaceLevels = [];
+        function surfaceMesh(radius, material, width, height) {
+            const preview = new THREE.SphereGeometry(radius, 16, 12);
+            const mesh = new THREE.Mesh(preview, material);
+            surfaceLevels.push({mesh, radius, preview, width, height, full: null});
+            return mesh;
+        }
+
+        const surfacePosition = new THREE.Vector3();
+        function updateSurfaceLevels(view, projection) {
+            for (const item of surfaceLevels) {
+                const mesh = item.mesh;
+                const distance = surfacePosition.setFromMatrixPosition(mesh.matrixWorld).distanceTo(view.position);
+                const pixels = item.radius * mesh.matrixWorld.getMaxScaleOnAxis() * projection / distance;
+                // Separate thresholds prevent swapping every frame at the boundary.
+                if (mesh === trackedObject || pixels > 32) {
+                    if (!item.full) item.full = new THREE.SphereGeometry(item.radius, item.width, item.height);
+                    mesh.geometry = item.full;
+                } else if (pixels < 24) mesh.geometry = item.preview;
+            }
+        }
+
+        // Use every other vertex of the deformed 10 x 8 rock grid. Only the
+        // index buffer changes; shared positions, normals, UVs and IDs survive.
+        function distantRock(geometry) {
+            const result = new THREE.BufferGeometry();
+            for (const [key, attribute] of Object.entries(geometry.attributes)) result.setAttribute(key, attribute);
+            const {widthSegments:w, heightSegments:h} = geometry.parameters;
+            const index = [];
+            for (let y = 0; y < h; y += 2) {
+                for (let x = 0; x < w; x += 2) {
+                    const a = y * (w + 1) + x, b = a + 2 * (w + 1);
+                    if (y > 0) index.push(a + 2, a, b + 2);
+                    if (y + 2 < h) index.push(a, b, b + 2);
+                }
+            }
+            result.setIndex(index);
+            result.boundingSphere = geometry.boundingSphere;
+            return result;
+        }
+
         // Retain each orbit pivot and mesh as a queryable object. Only rendering
         // is batched, so camera tracking, calendar and shared IDs stay unchanged.
         const beltGroups = [];
         function batchBelt() {
             if (!renderer.capabilities.isWebGL2 && !renderer.extensions.has('ANGLE_instanced_arrays')) return;
-            // Rebuilding the instanced belt can replace scene children without
-            // changing scene.children.length. Invalidate the sun raycast cache.
-            _sunOcclusionSceneSize = -1;
-            // Quality relief can shrink the belt twice. Release only the old instance
-            // buffers here. Geometry and material still belong to the source meshes.
-            for (const {instances} of beltGroups) {
-                scene.remove(instances);
-                instances.dispose();
-            }
-            beltGroups.length = 0;
             const pools = new Map();
             for (const {mesh,pivot} of celestialObjects) {
                 if (!mesh?.userData.simulated) continue;
@@ -3586,18 +3628,27 @@ self.onmessage = function(e) {
                 instances.frustumCulled = false;
                 instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
                 scene.add(instances);
-                beltGroups.push({members,instances});
+                beltGroups.push({members, instances, full:geometry, distant:distantRock(geometry)});
             }
             const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
             // This callback runs after Three updates world matrices, before sorting.
-            scene.onBeforeRender = (_renderer,_scene,view) => {
+            const position = new THREE.Vector3();
+            scene.onBeforeRender = (_renderer, _scene, view) => {
+                const projectionHeight = _renderer.domElement.height * view.projectionMatrix.elements[5];
+                updateSurfaceLevels(view, projectionHeight);
                 frustum.setFromProjectionMatrix(projection.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
-                for (const {members,instances} of beltGroups) {
-                    let count=0;
+                for (const {members, instances, full, distant} of beltGroups) {
+                    let count=0, near=false;
+                    // The belt worker limits rock scales to 1.2. One nearby
+                    // member is enough to switch its entire batch to full detail.
+                    const threshold = full.boundingSphere.radius * 1.2 * projectionHeight / 3;
                     for (const mesh of members) {
                         if (mesh.parent?.parent !== scene || !frustum.intersectsObject(mesh)) continue;
+                        if (!near) near = mesh === trackedObject ||
+                            position.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(view.position) < threshold * threshold;
                         instances.setMatrixAt(count++,mesh.matrixWorld);
                     }
+                    instances.geometry = near ? full : distant;
                     instances.count = count;
                     instances.visible = count > 0;
                     if (count) instances.instanceMatrix.needsUpdate = true;
@@ -3793,13 +3844,10 @@ self.onmessage = function(e) {
             // An optional GLB must not hold up the whole Solar System on a stalled connection.
             let timer;
             const limit = new Promise(resolve => { timer = setTimeout(resolve, 8000); });
-            let request = null;
-            try {
-                request = THREE.GLTFLoader ? new THREE.GLTFLoader().loadAsync(data.modelPath) : null;
-            } catch (error) {
-                console.warn(data.displayName + ' model loader unavailable; using fallback.', error);
-            }
-            return Promise.race([request || Promise.resolve(null), limit])
+            // The GLB parser is needed only for named asteroid encounters.
+            const request = import('./vendor/GLTFLoader.js')
+                .then(() => new THREE.GLTFLoader().loadAsync(data.modelPath));
+            return Promise.race([request, limit])
                 .catch(error => console.warn(data.displayName + ' model unavailable.', error))
                 .then(gltf => {
                     const model = gltf?.scene || new THREE.Mesh(
@@ -3929,6 +3977,7 @@ self.onmessage = function(e) {
                     scene.add(kuiperBelt);
                     // Web Worker 是异步的，柯伊伯带可能在比例模式设置之后才生成，这里补一次缩放
                     kuiperBeltObject = kuiperBelt;
+                    kboGeometry.setDrawRange(0, SolarQualityPolicy.RENDER_PROFILES[window.SOLAR_QUALITY.active].kuiperObjects);
                     if (isRealDistance()) kuiperBelt.scale.setScalar((40 * AU_SCENE) / 200);
                     console.log("Kuiper Belt re-initialized with " + kuiperObjectCount + " objects via Web Worker.");
                     worker.terminate();
@@ -4616,81 +4665,34 @@ self.onmessage = function(e) {
 
         function applyRendererPixelRatio() {
             if (!renderer) return;
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, runtimePixelRatioCap));
+            const ratio = Math.min(window.devicePixelRatio || 1, runtimePixelRatioCap);
+            if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
         }
 
-        function removeProceduralAsteroids(targetCount) {
-            const proceduralAsteroids = celestialObjects.filter(object =>
-                object.isAsteroid && /^Asteroid \d+$/.test(object.displayName || '')
-            );
-            const removeCount = Math.max(0, proceduralAsteroids.length - targetCount);
-            if (removeCount === 0) return 0;
-
-            const removable = proceduralAsteroids.filter(object => object.mesh !== trackedObject &&
-                !window.ExplorerTools?.remembered(object.displayName)).slice(-removeCount);
-            const removableSet = new Set(removable);
-            for (const asteroid of removable) {
-                if (asteroid.pivot) scene.remove(asteroid.pivot);
+        // Keep simulated bodies intact: changing detail must never invalidate
+        // a search result, a saved orbit or a previously shared asteroid link.
+        function applyRuntimeQuality(change) {
+            const {level, active, cap} = change;
+            runtimePixelRatioCap = cap;
+            window.SOLAR_QUALITY.runtimeReliefLevel = level;
+            window.SOLAR_QUALITY.active = active;
+            document.body.classList.toggle('low-detail-mode', active === 'low');
+            if (kuiperBeltObject) {
+                kuiperBeltObject.geometry.setDrawRange(0, SolarQualityPolicy.RENDER_PROFILES[active].kuiperObjects);
             }
-            for (let index = celestialObjects.length - 1; index >= 0; index--) {
-                if (removableSet.has(celestialObjects[index])) celestialObjects.splice(index, 1);
-            }
-            if (removable.length && beltGroups.length) batchBelt();
-            return removable.length;
-        }
-
-        function applyRuntimePerformanceRelief(measuredFps) {
-            if (!renderer || runtimeReliefLevel >= 2) return;
-            runtimeReliefLevel += 1;
-
-            if (runtimeReliefLevel === 1) {
-                runtimePixelRatioCap = Math.min(runtimePixelRatioCap, activeQuality === 'high' ? 1.5 : 1.25);
-                removeProceduralAsteroids(activeQuality === 'high' ? 1800 : 1000);
-            } else {
-                runtimePixelRatioCap = 1;
-                removeProceduralAsteroids(700);
-                document.body.classList.add('low-detail-mode');
-            }
-
             applyRendererPixelRatio();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            window.SOLAR_QUALITY.runtimeReliefLevel = runtimeReliefLevel;
-            window.dispatchEvent(new CustomEvent('solar-quality-adjusted', {
-                detail: { level: runtimeReliefLevel, measuredFps: Math.round(measuredFps) }
-            }));
+            window.dispatchEvent(new CustomEvent('solar-quality-adjusted', {detail: change}));
         }
 
-        function monitorRuntimePerformance(frameTimestamp) {
-            if (qualityPreference !== 'auto' || activeQuality === 'low' || runtimeReliefLevel >= 2) {
-                return;
-            }
-            if (document.hidden || !Number.isFinite(frameTimestamp)) {
-                // A background tab has no meaningful frame rate. Reset the
-                // sample so the first frame after returning cannot look like
-                // a zero-FPS device and trigger an unnecessary downgrade.
-                performanceSampleStartedAt = 0;
-                performanceSampleFrames = 0;
-                return;
-            }
-            if (!performanceSampleStartedAt || frameTimestamp <= performanceSampleStartedAt) {
-                performanceSampleStartedAt = frameTimestamp;
-                performanceSampleFrames = 0;
-                return;
-            }
-
-            performanceSampleFrames += 1;
-            const elapsed = frameTimestamp - performanceSampleStartedAt;
-            if (elapsed < 8000) return;
-
-            const measuredFps = performanceSampleFrames * 1000 / elapsed;
-            // A sample can only be actionable when at least one frame was
-            // observed. In particular, do not turn a paused/just-resumed
-            // animation into a misleading 0-FPS quality downgrade.
-            performanceSampleStartedAt = frameTimestamp;
-            performanceSampleFrames = 0;
-            if (!Number.isFinite(measuredFps) || Math.round(measuredFps) <= 0) return;
-            const threshold = runtimeReliefLevel === 0 ? 42 : 38;
-            if (measuredFps < threshold) applyRuntimePerformanceRelief(measuredFps);
+        // An unattended phone doesn't need a full-rate render loop. The clock
+        // still advances by real elapsed time. Any input wakes the next frame.
+        const touchViewport = window.matchMedia('(pointer: coarse), (max-width: 720px)');
+        let lastInteraction = 0, lastPresented = -Infinity;
+        function wakeScene() { lastInteraction = performance.now(); }
+        function idlePhone(now) {
+            return qualityPreference === 'auto' && touchViewport.matches &&
+                now - lastInteraction > 12000 && !isOrbitDragging && !isTransitioningCamera &&
+                !window.SolarJourney?.active() && !document.getElementById('experience-panel').classList.contains('touring');
         }
 
         function frameExplorerView() {
@@ -4806,7 +4808,7 @@ self.onmessage = function(e) {
             // Modal views own their own rendering. Consume the elapsed time
             // without advancing or continuously rendering the covered scene.
             if (activeScaleFlight || document.getElementById('deep-sky')?.open) {
-                performanceSampleStartedAt = performanceSampleFrames = 0;
+                frameMonitor.reset();
                 clock.getDelta();
                 animationFrameId = requestAnimationFrame(animate);
                 return;
@@ -4817,7 +4819,7 @@ self.onmessage = function(e) {
                 !isOrbitDragging && !isTransitioningCamera && !window.SolarJourney?.active() &&
                 !document.getElementById('experience-panel').classList.contains('touring');
             if (backdrop) {
-                performanceSampleStartedAt = performanceSampleFrames = 0;
+                frameMonitor.reset();
                 if (frameTimestamp-lastBackdropFrame < 80) {
                     animationFrameId = requestAnimationFrame(animate);
                     return;
@@ -4825,8 +4827,15 @@ self.onmessage = function(e) {
                 lastBackdropFrame = frameTimestamp;
             } else {
                 lastBackdropFrame = -Infinity;
-                monitorRuntimePerformance(frameTimestamp);
+                const idle = idlePhone(frameTimestamp);
+                if (idle && frameTimestamp - lastPresented < 1000 / 30 - 1) {
+                    animationFrameId = requestAnimationFrame(animate);
+                    return;
+                }
+                const change = frameMonitor.sample(frameTimestamp, idle);
+                if (change) applyRuntimeQuality(change);
             }
+            lastPresented = frameTimestamp;
             const frameDelta = clock.getDelta();
             window.SolarTimeline?.advance(frameDelta);
             const delta = window.SolarTimeline?.active() ? 0 : frameDelta;

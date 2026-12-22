@@ -436,6 +436,9 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
     }
     function paint(){
         if(!w||!h)return;
+        // Playback can paint synchronously in the same frame as a resource
+        // finishes decoding. Don't paint a second time for the same scene.
+        if(frame){cancelAnimationFrame(frame);frame=0}
         span=spanAt(progress);
         canvas.dataset.spanAu=String(span);
         canvas.dataset.orientation=yaw.toFixed(4)+','+pitch.toFixed(4);
@@ -456,12 +459,18 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
         const rect=canvas.getBoundingClientRect();
         w=rect.width;h=rect.height;
         if(!w||!h)return;
-        dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(4e6/(w*h)));
-        canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+        const limited=navigator.deviceMemory<=2||navigator.connection?.saveData;
+        dpr=Math.min(devicePixelRatio||1,limited?1.5:2,Math.sqrt(4e6/(w*h)));
+        const width=Math.round(w*dpr),height=Math.round(h*dpr);
+        if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
         ctx.setTransform(dpr,0,0,dpr,0,0);
-        background=document.createElement('canvas');
-        background.width=Math.ceil(w);background.height=Math.ceil(h);
-        field='';
+        // ResizeObserver, a language change and a mode switch can all
+        // report the same size. Reuse the sky rather than reallocating it.
+        background??=document.createElement('canvas');
+        if(background.width!==Math.ceil(w)||background.height!==Math.ceil(h)){
+            background.width=Math.ceil(w);background.height=Math.ceil(h);
+            field='';
+        }
         wide=document.body.classList.contains('zoom-mode');
         compact=w<670||h<460;
         const portrait=w<h;
@@ -494,7 +503,7 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
     $('zoom-labels').setAttribute('aria-pressed',String(labels));
     loadBackdrop();
     return {resize,pick,turn,save,anchor,
-        draw(p,layout=false){progress=p;if(layout)measure();paint()},
+        draw(p,layout=false,defer=false){progress=p;if(layout)measure();if(defer)schedule();else paint()},
         reset(){yaw=pitch=0;schedule()},
         toggle(){labels=!labels;$('zoom-labels').setAttribute('aria-pressed',String(labels));schedule()}
     };

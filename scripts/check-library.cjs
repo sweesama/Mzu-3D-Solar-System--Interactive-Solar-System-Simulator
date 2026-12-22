@@ -22,13 +22,18 @@ run(async(browser,baseURL)=>{
     await page.waitForSelector('#loading-screen[hidden]',{state:'attached'});
     await page.tap('#panel-open');
     await page.waitForTimeout(350);
-    const backdrop=await page.evaluate(()=>({ rateLimited:Number.isFinite(lastBackdropFrame), sample:performanceSampleFrames }));
+    const backdrop=await page.evaluate(()=>({ rateLimited:Number.isFinite(lastBackdropFrame), sample:frameMonitor.pendingFrames }));
     assert.deepEqual(backdrop,{rateLimited:true,sample:0});
     const top=async()=>Math.round((await page.locator('.guide-tabs').boundingBox()).y);
     const start=await top();
     for(const [mode,count] of [['labs',5],['today',5],['mine',4]]) {
         await page.tap('[data-tab="'+mode+'"]');
         assert.equal(await page.locator('.guide-destination a:visible').count(),count,mode);
+        if(mode==='labs'){
+            const journey=page.locator('.guide-destination a[href*="cosmic-journey.html"]');
+            assert.equal(await journey.count(),1);
+            assert.equal(new URL(await journey.getAttribute('href'),baseURL).searchParams.get('from'),'solar');
+        }
         assert.equal(await top(),start,'The navigation should stay in place');
         assert.ok(await page.locator('.guide-destination a:visible').last().evaluate(a=>a.getBoundingClientRect().bottom<innerHeight));
     }

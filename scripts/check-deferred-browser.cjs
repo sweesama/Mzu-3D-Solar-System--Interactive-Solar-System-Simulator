@@ -18,6 +18,7 @@ run(async(browser,baseURL)=>{
     await p.goto('/?quality=low',{waitUntil:'domcontentloaded'});
     await p.waitForSelector('#loading-screen[hidden]',{state:'attached'});
     assert.deepEqual(requests,[]);
+    assert.equal(await p.evaluate(()=>!!THREE.GLTFLoader),false);
     const search=async name=>{
         await p.tap('#quick-search-open');
         await p.fill('#cosmos-search-input',name);
@@ -39,6 +40,12 @@ run(async(browser,baseURL)=>{
     assert.equal(await p.evaluate(()=>window.CURRENT_FOCUS),'Earth','Deferred results should respect newer selections');
     await search('Itokawa');
     await p.waitForFunction(()=>window.CURRENT_FOCUS==='Asteroid Itokawa');
+    for(const moon of ['Nix','Hydra']){
+        const loaded=p.waitForResponse(r=>r.url().endsWith('/'+moon.toLowerCase()+'_shape.json'));
+        await p.evaluate(name=>focusCelestialObject(name,{duration:20}),moon);
+        await loaded;
+        await p.waitForFunction(name=>findCelestialObject(name).mesh.geometry.type==='BufferGeometry',moon);
+    }
     await p.tap('#starmap-toggle');
     await p.waitForFunction(()=>skyGalaxyObject.userData.dataLoaded);
     await p.tap('#starmap-toggle');

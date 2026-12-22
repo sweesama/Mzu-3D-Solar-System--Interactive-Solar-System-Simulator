@@ -40,6 +40,8 @@ run(async (browser, baseURL) => {
     });
     const overview = await measure();
     console.log(profile, 'overview', overview);
+    assert.deepEqual(resources.filter(url=>/_shape\.json$/.test(url)),[],'Small moon shapes should wait for inspection');
+    assert.ok(overview.bytes < 1000000, 'Keep the startup model/texture payload under 1 MB');
     const maps = new Set(resources.filter(url=>url.startsWith('/textures/overview/')));
     assert.equal(maps.size,15,'Preview all planet maps on startup');
     assert.deepEqual(resources.filter(url=>/^\/textures\/(?:2k_(?:earth|mars|venus|mercury|jupiter|saturn\.|uranus|neptune|makemake|ceres|haumea|eris)|pluto_)/.test(url)),[]);

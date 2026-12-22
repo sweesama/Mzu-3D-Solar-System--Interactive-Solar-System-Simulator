@@ -134,7 +134,8 @@
 @media(max-width:690px){
     #deep-sky{width:calc(100% - 16px);max-height:calc(100dvh - max(16px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));border-radius:16px}
     .deep-top{padding:12px;gap:8px}
-    #deep-sky #deep-map{padding:8px;font-size:12px}
+    #deep-sky #deep-map{padding:8px;font-size:12px;min-height:40px}
+    #deep-sky #deep-close,#deep-sky #deep-back{width:40px;height:40px}
     #deep-map::before{display:none}
     .deep-features{grid-template-columns:minmax(0,1fr)}
     .deep-feature{min-height:158px;padding:15px}
@@ -144,7 +145,7 @@
     .deep-tile strong{font-size:14px}
     .deep-row{margin-top:17px;flex-wrap:wrap;gap:6px}
     .deep-row strong{width:100%}
-    #deep-sky .deep-locate,#deep-sky .deep-fly{font-size:12px;min-height:38px}
+    #deep-sky .deep-locate,#deep-sky .deep-fly{font-size:12px;min-height:40px}
     #deep-sky .deep-feature h3{margin-top:5px;font-size:21px}
     .deep-distance{font-size:12px}
     .deep-nearby-card{min-height:90px;padding:12px 16px;gap:10px}
