@@ -31,6 +31,7 @@ The What If lab compares four simplified planar gravity experiments with their o
 - What If gravity experiments: https://www.3dsolarsystem.net/what-if.html
 - Exploration passport: https://www.3dsolarsystem.net/passport.html
 - Today’s sky and astronomy calendar: https://www.3dsolarsystem.net/today.html
+- Deep space in 3D, a seven-stop tour with Gaia star positions, dust maps and Doppler reconstructions: https://www.3dsolarsystem.net/deep-space.html
 - Cosmic journey from Earth to Andromeda: https://www.3dsolarsystem.net/cosmic-journey.html
 - Mercury: https://www.3dsolarsystem.net/mercury.html
 - Venus: https://www.3dsolarsystem.net/venus.html

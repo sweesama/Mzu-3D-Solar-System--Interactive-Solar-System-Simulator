@@ -689,6 +689,7 @@ self.onmessage = function(e) {
             for (const type of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'resize']) {
                 window.addEventListener(type, wakeScene, {passive:true, capture:true});
             }
+            document.getElementById('deep-sky')?.addEventListener('close', resumeCoveredScene);
             window.addEventListener('resize', onWindowResize, false);
             window.addEventListener('pointerdown', onPointerDown, false);
             window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -4341,6 +4342,7 @@ self.onmessage = function(e) {
                 controls.enabled = enabled;
                 clock.getDelta();
                 if (!document.hidden) render(camera);
+                resumeCoveredScene();
             }
             activeScaleFlight = true;
             return { draw, restore, outerRadius };
@@ -4802,17 +4804,25 @@ self.onmessage = function(e) {
             }
         }
 
+        function resumeCoveredScene() {
+            if (document.hidden || activeScaleFlight || document.getElementById('deep-sky')?.open ||
+                animationFrameId !== null || !renderer || renderer.getContext().isContextLost()) return;
+            clock.getDelta();
+            frameMonitor.reset();
+            wakeScene();
+            animationFrameId = requestAnimationFrame(animate);
+        }
+
         function animate(frameTimestamp = performance.now()) {
             if (document.hidden) {
                 animationFrameId = null;
                 return;
             }
-            // Modal views own their own rendering. Consume the elapsed time
-            // without advancing or continuously rendering the covered scene.
+            // A modal owns its canvas. Its close/restore handler resumes this
+            // loop once, also when the tab was hidden during the transition.
             if (activeScaleFlight || document.getElementById('deep-sky')?.open) {
                 frameMonitor.reset();
-                clock.getDelta();
-                animationFrameId = requestAnimationFrame(animate);
+                animationFrameId = null;
                 return;
             }
             // On phones the open guide covers most of the canvas. Leave time
@@ -5091,45 +5101,113 @@ self.onmessage = function(e) {
             }
         }
 
-        // Music control functionality
-        let musicEnabled = false;
+        // Keep play() in the original gesture, including touch and keyboard.
+        // A superseded play promise must never turn the UI back on after a pause.
         const backgroundMusic = document.getElementById('background-music');
+        const musicButton = document.getElementById('music-button');
+        const musicLabels = {
+            off:['Music: Off','音乐：关','Música: não','Música: no'],
+            waiting:['Loading…','缓冲中…','Carregando…','Cargando…'],
+            on:['Music: On','音乐：开','Música: sim','Música: sí'],
+            error:['Retry','重试','Tentar de novo','Reintentar'],
+            play:['Play music','播放音乐','Tocar música','Reproducir música'],
+            pause:['Pause music','暂停音乐','Pausar música','Pausar música'],
+            cancel:['Cancel loading music','取消加载音乐','Cancelar o carregamento da música','Cancelar la carga de música'],
+            retry:['Music unavailable. Tap to retry.','音乐暂不可用，点击重试。','Música indisponível. Toque para tentar de novo.','Música no disponible. Toca para reintentar.']
+        };
+        let musicState = 'off', musicRequest = 0, musicStart = null;
+        const wantsMusic = () => musicState === 'on' || musicState === 'waiting';
+        const musicText = key => musicLabels[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())] || musicLabels[key][0];
 
         function updateMusicButtonLabel() {
-            const button = document.getElementById('music-button');
-            if (!button) return;
-            const isZh = window.UI_LANG === 'zh';
-            button.textContent = musicEnabled
-                ? (isZh ? '音乐：开' : 'Music: On')
-                : (isZh ? '音乐：关' : 'Music: Off');
+            const action = {off:'play',on:'pause',waiting:'cancel',error:'retry'}[musicState];
+            const label = musicText(action);
+            musicButton.dataset.state = musicState;
+            musicButton.querySelector('span').textContent = musicText(musicState);
+            musicButton.setAttribute('aria-pressed', String(wantsMusic()));
+            musicButton.setAttribute('aria-label', label);
+            musicButton.title = label + ' · Beethoven — Moonlight Sonata';
         }
-        
-        function toggleMusic() {
-            const button = document.getElementById('music-button');
-            
-            if (musicEnabled) {
-                // Turn off music
-                backgroundMusic.pause();
-                musicEnabled = false;
-                updateMusicButtonLabel();
-                button.style.borderColor = '#444';
-                button.style.boxShadow = 'none';
-            } else {
-                // Turn on music
-                backgroundMusic.play().then(() => {
-                    musicEnabled = true;
-                    updateMusicButtonLabel();
-                    button.style.borderColor = '#c0c0c0';
-                    button.style.boxShadow = '0 0 10px rgba(192,192,192,0.7)';
-                }).catch(error => {
-                    console.log('Music autoplay prevented by browser:', error);
-                    button.textContent = window.UI_LANG === 'zh' ? '点击播放音乐' : 'Click to play music';
-                    button.style.borderColor = '#ffaa00';
-                });
+        function musicStatus(state) {
+            if (musicState === state) return;
+            musicState = state;
+            updateMusicButtonLabel();
+            if (state === 'error') {
+                showToast(musicText('retry'));
+                window.SiteAnalytics?.track('music_error', {code:backgroundMusic.error?.code || 0});
+            }
+            if (state === 'on' && musicStart !== null) {
+                window.SiteAnalytics?.track('music_playing', {load_ms:Math.round(performance.now()-musicStart)});
+                musicStart = null;
+                try { localStorage.setItem('mzu-last-music', String(Date.now())); } catch { /* Optional convenience. */ }
             }
         }
-        
-        // Initialize music button state (removed auto-start due to browser limitations)
+        function toggleMusic() {
+            const ticket = ++musicRequest;
+            if (wantsMusic()) {
+                musicStatus('off');
+                backgroundMusic.pause();
+                musicStart = null;
+                return;
+            }
+            const retry = musicState === 'error' || backgroundMusic.error;
+            musicStart = performance.now();
+            musicStatus('waiting');
+            const fail = () => {
+                if (ticket === musicRequest && wantsMusic()) musicStatus('error');
+            };
+            try {
+                if (retry) backgroundMusic.load();
+                const playing = backgroundMusic.play();
+                playing?.then(() => {
+                    if (ticket === musicRequest && !backgroundMusic.paused && backgroundMusic.readyState >= 3) musicStatus('on');
+                }, fail);
+            } catch { fail(); }
+        }
+
+        function initializeMusicButton() {
+            updateOrbitGlowLabel();
+            updateMusicButtonLabel();
+            backgroundMusic.addEventListener('playing', () => {
+                if (!backgroundMusic.paused && wantsMusic()) musicStatus('on');
+            });
+            backgroundMusic.addEventListener('waiting', () => {
+                if (!backgroundMusic.paused && wantsMusic()) musicStatus('waiting');
+            });
+            backgroundMusic.addEventListener('pause', () => {
+                if (backgroundMusic.paused && wantsMusic() && !backgroundMusic.error) musicStatus('off');
+            });
+            backgroundMusic.addEventListener('error', () => {
+                if (wantsMusic() && backgroundMusic.error) musicStatus('error');
+            });
+            // No autoplay. Keep the soundtrack off the initial resource path.
+            const prime = () => {
+                if (navigator.connection?.saveData || musicState !== 'off' || backgroundMusic.preload !== 'none') return;
+                backgroundMusic.preload = 'metadata';
+            };
+            musicButton.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')prime()});
+            musicButton.addEventListener('focus',prime);
+            musicButton.addEventListener('pointerdown',prime,{passive:true});
+            // Returning listeners can get a small head start, even on touch.
+            // A previous play is never permission to turn the sound on again.
+            const network = navigator.connection;
+            if (network?.saveData || /2g|3g/.test(network?.effectiveType || '') ||
+                window.top !== window || document.body.classList.contains('embed-mode')) return;
+            const preconnect = document.createElement('link');
+            preconnect.rel = 'preconnect';
+            preconnect.href = new URL(backgroundMusic.querySelector('source').src).origin;
+            preconnect.crossOrigin = 'anonymous';
+            document.head.append(preconnect);
+            try {
+                const last = Number(localStorage.getItem('mzu-last-music'));
+                if (last > 0 && Date.now() - last < 30 * 86400000) {
+                    setTimeout(() => {
+                        if (!document.hidden && !document.querySelector('dialog[open]')) prime();
+                    }, 1200);
+                }
+            } catch { /* Storage is optional. */ }
+        }
+
         // 速度下拉框：艺术化速度 / 真实速度（多种时间倍率），并把选择记在本机
         function initializeTimeScaleControl() {
             const select = document.getElementById('time-select');
@@ -5163,21 +5241,3 @@ self.onmessage = function(e) {
             };
             select.addEventListener('change', onChange);
         }
-
-        function initializeMusicButton() {
-            const button = document.getElementById('music-button');
-            musicEnabled = false;
-            updateMusicButtonLabel();
-            button.style.borderColor = '#444';
-            button.style.boxShadow = 'none';
-            updateOrbitGlowLabel();
-            console.log('Music button initialized - user can click to start music');
-        }
-        
-        // Try to enable music after user interaction
-        document.addEventListener('click', function enableMusicOnFirstClick() {
-            if (!musicEnabled && backgroundMusic.paused) {
-                // This will be called on first user click anywhere on the page
-                document.removeEventListener('click', enableMusicOnFirstClick);
-            }
-        });

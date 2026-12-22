@@ -270,3 +270,42 @@ body.scale-away>:not(canvas,#scale-flight),body.scale-away #deep-sky::backdrop{o
 @media(prefers-reduced-motion:no-preference){
     body.scale-away>:not(canvas,#scale-flight),body.scale-away #deep-sky::backdrop{transition:opacity .3s}
 }
+
+/* The index stays outside the scrolling list. No overlay covers a focused card. */
+.deep-index{display:flex;flex:none;gap:4px;padding:0 var(--pad) 9px;background:#09111e;border-bottom:1px solid #92b2e325}
+#deep-sky:has(.deep-index) .deep-top{padding-bottom:7px;border:0}
+#deep-sky .deep-index button{flex:1 0 auto;min-height:40px;border-radius:9px;font-size:14px;font-weight:550;color:#adc0db}
+#deep-sky .deep-index button:hover{background:#17293e;color:white}
+#deep-sky .deep-index [aria-current]{color:#f3f8ff;background:#1d3049;box-shadow:inset 0 0 0 1px #8ebef346}
+.deep-clusters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#deep-sky .deep-cluster{position:relative;display:flex;align-items:center;gap:8px;min-height:98px;padding:12px 15px;overflow:hidden;isolation:isolate;background:#0c192b;border-radius:14px;text-decoration:none;border:1px solid #9bb8e14d}
+#deep-sky .deep-cluster:hover{border-color:#9ac7ff}
+.deep-cluster img{position:absolute;z-index:-1;right:0;top:0;height:100%;width:87%;object-fit:cover;object-position:center;mask-image:linear-gradient(90deg,transparent,#000 46%)}
+.deep-cluster strong,.deep-cluster small{display:block;text-shadow:0 1px 4px #000}
+.deep-cluster strong{font-size:21px;font-weight:600}
+.deep-cluster small{color:#b0cefd;font-size:12px;letter-spacing:.11em}
+#deep-content [tabindex="-1"]:focus{outline:none}
+@media(max-width:700px){
+    .deep-index{gap:2px;padding:0 8px 7px}
+    #deep-sky .deep-index button{font-size:clamp(11px,2.65vw,13px);min-height:38px;padding:0 3px}
+    #deep-sky[data-lang="zh"] .deep-index button{font-size:13px}
+    #deep-sky .deep-cluster{min-height:83px;align-items:end;padding:9px}
+    .deep-clusters{gap:6px}
+    .deep-cluster img{width:100%;mask-image:linear-gradient(50deg,transparent,#000 70%);object-position:35% center}
+    .deep-cluster strong{font-size:16px}
+    .deep-cluster small{font-size:10px}
+    .deep-cluster .deep-remnant-arrow{height:24px;width:24px;font-size:14px}
+}
+@media(max-width:450px){
+    #deep-sky:not([data-lang="zh"]) .deep-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+    #deep-sky:not([data-lang="zh"]) .deep-index button{min-height:34px;font-size:12px}
+}
+@media(max-height:500px) and (min-width:451px){
+    #deep-sky:has(.deep-index) .deep-top{padding:7px var(--pad) 3px}
+    #deep-sky .deep-index button{min-height:32px;font-size:12px}
+}
+
+#deep-sky .deep-atlas{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;padding:6px 14px;border-radius:12px;color:#ebf3ff;text-decoration:none;border:1px solid #97b2da42;background:linear-gradient(100deg,#172941,#0b1427);font-size:14px}
+#deep-sky .deep-atlas:hover{border-color:#97b2da9e}
+.deep-atlas span:last-child{font-size:13px;white-space:nowrap;color:#ffda98}
+@media(max-width:480px){#deep-sky .deep-atlas{font-size:13px;padding-inline:10px}.deep-atlas span:last-child{font-size:12px}}

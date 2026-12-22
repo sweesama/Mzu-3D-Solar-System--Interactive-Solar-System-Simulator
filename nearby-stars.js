@@ -394,7 +394,7 @@ async function changeScale(large,push=false){
     $('mw-loading').hidden=!!galaxy;
     scaleLabels();
     try{
-        loading??=import('./galaxy-view.js?v=2026122217');
+        loading??=import('./galaxy-view.js?v=2026122220');
         const api=await loading;
         if(ticket!==scaleRequest)return;
         galaxy??=api.createGalaxy($('milky'),(stop,band,compare)=>{

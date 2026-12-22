@@ -55,7 +55,7 @@ const query = new URLSearchParams(location.search);
 const fromGallery = query.get('from') === 'gallery';
 const fromGalaxy = query.get('from') === 'galaxy';
 const returnHref = lang => {
-    if(!fromGalaxy)return './?deep=1';
+    if(!fromGalaxy)return './?deep=1&group=models&lang='+lang;
     const params = new URLSearchParams({from:'gallery',view:'galaxy',stop:viewerId,lang});
     return './nearby-stars.html?' + params.toString();
 };
@@ -64,7 +64,7 @@ if(fromGalaxy){
     $('home').href=returnHref(SiteLanguage.read());
 }else if(fromGallery){
     words.home=['Deep space','深空探索','Galeria','Galería'];
-    $('home').href='./?deep=1';
+    $('home').href=returnHref(SiteLanguage.read());
 }
 let locale = 0, stop = 'overview', photo = false, photoRequested = false;
 const t = key => words[key][locale];
@@ -81,7 +81,7 @@ function renderLabels() {
 }
 SiteLanguage.bind('lang-toggle',lang=>{
     locale = ['en','zh','pt','es'].indexOf(lang);
-    if(fromGalaxy)$('home').href=returnHref(lang);
+    if(fromGalaxy||fromGallery)$('home').href=returnHref(lang);
     // Avoid exposing the fallback destination while the 3D libraries are loading.
     $('home').hidden=false;
     document.title = t('name') + (casa?' · Cas A':' · M1');

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Deep space in 3D · 3D Solar System">
+<meta property="og:description" content="Open this shared view and explore star clusters, nebulae and supernova remnants in your browser.">
+<meta property="og:image" content="https://www.3dsolarsystem.net/og/deep-space.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Deep space in 3D. A reconstruction of supernova remnant E0102 from ESO MUSE data.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#040915">
+<link rel="icon" href="favicon_io/favicon-32x32.png">
+<title>Star cluster flight · 3D Solar System</title>
+<link rel="stylesheet" href="site-language.css">
+<link rel="stylesheet" href="flight-links.css?v=2026122220">
+<link rel="stylesheet" href="cluster-flight.css?v=2026122301">
+</head>
+<body data-state="loading" data-flight="idle" data-cluster="Pleiades" translate="no">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="back-icon" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="share-icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.3-4.5m-7.3 6.9 7.3 4.5"/></symbol>
+  <symbol id="next-icon" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="up-icon" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+  <symbol id="play-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+  <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+  <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 0 6M4 3v6h6"/></symbol>
+  <symbol id="info-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+  <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<canvas id="space" tabindex="0" data-label="look"></canvas>
+<header>
+  <a id="back" class="glass" href="./?deep=1&group=clusters" data-label="back"><svg><use href="#back-icon"/></svg><span></span></a>
+  <nav id="cluster-nav" data-label="trips">
+    <button type="button" data-cluster="Pleiades"></button>
+    <button type="button" data-cluster="Hyades"></button>
+  </nav>
+  <div class="actions">
+    <button id="share-flight" class="glass round" type="button" data-label="share"><svg><use href="#share-icon"/></svg><span class="sr-only"></span></button>
+    <a id="flight-next" class="glass round" hidden data-label="next"><svg><use href="#next-icon"/></svg><span class="sr-only"></span></a>
+    <button id="about" class="glass round" type="button" data-label="about"><svg><use href="#info-icon"/></svg></button>
+    <button id="lang-toggle" class="glass" type="button">EN</button>
+  </div>
+</header>
+<div id="status" role="status" aria-live="polite"><p></p><button id="retry" class="glass" type="button"></button></div>
+<main>
+  <section id="summary">
+    <div id="method"></div>
+    <h1 id="title"></h1>
+    <p id="station"></p>
+    <p id="hint"></p>
+  </section>
+  <aside id="locator" class="glass" data-label="map">
+    <canvas id="map" width="320" height="280"></canvas>
+    <span id="readout"></span>
+  </aside>
+  <section id="detail" class="glass" hidden aria-live="polite">
+    <button id="detail-close" class="round" type="button" data-label="close"><svg><use href="#close-icon"/></svg></button>
+    <p class="eyebrow" data-word="selected"></p>
+    <h2 id="star-name"></h2>
+    <dl>
+      <div><dt data-word="magnitude"></dt><dd id="star-mag"></dd></div>
+      <div><dt data-word="distance"></dt><dd id="star-distance"></dd></div>
+      <div><dt data-word="parallax"></dt><dd id="star-parallax"></dd></div>
+    </dl>
+    <p id="star-note"></p>
+  </section>
+  <div class="thrust" data-label="controls">
+    <button id="forward" type="button" data-label="forward"><svg><use href="#up-icon"/></svg></button>
+    <button id="reverse" type="button" data-label="reverse"><svg><use href="#up-icon"/></svg></button>
+  </div>
+  <footer>
+    <button id="play" type="button"><svg><use href="#play-icon"/></svg><span></span></button>
+    <div class="rail">
+      <input id="progress" type="range" min="0" max="1000" step="1" value="0" data-label="route">
+      <div id="stops"></div>
+    </div>
+    <button id="reset" class="glass round" type="button" data-label="reset"><svg><use href="#reset-icon"/></svg></button>
+  </footer>
+</main>
+<dialog id="reference" aria-labelledby="reference-heading">
+  <div class="dialog-top"><h2 id="reference-heading"></h2><button id="close-reference" class="glass round" type="button" data-label="close"><svg><use href="#close-icon"/></svg></button></div>
+  <p id="reference-intro"></p>
+  <h3 data-word="methodTitle"></h3><p id="reference-method"></p>
+  <h3 data-word="limitsTitle"></h3><p id="reference-limits"></p>
+  <p id="reference-range"></p>
+  <p>ESA/Gaia/DPAC · <a href="https://www.cosmos.esa.int/web/gaia-users/license" target="_blank" rel="noopener">CC BY-NC 3.0 IGO</a> · <a href="https://doi.org/10.1051/0004-6361/202346285" target="_blank" rel="noopener">Hunt &amp; Reffert (2023)</a> · <a href="https://doi.org/10.26093/cds/vizier/bc-n1/lbbe" target="_blank" rel="noopener">CDS/VizieR</a></p>
+  <div class="links"><a id="gaia-link" href="https://gea.esac.esa.int/archive/" target="_blank" rel="noopener"></a></div>
+</dialog>
+<noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
+<script src="site-language.js"></script>
+<script src="analytics.js?v=2026122103"></script>
+<script src="flight-links.js?v=2026122221"></script>
+<script src="cluster-words.js?v=2026122301"></script>
+<script src="cluster-renderer.js?v=2026122301"></script>
+<script src="cluster-flight.js?v=2026122301"></script>
+</body>
+</html>

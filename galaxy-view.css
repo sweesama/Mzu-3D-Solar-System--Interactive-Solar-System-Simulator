@@ -183,3 +183,13 @@ body[data-view=galaxy] main>:not(header){display:none!important}
   #mw-compare-range,#mw-grip{top:53%}
   #mw-grip{width:30px;height:30px}
 }
+
+#mw-atlas{display:inline-flex;width:fit-content;height:35px;margin:13px 6px 0 0;padding:0 14px;font-size:13px;color:#ffde9a;border-color:#efc87869}
+#mw-atlas[hidden]{display:none}
+@media(max-height:680px){#mw-atlas{height:30px;margin-top:6px;font-size:12px}}
+@media(max-width:680px),(max-height:550px){
+    #mw-atlas{position:fixed;right:var(--edge);top:calc(var(--top) + 94px);height:32px;margin:0;font-size:12px;padding-inline:11px}
+}
+@media(max-height:550px) and (orientation:landscape){
+    #mw-atlas{position:static;height:29px;margin-top:4px}
+}

@@ -27,6 +27,11 @@ h1 { max-width:760px; font-size:clamp(33px,5vw,61px); letter-spacing:-.045em; li
 .teacher-strip div+div { border-left:1px solid var(--line); padding-left:20px; }
 .teacher-strip strong { color:#f9dfac; font-size:13px; }
 .teacher-strip span { color:var(--muted); font-size:13px; line-height:1.5; }
+.scale-note { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:15px; align-items:center; margin:-35px 0 58px; padding:15px 18px; border:1px solid #9bc8ff38; border-radius:14px; background:#0d1929cc; color:var(--muted); font-size:13px; }
+.scale-note strong { color:#f9dfac; white-space:nowrap; }
+.scale-note a { color:var(--blue); font-weight:650; text-underline-offset:3px; white-space:nowrap; }
+.scale-note a:hover { color:var(--gold); }
+.scale-example { grid-column:2; margin-top:-10px; color:#9ec5ed; font-size:12px; }
 .section-heading { margin-bottom:20px; }
 .section-heading h2,.worksheet h2 { font-size:clamp(26px,3.5vw,40px); letter-spacing:-.03em; }
 .lesson-list { display:grid; gap:16px; }
@@ -51,6 +56,9 @@ h1 { max-width:760px; font-size:clamp(33px,5vw,61px); letter-spacing:-.045em; li
 .worksheet-head { display:flex; justify-content:space-between; gap:20px; align-items:start; }
 .worksheet-head button { color:#ffd886; border-color:#ffca5560; }
 .worksheet-instructions { margin-top:22px; padding-bottom:16px; border-bottom:1px solid var(--line); color:var(--soft); font-size:14px; }
+.worksheet-scale-note { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; margin-top:20px; padding:12px 14px; border:1px solid #9bc8ff42; border-radius:11px; background:#0d1929aa; color:var(--soft); font-size:13px; }
+.worksheet-scale-note strong { color:#f8d99a; white-space:nowrap; }
+.worksheet-scale-note small { grid-column:2; margin-top:-6px; color:#9ec5ed; font-size:12px; }
 .questions { margin:0; padding:0 0 0 25px; }
 .questions li { padding:19px 0 13px 9px; border-bottom:1px solid var(--line); display:grid; gap:8px; }
 .questions strong { color:#f8d99a; }
@@ -73,6 +81,6 @@ body.projector .lesson-card { border-color:#ffffff35; }
 body.projector .lesson-main h3 { font-size:clamp(30px,5vw,62px); }
 body.projector .lesson-grid p { font-size:16px; }
 body.projector .worksheet { display:none; }
-@media(max-width:850px) { .site-header { flex-wrap:wrap; gap:11px; } .header-links { order:3; width:100%; margin-left:0; justify-content:space-between; } .hero { grid-template-columns:1fr; gap:20px; padding-top:42px; } .hero-note { grid-template-columns:auto 1fr; } .hero-note strong { grid-row:span 2; align-self:center; } .teacher-strip { grid-template-columns:1fr; } .teacher-strip div { min-height:0; padding:15px 0; } .teacher-strip div+div { padding:15px 0; border-left:0; border-top:1px solid var(--line); } .lesson-card { grid-template-columns:53px minmax(0,1fr); } .lesson-number { padding:20px 0 0 14px; } .lesson-main { padding:20px 14px 23px 0; } .lesson-grid { grid-template-columns:repeat(2,1fr); } .lesson-grid div:nth-child(3) { border-left:0; padding-left:0; border-top:1px solid var(--line); } .lesson-grid div:nth-child(4) { border-top:1px solid var(--line); } .worksheet-head { display:block; } .worksheet-head button { margin-top:16px; } }
-@media(max-width:460px) { .header-actions { width:100%; } .header-actions button { flex:1; } .hero-note { grid-template-columns:1fr; } .hero-note strong { grid-row:auto; } h1 { font-size:38px; } .lesson-grid { display:block; border:0; } .lesson-grid div,.lesson-grid div+div { min-height:0; padding:12px 0; border-left:0; border-bottom:1px solid var(--line); } }
-@media print { :root { color:#111; background:#fff; } body { background:#fff; color:#111; } .site-header,.hero,.teacher-strip,.lesson-list,footer,.worksheet-head button,.worksheet-foot { display:none !important; } main { width:100%; padding:0; } .worksheet { margin:0; padding:0; border:0; background:#fff; } .worksheet h2,.worksheet .eyebrow { color:#111; } .worksheet-instructions,.questions span { color:#111; } .answer-hint { display:none !important; } .questions li { break-inside:avoid; border-color:#aaa; } }
+@media(max-width:850px) { .site-header { flex-wrap:wrap; gap:11px; } .header-links { order:3; width:100%; margin-left:0; justify-content:space-between; } .hero { grid-template-columns:1fr; gap:20px; padding-top:42px; } .hero-note { grid-template-columns:auto 1fr; } .hero-note strong { grid-row:span 2; align-self:center; } .teacher-strip { grid-template-columns:1fr; } .teacher-strip div { min-height:0; padding:15px 0; } .teacher-strip div+div { padding:15px 0; border-left:0; border-top:1px solid var(--line); } .scale-note { grid-template-columns:1fr; gap:7px; margin:-35px 0 48px; } .scale-note a { white-space:normal; } .scale-example { grid-column:1; margin-top:-3px; } .lesson-card { grid-template-columns:53px minmax(0,1fr); } .lesson-number { padding:20px 0 0 14px; } .lesson-main { padding:20px 14px 23px 0; } .lesson-grid { grid-template-columns:repeat(2,1fr); } .lesson-grid div:nth-child(3) { border-left:0; padding-left:0; border-top:1px solid var(--line); } .lesson-grid div:nth-child(4) { border-top:1px solid var(--line); } .worksheet-head { display:block; } .worksheet-head button { margin-top:16px; } }
+@media(max-width:460px) { .header-actions { width:100%; } .header-actions button { flex:1; } .hero-note { grid-template-columns:1fr; } .hero-note strong { grid-row:auto; } .worksheet-scale-note small { grid-column:1; margin-top:-3px; } h1 { font-size:38px; } .lesson-grid { display:block; border:0; } .lesson-grid div,.lesson-grid div+div { min-height:0; padding:12px 0; border-left:0; border-bottom:1px solid var(--line); } }
+@media print { :root { color:#111; background:#fff; } body { background:#fff; color:#111; } .site-header,.hero,.teacher-strip,.scale-note,.lesson-list,footer,.worksheet-head button,.worksheet-foot { display:none !important; } main { width:100%; padding:0; } .worksheet { margin:0; padding:0; border:0; background:#fff; } .worksheet h2,.worksheet .eyebrow { color:#111; } .worksheet-scale-note { border-color:#999; background:#fff; color:#111; } .worksheet-scale-note strong,.worksheet-scale-note small { color:#111; } .worksheet-instructions,.questions span { color:#111; } .answer-hint { display:none !important; } .questions li { break-inside:avoid; border-color:#aaa; } }

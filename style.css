@@ -1153,3 +1153,44 @@ body.embed-mode #clean-view-exit { display: none !important; }
     .info-observation-meta dd { margin-bottom: 4px; }
     .info-observation-image { max-height: 190px; }
 }
+
+/* The music toggle remains reachable while the guide is folded. */
+#music-button {
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    min-height:42px;min-width:42px;padding:0 11px;
+    color:#cde1ff;background:rgba(14,24,41,.86);border-color:#a0bed94d;
+    font-size:13px;touch-action:manipulation;font-weight:550
+}
+#music-button:hover{border-color:#90bfee}
+#music-button[aria-pressed=true]{color:#ffdb91;border-color:#f2c57091;background:#2a2114ed}
+#music-button[data-state=error]{color:#ffb991}
+#music-button svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+#music-button svg>*{display:none}
+#music-button[data-state=off] .music-note,#music-button[data-state=on] .music-levels,
+#music-button[data-state=waiting] .music-wait,#music-button[data-state=error] .music-retry{display:inline}
+#music-button .music-note ellipse{fill:currentColor}
+#music-button .music-levels path{stroke-width:2.5;transform-origin:50% 50%}
+@media(prefers-reduced-motion:no-preference){
+    #music-button[data-state=waiting] svg{animation:music-rotate .85s linear infinite}
+    #music-button .music-levels path{animation:music-wave .7s ease-in-out infinite alternate}
+    #music-button .music-levels path:nth-child(2){animation-delay:-.65s}
+    #music-button .music-levels path:nth-child(3){animation-delay:-.35s}
+    #music-button .music-levels path:nth-child(4){animation-delay:-.2s}
+}
+@keyframes music-rotate{to{transform:rotate(360deg)}}
+@keyframes music-wave{to{transform:scaleY(.42)}}
+.popover-toggles .control-btn:only-child{grid-column:1/-1}
+@media(min-width:1025px){#scene-controls{max-width:calc(100vw - 454px)}}
+@media(max-width:580px),(min-width:1025px) and (max-width:1350px){
+    #music-button{width:42px;padding-inline:0}
+    #music-button span{display:none}
+}
+@media(max-width:450px){
+    #scene-controls{gap:5px}
+    #settings-toggle{font-size:0;min-width:42px;padding:0}
+    #settings-toggle::before{content:'⚙';font-size:19px}
+}
+@media(max-width:380px){
+    .deep-shortcuts #sky-hub-open{width:42px;justify-content:center}
+    #sky-hub-open span{display:none}
+}

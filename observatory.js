@@ -154,7 +154,7 @@ function render(){
     for(const el of document.querySelectorAll('[data-label]'))label(el,t(el.dataset.label));
     $('back').lastElementChild.textContent=t(from);
     $('back').href=from==='galaxy'?'nearby-stars.html?view=galaxy&stop='+id+'&lang='+lang:
-        './?lang='+lang+(from==='sky'?'&focus='+id:'&deep=1');
+        './?lang='+lang+(from==='sky'?'&focus='+id:'&deep=1&group=photos');
     $('map').textContent=t('galaxy')+' ↗';
     $('map').href='nearby-stars.html?view=galaxy&from=gallery&stop='+id+'&lang='+lang;
     $('locate').textContent=t('sky')+' ↗';

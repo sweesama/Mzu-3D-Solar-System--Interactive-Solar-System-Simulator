@@ -18,7 +18,7 @@ const gallery=query.get('from')==='gallery';
 const fromGalaxy=query.get('from')==='galaxy';
 const viewerId=body.dataset.target;
 const returnHref=lang=>{
-    if(!fromGalaxy)return gallery?'./?deep=1':'./';
+    if(!fromGalaxy)return gallery?'./?deep=1&group=models&lang='+lang:'./';
     const params=new URLSearchParams({from:'gallery',view:'galaxy',stop:viewerId,lang});
     return './nearby-stars.html?'+params.toString();
 };

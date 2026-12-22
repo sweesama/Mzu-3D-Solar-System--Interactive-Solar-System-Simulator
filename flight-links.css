@@ -1,0 +1,14 @@
+#share-flight:not([hidden]),#flight-next:not([hidden]){display:inline-flex;align-items:center;justify-content:center;padding:0;width:42px;min-height:42px;cursor:pointer}
+:is(#share-flight,#flight-next) svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+#flight-next{color:#ffda98}
+#share-flight:hover,#flight-next:hover{background-color:#223249}
+#flight-feedback{position:fixed;z-index:30;left:50%;top:22%;transform:translateX(-50%);padding:10px 18px;border-radius:30px;border:1px solid #749bc2;background:#0c1f36;color:#fff;font:500 14px/1.4 system-ui;pointer-events:none}
+.flight-actions{position:fixed;display:grid;gap:6px;left:var(--pad);top:46%;transform:translateY(-50%);pointer-events:auto}
+@media(max-width:760px){
+    .flight-actions{top:max(174px,28%);left:10px}
+    .flight-actions :is(#share-flight,#flight-next):not([hidden]){width:40px;min-height:40px}
+}
+@media(max-height:500px) and (orientation:landscape){
+    .flight-actions{top:46%;display:flex}
+    .flight-actions :is(#share-flight,#flight-next):not([hidden]){width:36px;min-height:36px}
+}

@@ -276,6 +276,15 @@ function caption(){
     locator.setAttribute('aria-label',t('pinpoint',label));
     $('photo-note').textContent=field?t(note):id==='LMC'?t('lmcField'):t('outline',label);
     if(image)image.alt=$('field').textContent;
+    const oxygen=$('oxygen-flight');
+    oxygen.hidden=id!=='SMC';
+    if(!oxygen.hidden){
+        const query=new URLSearchParams({target:'E0102',lang:SiteLanguage.read(),from:'group',photo:field?'detail':'wide'});
+        if(target==='pair')query.set('pair','1');
+        if(reversed)query.set('reverse','1');
+        oxygen.href='nebula-flight.html?'+query;
+        oxygen.textContent=['Fly inside E0102','飞入 E0102 遗迹','Voe por E0102','Vuela por E0102'][languages.indexOf(SiteLanguage.read())]+' ↗';
+    }
     $('credit').textContent=p[3]+' ↗';$('credit').href=source(p);
     $('onward').lastElementChild.textContent=t('continueTo',t(paths[next][reverse?0:1]));
     $('inspect').disabled=!image;

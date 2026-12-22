@@ -202,6 +202,7 @@ SiteLanguage.register({
     "True scale": ["Escala real","Escala real"],
     "Toggle interactive star identification and constellation lines (C)": ["Ativar ou desativar a identificação de estrelas e as linhas das constelações (C)","Activar o desactivar la identificación de estrellas y las líneas de las constelaciones (C)"],
     "✦ Star map: Off": ["✦ Abrir mapa","✦ Abrir mapa"],
+    "Display and sky settings": ["Ajustes de tela e céu","Ajustes de pantalla y cielo"],
     "Display, audio, and sky settings": ["Ajustes de tela, áudio e céu","Ajustes de pantalla, audio y cielo"],
     "⚙ Settings": ["⚙ Ajustes","⚙ Ajustes"],
     "Display and audio settings": ["Ajustes de tela e áudio","Ajustes de pantalla y audio"],

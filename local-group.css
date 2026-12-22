@@ -259,3 +259,7 @@ aside{bottom:calc(var(--bottom) + 20px)}
   #viewer[open]{animation:showPlate .32s ease-out}
   @keyframes showPlate{from{opacity:0}to{opacity:1}}
 }
+
+#oxygen-flight{color:#ffdf9f;display:inline-flex;align-items:center;min-height:32px;margin-right:14px;font-size:13px;font-weight:600;text-decoration:none}
+#oxygen-flight[hidden]{display:none}
+#oxygen-flight:hover{text-decoration:underline}

@@ -87,18 +87,23 @@ function renderReference(){
 function render(){
     document.title=t(id+'Title')+' · 3D Solar System';
     $('title').textContent=t(id+'Title');
-    $('back').href='./?deep=1&lang='+lang;
+    $('back').href='./?deep=1&lang='+lang+'&group='+(remnant?'remnants':'clouds');
     $('hint').textContent=t(remnant?(touch.matches?'meshTouch':'meshMouse'):(touch.matches?'touch':'mouse'));
     if(remnant){
         updateSlice();
         for(const link of $('remnant-nav').children){
             const target=link.dataset.target;
             link.setAttribute('aria-current',target===id?'page':'false');
-            link.href='nebula-flight.html?'+new URLSearchParams({target,lang,from:'gallery'});
+            const query=new URLSearchParams({target,lang,from:'gallery'});
+            for(const key of ['from','via','stop','photo','pair']){
+                if(url.searchParams.has(key))query.set(key,url.searchParams.get(key));
+            }
+            link.href='nebula-flight.html?'+query;
         }
     }
     for(const el of document.querySelectorAll('[data-word]'))el.textContent=t(el.dataset.word);
     for(const el of document.querySelectorAll('[data-label]'))label(el,t(el.dataset.label));
+    FlightLinks.refresh(id);
     for(const el of document.querySelectorAll('nav button'))el.setAttribute('aria-pressed',el.dataset.id===id);
     for(const [i,el] of [...$('stops').children].entries()){
         el.textContent=t(stops()[i]);
@@ -111,6 +116,7 @@ function render(){
         updateUI();
     }
 }
+let lastStep='',lastReading='',lastLanguage,numberFormat;
 function updateUI(){
     const action=playing?'pause':free?'rejoin':progress>0&&progress<1?'resume':'play';
     const step=Math.round(progress*4);
@@ -120,20 +126,31 @@ function updateUI(){
         play.querySelector('use').setAttribute('href',playing?'#pause-icon':'#play-icon');
         play.querySelector('span').textContent=t(action);
     }
+    if(!free&&progress>=.4&&progress<=.6)FlightLinks.once('inside');
+    if(!free&&progress===1)FlightLinks.once('end');
     const value=Math.round(progress*1000);
     rail.value=value;
     rail.style.setProperty('--at',value/10+'%');
     rail.setAttribute('aria-valuetext',t(stops()[step])+' · '+value/10+'%');
-    for(const [i,el] of [...$('stops').children].entries())
-        el.setAttribute('aria-current',!free&&i===step?'step':'false');
-    $('station').textContent=free?t('manual'):t(kind()+step);
+    const stamp=id+lang+step+free;
+    if(stamp!==lastStep){
+        lastStep=stamp;
+        for(const [i,el] of [...$('stops').children].entries())
+            el.setAttribute('aria-current',!free&&i===step?'step':'false');
+        $('station').textContent=free?t('manual'):t(kind()+step);
+    }
+    if(lastLanguage!==lang){
+        lastLanguage=lang;
+        numberFormat=new Intl.NumberFormat(SiteLanguage.tag(),{maximumSignificantDigits:3});
+    }
     const sample=volume.kind==='dust'?extinction(volume,pose.eye):null;
-    $('readout').textContent=volume.kind!=='dust'?(free?t('manual'):t(stops()[step])):
-        (sample===null?'—':'≈ '+sample.toLocaleString(SiteLanguage.tag(),{maximumSignificantDigits:3}))+' mag/pc';
+    const reading=volume.kind!=='dust'?(free?t('manual'):t(stops()[step])):
+        (sample===null?'—':'≈ '+numberFormat.format(sample))+' mag/pc';
+    if(reading!==lastReading)$('readout').textContent=lastReading=reading;
     space.dataset.eye=pose.eye.map(n=>n.toFixed(5)).join(',');
 }
 function draw(moving=false){
-    if(state!=='ready'||document.hidden)return;
+    if(state!=='ready'||document.hidden||dialog.open)return;
     const camera=axes(pose);
     renderer.draw(camera,moving,section);
     drawMap(camera,section);
@@ -157,6 +174,7 @@ function seek(value,moving=false){
     if(!ready())return;
     stopMotion();
     free=false;
+    FlightLinks.once('interact');
     progress=clamp(value);
     pose=poseAt(route,progress);
     if(moving)preview();
@@ -187,12 +205,14 @@ async function load(){
         pose=poseAt(route,progress);
         free=false;
         setState('ready');
+        FlightLinks.once('ready');
         render();
         draw();
     }catch(error){
         if(signal.aborted)return;
         console.warn(error.message);
         setState(renderer?'error':'unsupported');
+        FlightLinks.once('error');
     }
 }
 function move(f,r=0,u=0){
@@ -209,6 +229,7 @@ function steer(dx,dy){
 }
 function detach(){
     if(playing){playing=false;syncURL()}
+    FlightLinks.once('interact');
     free=true;
 }
 function advance(now){
@@ -236,6 +257,7 @@ function start(){
 }
 play.onclick=()=>{
     if(playing){pause();return}
+    FlightLinks.once('interact');
     if(free){seek(progress);return}
     if(progress>=1)seek(0);
     playing=true;
@@ -252,6 +274,7 @@ function updateSlice(){
 function slice(value,moving=false){
     if(!ready())return;
     stopMotion();
+    FlightLinks.once('cut');
     section=value;
     updateSlice();
     if(moving)preview();
@@ -278,9 +301,10 @@ for(const tab of document.querySelectorAll('nav button')){
         load();
     };
 }
-$('photo').onclick=()=>{pause();dialog.showModal();renderReference()};
+$('photo').onclick=()=>{FlightLinks.once('reference');pause();dialog.showModal();renderReference()};
+$('share-flight').addEventListener('click',pause,true);
 $('close').onclick=()=>dialog.close();
-dialog.onclose=()=>$('observation').removeAttribute('src');
+dialog.onclose=()=>{$('observation').removeAttribute('src');draw()};
 $('retry').onclick=()=>state==='unsupported'?location.reload():load();
 
 function pinchGap(){

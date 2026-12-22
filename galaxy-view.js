@@ -114,6 +114,7 @@ export function createGalaxy(root,address){
       <p class="mw-tag" id="mw-kind"></p>
       <h1 id="mw-title"></h1>
       <a id="mw-map-source" class="mw-credit" target="_blank" rel="noopener noreferrer">ESA/Gaia/DPAC, Stefan Payne-Wardenaar ↗</a>
+      <a id="mw-atlas" class="glass"></a>
       <a id="mw-group" class="glass"><span data-mw-t="group"></span> ↗</a>
     </div>
     <div id="mw-bands" class="mw-tabs glass" role="group" data-mw-label="bands">${buttons(fields,'data-band')}</div>
@@ -337,6 +338,11 @@ export function createGalaxy(root,address){
         $('mw-kind').textContent=t(photo?'plate':'model');
         $('mw-title').textContent=t(photo?'centerName':'title');
         $('mw-bands').hidden=!photo;
+        const atlas=$('mw-atlas');
+        atlas.textContent=['3D flights','三维飞行','Voos 3D','Vuelos 3D'][locales.indexOf(SiteLanguage.read())]+' ↗';
+        atlas.hidden=stop!=='sun'&&stop!=='overview';
+        atlas.href='deep-space.html?'+new URLSearchParams({from:'galaxy',lang:SiteLanguage.read(),stop:active?.id||stop})+
+            (active?.id==='OrionNebula'?'#Orion':'');
         $('mw-group').title=t('group');
         const groupQuery=new URLSearchParams({from:'galaxy',stop:active?.id||stop,lang:SiteLanguage.read()});
         if(incomingGroupTarget)groupQuery.set('target',incomingGroupTarget);
@@ -419,7 +425,7 @@ export function createGalaxy(root,address){
     }
     const project=p=>[ox+(p.x-camera.x)*px,oy+(p.y-camera.y)*py];
     function measureBoxes(){
-        blocks=[...root.querySelectorAll('.heading,#mw-group,.tools,#mw-story,#mw-dock .row,#mw-bands,#mw-compare,aside'),$('back'),$('switch-scale').parentElement]
+        blocks=[...root.querySelectorAll('.heading,#mw-group,#mw-atlas,.tools,#mw-story,#mw-dock .row,#mw-bands,#mw-compare,aside'),$('back'),$('switch-scale').parentElement]
             .map(el=>el.getBoundingClientRect()).filter(r=>r.width);
         const tools=root.querySelector('.tools').getBoundingClientRect();
         labelBounds={

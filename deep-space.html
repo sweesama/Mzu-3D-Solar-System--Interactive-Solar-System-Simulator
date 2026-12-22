@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <link rel="icon" href="favicon_io/favicon-32x32.png">
+    <title>Deep Space in 3D | Fly through star clusters, nebulae and supernova remnants</title>
+    <meta name="description" content="Explore the Hyades and Pleiades using Gaia data, cross interstellar dust in Orion and fly inside a supernova remnant. A free seven-stop 3D tour in your browser.">
+    <link rel="canonical" href="https://www.3dsolarsystem.net/deep-space.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Deep space in 3D · Seven flights beyond the Solar System">
+    <meta property="og:description" content="From the Hyades to the Small Magellanic Cloud. Fly through 3D models built from astronomical observations.">
+    <meta property="og:url" content="https://www.3dsolarsystem.net/deep-space.html">
+    <meta property="og:image" content="https://www.3dsolarsystem.net/og/deep-space.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Deep space in 3D. A reconstruction of supernova remnant E0102 from ESO MUSE data.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#060c17">
+    <link rel="stylesheet" href="site-language.css">
+    <link rel="stylesheet" href="flight-links.css?v=2026122220">
+    <link rel="stylesheet" href="deep-space.css?v=2026122220">
+    <script src="analytics.js?v=2026122103"></script>
+</head>
+<body translate="no">
+<header>
+    <a id="back" href="./?deep=1">← <span data-zh="深空探索" data-pt="Espaço profundo" data-es="Espacio profundo">Deep space</span></a>
+    <button type="button" id="share-flight" hidden></button>
+    <button type="button" id="lang-toggle">EN</button>
+</header>
+<main>
+    <div class="intro">
+        <div>
+            <small data-zh="七站探索   /   三维观测指南" data-pt="7 PARADAS   /   GUIA 3D" data-es="7 PARADAS   /   GUÍA 3D">7 STOPS   /   3D FIELD GUIDE</small>
+            <h1 data-zh="飞出太阳系" data-pt="Além do Sistema Solar" data-es="Más allá del sistema solar">Beyond the Solar System</h1>
+            <p data-zh="从近邻恒星到小麦哲伦云。任选一站，拖动环视，按播放键飞入其中。" data-pt="Viaje de estrelas próximas a outra galáxia. Comece em qualquer parada, arraste para olhar ao redor e use os controles para entrar." data-es="Viaja de las estrellas cercanas a otra galaxia. Empieza en cualquier parada, arrastra para mirar alrededor y usa los controles para entrar.">Follow the trail from nearby stars to another galaxy. Start at any stop, drag to look around and use the flight controls to move inside.</p>
+        </div>
+        <img src="models/remnants/E0102.webp" alt="" fetchpriority="high">
+    </div>
+    <ol>
+        <li id="Hyades">
+            <h2><span data-zh="星团" data-pt="Aglomerados estelares" data-es="Cúmulos estelares">Star clusters</span> <small data-zh="Gaia · 位置估计" data-pt="Gaia · posições estimadas" data-es="Gaia · posiciones estimadas">Gaia · estimated positions</small></h2>
+            <a data-stop="Hyades" href="star-cluster.html?target=Hyades&amp;from=atlas">
+                <b>01</b>
+                <img src="models/clusters/Hyades.webp" alt="" loading="lazy">
+                <div><strong data-zh="毕星团" data-pt="Híades" data-es="Híades">Hyades</strong><p data-zh="飞入星团，看看哪几颗星相对背景移动得最明显。" data-pt="Atravesse o aglomerado. Quais estrelas se deslocam mais em relação ao fundo?" data-es="Cruza el cúmulo. ¿Qué estrellas se desplazan más respecto al fondo?">Fly through the cluster. Which stars shift most against the background?</p></div>
+                <span aria-hidden="true">→</span>
+            </a>
+        </li>
+        <li id="Pleiades">
+            <a data-stop="Pleiades" href="star-cluster.html?target=Pleiades&amp;from=atlas">
+                <b>02</b>
+                <img src="models/clusters/Pleiades.webp" alt="" loading="lazy">
+                <div><strong data-zh="昴星团" data-pt="Plêiades" data-es="Pléyades">Pleiades</strong><p data-zh="转向侧面，分辨从地球看几乎重叠的恒星。" data-pt="Gire para separar as estrelas que se sobrepõem vistas da Terra." data-es="Gira para separar las estrellas que se superponen vistas desde la Tierra.">Turn sideways to separate stars that overlap from Earth.</p></div>
+                <span aria-hidden="true">→</span>
+            </a>
+        </li>
+        <li id="Orion">
+            <h2><span data-zh="星云" data-pt="Nebulosas" data-es="Nebulosas">Nebulae</span> <small data-zh="尘埃分布与光谱" data-pt="Mapas de poeira e espectroscopia" data-es="Mapas de polvo y espectroscopía">Dust maps and spectroscopy</small></h2>
+            <a data-stop="Orion" href="nebula-flight.html?target=Orion&amp;from=atlas">
+                <b>03</b>
+                <img src="models/cloud-flight/Orion.webp" alt="" loading="lazy">
+                <div><strong data-zh="猎户座分子云" data-pt="Nuvens moleculares de Órion" data-es="Nubes moleculares de Orión">Orion molecular clouds</strong><p data-zh="穿过尘埃丝，留意消光读数的变化。" data-pt="Cruze um filamento de poeira e observe a variação da extinção." data-es="Cruza un filamento de polvo y observa cómo cambia la extinción.">Cross a dust filament and watch how the extinction reading changes.</p></div>
+                <span aria-hidden="true">→</span>
+            </a>
+        </li>
+        <li id="Rosette">
+            <a data-stop="Rosette" href="nebula-flight.html?target=Rosette&amp;from=atlas">
+                <b>04</b>
+                <img src="models/cloud-flight/Rosette.webp" alt="" loading="lazy">
+                <div><strong data-zh="玫瑰分子云" data-pt="Nuvem molecular da Roseta" data-es="Nube molecular de la Roseta">Rosette molecular cloud</strong><p data-zh="对比最浓密的尘埃与望远镜图中明亮的气体。" data-pt="Compare a poeira mais densa com o gás brilhante na imagem do telescópio." data-es="Compara el polvo más denso con el gas brillante en la imagen del telescopio.">Compare the densest dust with the bright gas in the telescope image.</p></div>
+                <span aria-hidden="true">→</span>
+            </a>
+        </li>
+        <li id="Homunculus">
+            <a data-stop="Homunculus" href="nebula-flight.html?target=Homunculus&amp;from=atlas">
+                <b>05</b>
+                <img src="models/cloud-flight/Homunculus.webp" alt="" loading="lazy">
+                <div><strong data-zh="小人星云" data-pt="Nebulosa do Homúnculo" data-es="Nebulosa del Homúnculo">Homunculus Nebula</strong><p data-zh="沿着光谱重建的外壳，寻找两叶交会的腰部。" data-pt="Siga os dois lobos de uma casca reconstruída a partir de espectros." data-es="Recorre los dos lóbulos de una envoltura reconstruida a partir de espectros.">Trace the two lobes of a shell reconstructed from spectra.</p></div>
+                <span aria-hidden="true">→</span>
+            </a>
+        </li>
+        <li id="G292">
+            <h2><span data-zh="超新星遗迹" data-pt="Restos de supernovas" data-es="Restos de supernovas">Supernova remnants</span> <small data-zh="三维表面与速度数据" data-pt="Superfícies 3D e velocidades" data-es="Superficies 3D y velocidades">3D surfaces and velocity data</small></h2>
+            <a data-stop="G292" href="nebula-flight.html?target=G292&amp;from=atlas">
+                <b>06</b>
+                <img src="models/remnants/G292.webp" alt="" loading="lazy">
+                <div><strong data-zh="G292" data-pt="G292" data-es="G292">G292</strong><p data-zh="剖开恒星抛射物模型，查看截面露出的结构。" data-pt="Corte o modelo de detritos estelares e examine as superfícies expostas." data-es="Corta el modelo de restos estelares y examina las superficies expuestas.">Cut through a model of stellar debris and inspect the exposed surfaces.</p></div>
+                <span aria-hidden="true">→</span>
+            </a>
+        </li>
+        <li id="E0102">
+            <a data-stop="E0102" href="nebula-flight.html?target=E0102&amp;from=atlas">
+                <b>07</b>
+                <img src="models/remnants/E0102.webp" alt="" loading="lazy">
+                <div><strong data-zh="E0102" data-pt="E0102" data-es="E0102">E0102</strong><p data-zh="前往小麦哲伦云，沿着发光的氧丝穿行。" data-pt="Na Pequena Nuvem de Magalhães, siga filamentos de oxigênio brilhante." data-es="En la Pequeña Nube de Magallanes, sigue los filamentos de oxígeno brillante.">In the Small Magellanic Cloud, follow filaments of glowing oxygen.</p></div>
+                <span aria-hidden="true">→</span>
+            </a>
+        </li>
+    </ol>
+    <aside>
+        <h2 data-zh="如何理解这些模型" data-pt="Como interpretar os modelos" data-es="Cómo interpretar los modelos">How to read the models</h2>
+        <p data-zh="各站比例尺不同。为了看清恒星，星点经过放大。用视差估算距离会有误差，尘埃图反映光线受阻的程度。将气体速度换算为纵深需要假设膨胀方式。颜色与飞行速度用于演示。" data-pt="Cada parada tem sua escala. As estrelas são ampliadas para facilitar a visão. As distâncias por paralaxe têm incertezas. Mapas de poeira medem a atenuação da luz. Converter velocidade em profundidade exige hipóteses sobre a expansão. Cores e velocidades de voo são ilustrativas." data-es="Cada parada tiene su escala. Las estrellas se amplían para verlas mejor. Las distancias por paralaje tienen incertidumbre. Los mapas de polvo miden la atenuación de la luz. Convertir la velocidad en profundidad requiere supuestos sobre la expansión. Los colores y las velocidades de vuelo son ilustrativos.">Each stop has its own scale. Star sizes are exaggerated for visibility. Distances inferred from parallax have uncertainties. Dust maps measure how light is blocked. Turning gas velocities into depth takes assumptions about expansion. The colors and flight speeds are illustrative.</p>
+        <a href="nearby-stars.html?view=galaxy&amp;stop=sun"><span data-zh="银河系地图" data-pt="Mapa da Via Láctea" data-es="Mapa de la Vía Láctea">Milky Way map</span> ↗</a>
+        <a href="local-group.html?target=SMC"><span data-zh="小麦哲伦云" data-pt="Pequena Nuvem de Magalhães" data-es="Pequeña Nube de Magallanes">Small Magellanic Cloud</span> ↗</a>
+        <a href="./"><span data-zh="太阳系模拟器" data-pt="Simulador do Sistema Solar" data-es="Simulador del sistema solar">Solar System Simulator</span> ↗</a>
+    </aside>
+</main>
+<script src="site-language.js"></script>
+<script src="flight-links.js?v=2026122221"></script>
+<script src="deep-space.js?v=2026122220"></script>
+</body>
+</html>

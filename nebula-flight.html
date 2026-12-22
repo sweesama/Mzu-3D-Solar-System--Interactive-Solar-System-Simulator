@@ -3,11 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Deep space in 3D · 3D Solar System">
+<meta property="og:description" content="Open this shared view and explore star clusters, nebulae and supernova remnants in your browser.">
+<meta property="og:image" content="https://www.3dsolarsystem.net/og/deep-space.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Deep space in 3D. A reconstruction of supernova remnant E0102 from ESO MUSE data.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex,follow">
 <meta name="theme-color" content="#04070c">
 <title>Nebula flight · 3D Solar System</title>
 <link rel="stylesheet" href="site-language.css">
 <link rel="stylesheet" href="nebula-flight.css?v=2026122219">
+<link rel="stylesheet" href="flight-links.css?v=2026122220">
 </head>
 <body translate="no" data-state="loading">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -38,6 +47,10 @@
 </header>
 <div id="status" role="status"><p></p><button id="retry" class="glass" data-word="retry"></button></div>
 <main>
+    <div class="flight-actions">
+        <button type="button" class="glass" id="share-flight" hidden></button>
+        <a class="glass" id="flight-next" hidden></a>
+    </div>
     <div id="slice" class="glass" hidden>
         <button id="halve"></button>
         <input id="section" type="range" min="0" max="92" step="1" value="0" data-label="section">
@@ -82,6 +95,8 @@
 </dialog>
 <noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
 <script src="site-language.js"></script>
-<script type="module" src="nebula-flight.js?v=2026122219"></script>
+<script src="analytics.js?v=2026122103"></script>
+<script src="flight-links.js?v=2026122221"></script>
+<script type="module" src="nebula-flight.js?v=2026122220"></script>
 </body>
 </html>

@@ -58,6 +58,7 @@ const words={
     explore:['Explore in 3D','进入三维探索','Explorar em 3D','Explorar en 3D'],
     guided:['Nebulae and star clusters','星云与星团 · 高清导览','Nebulosas e aglomerados','Nebulosas y cúmulos'],
     oxygenNote:['Explore oxygen filaments in 3D','穿行于氧发射丝之间','Explore filamentos de oxigênio','Explora filamentos de oxígeno'],
+    debris:['Supernova remnants','超新星遗迹','Remanescentes de supernovas','Restos de supernovas'],
     remnantBadge:['Supernova remnant','超新星遗迹','Remanescente de supernova','Resto de supernova'],
     remnantNote:['Slice through the debris and fly inside','剖开抛射物表面，飞进遗迹内部','Corte a superfície e voe entre os detritos','Corta la superficie y vuela entre los restos'],
     cloudHeading:['Fly through nebulae','飞入星云','Voe pelas nebulosas','Vuela por las nebulosas'],
@@ -133,7 +134,7 @@ function map(id) {
         if($('info-panel').style.display==='block')$('info-panel').querySelector('.close-button').click();
         showToast(t('mapHint'));
     }
-    trackExperienceEvent('deep_sky_map',{object_name:id||'all'});
+    trackExperienceEvent('deep_sky_map',{target_id:id||'all'});
 }
 function locate(item){
     const button=action('deep-locate',t('locate'),()=>map(item.id));
@@ -143,15 +144,16 @@ function locate(item){
 function preview(item) {
     const img=element('img','deep-preview');
     img.alt='';
-    img.decoding='sync';
-    img.fetchPriority=destinations[item.id]?'high':'auto';
+    img.loading='lazy';
+    img.decoding='async';
+    img.fetchPriority='low';
     img.src='textures/deep-sky/'+item.id+'.webp';
     return img;
 }
 function launch(item) {
     const link=element('a','deep-fly',t('explore')+' →');
     link.href=destinations[item.id]+'?lang='+SiteLanguage.read()+'&from=gallery';
-    link.addEventListener('click',()=>trackExperienceEvent('deep_sky_3d',{object_name:item.id}));
+    link.addEventListener('click',()=>trackExperienceEvent('deep_sky_3d',{target_id:item.id}));
     return link;
 }
 function nearbyHref(from='gallery',focus='') {
@@ -277,7 +279,7 @@ function cloudFlightCard(cloud){
     const copy=element('span','deep-cloud-copy');
     copy.append(element('strong','',localizedText(cloud.name)),element('small','',localizedText(cloud.note)));
     link.append(image,element('span','deep-cloud-shade'),copy,element('span','deep-cloud-arrow','↗'));
-    link.addEventListener('click',()=>trackExperienceEvent('nebula_cloud_flight_open',{cloud_name:cloud.id}));
+    link.addEventListener('click',()=>trackExperienceEvent('nebula_cloud_flight_open',{target_id:cloud.id}));
     return link;
 }
 function cloudFlightSection(){
@@ -300,11 +302,96 @@ function remnantCard(id){
     copy.append(element('small','',t('remnantBadge')),element('strong','',id==='G292'?'G292.0+1.8':'E0102'),
         element('span','',t(id==='G292'?'remnantNote':'oxygenNote')));
     link.append(image,copy,element('span','deep-remnant-arrow','↗'));
-    link.addEventListener('click',()=>trackExperienceEvent('remnant_flight_open',{object_name:id}));
+    link.addEventListener('click',()=>trackExperienceEvent('remnant_flight_open',{target_id:id}));
     return link;
 }
-let restore,top=0;
+const groups={
+    maps:['Maps','路线','Mapas','Mapas'],
+    clusters:['Star clusters','星团','Aglomerados','Cúmulos'],
+    clouds:['Nebulae','星云','Nebulosas','Nebulosas'],
+    remnants:['Remnants','遗迹','Restos','Restos'],
+    models:['3D views','模型','Vistas 3D','Vistas 3D'],
+    photos:['Images','观测','Fotos','Fotos']
+};
+const names={
+    Pleiades:['Pleiades','昴星团','Plêiades','Pléyades'],
+    Hyades:['Hyades','毕星团','Híades','Híades']
+};
+function clusterHref(target){
+    return 'star-cluster.html?'+new URLSearchParams({target,lang:SiteLanguage.read(),from:'gallery'});
+}
+function clusterSection(){
+    const heading=element('div','deep-row deep-cloud-heading');
+    heading.append(element('h3','',localizedText(['Fly between stars','飞入星团','Voe entre estrelas','Vuela entre estrellas'])),
+        element('span','deep-cloud-subtitle',localizedText(['Gaia · Estimated 3D positions','Gaia · 三维位置估计','Gaia · Posições 3D estimadas','Gaia · Posiciones 3D estimadas'])));
+    const cards=element('div','deep-clusters');
+    for(const id of ['Hyades','Pleiades']){
+        const card=element('a','deep-cluster');
+        card.dataset.cluster=id;
+        card.href=clusterHref(id);
+        const img=element('img');
+        img.alt='';
+        img.decoding='async';
+        img.loading='lazy';
+        img.src='models/clusters/'+id+'.webp';
+        const title=element('span');
+        title.append(element('small','',id==='Pleiades'?'M45':'Mel 25'),element('strong','',localizedText(names[id])));
+        const arrow=element('span','deep-remnant-arrow','↗');
+        arrow.setAttribute('aria-hidden','true');
+        card.append(img,title,arrow);
+        cards.append(card);
+    }
+    return [heading,cards];
+}
+let currentGroup='maps';
+function sections(anchors){
+    const nav=element('nav','deep-index');
+    nav.setAttribute('aria-label',t('title'));
+    const content=$('deep-content');
+    function select(id){
+        currentGroup=id;
+        for(const button of nav.children){
+            if(button.dataset.group===id)button.setAttribute('aria-current','location');
+            else button.removeAttribute('aria-current');
+        }
+    }
+    function jump(id,focus){
+        const anchor=anchors[id];
+        if(!Object.hasOwn(anchors,id))return;
+        const offset=anchor.getBoundingClientRect().top-content.getBoundingClientRect().top;
+        content.scrollTop=id==='maps'?0:content.scrollTop+offset-12;
+        if(focus)anchor.focus({preventScroll:true});
+        select(id);
+    }
+    for(const [id,node] of Object.entries(anchors)){
+        if(node.tagName!=='A')node.tabIndex=-1;
+        node.id='deep-section-'+id;
+        const button=action('',localizedText(groups[id]),()=>{
+            jump(id,true);
+            window.SiteAnalytics?.track('deep_section',{section_id:id,language:SiteLanguage.read()});
+        });
+        button.dataset.group=id;
+        button.setAttribute('aria-controls',node.id);
+        nav.append(button);
+    }
+    content.before(nav);
+    content.onscroll=()=>{
+        const edge=content.getBoundingClientRect().top+22;
+        const visible=Object.keys(anchors).reverse().find(id=>anchors[id].getBoundingClientRect().top<=edge);
+        const id=content.scrollHeight-content.scrollTop<=content.clientHeight+2?'photos':visible||'maps';
+        if(id!==currentGroup)select(id);
+    };
+    select(currentGroup);
+    return jump;
+}
+let jumpTo;
+function removeIndex(){
+    gallery.querySelector('.deep-index')?.remove();
+    $('deep-content').onscroll=null;
+}
+let restore,top=0,detailItem;
 function galleryPage(){
+    removeIndex();
     const contents=$('deep-content');
     contents.replaceChildren();
     const features=element('div','deep-features');
@@ -339,7 +426,15 @@ function galleryPage(){
     models.append(element('h3','',t('explore')));
     const remnants=element('div','deep-remnants');
     remnants.append(remnantCard('G292'),remnantCard('E0102'));
-    contents.append(journeyCard(),routes,cloudHeading,cloudCards,remnants,heading,tours,models,features);
+    const journey=journeyCard();
+    const [clusters,stars]=clusterSection();
+    const debris=element('div','deep-row deep-cloud-heading');
+    debris.append(element('h3','',t('debris')));
+    const atlas=element('a','deep-atlas');
+    atlas.href='deep-space.html?lang='+SiteLanguage.read();
+    atlas.append(element('span','',localizedText(['Beyond the Solar System','飞出太阳系','Além do Sistema Solar','Más allá del sistema solar'])),
+        element('span','',localizedText(['7 stops','七站路线','7 paradas','7 paradas'])+'  →'));
+    contents.append(journey,routes,atlas,clusters,stars,cloudHeading,cloudCards,debris,remnants,models,features,heading,tours);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
     bar.append(element('h3','',t('photos')),credits);
@@ -352,6 +447,7 @@ function galleryPage(){
         grid.append(card);
     }
     contents.append(bar,grid);
+    jumpTo=sections({maps:journey,clusters,clouds:cloudHeading,remnants:debris,models,photos:heading});
     $('deep-back').hidden=true;
     $('deep-map').hidden=false;
     $('deep-title').textContent=t('title');
@@ -367,6 +463,8 @@ function credit(id) {
     return p;
 }
 function details(item,origin){
+    detailItem=item;
+    removeIndex();
     const contents=$('deep-content');
     if(!restore){restore={id:origin.dataset.id};top=contents.scrollTop;}
     contents.replaceChildren();
@@ -385,6 +483,13 @@ function details(item,origin){
             link.href=observationLink(item.id);
             buttons.append(link);
         }
+        if(['Pleiades','CarinaNebula','SMC'].includes(item.id)){
+            const target={Pleiades:'Pleiades',CarinaNebula:'Homunculus',SMC:'E0102'}[item.id];
+            const label=target==='Pleiades'?t('explore'):target==='E0102'?target:localizedText(cloudFlights[0].name);
+            const flight=element('a','deep-fly',label+' →');
+            flight.href=target==='Pleiades'?clusterHref(target):cloudFlightHref(target);
+            buttons.append(flight);
+        }
         buttons.append(locate(item));
         const line=element('div','deep-row');
         line.append(element('strong','',data.instrument+' · '+local(data.band)+' · '+data.field),buttons);
@@ -400,10 +505,10 @@ function details(item,origin){
         if(['LMC','SMC','AndromedaGalaxy','TriangulumGalaxy'].includes(item.id)){
             const local=element('a','deep-local-link deep-local-group-link',t('localExplore')+' →');
             local.href=localGroupHref('gallery',item.id);
-            local.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'deep-sky-photo',object_name:item.id}));
+            local.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'deep-sky-photo',target_id:item.id}));
             contents.append(local);
         }
-        trackExperienceEvent('deep_sky_photo',{object_name:item.id});
+        if(origin)trackExperienceEvent('deep_sky_photo',{target_id:item.id});
     }else{
         contents.append(element('p','deep-caption',t('cropped')));
         for(const id of [...Object.keys(destinations),...observations,...galleryOrder]){
@@ -427,10 +532,12 @@ function details(item,origin){
 function open(){
     if(gallery.open)return;
     top=0;
+    const group=new URLSearchParams(location.search).get('group');
+    currentGroup=Object.hasOwn(groups,group)?group:'maps';
     restore=null;
     renderGallery();
     gallery.showModal();
-    $('deep-content').scrollTop=0;
+    jumpTo(currentGroup,false);
     trackExperienceEvent('deep_sky_open');
 }
 function renderGallery(){
@@ -438,9 +545,22 @@ function renderGallery(){
     $('deep-close').setAttribute('aria-label',OBSERVATION_LABELS[SiteLanguage.read()].close);
     $('deep-map').textContent=t('map');
     $('deep-back').setAttribute('aria-label',t('back'));
-    galleryPage();
+    if(restore){
+        const scroll=$('deep-content').scrollTop;
+        details(detailItem);
+        $('deep-content').scrollTop=scroll;
+    }else{
+        galleryPage();
+        if(gallery.open)jumpTo(currentGroup,false);
+    }
 }
 $('sky-hub-open').onclick=$('sky-hub-guide').onclick=open;
+gallery.addEventListener('click',e=>{
+    const link=e.target.closest('a');
+    if(!link)return;
+    const target=link.dataset.cluster||link.dataset.remnant||link.dataset.cloud;
+    if(target)window.SiteAnalytics?.track('deep_enter',{source:'gallery',target_id:target,language:SiteLanguage.read()});
+});
 $('deep-close').onclick=()=>gallery.close();
 $('deep-map').onclick=()=>map();
 $('deep-back').onclick=galleryPage;
@@ -455,6 +575,7 @@ gallery.addEventListener('close',()=>{
     if(new URLSearchParams(location.search).get('deep')==='1'){
         const url=new URL(location.href);
         url.searchParams.delete('deep');
+        url.searchParams.delete('group');
         history.replaceState(history.state,'',url);
     }
 });
