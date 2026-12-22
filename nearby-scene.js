@@ -45,38 +45,44 @@ function create(canvas,redraw){
     let w=0,h=0,small=false,background=[],hits=[],spheres=[];
     // Observed sky for orientation only. The map still works offline if
     // this optional backdrop is missing.
-    fetch('textures/bsc5_stars.bin').then(r=>r.ok?r.arrayBuffer():null).then(data=>{
-        if(!data||data.byteLength%8)return;
-        const table=new DataView(data);
-        const stars=[];
-        for(let i=0;i<data.byteLength;i+=8){
-            const p=position(table.getUint16(i,true)*360/65535,table.getInt16(i+2,true)*90/32767);
-            const mag=table.getInt16(i+4,true)/100;
-            const t=table.getUint8(i+6);
-            stars.push({p,size:cap(1.9-mag*.185,.5,1.6),alpha:cap(.8-mag*.083,.12,.7),
-                tint:t<64?'#ffd7b0':t<100?'#eef4ff':'#aeceff'});
-        }
-        background=stars;
-        redraw();
-    }).catch(()=>{});
+    function loadStars(){
+        fetch('textures/bsc5_stars.bin').then(r=>r.ok?r.arrayBuffer():null).then(data=>{
+            if(!data||data.byteLength%8)return;
+            const table=new DataView(data);
+            const stars=[];
+            for(let i=0;i<data.byteLength;i+=8){
+                const p=position(table.getUint16(i,true)*360/65535,table.getInt16(i+2,true)*90/32767);
+                const mag=table.getInt16(i+4,true)/100;
+                const t=table.getUint8(i+6);
+                stars.push({p,size:cap(1.9-mag*.185,.5,1.6),alpha:cap(.8-mag*.083,.12,.7),
+                    tint:t<64?'#ffd7b0':t<100?'#eef4ff':'#aeceff'});
+            }
+            background=stars;
+            redraw();
+        }).catch(()=>{});
+    }
     // Reproject the faint-star flux from the existing Gaia DR3 sky map.
     // The sky is a far-field orientation aid, not a second distance catalogue.
     const strip=document.createElement('canvas');
     const skyCtx=strip.getContext('2d',{alpha:false});
     let flux,skyImage,key='';
     const map=new Image();
-    map.src='textures/galaxy_stars.png';
-    map.decode().then(()=>{
-        strip.width=map.naturalWidth;strip.height=map.naturalHeight;
-        skyCtx.drawImage(map,0,0);
-        const data=skyCtx.getImageData(0,0,strip.width,strip.height).data;
-        flux=new Uint8Array(data.length/4);
-        for(let i=0;i<flux.length;i++){
-            const intensity=10**(data[i*4+1]*4.5/255-5);
-            flux[i]=Math.min(62,850*intensity);
-        }
-        redraw();
-    }).catch(()=>{});
+    let loaded=false;
+    function loadSky(){
+        loadStars();
+        map.src='textures/galaxy_stars.png';
+        map.decode().then(()=>{
+            strip.width=map.naturalWidth;strip.height=map.naturalHeight;
+            skyCtx.drawImage(map,0,0);
+            const data=skyCtx.getImageData(0,0,strip.width,strip.height).data;
+            flux=new Uint8Array(data.length/4);
+            for(let i=0;i<flux.length;i++){
+                const intensity=10**(data[i*4+1]*4.5/255-5);
+                flux[i]=Math.min(62,850*intensity);
+            }
+            redraw();
+        }).catch(()=>{});
+    }
     function galaxy(yaw,pitch,cx,cy,field){
         if(!flux)return;
         const next=[yaw,pitch,w,h].join('/');
@@ -124,6 +130,7 @@ function create(canvas,redraw){
         ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
     };
     function draw({camera,origin,target,visible,range,progress,grid,hover,name,format,blocked}){
+        if(!loaded){loaded=true;loadSky()}
         const {yaw,pitch,zoom,center}=camera;
         const portrait=w<640&&w<h;
         const cx=w*(portrait?.464:.5), cy=h*(portrait?.504:.485);

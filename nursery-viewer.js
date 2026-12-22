@@ -9,7 +9,16 @@ const files=cliffs?['weic2205a','carinanebula3']:['heic0601a','eso1006a'];
 const labels=window.NurseryLabels;
 const langKeys=['en','zh','pt','es'];
 const t=key=>(labels[cliffs?'cliffs':'orion'][key]||labels[key])[langKeys.indexOf(SiteLanguage.read())];
-const gallery=new URLSearchParams(location.search).get('from')==='gallery';
+const query=new URLSearchParams(location.search);
+const gallery=query.get('from')==='gallery';
+const fromGalaxy=query.get('from')==='galaxy';
+const viewerId=body.dataset.target;
+const returnHref=lang=>{
+    if(!fromGalaxy)return gallery?'./?deep=1':'./';
+    const params=new URLSearchParams({from:'gallery',view:'galaxy',stop:viewerId,lang});
+    return './nearby-stars.html?'+params.toString();
+};
+const homeLabel=fromGalaxy?'galaxy':gallery?'gallery':'home';
 const small=innerWidth<800||navigator.deviceMemory<=4||navigator.connection?.saveData;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const main=document.querySelector('main');
@@ -17,7 +26,7 @@ const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"
 const arrow=icon('M20 12H4m7-7-7 7 7 7');
 body.insertAdjacentHTML('afterbegin',`
 <header translate="no">
-  <a class="pill" id="home" href="${gallery?'./?deep=1':'./'}">${arrow}<span data-t="${gallery?'gallery':'home'}"></span></a>
+  <a class="pill" id="home" href="${returnHref(SiteLanguage.read())}">${arrow}<span data-t="${homeLabel}"></span></a>
   <div id="bands" role="group" data-label="data">
     <button data-band="0" data-t="first" aria-pressed="true"></button>
     <button data-band="1" data-t="second" aria-pressed="false"></button>
@@ -97,7 +106,8 @@ function renderLabels(){
         b.title=t(i===2?'slide':i===0?'bandA':'bandB');
     });
 }
-SiteLanguage.bind('lang-toggle',()=>{
+SiteLanguage.bind('lang-toggle',lang=>{
+    $('home').href=returnHref(lang);
     document.title=t('name')+(cliffs?' · NGC 3324':' · M42');
     document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
     document.querySelectorAll('[data-label]').forEach(el=>{

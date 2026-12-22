@@ -148,6 +148,13 @@ run(async (browser, baseURL) => {
     assert.equal(nearbyUrl.pathname, '/nearby-stars.html');
     assert.equal(nearbyUrl.searchParams.get('lang'), 'en');
     assert.equal(nearbyUrl.searchParams.get('from'), 'gallery');
+    const galaxyLink = page.locator('#deep-sky .deep-galaxy-card');
+    assert.equal(await galaxyLink.count(), 1, 'Milky Way map card missing');
+    const galaxyUrl = new URL(await galaxyLink.getAttribute('href'), page.url());
+    assert.equal(galaxyUrl.pathname, '/nearby-stars.html');
+    assert.equal(galaxyUrl.searchParams.get('view'), 'galaxy');
+    assert.equal(galaxyUrl.searchParams.get('lang'), 'en');
+    assert.equal(galaxyUrl.searchParams.get('from'), 'gallery');
     const previewInfo = await page.locator('#deep-sky img.deep-preview').evaluateAll(images => images.map(image => image.getAttribute('src')));
     assert.equal(previewInfo.length, 11, 'gallery should preview eleven targets');
     assert.deepEqual(new Set(previewInfo.map(src => src.split('/').pop().replace(/\.webp$/i, ''))), new Set(EXPECTED_IDS));
@@ -165,6 +172,14 @@ run(async (browser, baseURL) => {
         mark(`observation ${id}`);
         await page.locator(`#deep-sky .deep-tile[data-id="${id}"]`).click();
         await inspectDetails(page, id);
+        if(id==='GalacticCenter'){
+            const centerLink=page.locator('#deep-sky .deep-galaxy-link');
+            assert.equal(await centerLink.count(),1,'Galactic Center map link missing');
+            const centerUrl=new URL(await centerLink.getAttribute('href'),page.url());
+            assert.equal(centerUrl.searchParams.get('view'),'galaxy');
+            assert.equal(centerUrl.searchParams.get('stop'),'center');
+            assert.equal(centerUrl.searchParams.get('from'),'gallery');
+        }
         await page.locator('#deep-back').click();
         await page.waitForFunction(() => !!document.querySelector('#deep-sky .deep-tile'));
     }
@@ -204,6 +219,7 @@ run(async (browser, baseURL) => {
         assert.match(await page.locator('#deep-title').innerText(), titlePatterns[language], `${language} gallery title missing`);
         assert.equal(await page.locator('#deep-sky [data-id]').count(), 11, `${language} gallery lost a target`);
         assert.match(await page.locator('#deep-sky .deep-nearby-card').innerText(), language === 'zh' ? /太阳附近恒星|近邻恒星/ : language === 'pt' ? /Estrelas próximas/ : /Estrellas cercanas/);
+        assert.match(await page.locator('#deep-sky .deep-galaxy-card').innerText(), language === 'zh' ? /银河系地图/ : language === 'pt' ? /Via Láctea/ : language === 'es' ? /Vía Láctea/ : /Milky Way/);
     }
     await closeGallery(page);
 

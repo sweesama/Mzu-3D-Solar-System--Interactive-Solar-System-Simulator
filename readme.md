@@ -124,6 +124,14 @@ Run `node scripts/check-orbit-solver.cjs`, `node scripts/check-observation-photo
 
 Open `/?deep=1` or select **Deep space** from the explorer. Eleven targets have telescope images and clickable star-map markers. Four cards open interactive scenes for two star-forming regions and two supernova remnants. Only the gallery requests its WebP cards. Run `node scripts/build-deep-sky-previews.cjs` after changing a source plate and `node scripts/check-deep-sky.cjs` to test the gallery, languages, map and deferred loading.
 
+### Milky Way
+
+Open [the Milky Way map](https://www.3dsolarsystem.net/nearby-stars.html?view=galaxy&from=gallery) from Deep space or from Nearby stars. The scale switch preserves the local camera and pauses any stellar journey. Use `stop=sun` for the projected nebulae, `stop=edge` for the side view, or `stop=center&band=chandra` for the X-ray field. A nebula's catalogue ID in `stop` restores its selected marker after a visit.
+
+The face-on and edge-on views are separate ESA/Gaia illustrations. The top-down map spans approximately 40 kpc according to the distance circles in the labelled plate. The solar radius uses [GRAVITY's 2019 measurement](https://arxiv.org/abs/1904.05721), rounded to 26,670 light-years. Catalogue right ascension, declination and distance use the same Galactic rotation as Nearby stars. In this north-pole view, +X points up towards the centre from the Sun and +Y points left. The overlay omits height above the plane. The animated journey compresses time and shows projected distances only.
+
+The telescope viewer keeps the same zoom and centre when switching between the Hubble, Spitzer and Chandra panoramas. The composite and Hubble core use separate fields. See [image sources and credits](textures/galactic-center/credits.md). To regenerate the optional detail level, run `node scripts/build-galaxy-map.cjs path/to/original.jpg` with the full 5000 × 5000 unlabelled ESA JPEG. Run `node scripts/check-galaxy.cjs` for browser coverage of the map, telescope views, languages, deep links and retry paths.
+
 ### Nearby stars
 
 Open [the local stellar map](https://www.3dsolarsystem.net/nearby-stars.html?from=gallery) from Deep space, or select a nearby star in the Solar System explorer. A link such as `nearby-stars.html?lang=en&from=sky&focus=Sirius` preserves the original star on return. The new scripts, catalogue and chart styles load only on this route.

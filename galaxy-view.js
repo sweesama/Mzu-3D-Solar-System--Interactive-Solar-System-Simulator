@@ -1,0 +1,556 @@
+// A solar-centred catalogue projected on the ESA/Gaia map. The two artist's
+// views are separate from the published telescope fields. All assets here
+// are lazy, including the optional high-resolution version of the disc.
+import './sky-catalog.js?v=2026122202';
+import {words} from './galaxy-words.js?v=2026122203';
+
+const $=id=>document.getElementById(id);
+const stops=['overview','sun','edge','center'];
+const fields=['combo','hubble','spitzer','chandra','core'];
+const nebulae={OrionNebula:'orion-nebula',CrabNebula:'crab-nebula',CosmicCliffs:'cosmic-cliffs',CassiopeiaA:'cassiopeia-a'};
+const locales=['en','zh','pt','es'];
+const t=(key,value)=>(words[key]||window.NearbyWords[key])[locales.indexOf(SiteLanguage.read())].replace('{0}',()=>String(value));
+const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const ease=t=>t*t*(3-2*t);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const base='textures/galactic-center/';
+const plates={
+    face:'gaia-face.webp',detail:'gaia-detail.webp',edge:'gaia-edge.webp',
+    combo:'opo0928b.jpg',hubble:'opo0928e.jpg',spitzer:'opo0928d.jpg',chandra:'opo0928f.jpg',core:'heic1606a.jpg'
+};
+const credits={
+    combo:'NASA, ESA, SSC, CXC and STScI',
+    hubble:'NASA, ESA, Q.D. Wang (Univ. of Massachusetts, Amherst, USA) and STScI',
+    spitzer:'NASA, JPL-Caltech, E. Churchwell (University of Wisconsin, USA), SSC and STScI',
+    chandra:'NASA, CXC, D. Wang (University of Massachusetts, Amherst, USA) and STScI',
+    core:'NASA, ESA, and the Hubble Heritage Team (STScI/AURA) · NASA, ESA, T. Do and A. Ghez (UCLA), and V. Bajaj (STScI)'
+};
+const href=(url,label)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>';
+const media='https://www.esa.int/media/the-best-milky-way-map-by-gaia';
+const entry=(id)=>window.SkyCatalog.findSkyTarget(id);
+const centre=entry('GalacticCenter');
+// ESA's technical labelled plate has 5 kpc circles of radius 1/8 of
+// the map width. The view looks down from Galactic north, +Y at left.
+const widthLy=40000*3.26156;
+const sun={x:.5,y:.5+centre.ly/widthLy};
+const gc={x:.5,y:.5};
+const spots=Object.keys(nebulae).map(id=>{
+    const s=entry(id);
+    const [x,y]=NearbyScene.position(s.ra,s.dec,s.ly);
+    return {id,x:sun.x-y/widthLy,y:sun.y-x/widthLy,ly:s.ly};
+});
+// Approximate direction of Sgr A* in the small ESA/Hubble fields, using
+// the published image centres, orientation and angular spans. The three
+// single-instrument panoramas have exactly the same framing.
+const stripField={seconds:46.19,minutes:54,arcsec:15.62,angle:58.7,width:20.99,height:9.99};
+const fieldOf=band=>band==='core'
+    ?{seconds:40.22,deg:29,minutes:0,arcsec:31.04,angle:45,width:6.47,height:5.59}
+    :band==='combo'
+    ?{seconds:46.57,minutes:54,arcsec:50.03,angle:58.7,width:32.42,height:16.21}
+    :stripField;
+function anchor(band){
+    const field=fieldOf(band);
+    const ra=15*(17+45/60+field.seconds/3600);
+    const dec=-((field.deg||28)+field.minutes/60+field.arcsec/3600);
+    const north=(centre.dec-dec)*60;
+    const east=(centre.ra-ra)*Math.cos(dec*Math.PI/180)*60;
+    const a=field.angle*Math.PI/180;
+    return {
+        x:.5-(north*Math.sin(a)+east*Math.cos(a))/field.width,
+        y:.5+(-north*Math.cos(a)+east*Math.sin(a))/field.height
+    };
+}
+const icon=id=>'<svg><use href="#'+id+'"/></svg>';
+const tool=(id,label,symbol)=>'<button id="mw-'+id+'" class="round glass" data-mw-label="'+label+'">'+icon(symbol)+'</button>';
+const text=key=>'<span data-mw-t="'+key+'"></span>';
+const buttons=(keys,attr)=>keys.map(key=>'<button '+attr+'="'+key+'" data-mw-t="'+key+'"></button>').join('');
+const spotName=spot=>({
+    OrionNebula:['Orion Nebula','猎户座大星云','Nebulosa de Órion','Nebulosa de Orión'],
+    CrabNebula:['Crab Nebula','蟹状星云','Nebulosa do Caranguejo','Nebulosa del Cangrejo'],
+    CosmicCliffs:['Cosmic Cliffs','宇宙悬崖','Penhascos Cósmicos','Acantilados Cósmicos'],
+    CassiopeiaA:['Cassiopeia A','仙后座 A','Cassiopeia A','Casiopea A']
+})[spot.id][locales.indexOf(SiteLanguage.read())];
+
+export function createGalaxy(root,address){
+    root.innerHTML=`
+    <canvas id="mw-chart" tabindex="0" data-mw-label="hint"></canvas>
+    <div class="mw-vignette"></div>
+    <div class="heading">
+      <p class="mw-tag" id="mw-kind"></p>
+      <h1 id="mw-title"></h1>
+      <a id="mw-map-source" class="mw-credit" target="_blank" rel="noopener noreferrer">ESA/Gaia/DPAC, Stefan Payne-Wardenaar ↗</a>
+    </div>
+    <div id="mw-bands" class="mw-tabs glass" role="group" data-mw-label="bands">${buttons(fields,'data-band')}</div>
+    <div id="mw-markers"></div>
+    <div class="tools">
+      ${tool('plus','zoomIn','plus')}${tool('minus','zoomOut','minus')}
+      ${tool('labels','marks','rings')}${tool('reset','resetMap','reset')}
+    </div>
+    <div id="mw-status" role="status" hidden>
+       <span></span><button id="mw-retry-image" class="glass" data-mw-t="retry"></button>
+    </div>
+    <section id="mw-dock">
+      <div id="mw-story" aria-live="polite">
+        <p id="mw-overline" class="mw-tag"></p>
+        <h2 id="mw-place"></h2>
+        <p id="mw-copy"></p>
+        <a id="mw-image-source" class="mw-credit" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <div class="row">
+        <nav class="mw-tabs glass" data-mw-label="controls">${buttons(stops,'data-mw-stop')}</nav>
+        <button class="mw-action" id="mw-fly">${icon('ship')}<span></span></button>
+        <a class="mw-action" id="mw-visit" hidden>${text('open')} ↗</a>
+      </div>
+      <div id="mw-progress" hidden><div></div></div>
+    </section>
+    <aside><div id="mw-scale"></div><p data-mw-t="hint"></p></aside>
+    <dialog id="mw-notes" aria-labelledby="mw-info">
+       <form method="dialog"><h2 data-mw-t="info" id="mw-info"></h2><button class="glass round" data-mw-label="close">${icon('cross')}</button></form>
+       <article>
+         <p data-mw-t="mapInfo"></p><p data-mw-t="scaleInfo"></p>
+         <h3>ESA/Gaia/DPAC, Stefan Payne-Wardenaar</h3>
+         <div class="mw-links">
+           ${href(media,text('faceRef'))} ${href(media+'-labelled',text('ref'))} ${href(media+'-edge-on',text('edge'))}
+         </div>
+         <p>${text('adapted')} · ${href('https://creativecommons.org/licenses/by-sa/3.0/igo/','CC BY-SA 3.0 IGO')}</p>
+         <p>${href('https://arxiv.org/abs/1904.05721','GRAVITY Collaboration · 2019')}</p>
+         <h3 data-mw-t="bands"></h3><p data-mw-t="bandInfo"></p>
+         ${fields.map(key=>'<p>'+href('https://esahubble.org/images/'+plates[key].split('.')[0]+'/',text(key)+' · '+plates[key].split('.')[0])+' '+credits[key]+'</p>').join('')}
+         ${href('https://esahubble.org/copyright/','ESA/Hubble · CC BY 4.0')}
+       </article>
+    </dialog>`;
+    const canvas=$('mw-chart');
+    const ctx=canvas.getContext('2d',{alpha:false});
+    const status=$('mw-status');
+    const cache=new Map();
+    const marks=new Map();
+    const clickMap={solar:'sun',centerName:'center'};
+    for(const key of ['solar','centerName','perseus','carina','local','sgra',...Object.keys(nebulae)]){
+        const isSpot=Object.hasOwn(nebulae,key);
+        const button=!!clickMap[key]||isSpot;
+        const pin=document.createElement(button?'button':'div');
+        pin.className='mw-pin '+(isSpot?'mw-nebula':button?'mw-major':key==='sgra'?'mw-cross':'mw-arm');
+        pin.dataset.point=key;
+        pin.append(document.createElement('span'));
+        if(button)pin.onclick=()=>choose(clickMap[key]||'sun','combo',isSpot?key:'');
+        $('mw-markers').append(pin);marks.set(key,pin);
+    }
+    let stop='overview',band='combo',active=null,plate=null;
+    let triedDetail=false,open=false,showLabels=true,request=0,timer=0;
+    let camera={x:.5,y:.5,zoom:1},tween=null;
+    let flight='idle',elapsed=0,last=0,route=0,raf=0;
+    let number,retry,hits=[];
+    const mapMode=()=>stop==='overview'||stop==='sun';
+    const pathFor=key=>(key==='hubble'?'textures/observations/':base)+plates[key];
+    const ly=(d,key='ly')=>t(key,number.format(Math.round(d)));
+    const isStrip=key=>key==='hubble'||key==='spitzer'||key==='chandra';
+    const portrait=()=>innerWidth<680&&innerWidth<innerHeight;
+    function fetchPlate(key){
+        if(!cache.has(key)){
+            const image=new Image();
+            image.src=pathFor(key);
+            const record={image,ready:false};
+            record.promise=image.decode().then(()=>{
+                record.ready=true;
+                return image;
+            }).catch(e=>{cache.delete(key);throw e});
+            cache.set(key,record);
+        }
+        return cache.get(key).promise;
+    }
+    function detail(){
+        if(triedDetail||navigator.connection?.saveData||navigator.deviceMemory<=2)return;
+        triedDetail=true;
+        fetchPlate('detail').then(drawSoon).catch(()=>{}); // keep the small map on slow or limited connections
+    }
+    function translate(){
+        number=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:0});
+        root.querySelectorAll('[data-mw-t]').forEach(el=>el.textContent=t(el.dataset.mwT));
+        root.querySelectorAll('[data-mw-label]').forEach(el=>{
+            el.setAttribute('aria-label',t(el.dataset.mwLabel));
+            if(el.tagName==='BUTTON')el.title=t(el.dataset.mwLabel);
+        });
+        for(const [key,el] of marks){
+            const s=spots.find(p=>p.id===key);
+            el.firstChild.textContent=s?spotName(s):key==='sgra'?'Sgr A*':t(key);
+        }
+        if(!status.hidden)status.firstElementChild.textContent=t(retry?'failed':'loading');
+        labels();drawSoon();
+    }
+    function labels(){
+        measure=true;
+        const photo=stop==='center',flying=flight!=='idle';
+        root.dataset.stop=stop;
+        root.dataset.band=photo?band:'';
+        root.dataset.flight=flight;
+        root.dataset.point=active?.id||'';
+        $('mw-kind').textContent=t(photo?'plate':'model');
+        $('mw-title').textContent=t(photo?'centerName':'title');
+        $('mw-bands').hidden=!photo;
+        $('mw-map-source').hidden=photo;
+        $('mw-map-source').href=media+(stop==='edge'?'-edge-on':'');
+        const source=$('mw-image-source');
+        source.hidden=!photo;
+        if(photo){
+            source.href='https://esahubble.org/images/'+plates[band].split('.')[0]+'/';
+            source.textContent=credits[band]+' ↗';
+        }
+        $('mw-labels').setAttribute('aria-pressed',String(showLabels));
+        $('mw-labels').hidden=stop==='edge';
+        $('mw-story').setAttribute('aria-live',flight==='running'?'off':'polite');
+        root.querySelectorAll('[data-mw-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mwStop===stop)));
+        $('mw-bands').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.band===band)));
+        const key=photo?band:stop;
+        const field=fieldOf(band);
+        const lens=field.width+'′ × '+field.height+'′';
+        $('mw-overline').textContent=flying?t('travel'):active?t('distance',ly(active.ly)):
+            photo?lens:stop==='edge'?'ESA / GAIA':t('route')+'  ·  '+ly(centre.ly);
+        $('mw-place').textContent=flying?t('remaining',ly(centre.ly*(1-route))):active?spotName(active):t(key+'Title');
+        $('mw-copy').textContent=flying?t('travelText'):active?'':t(key+'Text');
+        $('mw-copy').hidden=!!active;
+        $('mw-fly').hidden=photo||!!active;
+        $('mw-fly').lastElementChild.textContent=t(flight==='running'?'pause':flight==='paused'?'resume':'fly');
+        $('mw-fly').querySelector('use').setAttribute('href',flight==='running'?'#pause':'#ship');
+        $('mw-progress').hidden=!flying;
+        $('mw-visit').hidden=!active;
+        if(active)$('mw-visit').href=nebulae[active.id]+'.html?from=galaxy&lang='+SiteLanguage.read();
+    }
+    // All cameras use fractions of the original, uncropped plate.
+    const mixView=(a,b,k)=>({x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),zoom:lerp(a.zoom,b.zoom,k)});
+    let w,h,dpr,ox,oy,px,py,blocks=[],measure=true;
+    function preset(){
+        if(stop==='sun')return {x:.49,y:.72,zoom:portrait()?4.7:4};
+        if(stop==='center'&&portrait())return {x:anchor(band).x-.035,y:.51,zoom:1};
+        return {x:.5,y:.5,zoom:1};
+    }
+    function resize(){
+        if(!open)return;
+        // Reframe when rotating a phone, leaving hand-zoomed maps untouched.
+        if(plate&&camera.zoom===1&&w&&w!==canvas.clientWidth&&!tween&&flight==='idle')camera=preset();
+        w=canvas.clientWidth;h=canvas.clientHeight;
+        dpr=Math.min(devicePixelRatio||1,2);
+        canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        ox=w*(portrait() ? .48:.53);
+        oy=h*(portrait() ? .465:.46);
+        measure=true;drawSoon();
+    }
+    function dimensions(){
+        const aspect=plate.naturalWidth/plate.naturalHeight;
+        const width=mapMode()?Math.min(w*1.13,h*1.29):
+            stop==='edge'?w*(portrait()?1.68:1.07):
+            Math.min(w*(portrait()?1.88:1.07),h*aspect*(portrait() ? .61:1.16));
+        px=width*camera.zoom;
+        py=px/aspect;
+    }
+    const project=p=>[ox+(p.x-camera.x)*px,oy+(p.y-camera.y)*py];
+    function measureBoxes(){
+        blocks=[...root.querySelectorAll('.heading,.tools,#mw-story,#mw-dock .row,#mw-bands,aside'),$('back'),$('switch-scale').parentElement]
+            .map(el=>el.getBoundingClientRect()).filter(r=>r.width);
+        for(const pin of marks.values()){
+            pin.hidden=false;
+            pin.size=[pin.offsetWidth,pin.offsetHeight];
+        }
+        measure=false;
+    }
+    // Put the labels around the actual coordinates. Leaders and rings are
+    // drawn on the chart, so moving the text never moves the data point.
+    function markers(){
+        if(measure)measureBoxes();
+        const occupied=blocks.slice(),visible=new Set();
+        hits=[];
+        function place(key,p,offsets,colour='#eaf7ff'){
+            const [x,y]=project(p);
+            if(x<4||y<4||x>w-4||y>h-4)return;
+            const pin=marks.get(key),[width,height]=pin.size;
+            const arm=pin.classList.contains('mw-arm');
+            const selected=active?.id===key;
+            if(pin.tagName==='BUTTON')hits.push({x,y,pin});
+            let box;
+            for(const [dx,dy] of offsets){
+                const left=dx===0?cap(x-width/2,6,w-width-6):x+dx-(dx<0?width:0);
+                const top=y+dy-height/2;
+                const right=left+width,bottom=top+height;
+                if(left<5||right>w-5||top<5||bottom>h-5)continue;
+                if(occupied.some(b=>right>b.left-3&&left<b.right+3&&bottom>b.top-3&&top<b.bottom+3))continue;
+                box={left,top,right,bottom};break;
+            }
+            if(!arm){
+                ctx.save();
+                ctx.strokeStyle=ctx.fillStyle=selected?'#ffdd96':colour;
+                ctx.shadowColor='#000';ctx.shadowBlur=5;
+                const r=key==='sgra'?10:selected?9:6;
+                if(box){
+                    const dx=cap(x,box.left,box.right)-x,dy=cap(y,box.top,box.bottom)-y;
+                    const dist=Math.hypot(dx,dy);
+                    ctx.globalAlpha=.7;ctx.beginPath();
+                    ctx.moveTo(x+r*dx/dist,y+r*dy/dist);ctx.lineTo(x+dx,y+dy);ctx.stroke();
+                }
+                ctx.globalAlpha=1;
+                ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.stroke();
+                if(key!=='sgra'){
+                    ctx.beginPath();ctx.arc(x,y,2.5,0,2*Math.PI);ctx.fill();
+                }
+                ctx.restore();
+            }
+            if(!box)return;
+            visible.add(key);occupied.push(box);
+            pin.hidden=false;
+            pin.style.transform='translate('+Math.round(box.left)+'px,'+Math.round(box.top)+'px)';
+            if(pin.tagName==='BUTTON')pin.setAttribute('aria-pressed',String(!!selected||key==='solar'&&stop==='sun'&&!active));
+        }
+        if(showLabels&&stop==='center')place('sgra',anchor(band),[[26,-25],[-26,-25],[26,25],[-26,25]]);
+        if(mapMode()&&(showLabels||flight!=='idle')){
+            const [x,y]=project(sun),[,end]=project(gc);
+            ctx.save();ctx.strokeStyle='#ffe2a2';ctx.shadowColor='#1d0f06';ctx.shadowBlur=4;
+            ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,end);
+            ctx.setLineDash([4,4]);ctx.stroke();
+            if(flight!=='idle'){
+                const current=lerp(y,end,route);
+                ctx.setLineDash([]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,current);ctx.stroke();
+                ctx.shadowBlur=13;ctx.shadowColor='#ffbd55';ctx.fillStyle='#fff3ca';
+                ctx.beginPath();ctx.arc(x,current,5,0,2*Math.PI);ctx.fill();
+            }
+            ctx.restore();
+            if(showLabels){
+                const nearby=stop==='sun'&&flight==='idle'&&!tween;
+                place('centerName',gc,[[30,-22],[-30,-22],[22,0],[-22,0]]);
+                place('solar',sun,[[-23,-20],[25,18],[-15,0],[15,0]],'#ffcf74');
+                if(nearby){
+                    const offsets={
+                        CassiopeiaA:[[17,22],[15,0],[12,-30],[12,43],[9,-25],[9,25]],
+                        CosmicCliffs:[[-20,-23],[-16,-42],[15,-20]],
+                        OrionNebula:[[19,19],[14,25],[0,31],[-18,19]],
+                        CrabNebula:[[20,26],[18,0],[-18,22],[0,32],[-21,26],[-28,21]]
+                    };
+                    const fallback=[[0,-40],[0,40],[16,-36],[-16,-36],[16,36],[-16,36],[13,64],[-13,64],[13,-64],[-13,-64],[0,72],[0,-72],[12,92],[-12,92]];
+                    for(const spot of spots)place(spot.id,spot,[...offsets[spot.id],...fallback],'#92e3ff');
+                }
+                if(stop==='overview'&&flight==='idle'&&w>560){
+                    place('perseus',{x:.30,y:.60},[[0,0]]);
+                    place('carina',{x:.69,y:.615},[[0,0]]);
+                    place('local',{x:.55,y:.74},[[0,0]]);
+                }
+            }
+        }
+        for(const [key,pin] of marks)pin.hidden=!visible.has(key);
+    }
+    function draw(){
+        dimensions();
+        ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+        const sharp=cache.get('detail');
+        const zoomed=mapMode()&&px*dpr>1900;
+        if(zoomed&&camera.zoom>1.65&&flight==='idle'&&!tween)detail();
+        const image=zoomed&&sharp?.ready?sharp.image:plate;
+        ctx.drawImage(image,ox-camera.x*px,oy-camera.y*py,px,py);
+        markers();
+        const scale=$('mw-scale');
+        scale.hidden=!mapMode();
+        if(mapMode()){
+            const distance=[20000,10000,5000,2000,1000,500].find(d=>d*px/widthLy<=166)||500;
+            scale.textContent='≈ '+ly(distance,'short');
+            scale.style.width=distance*px/widthLy+'px';
+        }
+    }
+    function drawSoon(){
+        if(open&&!raf)raf=requestAnimationFrame(frame);
+    }
+    function frame(time){
+        raf=0;
+        if(!open||!plate)return;
+        if(flight==='running')advance(time);
+        else if(tween){
+            const k=cap((time-tween.time)/tween.duration,0,1);
+            camera=mixView(tween.from,tween.to,ease(k));
+            if(k===1)tween=null;
+        }
+        draw();
+        if(tween||flight==='running')drawSoon();
+    }
+    function pause(){
+        if(flight!=='running')return;
+        flight='paused';labels();
+    }
+    function stopMotion(){
+        tween=null;
+        if(flight==='idle')return;
+        flight='idle';labels();
+    }
+    function reset(){
+        stopMotion();camera=preset();drawSoon();
+    }
+    // Only commit a view after its own image has decoded. Failed and stale
+    // requests must never apply a new caption to a previous telescope plate.
+    async function choose(next,field='combo',point='',pullBack=false){
+        const ticket=++request;
+        stopMotion();
+        clearTimeout(timer);
+        retry=null;status.hidden=true;
+        root.dataset.state='loading';
+        const key=next==='center'?field:next==='edge'?'edge':'face';
+        timer=setTimeout(()=>{
+            $('mw-retry-image').hidden=true;
+            status.firstElementChild.textContent=t('loading');
+            status.hidden=false;
+        },320);
+        let image;
+        try{image=await fetchPlate(key)}
+        catch{
+            if(ticket!==request)return false;
+            clearTimeout(timer);
+            root.dataset.state='error';
+            retry=()=>choose(next,field,point,pullBack);
+            status.firstElementChild.textContent=t('failed');
+            $('mw-retry-image').hidden=false;
+            status.hidden=false;
+            return false;
+        }
+        if(ticket!==request||!open)return false;
+        clearTimeout(timer);
+        status.hidden=true;
+        const match=plate&&stop==='center'&&next==='center'&&isStrip(band)&&isStrip(field)&&field!==band;
+        const animate=!reduced.matches&&(pullBack||plate===image&&stop!==next);
+        plate=image;stop=next;band=field;
+        active=spots.find(p=>p.id===point)||null;
+        if(!match){
+            if(pullBack)camera={...sun,zoom:5};
+            if(animate)tween={from:camera,to:preset(),time:performance.now(),duration:pullBack?1450:800};
+            else camera=preset();
+        }
+        root.dataset.state='ready';
+        address(active?.id||stop,band);
+        labels();drawSoon();
+        return true;
+    }
+    let departure;
+    $('mw-fly').onclick=async()=>{
+        if(flight==='running'){pause();return}
+        if(flight==='idle'){
+            if(!mapMode()||!plate||root.dataset.state!=='ready'){
+                if(!await choose('overview'))return;
+            }
+            tween=null;
+            elapsed=route=0;
+            departure=camera;
+            // The flight ends on this plate. Request it only on departure.
+            fetchPlate('combo').catch(()=>{});
+        }
+        last=performance.now();flight='running';
+        labels();drawSoon();
+    };
+    function advance(time){
+        const previous=elapsed;
+        elapsed+=Math.max(0,time-last);
+        last=time;
+        const duration=9500;
+        const k=cap(elapsed/duration,0,1);
+        route=ease(cap((k-.18)/.82,0,1));
+        const start={...sun,zoom:3.65};
+        if(!reduced.matches){
+            if(k<.18)camera=mixView(departure,start,ease(k/.18));
+            else camera={x:.5,y:lerp(sun.y,gc.y,route),zoom:1.47+2.18*(2*route-1)**2};
+        }else camera={x:.5,y:.59,zoom:1.2};
+        if(Math.floor(elapsed/125)!==Math.floor(previous/125)||k===1){
+            $('mw-place').textContent=t('remaining',ly(centre.ly*(1-route)));
+        }
+        $('mw-progress').firstElementChild.style.transform='scaleX('+k+')';
+        if(k===1)choose('center');
+    }
+    const points=new Map();
+    let tap;
+    function pick(x,y){
+        let best=null,limit=18;
+        for(const hit of hits){
+            const d=Math.hypot(x-hit.x,y-hit.y);
+            if(d<limit){limit=d;best=hit.pin}
+        }
+        return best;
+    }
+    function panZoom(factor,x=ox,y=oy,dx=0,dy=0){
+        if(!plate)return;
+        stopMotion();dimensions();
+        const zoom=cap(camera.zoom*factor,.64,mapMode()?12:6);
+        const ratio=camera.zoom/zoom;
+        camera={
+            x:cap(camera.x+((x-ox)*(1-ratio)-dx)/px,.05,.95),
+            y:cap(camera.y+((y-oy)*(1-ratio)-dy)/py,.05,.95),zoom
+        };
+        drawSoon();
+    }
+    canvas.onwheel=e=>{
+        e.preventDefault();panZoom(Math.exp(-cap(e.deltaY*(e.deltaMode ? .05 : .0018),-.35,.35)),e.clientX,e.clientY);
+    };
+    canvas.onpointerdown=e=>{
+        if(e.button!==0||points.size>=2)return;
+        tap=points.size?null:pick(e.clientX,e.clientY);
+        canvas.setPointerCapture(e.pointerId);
+        points.set(e.pointerId,e);
+    };
+    canvas.onpointermove=e=>{
+        const a=points.get(e.pointerId);
+        if(!a){
+            if(e.pointerType==='mouse')canvas.style.cursor=pick(e.clientX,e.clientY)?'pointer':'';
+            return;
+        }
+        if(tap&&Math.hypot(e.clientX-a.clientX,e.clientY-a.clientY)<6)return;
+        tap=null;
+        points.set(e.pointerId,e);
+        const other=[...points.values()].find(p=>p!==e);
+        if(!other){
+            panZoom(1,ox,oy,e.clientX-a.clientX,e.clientY-a.clientY);
+        }else{
+            const distance=p=>Math.max(2,Math.hypot(other.clientX-p.clientX,other.clientY-p.clientY));
+            panZoom(distance(e)/distance(a),(e.clientX+other.clientX)/2,(e.clientY+other.clientY)/2,
+                (e.clientX-a.clientX)/2,(e.clientY-a.clientY)/2);
+        }
+    };
+    canvas.onpointerup=e=>{
+        if(tap&&points.has(e.pointerId)&&pick(e.clientX,e.clientY)===tap)tap.click();
+        tap=null;points.delete(e.pointerId);
+    };
+    canvas.onlostpointercapture=canvas.onpointercancel=e=>{tap=null;points.delete(e.pointerId)};
+    $('mw-plus').onclick=()=>panZoom(1.36);
+    $('mw-minus').onclick=()=>panZoom(1/1.36);
+    $('mw-reset').onclick=reset;
+    $('mw-labels').onclick=()=>{
+        showLabels=!showLabels;labels();drawSoon();
+    };
+    $('mw-retry-image').onclick=()=>retry?.();
+    root.querySelectorAll('[data-mw-stop]').forEach(el=>el.onclick=()=>choose(el.dataset.mwStop));
+    root.querySelectorAll('[data-band]').forEach(el=>el.onclick=()=>choose('center',el.dataset.band));
+    document.addEventListener('keydown',e=>{
+        if(!open||$('mw-notes').open||e.ctrlKey||e.metaKey||e.altKey)return;
+        const shifts={ArrowRight:[-38,0],ArrowLeft:[38,0],ArrowDown:[0,-38],ArrowUp:[0,38]};
+        if(Object.hasOwn(shifts,e.key))panZoom(1,ox,oy,...shifts[e.key]);
+        else if(e.key==='='||e.key==='+')panZoom(1.33);
+        else if(e.key==='-')panZoom(1/1.33);
+        else if(e.key==='Escape')reset();
+        else return;
+        e.preventDefault();
+    });
+    window.addEventListener('resize',resize);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+    return {
+        translate,
+        show(view,field,fromLocal){
+            hits=[];plate=null;
+            root.dataset.state='loading';
+            for(const pin of marks.values())pin.hidden=true;
+            open=true;
+            const id=Object.hasOwn(nebulae,view)?view:'';
+            const next=id?'sun':stops.includes(view)?view:'overview';
+            const band=next==='center'&&fields.includes(field)?field:'combo';
+            translate();resize();
+            choose(next,band,id,fromLocal&&next==='overview');
+        },
+        suspend(){
+            open=false;request++;
+            clearTimeout(timer);
+            stopMotion();points.clear();
+            cancelAnimationFrame(raf);raf=0;
+            $('mw-notes').close();
+        },
+        help(){pause();$('mw-notes').showModal()}
+    };
+}

@@ -7,6 +7,7 @@ const casa = body.dataset.target === 'CassiopeiaA';
 const platePath = casa ? 'textures/casa.jpg' : 'textures/crab3d_xray.jpg';
 const words = {
     home: ['Solar System','太阳系','Sistema Solar','Sistema Solar'],
+    galaxy: ['Milky Way map','银河系地图','Mapa da Via Láctea','Mapa de la Vía Láctea'],
     name: ['Crab Nebula','蟹状星云','Nebulosa do Caranguejo','Nebulosa del Cangrejo'],
     where: ['Taurus  ·  About 6,500 light-years away','金牛座　·　距地球约 6,500 光年','Touro  ·  A cerca de 6.500 anos-luz','Tauro  ·  A unos 6500 años luz'],
     sources: ['About this view','模型与资料来源','Sobre esta visão','Acerca de esta vista'],
@@ -49,7 +50,19 @@ const words = {
     photoError: ['Image unavailable. Try again later.','暂时无法加载观测图，请稍后再试。','Imagem indisponível. Tente mais tarde.','Imagen no disponible. Inténtalo más tarde.']
 };
 if(casa) Object.assign(words,window.CassiopeiaLabels);
-if(new URLSearchParams(location.search).get('from')==='gallery'){
+const viewerId = body.dataset.target || 'CrabNebula';
+const query = new URLSearchParams(location.search);
+const fromGallery = query.get('from') === 'gallery';
+const fromGalaxy = query.get('from') === 'galaxy';
+const returnHref = lang => {
+    if(!fromGalaxy)return './?deep=1';
+    const params = new URLSearchParams({from:'gallery',view:'galaxy',stop:viewerId,lang});
+    return './nearby-stars.html?' + params.toString();
+};
+if(fromGalaxy){
+    words.home=words.galaxy;
+    $('home').href=returnHref(SiteLanguage.read());
+}else if(fromGallery){
     words.home=['Deep space','深空探索','Galeria','Galería'];
     $('home').href='./?deep=1';
 }
@@ -68,6 +81,7 @@ function renderLabels() {
 }
 SiteLanguage.bind('lang-toggle',lang=>{
     locale = ['en','zh','pt','es'].indexOf(lang);
+    if(fromGalaxy)$('home').href=returnHref(lang);
     document.title = t('name') + (casa?' · Cas A':' · M1');
     document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
     document.querySelectorAll('[data-label]').forEach(el=>{

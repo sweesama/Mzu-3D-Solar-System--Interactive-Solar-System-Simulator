@@ -2,6 +2,7 @@
 // and illustrative depth visible in every locale.
 window.NurseryLabels = {
     gallery:['Deep space','深空探索','Galeria','Galería'],
+    galaxy:['Milky Way map','银河系地图','Mapa da Via Láctea','Mapa de la Vía Láctea'],
     home:['Solar System','太阳系','Sistema Solar','Sistema Solar'],
     info:['Data and interpretation','数据与模拟说明','Dados e interpretação','Datos e interpretación'],
     loading:['Opening the observation…','正在打开观测图…','Abrindo a imagem…','Abriendo la imagen…'],

@@ -1,6 +1,10 @@
 // Labels keyed by SiteLanguage.read(), in en, zh, pt-BR, es order.
 window.NearbyWords={
     title:['Nearby stars','近邻恒星','Estrelas próximas','Estrellas cercanas'],
+    galaxy:['Milky Way','银河系','Via Láctea','Vía Láctea'],
+    galaxyInfo:['About the Milky Way map','银河系地图说明','Sobre o mapa da Via Láctea','Sobre el mapa de la Vía Láctea'],
+    galaxyWait:['Opening the Milky Way…','正在打开银河系地图…','Abrindo a Via Láctea…','Abriendo la Vía Láctea…'],
+    reload:['Reload','刷新','Recarregar','Recargar'],
     back:['Deep space','深空探索','Espaço profundo','Espacio profundo'],
     sky:['Star map','星图','Mapa celeste','Mapa estelar'],
     sun:['Sun','太阳','Sol','Sol'],

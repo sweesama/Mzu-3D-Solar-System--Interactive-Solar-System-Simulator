@@ -27,7 +27,7 @@ const renderText=()=>{
 if(!window.NearbyCatalog?.stars?.length||!window.NearbyScene||!canvas.getContext('2d',{alpha:false})){
     body.dataset.scene='error';
     $('error').hidden=false;
-    for(const el of document.querySelectorAll('.heading,.tools,#journey,aside,#find,#help'))el.hidden=true;
+    for(const el of document.querySelectorAll('.heading,.tools,#journey,aside,#find,#help,#switch-scale'))el.hidden=true;
     SiteLanguage.bind('lang-toggle',renderText);
     return;
 }
@@ -81,7 +81,7 @@ function blend(a,b,t){
         center:mix(a.center,b.center,t)
     };
 }
-function redraw(){if(!frame&&!document.hidden)frame=requestAnimationFrame(draw)}
+function redraw(){if(!frame&&!document.hidden&&body.dataset.view!=='galaxy')frame=requestAnimationFrame(draw)}
 function aim(view,now=false){
     animation=null;
     if(now||reduced.matches)Object.assign(camera,view);
@@ -96,6 +96,7 @@ function labelBounds(){
 }
 function draw(now){
     frame=0;
+    if(body.dataset.view==='galaxy')return;
     if(animation){
         const u=cap((now-animation.start)/700,0,1);
         Object.assign(camera,blend(animation.from,animation.to,ease(u)));
@@ -247,7 +248,7 @@ $('query').onkeydown=e=>{
         $('results').querySelector('button:enabled')?.click();
     }
 };
-$('help').onclick=()=>{pause();$('notes').showModal()};
+$('help').onclick=()=>{if(body.dataset.view==='galaxy'){galaxy?.help();return}pause();$('notes').showModal()};
 for(const [title,url] of [
     ...Object.values(sources).map(s=>[s.name,s.url]),
     ['HYG · CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'],
@@ -306,7 +307,7 @@ canvas.addEventListener('wheel',e=>{
     e.preventDefault();zoom(Math.exp(-cap(e.deltaY,-200,200)*.002));
 },{passive:false});
 document.addEventListener('keydown',e=>{
-    if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(body.dataset.view==='galaxy'||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return;
     if(e.key==='/')$('find').click();
     else if(e.key==='+'||e.key==='=')zoom(1.3);
     else if(e.key==='-')zoom(1/1.3);
@@ -320,12 +321,86 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else redraw()});
 window.addEventListener('resize',()=>{scene.resize();measure=true;redraw()});
+// The two scales share a page. Leave the local camera and a paused route
+// intact when opening the Galaxy, including browser Back/Forward navigation.
+let galaxy,loading,scaleRequest=0;
+const centerEntry=params.get('focus')==='GalacticCenter'&&params.get('from')==='sky';
+function scaleLabels(){
+    const large=body.dataset.view==='galaxy';
+    $('switch-scale').querySelector('span').textContent=t(large?'title':'galaxy');
+    $('switch-scale').setAttribute('aria-label',t(large?'title':'galaxy'));
+    $('switch-scale').title=t(large?'title':'galaxy');
+    if(centerEntry){
+        $('back').href='./?focus=GalacticCenter';
+        $('back').querySelector('span').textContent=t('sky');
+    }
+    $('back').setAttribute('aria-label',$('back').querySelector('span').textContent);
+    $('help').setAttribute('aria-label',t(large?'galaxyInfo':'help'));
+    $('help').title=t(large?'galaxyInfo':'help');
+    if(large){
+        document.title=t('galaxy')+' · 3D Solar System';
+        galaxy?.translate();
+    }
+}
+function setAddress(isGalaxy,push=false,stop='overview',band='combo'){
+    const url=new URL(location.href);
+    for(const k of ['view','stop','band'])url.searchParams.delete(k);
+    if(isGalaxy){
+        url.searchParams.set('view','galaxy');
+        if(stop!=='overview')url.searchParams.set('stop',stop);
+        if(stop==='center'&&band!=='combo')url.searchParams.set('band',band);
+    }
+    if(String(url)!==location.href)history[push?'pushState':'replaceState'](history.state,'',url);
+}
+async function changeScale(large,push=false){
+    const ticket=++scaleRequest;
+    if(push)setAddress(large,true);
+    const url=new URL(location.href);
+    if(!large){
+        galaxy?.suspend();
+        body.dataset.view='nearby';
+        document.title=t('title')+' · 3D Solar System';
+        $('mw-loading').hidden=true;
+        $('milky').hidden=true;
+        $('find').hidden=false;
+        scaleLabels();
+        scene.resize();measure=true;redraw();
+        return;
+    }
+    pause();
+    body.dataset.view='galaxy';
+    $('find').hidden=true;
+    $('mw-retry').hidden=true;
+    $('mw-wait').textContent=t('galaxyWait');
+    $('mw-loading').hidden=!!galaxy;
+    scaleLabels();
+    try{
+        loading??=import('./galaxy-view.js?v=2026122203');
+        const api=await loading;
+        if(ticket!==scaleRequest)return;
+        galaxy??=api.createGalaxy($('milky'),(stop,band)=>setAddress(true,false,stop,band));
+        $('milky').hidden=false;
+        $('mw-loading').hidden=true;
+        galaxy.show(url.searchParams.get('stop'),url.searchParams.get('band'),push);
+    }catch(e){
+        if(ticket!==scaleRequest)return;
+        console.warn('Galaxy view',e.message);
+        $('mw-loading').hidden=false;
+        $('mw-wait').textContent=t('error');
+        $('mw-retry').hidden=false;
+    }
+}
+$('switch-scale').onclick=()=>changeScale(body.dataset.view!=='galaxy',true);
+$('mw-retry').onclick=()=>location.reload();
+window.addEventListener('popstate',()=>changeScale(new URL(location.href).searchParams.get('view')==='galaxy'));
 SiteLanguage.bind('lang-toggle',()=>{
     formatter=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:2});
     renderText();
     if(fromSky)$('back').querySelector('span').textContent=t('sky');
     update();
     if($('library').open)search();
+    scaleLabels();
 });
 body.dataset.scene='ready';
+changeScale(params.get('view')==='galaxy');
 })();

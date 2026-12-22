@@ -45,7 +45,8 @@
 #deep-sky #deep-map:hover,#deep-sky .deep-link:hover{color:#fff}
 #deep-content{overflow-y:auto;overscroll-behavior:contain;padding:var(--pad);scrollbar-width:thin;scrollbar-color:#385077 transparent}
 .deep-features,.deep-photos{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.deep-nearby-card{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:90px;margin-bottom:14px;padding:14px 22px;border:1px solid #7d9dcf55;border-radius:15px;text-decoration:none;background:radial-gradient(circle at 78% 48%,#3c679a99 0 1px,transparent 2px),radial-gradient(circle at 68% 25%,#d9eaffaa 0 1px,transparent 2px),radial-gradient(circle at 91% 70%,#90c4f788 0 1.5px,transparent 2.5px),linear-gradient(110deg,#091a30,#0c1322 54%,#17294b)}
+.deep-space-routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.deep-nearby-card{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:90px;padding:14px 22px;border:1px solid #7d9dcf55;border-radius:15px;text-decoration:none;background:radial-gradient(circle at 78% 48%,#3c679a99 0 1px,transparent 2px),radial-gradient(circle at 68% 25%,#d9eaffaa 0 1px,transparent 2px),radial-gradient(circle at 91% 70%,#90c4f788 0 1.5px,transparent 2.5px),linear-gradient(110deg,#091a30,#0c1322 54%,#17294b)}
 .deep-nearby-card::before{content:"";position:absolute;z-index:-1;inset:-55%;background:radial-gradient(ellipse at 85% 50%,transparent 0 35%,#6a9dd622 36% 36.5%,transparent 37% 48%,#7eaef411 48.5% 49%,transparent 49.5%);transform:rotate(-12deg);pointer-events:none}
 .deep-nearby-card:hover{border-color:#b2d4ff99;background-color:#132b4a}
 .deep-nearby-copy{display:grid;gap:4px;min-width:0}
@@ -54,6 +55,17 @@
 .deep-nearby-copy>span:last-child{color:#c9d8ed;font-size:13px}
 .deep-nearby-arrow{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid #a9c9f177;border-radius:50%;font-size:21px;color:#dcecff;transition:transform .25s ease,background .25s ease}
 .deep-nearby-card:hover .deep-nearby-arrow{transform:translate(3px,-2px);background:#2d4b70}
+.deep-galaxy-card{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:90px;padding:14px 18px;border:1px solid #a993665c;border-radius:15px;text-decoration:none;background:radial-gradient(circle at 78% 37%,#fff0bdcc 0 1px,transparent 2px),radial-gradient(circle at 67% 67%,#d89d6db0 0 1px,transparent 2px),linear-gradient(110deg,#251b1a,#121526 55%,#302345)}
+.deep-galaxy-card::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(95deg,#111020 3%,#171320da 46%,#14132144),url('textures/galactic-center/gaia-face.webp') right -52px center/275px auto no-repeat;pointer-events:none}
+.deep-galaxy-card:hover{border-color:#e7c184ad;background-color:#3b2931}
+.deep-galaxy-copy{display:grid;gap:4px;min-width:0}
+.deep-galaxy-kicker{color:#f2c687;font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.06em}
+.deep-galaxy-copy strong{font-size:clamp(19px,2.1vw,25px);line-height:1.2;letter-spacing:-.02em}
+.deep-galaxy-copy>span:last-child{color:#e5d4cd;font-size:13px}
+.deep-galaxy-arrow{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid #e8c69288;border-radius:50%;font-size:21px;color:#ffe4b3;transition:transform .25s ease,background .25s ease}
+.deep-galaxy-card:hover .deep-galaxy-arrow{transform:translate(3px,-2px);background:#5a3f45}
+.deep-galaxy-link{display:inline-flex;align-items:center;justify-content:center;width:max-content;margin-top:10px;padding:9px 14px;border-radius:22px;border:1px solid #e7c08088;background:#2a2030;color:#ffe1a6;text-decoration:none;font-size:13px;font-weight:600}
+.deep-galaxy-link:hover{background:#49344b;color:#fff}
 .deep-feature,.deep-tile{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:start;justify-content:end;border-radius:15px;text-align:left;min-width:0}
 .deep-feature{min-height:202px;background:#02040a;padding:22px;box-shadow:0 0 0 1px #83abde3d}
 .deep-preview,.deep-feature::before,.deep-tile::before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
@@ -115,8 +127,17 @@
     #deep-sky .deep-locate,#deep-sky .deep-fly{font-size:12px;min-height:38px}
     #deep-sky .deep-feature h3{margin-top:5px;font-size:21px}
     .deep-distance{font-size:12px}
-    .deep-nearby-card{min-height:90px;margin-bottom:10px;padding:12px 16px;gap:10px}
+    .deep-nearby-card{min-height:90px;padding:12px 16px;gap:10px}
     .deep-nearby-copy strong{font-size:20px}
     .deep-nearby-copy>span:last-child{font-size:12px}
+    .deep-space-routes{gap:8px;margin-bottom:10px}
+    .deep-galaxy-card{min-height:90px;padding:12px 14px;gap:8px}
+    .deep-galaxy-copy strong{font-size:20px}
+    .deep-galaxy-copy>span:last-child{font-size:12px}
+}
+@media(max-width:680px){
+    .deep-space-routes{grid-template-columns:1fr}
+    .deep-nearby-card,.deep-galaxy-card{padding:11px 14px;min-height:84px;gap:8px}
+    .deep-galaxy-link{max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){.deep-tile .deep-preview{transition:none}}

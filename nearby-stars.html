@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#050913">
 <title>Nearby stars · 3D Solar System</title>
 <link rel="stylesheet" href="site-language.css">
-<link rel="stylesheet" href="nearby-stars.css?v=2026122202">
+<link rel="stylesheet" href="nearby-stars.css?v=2026122203">
+<link rel="stylesheet" href="galaxy-view.css?v=2026122203">
 </head>
 <body translate="no">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,6 +29,7 @@
   <header>
     <a class="glass" id="back" href="./?deep=1"><svg><use href="#left"/></svg><span></span></a>
     <div class="row">
+      <button id="switch-scale" class="glass"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M4 8q3-5 10-5M20 16q-3 5-10 5"/></svg><span></span></button>
       <button id="find" class="glass" data-label="find"><svg><use href="#magnify"/></svg><span data-t="find"></span></button>
       <button id="help" class="round glass" data-label="help"><svg><use href="#info"/></svg></button>
       <button class="glass" id="lang-toggle">EN</button>
@@ -66,6 +68,8 @@
   </aside>
   <p id="error" role="status" hidden data-t="error"></p>
 </main>
+<section id="milky" aria-labelledby="mw-title" hidden></section>
+<div id="mw-loading" role="status" hidden><p id="mw-wait"></p><button id="mw-retry" class="glass" data-t="reload" hidden></button></div>
 <dialog id="library" aria-labelledby="search-title">
   <form method="dialog"><h2 id="search-title" data-t="find"></h2><button class="glass round" data-label="close"><svg><use href="#cross"/></svg></button></form>
   <input id="query" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" data-label="placeholder">
@@ -85,8 +89,8 @@
 <noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
 <script src="site-language.js"></script>
 <script src="nearby-catalog.js?v=2026122202"></script>
-<script src="nearby-labels.js?v=2026122202"></script>
-<script src="nearby-scene.js?v=2026122202"></script>
-<script src="nearby-stars.js?v=2026122202"></script>
+<script src="nearby-labels.js?v=2026122203"></script>
+<script src="nearby-scene.js?v=2026122203"></script>
+<script src="nearby-stars.js?v=2026122203"></script>
 </body>
 </html>

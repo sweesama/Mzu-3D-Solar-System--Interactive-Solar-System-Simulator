@@ -35,7 +35,12 @@ const words={
     nearbyTitle:['Nearby stars','近邻恒星','Estrelas próximas','Estrellas cercanas'],
     nearbySubtitle:['Fly between stars and compare distances','从太阳出发，测量恒星之间的距离','Viaje entre estrelas e compare distâncias','Viaja entre estrellas y compara distancias'],
     nearbyRange:['Within 30 light-years of the Sun','距离太阳 30 光年以内','Até 30 anos-luz do Sol','Hasta 30 años luz del Sol'],
-    nearbyOpen:['Open nearby-star map','打开近邻恒星地图','Abrir mapa de estrelas próximas','Abrir mapa estelar cercano']
+    nearbyOpen:['Open nearby-star map','打开近邻恒星地图','Abrir mapa de estrelas próximas','Abrir mapa estelar cercano'],
+    galaxyTitle:['Milky Way map','银河系地图','Mapa da Via Láctea','Mapa de la Vía Láctea'],
+    galaxySubtitle:['Find the Sun and fly to the Galactic Center','找到太阳，飞向银河系中心','Localize o Sol e voe até o centro galáctico','Encuentra el Sol y vuela al centro galáctico'],
+    galaxyRange:['ESA / Gaia · Artist’s view','ESA / Gaia · 科学示意图','ESA / Gaia · Ilustração','ESA / Gaia · Ilustración'],
+    galaxyOpen:['Open Milky Way map','打开银河系地图','Abrir mapa da Via Láctea','Abrir mapa de la Vía Láctea'],
+    galaxyCenter:['Explore the Galactic Center','探索银河系中心','Explorar o centro galáctico','Explorar el centro galáctico']
 };
 const t=key=>words[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())]||words[key][0];
 const local=value=>typeof value==='string'?value:value[SiteLanguage.read()]||value.en;
@@ -102,6 +107,11 @@ function nearbyHref(from='gallery',focus='') {
     if(focus)query.set('focus',focus);
     return 'nearby-stars.html?'+query;
 }
+function galaxyHref(from='gallery',stop='') {
+    const query=new URLSearchParams({view:'galaxy',lang:SiteLanguage.read(),from});
+    if(stop)query.set('stop',stop);
+    return 'nearby-stars.html?'+query;
+}
 function nearbyCard() {
     const link=element('a','deep-nearby-card');
     link.href=nearbyHref();
@@ -114,6 +124,20 @@ function nearbyCard() {
     );
     link.append(copy,element('span','deep-nearby-arrow','↗'));
     link.addEventListener('click',()=>trackExperienceEvent('nearby_stars_open',{source:'deep-sky-gallery'}));
+    return link;
+}
+function galaxyCard() {
+    const link=element('a','deep-galaxy-card');
+    link.href=galaxyHref();
+    link.setAttribute('aria-label',t('galaxyOpen'));
+    const copy=element('span','deep-galaxy-copy');
+    copy.append(
+        element('span','deep-galaxy-kicker',t('galaxyRange')),
+        element('strong','',t('galaxyTitle')),
+        element('span','',t('galaxySubtitle'))
+    );
+    link.append(copy,element('span','deep-galaxy-arrow','↗'));
+    link.addEventListener('click',()=>trackExperienceEvent('galaxy_map_open',{source:'deep-sky-gallery'}));
     return link;
 }
 let restore,top=0;
@@ -132,7 +156,9 @@ function galleryPage(){
         card.append(preview(item),tag,title,element('p','deep-distance',distance(item)),buttons);
         features.appendChild(card);
     }
-    contents.append(nearbyCard(),features);
+    const routes=element('div','deep-space-routes');
+    routes.append(nearbyCard(),galaxyCard());
+    contents.append(routes,features);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
     bar.append(element('h3','',t('photos')),credits);
@@ -179,6 +205,12 @@ function details(item,origin){
         const status=element('p','deep-caption',local(data.processing));
         image.addEventListener('error',()=>{status.textContent=OBSERVATION_LABELS[SiteLanguage.read()].failure});
         contents.append(image,line,status,credit(item.id));
+        if(item.id==='GalacticCenter'){
+            const center=element('a','deep-galaxy-link',t('galaxyCenter')+' →');
+            center.href=galaxyHref('gallery','center');
+            center.addEventListener('click',()=>trackExperienceEvent('galaxy_map_open',{source:'galactic-center-photo'}));
+            contents.append(center);
+        }
         trackExperienceEvent('deep_sky_photo',{object_name:item.id});
     }else{
         contents.append(element('p','deep-caption',t('cropped')));

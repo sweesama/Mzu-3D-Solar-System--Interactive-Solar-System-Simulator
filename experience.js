@@ -897,6 +897,20 @@ function fillSkyObjectInfo(item) {
         nearby.addEventListener('click',()=>trackExperienceEvent('nearby_stars_open',{source:'sky-info',object_name:item.id}));
         actionsEl.appendChild(nearby);
     }
+    if (item.id === 'GalacticCenter') {
+        const galaxy=document.createElement('a');
+        galaxy.className='info-mini-btn info-galaxy-cta';
+        const galaxyLabels={
+            zh:'进入银河系地图 · 探索银心',
+            pt:'Abrir o mapa da Via Láctea · centro galáctico',
+            es:'Abrir el mapa de la Vía Láctea · centro galáctico',
+            en:'Open the Milky Way map · Galactic Center'
+        };
+        galaxy.textContent=galaxyLabels[SiteLanguage.read()]||galaxyLabels.en;
+        galaxy.href='nearby-stars.html?'+new URLSearchParams({view:'galaxy',stop:'center',lang:SiteLanguage.read(),from:'sky',focus:'GalacticCenter'});
+        galaxy.addEventListener('click',()=>trackExperienceEvent('galaxy_map_open',{source:'sky-info',object_name:item.id}));
+        actionsEl.appendChild(galaxy);
+    }
     const backBtn = document.createElement('button');
     backBtn.type = 'button';
     backBtn.className = 'info-mini-btn';
