@@ -1304,7 +1304,9 @@ self.onmessage = function(e) {
         }
 
         function overviewURL(url) {
-            return url.replace('textures/', 'textures/overview/').replace(/\.\w+$/, '.webp');
+            const preview = url.replace('textures/', 'textures/overview/').replace(/\.\w+$/, '.webp');
+            // Keep cached 1024px previews from masking the smaller dwarf maps.
+            return preview.endsWith('_fictional.webp') ? preview + '?v=512' : preview;
         }
 
         // Keep samplers stable when replacing the two Earth overlay maps.

@@ -44,6 +44,11 @@ run(async (browser, baseURL) => {
     assert.ok(overview.bytes < 1000000, 'Keep the startup model/texture payload under 1 MB');
     const maps = new Set(resources.filter(url=>url.startsWith('/textures/overview/')));
     assert.equal(maps.size,15,'Preview all planet maps on startup');
+    const dwarfMaps = await page.evaluate(() => ['Ceres','Eris','Haumea','Makemake'].map(name => {
+      const image = findCelestialObject(name).mesh.material.map.image;
+      return [image.naturalWidth, image.naturalHeight, new URL(image.src).search];
+    }));
+    for (const map of dwarfMaps) assert.deepEqual(map,[512,256,'?v=512'],'Expected a fresh 512px dwarf preview');
     assert.deepEqual(resources.filter(url=>/^\/textures\/(?:2k_(?:earth|mars|venus|mercury|jupiter|saturn\.|uranus|neptune|makemake|ceres|haumea|eris)|pluto_)/.test(url)),[]);
     const batches = await page.evaluate(()=>scene.children.filter(o=>o.name==='Belt batch').map(o=>o.count));
     assert.ok(batches.length && batches.length<=10 && batches.some(Boolean),'Belt should render using shared instance buffers');
