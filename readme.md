@@ -124,6 +124,16 @@ Run `node scripts/check-orbit-solver.cjs`, `node scripts/check-observation-photo
 
 Open `/?deep=1` or select **Deep space** from the explorer. Eleven targets have telescope images and clickable star-map markers. Four cards open interactive scenes for two star-forming regions and two supernova remnants. Only the gallery requests its WebP cards. Run `node scripts/build-deep-sky-previews.cjs` after changing a source plate and `node scripts/check-deep-sky.cjs` to test the gallery, languages, map and deferred loading.
 
+### Nearby stars
+
+Open [the local stellar map](https://www.3dsolarsystem.net/nearby-stars.html?from=gallery) from Deep space, or select a nearby star in the Solar System explorer. A link such as `nearby-stars.html?lang=en&from=sky&focus=Sirius` preserves the original star on return. The new scripts, catalogue and chart styles load only on this route.
+
+The 10, 20 and 30 light-year filters use distance from the Sun. Select a star and fly to it, then select a second destination to measure their separation. Rings are parallel to the Galactic plane and centred on the Sun. Star positions use catalogue coordinates and distances in a common Cartesian frame. A flight moves along a straight segment with compressed time. Marker size, spectral colour and the camera motion are illustrative. There is no proper-motion extrapolation. BSC5 directions and the existing Gaia background are visual references only.
+
+The sample includes 132 catalogue entries selected from [David Nash’s HYG 4.1](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT). The 30 light-year map combines Alpha Centauri A and B into a single marker at A. It also includes the Sun. The sample is selective and some multiple systems are represented by the primary. The generated [catalogue](nearby-catalog.js) includes translated names, a Gliese/Hipparcos selection and two revised distances. The data is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The parallax of Proxima Centauri is taken from [Gaia via SIMBAD](https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=Proxima+Centauri). Alpha Cen A and B share the orbital distance from [Akeson et al. 2021, Table 8](https://arxiv.org/abs/2104.10086).
+
+Regenerate with `node scripts/build-nearby-catalog.cjs path/to/hygdata_v41.csv`. Run `node scripts/check-nearby-catalog.cjs` to verify cross-identifications and coordinates, then `node scripts/check-nearby-stars.cjs` for desktop, touch, language, search and flight tests.
+
 ### Orion and the Cosmic Cliffs
 
 Use `orion-nebula.html` to compare the [Hubble mosaic](https://esahubble.org/images/heic0601a/) with the [VISTA near-infrared view](https://www.eso.org/public/images/eso1006a/). In `cosmic-cliffs.html`, compare the [Webb NIRCam composite](https://esawebb.org/images/weic2205a/) with the [molecular hydrogen view](https://esawebb.org/images/carinanebula3/). The Cliffs in NGC 3324 have a distinct marker from the wide view of the Carina Nebula (NGC 3372).

@@ -127,6 +127,7 @@ run(async (browser, baseURL) => {
     await context.route('**/*', route => {
         const url = new URL(route.request().url());
         if (url.origin !== baseURL) return route.abort();
+        if (/\/nearby-[^/]+\.(?:js|css)$/.test(url.pathname)) errors.push('Unexpected nearby map request '+url.pathname);
         if (DEEP_ASSET.test(url.pathname)) deepRequests.push(url.pathname);
         return route.continue();
     });
@@ -141,6 +142,12 @@ run(async (browser, baseURL) => {
 
     await openGallery(page);
     mark('gallery open');
+    const nearbyLink = page.locator('#deep-sky .deep-nearby-card');
+    assert.equal(await nearbyLink.count(), 1, 'nearby-star map card missing');
+    const nearbyUrl = new URL(await nearbyLink.getAttribute('href'), page.url());
+    assert.equal(nearbyUrl.pathname, '/nearby-stars.html');
+    assert.equal(nearbyUrl.searchParams.get('lang'), 'en');
+    assert.equal(nearbyUrl.searchParams.get('from'), 'gallery');
     const previewInfo = await page.locator('#deep-sky img.deep-preview').evaluateAll(images => images.map(image => image.getAttribute('src')));
     assert.equal(previewInfo.length, 11, 'gallery should preview eleven targets');
     assert.deepEqual(new Set(previewInfo.map(src => src.split('/').pop().replace(/\.webp$/i, ''))), new Set(EXPECTED_IDS));
@@ -196,6 +203,7 @@ run(async (browser, baseURL) => {
         await openGallery(page);
         assert.match(await page.locator('#deep-title').innerText(), titlePatterns[language], `${language} gallery title missing`);
         assert.equal(await page.locator('#deep-sky [data-id]').count(), 11, `${language} gallery lost a target`);
+        assert.match(await page.locator('#deep-sky .deep-nearby-card').innerText(), language === 'zh' ? /太阳附近恒星|近邻恒星/ : language === 'pt' ? /Estrelas próximas/ : /Estrellas cercanas/);
     }
     await closeGallery(page);
 

@@ -107,6 +107,8 @@ assert.ok(skyCatalog.STARS.length >= 400, 'Bright star catalog must include majo
 const sirius = skyCatalog.findSkyTarget('天狼星');
 assert.ok(sirius && sirius.en === 'Sirius' && Math.abs(sirius.ly - 8.6) < 0.2, 'Sirius bilingual lookup and distance must match Hipparcos');
 const proxima = skyCatalog.findSkyTarget('Proxima Centauri');
+assert.equal(skyCatalog.findSkyTarget('Toliman').ly,skyCatalog.findSkyTarget('AlphaCentauriA').ly, 'Use a common system distance for Alpha Cen A and B');
+assert.equal(skyCatalog.STARS.reduce((a,b)=>a.ly<b.ly?a:b).id,'ProximaCentauri','Proxima is the closest star to the Sun');
 assert.ok(proxima && Math.abs(proxima.ly - 4.25) < 0.05, 'Proxima Centauri must sit at ~4.25 light-years');
 assert.equal(skyCatalog.search('射手座')[0].id, 'Sgr', 'Common Chinese zodiac alias must resolve to Sagittarius');
 assert.equal(skyCatalog.search('土卫六', [{ displayName: 'Titan', type: 'Moon' }])[0].id, 'Titan', 'Chinese moon search must match Titan');

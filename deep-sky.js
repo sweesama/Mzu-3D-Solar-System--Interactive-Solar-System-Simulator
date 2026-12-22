@@ -31,7 +31,11 @@ const words={
     back:['Back to gallery','返回图库','Voltar à galeria','Volver a la galería'],
     ly:['light-years','光年','anos-luz','años luz'],
     cropped:['Previews are cropped. Select an image to see the full field.','缩略图为局部取景，打开可查看完整观测图。','As prévias são recortes. Abra uma imagem para ver o campo inteiro.','Las vistas previas son recortes. Abre una imagen para ver el campo completo.'],
-    mapHint:['Select a blue ring on the star map to explore.','点选星图上的蓝色圆环，查看深空天体。','Toque em um círculo azul no mapa para explorar.','Toca un círculo azul en el mapa para explorar.']
+    mapHint:['Select a blue ring on the star map to explore.','点选星图上的蓝色圆环，查看深空天体。','Toque em um círculo azul no mapa para explorar.','Toca un círculo azul en el mapa para explorar.'],
+    nearbyTitle:['Nearby stars','近邻恒星','Estrelas próximas','Estrellas cercanas'],
+    nearbySubtitle:['Fly between stars and compare distances','从太阳出发，测量恒星之间的距离','Viaje entre estrelas e compare distâncias','Viaja entre estrellas y compara distancias'],
+    nearbyRange:['Within 30 light-years of the Sun','距离太阳 30 光年以内','Até 30 anos-luz do Sol','Hasta 30 años luz del Sol'],
+    nearbyOpen:['Open nearby-star map','打开近邻恒星地图','Abrir mapa de estrelas próximas','Abrir mapa estelar cercano']
 };
 const t=key=>words[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())]||words[key][0];
 const local=value=>typeof value==='string'?value:value[SiteLanguage.read()]||value.en;
@@ -93,6 +97,25 @@ function launch(item) {
     link.addEventListener('click',()=>trackExperienceEvent('deep_sky_3d',{object_name:item.id}));
     return link;
 }
+function nearbyHref(from='gallery',focus='') {
+    const query=new URLSearchParams({lang:SiteLanguage.read(),from});
+    if(focus)query.set('focus',focus);
+    return 'nearby-stars.html?'+query;
+}
+function nearbyCard() {
+    const link=element('a','deep-nearby-card');
+    link.href=nearbyHref();
+    link.setAttribute('aria-label',t('nearbyOpen'));
+    const copy=element('span','deep-nearby-copy');
+    copy.append(
+        element('span','deep-nearby-kicker',t('nearbyRange')),
+        element('strong','',t('nearbyTitle')),
+        element('span','',t('nearbySubtitle'))
+    );
+    link.append(copy,element('span','deep-nearby-arrow','↗'));
+    link.addEventListener('click',()=>trackExperienceEvent('nearby_stars_open',{source:'deep-sky-gallery'}));
+    return link;
+}
 let restore,top=0;
 function galleryPage(){
     const contents=$('deep-content');
@@ -109,7 +132,7 @@ function galleryPage(){
         card.append(preview(item),tag,title,element('p','deep-distance',distance(item)),buttons);
         features.appendChild(card);
     }
-    contents.append(features);
+    contents.append(nearbyCard(),features);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
     bar.append(element('h3','',t('photos')),credits);

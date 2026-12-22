@@ -104,8 +104,14 @@ const STAR_OVERRIDES = {
         storyEn: 'The closest star to our Solar System — a dim red dwarf hosting an Earth-sized planet (Proxima b), yet too faint to see with the unaided eye.',
         storyZh: '离太阳系最近的恒星邻居！它是一颗暗淡的红矮星，拥有一颗地球大小的行星，但因本身太暗，肉眼无法直接看见。'
     },
+    // Use the AB orbital parallax, not separate single-star solutions for
+    // this close binary (Akeson et al. 2021, Table 8, 750.81 mas).
+    // https://arxiv.org/pdf/2104.10086
+    71681: {
+        zh: '南门二B', aliases: ['南门二 B', '半人马座α2', 'Alpha Centauri B', '半人马座α B'], ly: 3261.56 / 750.81
+    },
     71683: {
-        en: 'Alpha Centauri A', zh: '南门二', aliases: ['Rigil Kentaurus', 'Alpha Centauri', '半人马座α'], ly: 4.344, temp: 5790, rSun: 1.22,
+        en: 'Alpha Centauri A', zh: '南门二', aliases: ['Rigil Kentaurus', 'Alpha Centauri', '半人马座α'], ly: 3261.56 / 750.81, temp: 5790, rSun: 1.22,
         storyEn: 'A close twin of our Sun in the nearest bright star system, forming a triple system with Toliman and Proxima Centauri.',
         storyZh: '距离太阳系最近的亮星系统，主星大小和温度都与太阳极为相似，与伴星和比邻星组成三合星系统。'
     },

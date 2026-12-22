@@ -882,6 +882,21 @@ function fillSkyObjectInfo(item) {
             actionsEl.appendChild(conBtn);
         }
     }
+    if (item.kind === 'star' && Number.isFinite(Number(item.ly)) && Number(item.ly) <= 30 && item.id) {
+        const nearby=document.createElement('a');
+        nearby.className='info-mini-btn info-nearby-cta';
+        const lang=SiteLanguage.read();
+        const nearbyLabels={
+            zh:'在近邻恒星地图中查看',
+            pt:'Ver no mapa de estrelas próximas',
+            es:'Ver en el mapa de estrellas cercanas',
+            en:'View in nearby-star map'
+        };
+        nearby.textContent=nearbyLabels[lang] || nearbyLabels.en;
+        nearby.href='nearby-stars.html?'+new URLSearchParams({lang,from:'sky',focus:item.id});
+        nearby.addEventListener('click',()=>trackExperienceEvent('nearby_stars_open',{source:'sky-info',object_name:item.id}));
+        actionsEl.appendChild(nearby);
+    }
     const backBtn = document.createElement('button');
     backBtn.type = 'button';
     backBtn.className = 'info-mini-btn';

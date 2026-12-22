@@ -16,6 +16,8 @@ scripts/browser-test-server.cjs
 scripts/build-sandbox-maps.cjs
 scripts/build-overview.cjs
 scripts/build-deep-sky-previews.cjs
+scripts/build-nearby-catalog.cjs
+scripts/nearby-names.json
 scripts/build-cassiopeia.cjs
 scripts/check-*.cjs
 scripts/generate-language-pages.cjs
