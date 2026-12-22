@@ -1,4 +1,4 @@
-import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122207';
+import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122208';
 import {LY_AU as LY} from './zoom-orbits.js?v=2026122207';
 import {t} from './zoom-words.js?v=2026122207';
 (function () {
@@ -183,6 +183,10 @@ import {t} from './zoom-words.js?v=2026122207';
     const epoch=new Date((jd-2440587.5)*86400000);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const source=query.get('from');
+    const host=window.frameElement?.id==='scale-viewport'?window.frameElement:null;
+    function publish(){
+        host?.dispatchEvent(new Event('scalechange'));
+    }
     const m33=query.get('stop')==='triangulum'||query.get('focus')==='TriangulumGalaxy';
     const focus=m33?'TriangulumGalaxy':query.get('focus')||'';
     // M33 and M31 share the same scale. Keep the original eight stops and
@@ -205,7 +209,10 @@ import {t} from './zoom-words.js?v=2026122207';
         url.searchParams.set('jd',jd.toFixed(6));
         if(!calendar)url.searchParams.set('calendar','off');
         scene.save(url);
-        if(url.href!==location.href)history.replaceState(history.state,'',url);
+        if(url.href!==location.href){
+            history.replaceState(history.state,'',url);
+            publish();
+        }
     }
     function remember(){
         clearTimeout(pendingSave);
@@ -226,7 +233,8 @@ import {t} from './zoom-words.js?v=2026122207';
             path='local-group.html';name='group';p.set('from','gallery');
             if(groupNames.includes(focus))p.set('target',focus);
         }else if(solarNames.includes(focus))p.set('focus',focus);
-        if(name==='solar'&&calendar)p.set('date',epoch.toISOString());
+        if(name==='gallery'&&solarNames.includes(focus))p.set('focus',focus);
+        if((name==='solar'||name==='gallery')&&calendar)p.set('date',epoch.toISOString());
         const back=document.querySelector('.cosmic-home');
         back.href=path+'?'+p;
         back.lastElementChild.textContent=zoomed?t(name):label('brand');
@@ -244,8 +252,10 @@ import {t} from './zoom-words.js?v=2026122207';
             scene.save(u);
             p.set('from','zoom');
             p.set('zp',progress.toFixed(7));
-            if(m33)p.set('zfocus',focus);
-            if(calendar)p.set('zjd',jd.toFixed(6));
+            if(['solar','gallery','nearby','galaxy','group'].includes(source))p.set('zfrom',source);
+            if(focus)p.set('zfocus',focus.slice(0,64));
+            p.set('zjd',jd.toFixed(6));
+            if(!calendar)p.set('zcalendar','off');
             if(u.searchParams.has('labels'))p.set('zl','off');
             for(const [src,key] of [['yaw','zy'],['tilt','zt']])if(u.searchParams.has(src))p.set(key,u.searchParams.get(src));
             if(target==='nearby'||target.startsWith('nearby:')){
@@ -523,7 +533,10 @@ import {t} from './zoom-words.js?v=2026122207';
             if(press&&press.pointerId===e.pointerId){
                 const hit=scene.pick(e.clientX,e.clientY);
                 if(typeof hit==='number')setStop(hit);
-                else if(hit){pause();updateUrl();location.href=destination(hit)}
+                else if(hit){
+                    pause();updateUrl();
+                    (host?parent:window).location.assign(new URL(destination(hit),location.href));
+                }
                 else if(!zoomed)togglePlay();
                 else pause();
             }
@@ -535,6 +548,11 @@ import {t} from './zoom-words.js?v=2026122207';
         byId('zoom-reset').onclick=()=>{pause();scene.reset();updateUrl()};
         byId('zoom-labels').onclick=()=>{scene.toggle();updateUrl()};
         document.addEventListener('keydown',e=>{
+            if(host&&e.key==='Escape'&&!document.querySelector('dialog[open]')){
+                e.preventDefault();
+                host.dispatchEvent(new Event('scalereturn'));
+                return;
+            }
             if(!zoomed||e.metaKey||e.altKey||e.ctrlKey||document.querySelector('dialog[open]')||e.target.matches('input,select'))return;
             if(e.key==='ArrowLeft')step(-1);
             else if(e.key==='ArrowRight')step(1);
@@ -602,7 +620,29 @@ import {t} from './zoom-words.js?v=2026122207';
         if(query.has('progress')&&Number.isFinite(Number(query.get('progress'))))
             progress=clamp(Number(query.get('progress')));
         // An incoming link is a preview, not a completed passport activity.
-        window.SiteLanguage.bind('lang-toggle',()=>{render(true);resizeCanvas()});
+        if(host){
+            // Only this same-origin host has a live solar scene to return to.
+            // All other destinations keep their own top-level address/history.
+            for(const link of document.querySelectorAll('a:not([target])'))link.target='_parent';
+            document.querySelector('.cosmic-home').addEventListener('click',e=>{
+                if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+                e.preventDefault();
+                host.dispatchEvent(new Event('scalereturn'));
+            });
+            host.atlas={
+                anchor:scene.anchor,
+                // The short approach to the heliopause is a preview. It must
+                // never record a passport visit or replace the shared link.
+                approachStart(pixels){
+                    if(!pixels)return 0;
+                    const span=spanAt(4/7)*scene.anchor().outerRadius/pixels;
+                    return clamp(positionAt(span)*7-3);
+                },
+                approach(t){progress=(3+t)/7;render(t===1)},
+                suspend(){clearTimeout(pendingSave);stopMotion();journeyExit('return')}
+            };
+        }
+        window.SiteLanguage.bind('lang-toggle',()=>{render(true);resizeCanvas();publish()});
         document.body.dataset.scene='ready';
     }
 

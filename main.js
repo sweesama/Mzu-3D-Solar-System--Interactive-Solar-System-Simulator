@@ -106,6 +106,7 @@
         let _sunOcclusionFrame = 0;
         let _sunOcclusionVisible = true;
         let isTransitioningCamera = false;
+        let activeScaleFlight = false;
         const ORBIT_SPEED_MULTIPLIER = 2.5; // 与 animate() 中的轨道速度倍率保持一致
         const ARTISTIC_SPIN_MULTIPLIER = 2;
 
@@ -699,6 +700,17 @@ self.onmessage = function(e) {
             }, { passive: true });
             controls.addEventListener('start', () => { isOrbitDragging = true; });
             controls.addEventListener('end', () => { isOrbitDragging = false; });
+            // Offer a deliberate continuation at the OrbitControls limit.
+            // Camera tweens and the initial overview must never trigger it.
+            let atEdge = false;
+            controls.addEventListener('change', () => {
+                if (!isOrbitDragging && !atEdge) return;
+                const limit = controls.maxDistance * (atEdge ? .92 : .998);
+                const show = camera.position.distanceToSquared(controls.target) >= limit * limit;
+                if (show === atEdge) return;
+                atEdge = show;
+                document.body.classList.toggle('at-scale-edge', show);
+            });
 
             window.SolarTimeline?.setup();
             const focusName = pageParameters.get('focus');
@@ -4219,6 +4231,70 @@ self.onmessage = function(e) {
             ];
         }
 
+        // Render the hand-off through a second camera. Tracking, controls,
+        // the saved guide inset and the calendar all stay on the live camera.
+        window.beginScaleFlight = function () {
+            if (activeScaleFlight || !renderer || !controls || !sun || window.SolarJourney?.active()) return null;
+            const eye = camera.clone();
+            const arc = new THREE.Spherical();
+            const outer = findCelestialObject('Neptune')?.orbitRadius;
+            const focalLength = () => innerHeight * camera.zoom / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+            const outerRadius = outer * focalLength() / camera.position.length();
+            const direction = new THREE.Vector3();
+            const centre = new THREE.Vector3();
+            const end = new THREE.Quaternion();
+            const enabled = controls.enabled;
+            controls.enabled = false;
+            const render = view => {
+                if (starfieldObject) starfieldObject.position.copy(view.position);
+                renderer.render(scene, view);
+            };
+            function draw(t, aim) {
+                if (!activeScaleFlight || document.hidden) return;
+                const earth = aim.body === 'Earth';
+                const body = earth ? findCelestialObject('Earth')?.mesh : sun;
+                if (!body) return;
+                body.getWorldPosition(centre);
+                direction.subVectors(camera.position, centre);
+                const start = direction.length();
+                if (!start) return;
+                const width = innerWidth, height = innerHeight;
+                const radius = getWorldRadius(body, earth ? 1 : sunRadiusVisual);
+                const focal = focalLength();
+                // Match the globe for an Earth approach. For an outward
+                // flight, align Neptune's orbit since the Sun is a symbol
+                // on the atlas. Turn towards a pole without flipping sides.
+                let finish = radius * Math.hypot(1, focal / aim.radius);
+                if (!earth) {
+                    if (outer) finish = outer * focal / aim.outerRadius;
+                    finish = Math.max(start, finish);
+                    arc.setFromVector3(direction);
+                    arc.phi = THREE.MathUtils.lerp(arc.phi, direction.y < 0 ? Math.PI - .14 : .14, t);
+                    direction.setFromSpherical(arc);
+                }
+                eye.position.copy(centre).addScaledVector(direction, Math.pow(finish / start, t));
+                eye.near = Math.min(camera.near, radius * .1);
+                eye.zoom = camera.zoom;
+                const inset = camera.view?.enabled ? camera.view : null;
+                eye.setViewOffset(width, height,
+                    THREE.MathUtils.lerp(inset?.offsetX || 0, width * (.5 - aim.x), t),
+                    THREE.MathUtils.lerp(inset?.offsetY || 0, height * (.5 - aim.y), t),
+                    width, height);
+                eye.lookAt(centre);
+                end.copy(eye.quaternion);
+                eye.quaternion.copy(camera.quaternion).slerp(end, Math.min(1, t * 1.6));
+                render(eye);
+            }
+            function restore() {
+                activeScaleFlight = false;
+                controls.enabled = enabled;
+                clock.getDelta();
+                if (!document.hidden) render(camera);
+            }
+            activeScaleFlight = true;
+            return { draw, restore, outerRadius };
+        };
+
         function selectObject(tempObj, data, { source = 'canvas-selection', duration = 1500 } = {}) {
                     // 点到的是点击辅助球或屏幕标记时，换成它代表的真正天体（镜头距离按天体本身大小算）
                     if (data?.type === 'Asteroid' && !data.simulated) {
@@ -4460,7 +4536,7 @@ self.onmessage = function(e) {
         }
 
         function onPointerUp(event) { // Updated to show more specific data
-            if (window.SolarJourney?.active() || (renderer && event.target !== renderer.domElement)) return;
+            if (activeScaleFlight || window.SolarJourney?.active() || (renderer && event.target !== renderer.domElement)) return;
             // Ignore if it's a drag (10px tolerance)
             const deltaX = Math.abs(event.clientX - pointerDownPosition.x);
             const deltaY = Math.abs(event.clientY - pointerDownPosition.y);
@@ -4727,9 +4803,9 @@ self.onmessage = function(e) {
                 animationFrameId = null;
                 return;
             }
-            // A modal gallery covers the scene. Avoid spending GPU time
-            // behind it or counting these frames as a low-quality device.
-            if (document.getElementById('deep-sky')?.open) {
+            // Modal views own their own rendering. Consume the elapsed time
+            // without advancing or continuously rendering the covered scene.
+            if (activeScaleFlight || document.getElementById('deep-sky')?.open) {
                 performanceSampleStartedAt = performanceSampleFrames = 0;
                 clock.getDelta();
                 animationFrameId = requestAnimationFrame(animate);

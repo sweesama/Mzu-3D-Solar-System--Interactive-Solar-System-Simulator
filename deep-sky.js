@@ -60,6 +60,8 @@ const words={
     journeyRange:['Continuous cosmic scale','连续宇宙尺度','Escala cósmica contínua','Escala cósmica continua'],
     journeyTitle:['Earth → Andromeda','地球 → 仙女座','Terra → Andrômeda','Tierra → Andrómeda'],
     journeySubtitle:['Eight stops from our planet to a galaxy','从我们的星球到一个星系 · 八个节点','Oito paradas do nosso planeta a uma galáxia','Ocho paradas desde nuestro planeta hasta una galaxia'],
+    outward:['Zoom out to space','拉远看宇宙','Ver o Universo','Ver el universo'],
+    outwardTitle:['Zoom out from the Solar System to the heliopause','从太阳系拉远至日球层顶','Afaste-se do Sistema Solar até a heliopausa','Aléjate del sistema solar hasta la heliopausa'],
     journeyOpen:['Open the cosmic scale journey','打开宇宙尺度之旅','Abrir a viagem pela escala cósmica','Abrir el viaje por la escala cósmica']
 };
 const t=key=>words[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())]||words[key][0];
@@ -140,18 +142,37 @@ function localGroupHref(from='gallery',target='') {
 }
 function cosmicJourneyHref(from='gallery') {
     const query=new URLSearchParams({view:'zoom',from,lang:SiteLanguage.read()});
-    if(from==='solar'){
-        const focus=window.CURRENT_FOCUS;
-        if(journeyPlanets.has(focus))query.set('focus',focus);
-        const timeline=window.SolarTimeline;
-        const instant=timeline?.active?.() ? Number(timeline.time?.()) : NaN;
-        const date=Number.isFinite(instant) ? new Date(instant) : null;
-        const jd=date&&!Number.isNaN(date.getTime()) ? window.SkyEphemeris?.julianDate?.(date) : NaN;
-        if(Number.isFinite(jd)&&jd>=1721425.5&&jd<=2817152.5)query.set('jd',String(Number(jd.toFixed(6))));
-    }
+    const focus=window.CURRENT_FOCUS;
+    if(journeyPlanets.has(focus))query.set('focus',focus);
+    const timeline=window.SolarTimeline;
+    const instant=timeline?.active?.() ? Number(timeline.time?.()) : NaN;
+    const date=Number.isFinite(instant) ? new Date(instant) : null;
+    const jd=date&&!Number.isNaN(date.getTime()) ? window.SkyEphemeris?.julianDate?.(date) : NaN;
+    if(Number.isFinite(jd)&&jd>=1721425.5&&jd<2817152.5)query.set('jd',String(Number(jd.toFixed(6))));
     return new URL('/cosmic-journey.html',location.href).pathname+'?'+query;
 }
+// Keep real links for sharing, new tabs and browsers without modal dialogs.
+const launchers=[];
+if(solarJourneyLink){
+    const group=element('div','scale-entries');
+    const guide=$('sky-hub-guide');
+    guide.before(group);
+    group.append(guide);
+    for(const id of ['scale-launch','scale-edge']){
+        const link=element('a','deep-launch');
+        link.id=id;
+        link.translate=false;
+        link.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6M4 4l4 4m8 0 4-4m0 16-4-4m-8 0-4 4"/></svg><span></span>';
+        launchers.push(link);
+        (id==='scale-launch'?group:body).append(link);
+    }
+}
 function refreshSolarJourneyLink(){
+    for(const link of launchers){
+        link.href=journeyHref(link,'solar');
+        link.title=t('outwardTitle');
+        link.querySelector('span').textContent=t('outward');
+    }
     if(solarJourneyLink)solarJourneyLink.href=cosmicJourneyHref('solar');
 }
 function journeyCard(){
@@ -165,10 +186,7 @@ function journeyCard(){
         element('span','',t('journeySubtitle'))
     );
     link.append(copy,element('span','deep-journey-arrow','↗'));
-    link.addEventListener('click',()=>{
-        link.href=cosmicJourneyHref();
-        trackExperienceEvent('cosmic_journey_open',{source:'deep-sky-gallery'});
-    });
+    bindJourney(link,'gallery');
     return link;
 }
 function nearbyCard() {
@@ -315,13 +333,17 @@ function open(){
     if(gallery.open)return;
     top=0;
     restore=null;
+    renderGallery();
+    gallery.showModal();
+    $('deep-content').scrollTop=0;
+    trackExperienceEvent('deep_sky_open');
+}
+function renderGallery(){
+    gallery.dataset.lang=SiteLanguage.read();
     $('deep-close').setAttribute('aria-label',OBSERVATION_LABELS[SiteLanguage.read()].close);
     $('deep-map').textContent=t('map');
     $('deep-back').setAttribute('aria-label',t('back'));
     galleryPage();
-    gallery.showModal();
-    $('deep-content').scrollTop=0;
-    trackExperienceEvent('deep_sky_open');
 }
 $('sky-hub-open').onclick=$('sky-hub-guide').onclick=open;
 $('deep-close').onclick=()=>gallery.close();
@@ -346,11 +368,31 @@ function update(){
     $('sky-hub-open').setAttribute('aria-label',t('title'));
     $('sky-hub-guide').querySelector('span').textContent=t('title');
     refreshSolarJourneyLink();
+    if(gallery.open&&gallery.dataset.lang!==SiteLanguage.read())renderGallery();
 }
-if(solarJourneyLink)solarJourneyLink.addEventListener('click',()=>{
-    refreshSolarJourneyLink();
-    trackExperienceEvent('cosmic_journey_open',{source:'solar-home'});
-},{capture:true});
+function journeyHref(link,from){
+    return cosmicJourneyHref(from)+(launchers.includes(link)?'&stop=heliopause':'');
+}
+function bindJourney(link,from){
+    const refresh=()=>{link.href=journeyHref(link,from)};
+    link.addEventListener('contextmenu',refresh);
+    link.addEventListener('pointerdown',refresh);
+    link.addEventListener('click',refresh,{capture:true});
+    link.dataset.journey=from;
+}
+if(solarJourneyLink){
+    for(const link of [solarJourneyLink,...launchers])bindJourney(link,'solar');
+}
+document.addEventListener('click',event=>{
+    const link=event.target.closest?.('a[data-journey]');
+    if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    trackExperienceEvent('cosmic_journey_open',{source:link.dataset.journey==='gallery'?'deep-sky-gallery':'solar-home'});
+    if(!gallery.showModal||window.self!==window.top||body.classList.contains('embed-mode')||window.SolarJourney?.active())return;
+    const url=new URL(link.href);
+    if(url.origin!==location.origin||url.pathname!=='/cosmic-journey.html')return;
+    event.preventDefault();
+    import('./scale-flight.js?v=2026122208').then(module=>module.enter(url)).catch(()=>location.assign(url));
+});
 new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 update();
 if(new URLSearchParams(location.search).get('deep')==='1'&&!document.body.classList.contains('embed-mode')){

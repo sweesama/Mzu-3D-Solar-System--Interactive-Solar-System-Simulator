@@ -27,10 +27,13 @@ window.ZoomNavigation=(()=>{
             const n=Number(params.get(key));
             if(params.has(key)&&Number.isFinite(n)&&min<=n&&n<=max)q.set(name,String(n));
         }
-        if(params.get('zfocus')==='TriangulumGalaxy')q.set('focus','TriangulumGalaxy');
+        const from=params.get('zfrom'),focus=params.get('zfocus');
+        if(['solar','gallery','nearby','galaxy','group'].includes(from))q.set('from',from);
+        if(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(focus||''))q.set('focus',focus);
+        if(params.get('zcalendar')==='off')q.set('calendar','off');
         if(params.get('zl')==='off')q.set('labels','off');
         // Keep the original entry point even if the user changed languages.
-        if(previous){
+        if(previous&&!params.has('zfrom')){
             for(const key of ['from','focus','jd','calendar']){
                 if(previous.searchParams.has(key))q.set(key,previous.searchParams.get(key));
             }

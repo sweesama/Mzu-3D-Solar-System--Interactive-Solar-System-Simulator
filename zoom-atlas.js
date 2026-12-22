@@ -160,8 +160,19 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
         ctx.strokeStyle=colour;ctx.lineWidth=1;ctx.setLineDash([3,5]);
         ctx.beginPath();ctx.arc(x,y,size,0,tau);ctx.stroke();ctx.setLineDash([]);
     }
+    function symbolRadius(id){
+        const [km,minimum]=bodies[id];
+        return Math.max(km/AU_KM*scale,minimum*clamp(Math.min(w,h)/550,.66,1.18));
+    }
+    // Match the live 3D view to the actual centre and apparent radius of the
+    // Earth or Sun on this viewport. Both are in CSS pixels before DPR scaling.
+    function anchor(){
+        const body=progress===0?'Earth':'Sun';
+        const [x,y]=project(snapshot[body].p);
+        const radius=symbolRadius(body)*(body==='Sun'?.75:1);
+        return {body,x:x/w,y:y/h,radius,outerRadius:hypot(...snapshot.Neptune.p)*scale};
+    }
     function drawSolar(){
-        const viewSize=Math.min(w,h);
         if(span>.0008&&span<.21)ellipse(snapshot.Moon.orbit,'#99b8df77');
         if(span>.025&&span<2200){
             for(const id of Object.keys(snapshot)){
@@ -207,13 +218,13 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
         const ordered=Object.keys(bodies).sort((a,b)=>
             dot(snapshot[a].p,basis.axis)-dot(snapshot[b].p,basis.axis));
         for(const id of ordered){
-            const [km,minRadius,tint]=bodies[id];
+            const tint=bodies[id][2];
             const p=project(snapshot[id].p);
             const d=hypot(...snapshot[id].p)*scale;
             const moon=id==='Moon';
             const opacity=id==='Sun'?1:moon?tween(10,30,.00257*scale):tween(9,27,d);
             if(!opacity)continue;
-            const size=Math.max(km/AU_KM*scale,minRadius*clamp(viewSize/550,.66,1.18));
+            const size=symbolRadius(id);
             if(!inside(p,size*2))continue;
             const [x,y]=p;
             ctx.globalAlpha=opacity;
@@ -228,6 +239,8 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
                     mark(bodyKey(id),p,size,id==='Earth'||id==='Neptune'?1:4,moon?1:id==='Earth'?0:id==='Neptune'?3:null);
             }
         }
+        // A partially faded planet must not dim all the labels after it.
+        ctx.globalAlpha=1;
     }
     function drawStars(){
         const extent=span/LY;
@@ -480,7 +493,7 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
     }
     $('zoom-labels').setAttribute('aria-pressed',String(labels));
     loadBackdrop();
-    return {resize,pick,turn,save,
+    return {resize,pick,turn,save,anchor,
         draw(p,layout=false){progress=p;if(layout)measure();paint()},
         reset(){yaw=pitch=0;schedule()},
         toggle(){labels=!labels;$('zoom-labels').setAttribute('aria-pressed',String(labels));schedule()}

@@ -1,4 +1,10 @@
 (function exposeSiteAnalytics(root, factory) {
+    // The scale viewer runs inside the live simulator. The host owns page
+    // navigation and web vitals, and can relay the atlas's usual events.
+    if (root?.frameElement?.id === 'scale-viewport' && root.parent.SiteAnalytics) {
+        root.SiteAnalytics = root.parent.SiteAnalytics;
+        return;
+    }
     const analytics = factory(root);
     if (typeof module === 'object' && module.exports) module.exports = analytics;
     if (root) root.SiteAnalytics = analytics;
