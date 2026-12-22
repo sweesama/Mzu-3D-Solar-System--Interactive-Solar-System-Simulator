@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
     <title>Cosmic Scale Journey | From Earth to Andromeda</title>
     <meta name="description" content="Travel through the scale of space, from Earth and the Solar System to the Milky Way and Andromeda, with distances explained in an interactive visual journey.">
     <meta name="robots" content="index, follow">
@@ -12,13 +12,43 @@
     <link rel="stylesheet" href="site-language.css">
     <link rel="stylesheet" href="orbit-progress.css">
     <link rel="stylesheet" href="cosmic-journey.css?v=2026122101">
+    <link rel="stylesheet" href="cosmic-zoom.css?v=2026122205">
     <script src="analytics.js?v=2026122103"></script>
 </head>
 <body class="cosmic-page">
-    <header class="cosmic-top">
+    <svg class="zoom-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="zi-out" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+        <symbol id="zi-in" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+        <symbol id="zi-reset" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+        <symbol id="zi-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+        <symbol id="zi-label" viewBox="0 0 24 24"><path d="M3 5h11l7 7-7 7H3z"/><circle cx="8" cy="12" r="1.5"/></symbol>
+        <symbol id="zi-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+        <symbol id="zi-play" viewBox="0 0 24 24"><path d="m6 4 13 8-13 8z" fill="currentColor"/></symbol>
+        <symbol id="zi-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+        <symbol id="zi-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+        <symbol id="zi-wide" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    </svg>
+    <dialog id="zoom-notes" aria-labelledby="zoom-note-title" translate="no">
+        <form method="dialog"><h2 id="zoom-note-title" data-zoom="info"></h2><button class="z-icon" data-zlabel="close"><svg><use href="#zi-close"/></svg></button></form>
+        <article>
+            <p data-zoom="how"></p>
+            <p data-zoom="model"></p>
+            <p data-zoom="sample"></p>
+            <p id="zoom-date"></p>
+            <a target="_blank" rel="noopener" href="https://science.nasa.gov/solar-system/oort-cloud/facts/">NASA · Oort Cloud ↗</a>
+            <a target="_blank" rel="noopener" href="https://science.nasa.gov/solar-system/kuiper-belt/facts/">NASA · Kuiper Belt ↗</a>
+            <a target="_blank" rel="noopener" href="https://www.esa.int/media/the-best-milky-way-map-by-gaia">ESA/Gaia/DPAC, Stefan Payne-Wardenaar ↗</a>
+            <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/3.0/igo/">CC BY-SA 3.0 IGO ↗</a>
+            <a target="_blank" rel="noopener" href="https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT">HYG 4.1 · David Nash · CC BY-SA 4.0 ↗</a>
+            <a target="_blank" rel="noopener" href="textures/observations/credits.md">ESA/Hubble · ESO · CC BY 4.0 ↗</a>
+        </article>
+    </dialog>
+    <header class="cosmic-top" translate="no">
         <a class="cosmic-home" href="./" aria-label="3D Solar System"><span aria-hidden="true">←</span> <span data-cosmic="brand">3D Solar System</span></a>
         <nav class="cosmic-nav" aria-label="Page navigation">
             <a href="passport.html" data-cosmic="passport">Space passport</a>
+            <button id="zoom-mode" data-zoom="lesson"></button>
+            <button id="zoom-info" class="z-icon" data-zlabel="info"><svg><use href="#zi-info"/></svg></button>
             <button id="lang-toggle" type="button" aria-label="Switch interface language">中文</button>
         </nav>
     </header>
@@ -49,15 +79,46 @@
                         <p class="cosmic-eyebrow" data-cosmic="stageEyebrow">READ THE DISTANCE</p>
                         <h2 id="stage-heading" data-cosmic="stageHeading">From a world to a galaxy</h2>
                     </div>
+                    <button id="open-zoom" data-zoom="expand"></button>
                     <span id="cosmic-stage-status" class="cosmic-status" role="status" aria-live="polite"></span>
                 </div>
                 <div class="cosmic-canvas-wrap">
-                    <canvas id="cosmic-canvas" width="1200" height="620" role="img" aria-label="Interactive cosmic scale map"></canvas>
+                    <canvas id="cosmic-canvas" tabindex="0" width="1200" height="620" role="img" aria-label="Interactive cosmic scale map"></canvas>
+                    <div id="zoom-tools" translate="no">
+                        <button id="zoom-in" class="z-icon" data-zlabel="zoomIn"><svg><use href="#zi-in"/></svg></button>
+                        <button id="zoom-out" class="z-icon" data-zlabel="zoomOut"><svg><use href="#zi-out"/></svg></button>
+                        <button id="zoom-labels" class="z-icon" data-zlabel="labels" aria-pressed="true"><svg><use href="#zi-label"/></svg></button>
+                        <button id="zoom-reset" class="z-icon" data-zlabel="reset"><svg><use href="#zi-reset"/></svg></button>
+                    </div>
+                    <div id="zoom-status" translate="no">
+                        <div id="zoom-kind"></div>
+                        <h2 id="zoom-title"></h2>
+                        <div id="zoom-describe"></div>
+                    </div>
+                    <div id="zoom-scale" translate="no"><div id="zoom-ruler"></div><span></span></div>
+                    <div id="zoom-credit" translate="no"></div>
+                    <div id="zoom-warning" hidden role="status" translate="no"><span data-zoom="failed"></span><button id="zoom-retry" data-zoom="retry"></button></div>
                     <div class="cosmic-canvas-caption" aria-hidden="true">
                         <span id="cosmic-current-name"></span>
                         <span id="cosmic-current-distance"></span>
                     </div>
                 </div>
+                <section id="zoom-dock" translate="no">
+                    <div class="zoom-row">
+                        <div id="zoom-player">
+                            <button id="z-prev" class="z-icon" data-zlabel="prev"><svg><use href="#zi-next"/></svg></button>
+                            <button id="z-play" class="z-icon"><svg><use href="#zi-play"/></svg><span></span></button>
+                            <button id="z-next" class="z-icon" data-zlabel="next"><svg><use href="#zi-next"/></svg></button>
+                            <select id="z-speed" data-zlabel="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="16">16×</option></select>
+                        </div>
+                        <a id="zoom-open"><span></span> ↗</a>
+                    </div>
+                    <div id="z-track">
+                        <input type="range" id="z-scrub" data-zlabel="progress" min="0" max="10000" value="0" step="1">
+                        <div id="z-dots"></div>
+                    </div>
+                    <p id="z-hint" data-zoom="hint"></p>
+                </section>
                 <div class="cosmic-readout" aria-live="polite">
                     <div><span id="cosmic-distance-label">Approx. distance from Earth</span><strong id="cosmic-distance">—</strong></div>
                     <div><span data-cosmic="lightLabel">Light travel time</span><strong id="cosmic-light">—</strong></div>
@@ -67,7 +128,7 @@
                     <button id="cosmic-prev" type="button" data-cosmic="previous">Previous</button>
                     <button id="cosmic-play" type="button" class="cosmic-primary" data-cosmic="play">Play journey</button>
                     <button id="cosmic-next" type="button" data-cosmic="next">Next</button>
-                    <label class="cosmic-speed"><span data-cosmic="speedLabel">Speed</span><select id="cosmic-speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+                    <label class="cosmic-speed"><span data-cosmic="speedLabel">Speed</span><select id="cosmic-speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="16">16×</option></select></label>
                 </div>
                 <label class="cosmic-progress-label" for="cosmic-progress"><span data-cosmic="progressLabel">Journey progress</span><output id="cosmic-progress-value">1 / 8</output></label>
                 <input id="cosmic-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Journey progress">
@@ -94,6 +155,9 @@
 
     <script src="site-language.js?v=2026122103"></script>
     <script src="orbit-progress.js?v=2026122102"></script>
-    <script src="cosmic-journey.js?v=2026122104"></script>
+    <script src="nearby-catalog.js?v=2026122202"></script>
+    <script src="nearby-scene.js?v=2026122203"></script>
+    <script src="sky-catalog.js?v=2026122202"></script>
+    <script type="module" src="cosmic-journey.js?v=2026122205"></script>
 </body>
 </html>

@@ -9,6 +9,7 @@ const original=params.get('target');
 let target=Object.hasOwn(paths,original)?original:'AndromedaGalaxy';
 const dest=()=>paths[target][1];
 const from=params.get('from');
+const {fromZoom}=ZoomNavigation;
 const skyId=Object.hasOwn(objects,params.get('focus'))?params.get('focus'):original;
 const overviewURL='https://www.esa.int/media/the-best-milky-way-map-by-gaia';
 const catalogs=[
@@ -67,14 +68,16 @@ const map=createMap({
 function links(){
     const lang=SiteLanguage.read();
     const back=$('back');
+    ZoomNavigation.update('group','andromeda',target);
     const mw=new URLSearchParams({view:'galaxy',from:'gallery',lang});
     const stop=params.get('stop');
     if(from==='galaxy'&&stop)mw.set('stop',stop);
     const milky='nearby-stars.html?'+mw;
     $('mw-link').href=milky;$('marker-MilkyWay').href=milky;
     const sky=from==='sky'&&Object.hasOwn(images,skyId);
-    back.href=sky?'./?focus='+skyId+'&lang='+lang:from==='galaxy'?milky:'./?deep=1&lang='+lang;
-    const label=t(sky?'sky':from==='galaxy'?'MilkyWay':'gallery');
+    back.href=fromZoom?ZoomNavigation.backHref():
+        sky?'./?focus='+skyId+'&lang='+lang:from==='galaxy'?milky:'./?deep=1&lang='+lang;
+    const label=fromZoom?ZoomNavigation.label():t(sky?'sky':from==='galaxy'?'MilkyWay':'gallery');
     back.setAttribute('aria-label',label);back.lastElementChild.textContent=label;
     // The map has two visual scales. Always credit the current image markers.
     const c=$('map-credits');

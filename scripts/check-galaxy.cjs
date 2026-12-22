@@ -181,6 +181,9 @@ run(async (browser, baseURL) => {
     const map = '/nearby-stars.html?view=galaxy&from=gallery&lang=zh';
     await page.emulateMedia({ reducedMotion:'reduce' });
     await page.setViewportSize({width:390,height:844});
+    // The previous nearby view schedules its sky fetch on the first animation frame.
+    // Unload it before counting requests made by a direct galaxy navigation.
+    await page.goto('about:blank');
     const requests = [];
     page.on('request', req => requests.push(new URL(req.url()).pathname));
     await page.goto(map, { waitUntil:'domcontentloaded' });

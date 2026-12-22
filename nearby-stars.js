@@ -11,6 +11,14 @@ const t=(key,value)=>window.NearbyWords[key][languages.indexOf(lang())].replace(
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const cap=(x,a,b)=>Math.min(b,Math.max(a,x));
 const ease=t=>t*t*(3-2*t);
+const centerEntry=params.get('focus')==='GalacticCenter'&&params.get('from')==='sky';
+function syncZoomJourney(){
+    const link=$('zoom-journey');
+    if(!link)return;
+    const large=body.dataset.view==='galaxy';
+    const focus=large?($('milky')?.dataset.point||$('milky')?.dataset.stop||'overview'):(body.dataset.target||'ProximaCentauri');
+    ZoomNavigation.update(large?'galaxy':'nearby',large?'center':'proxima',focus);
+}
 const ranges=[10,20,30];
 const canvas=$('chart');
 const renderText=()=>{
@@ -23,11 +31,12 @@ const renderText=()=>{
     document.title=t('title')+' · 3D Solar System';
     $('query').placeholder=t('placeholder');
     $('back').querySelector('span').textContent=t('back');
+    syncZoomJourney();
 };
 if(!window.NearbyCatalog?.stars?.length||!window.NearbyScene||!canvas.getContext('2d',{alpha:false})){
     body.dataset.scene='error';
     $('error').hidden=false;
-    for(const el of document.querySelectorAll('.heading,.tools,#journey,aside,#find,#help,#switch-scale'))el.hidden=true;
+    for(const el of document.querySelectorAll('.heading,.tools,#journey,aside,#find,#help,#switch-scale,#zoom-journey'))el.hidden=true;
     SiteLanguage.bind('lang-toggle',renderText);
     return;
 }
@@ -52,6 +61,17 @@ const focusId=params.get('focus')||'';
 const linked=focusId&&markers.find(s=>s.skyId===focusId||s.id===focusId||s.id==='AlphaCentauriA'&&focusId==='Toliman');
 const fromSky=params.get('from')==='sky'&&linked&&linked!==solar;
 if(fromSky)$('back').href='./?focus='+encodeURIComponent(focusId);
+function syncBackLink(){
+    const back=$('back');
+    if(ZoomNavigation.fromZoom){
+        back.href=ZoomNavigation.backHref();
+        back.querySelector('span').textContent=ZoomNavigation.label();
+    }else if(centerEntry){
+        back.href='./?focus=GalacticCenter';
+        back.querySelector('span').textContent=t('sky');
+    }
+    back.setAttribute('aria-label',back.querySelector('span').textContent);
+}
 const rangeFor=d=>ranges.find(r=>r>=d)||ranges.at(-1);
 let origin=solar,target=linked&&linked!==solar?linked:initial,range=rangeFor(target.ly);
 let visible,grid=true,hover=null,flight='idle',arrived=false;
@@ -151,6 +171,7 @@ function update(){
     $('fly').querySelector('span').textContent=t(flight==='running'?'pause':flight==='paused'?'resume':target===solar?'return':'fly');
     $('fly').querySelector('use').setAttribute('href',flight==='running'?'#pause':'#ship');
     measure=true;redraw();
+    syncZoomJourney();
 }
 function select(s){
     if(!s||s===origin)return;
@@ -323,18 +344,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();els
 window.addEventListener('resize',()=>{scene.resize();measure=true;redraw()});
 // The two scales share a page. Leave the local camera and a paused route
 // intact when opening the Galaxy, including browser Back/Forward navigation.
-let galaxy,loading,scaleRequest=0;
-const centerEntry=params.get('focus')==='GalacticCenter'&&params.get('from')==='sky';
+let galaxy,loading,scaleRequest=0,galaxyJourneyObserver;
 function scaleLabels(){
     const large=body.dataset.view==='galaxy';
     $('switch-scale').querySelector('span').textContent=t(large?'title':'galaxy');
     $('switch-scale').setAttribute('aria-label',t(large?'title':'galaxy'));
     $('switch-scale').title=t(large?'title':'galaxy');
-    if(centerEntry){
-        $('back').href='./?focus=GalacticCenter';
-        $('back').querySelector('span').textContent=t('sky');
-    }
-    $('back').setAttribute('aria-label',$('back').querySelector('span').textContent);
+    syncBackLink();
+    syncZoomJourney();
     $('help').setAttribute('aria-label',t(large?'galaxyInfo':'help'));
     $('help').title=t(large?'galaxyInfo':'help');
     if(large){
@@ -378,7 +395,14 @@ async function changeScale(large,push=false){
         loading??=import('./galaxy-view.js?v=2026122204');
         const api=await loading;
         if(ticket!==scaleRequest)return;
-        galaxy??=api.createGalaxy($('milky'),(stop,band)=>setAddress(true,false,stop,band));
+        galaxy??=api.createGalaxy($('milky'),(stop,band)=>{
+            setAddress(true,false,stop,band);
+            syncZoomJourney();
+        });
+        if(!galaxyJourneyObserver){
+            galaxyJourneyObserver=new MutationObserver(syncZoomJourney);
+            galaxyJourneyObserver.observe($('milky'),{attributes:true,attributeFilter:['data-stop','data-point','data-state']});
+        }
         $('milky').hidden=false;
         $('mw-loading').hidden=true;
         galaxy.show(url.searchParams.get('stop'),url.searchParams.get('band'),push);
@@ -396,7 +420,6 @@ window.addEventListener('popstate',()=>changeScale(new URL(location.href).search
 SiteLanguage.bind('lang-toggle',()=>{
     formatter=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:2});
     renderText();
-    if(fromSky)$('back').querySelector('span').textContent=t('sky');
     update();
     if($('library').open)search();
     scaleLabels();

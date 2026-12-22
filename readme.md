@@ -120,6 +120,16 @@ Never hand-edit `mercury.html` … `neptune.html`: change `index.html` or the da
 
 Run `node scripts/check-orbit-solver.cjs`, `node scripts/check-observation-photos.cjs` and `node scripts/check-expedition-facts.cjs` for numerical and source checks. Run `node scripts/check-realism.cjs` with the browser setup above to verify projected geometry, illumination, the Sun switch and the observation viewer.
 
+## Continuous cosmic scale
+
+Open [the journey](https://www.3dsolarsystem.net/cosmic-journey.html?view=zoom&from=gallery) from the home page, deep-sky gallery, Nearby Stars, Milky Way or Local Group. The default `cosmic-journey.html` page still includes the distance guide and passport activity. Both modes share a camera. Use the wheel, pinch or scrubber to zoom and drag to turn. Left and right arrows visit adjacent stops, Home and End go to the endpoints, Space toggles playback and Escape opens the distance guide. The info button explains the scale and credits.
+
+- `zoom-atlas.js` uses orthographic projection of heliocentric Galactic coordinates in AU. Camera span changes exponentially between each pair of stops. The scale bar measures projected length. The guide shows rounded object distances, with distance from the Sun used for Neptune and the heliopause.
+- `zoom-orbits.js` uses approximate JPL planetary elements and a simplified lunar orbit at a fixed Julian date. The Sun, Kuiper belt, heliopause and hypothetical Oort cloud are illustrated. Body sizes have a minimum on screen. Lighting is illustrative.
+- `zoom-surfaces.js` caches hemispheres and image markers. Background BSC5 directions fade out as stars with known distances appear. Read the [HYG sample notes](textures/zoom-stars.md) for selection, rebuild and licence details. Star density reflects catalogue selection. The Milky Way uses the Gaia-based illustration from the galaxy map. The other galaxies use Earth-view imagery. At large scales the galaxy symbols are enlarged.
+- `view=zoom` opens full view. Use `stop=earth|moon|sun|neptune|heliopause|proxima|center|andromeda` or `progress=0..1`. Pausing preserves the frame, orientation, date and marker visibility in the URL. A direct link to the last stop does not earn a passport stamp.
+- Run `node scripts/check-zoom-orbits.cjs`, `node scripts/check-continuous-zoom.cjs` and `node scripts/check-cosmic.cjs`. Browser checks use the project's Playwright setup.
+
 ## Deep space
 
 Open `/?deep=1` or select **Deep space** from the explorer. Eleven targets have telescope images and clickable star-map markers. Four cards open interactive scenes for two star-forming regions and two supernova remnants. Only the gallery requests its WebP cards. Run `node scripts/build-deep-sky-previews.cjs` after changing a source plate and `node scripts/check-deep-sky.cjs` to test the gallery, languages, map and deferred loading.

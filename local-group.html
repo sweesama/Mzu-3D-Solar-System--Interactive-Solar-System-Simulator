@@ -8,7 +8,8 @@
 <title>Local Group · 3D Solar System</title>
 <link rel="stylesheet" href="site-language.css">
 <link rel="stylesheet" href="nearby-stars.css?v=2026122203">
-<link rel="stylesheet" href="local-group.css?v=2026122204">
+<link rel="stylesheet" href="galaxy-view.css?v=2026122205">
+<link rel="stylesheet" href="local-group.css?v=2026122205">
 </head>
 <body translate="no">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -36,6 +37,7 @@
   <header>
     <a class="glass" id="back" href="./?deep=1"><svg><use href="#left"/></svg><span></span></a>
     <div class="row">
+      <a class="glass" id="zoom-journey" href="cosmic-journey.html?view=zoom&lang=en&from=group&stop=andromeda&focus=AndromedaGalaxy" aria-label="Scale journey" title="Scale journey"><svg viewBox="0 0 24 24"><path d="m4 16 7-7 4 4-7 7H4v-4Z"/><path d="m13 7 4 4m-1-7 5 5m-5 0 3 3M9 18l-3 3m-1 0h6"/></svg><span></span></a>
       <a class="glass" id="mw-link"><svg><use href="#disc"/></svg><span data-text="MilkyWay"></span></a>
       <button id="help" class="round glass" data-label="about"><svg><use href="#info"/></svg></button>
       <button class="glass" id="lang-toggle">EN</button>
@@ -104,8 +106,9 @@
 </dialog>
 <noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
 <script src="site-language.js"></script>
+<script src="zoom-navigation.js?v=2026122205"></script>
 <script src="sky-catalog.js?v=2026122202"></script>
 <script src="nearby-scene.js?v=2026122203"></script>
-<script type="module" src="local-group.js?v=2026122204"></script>
+<script type="module" src="local-group.js?v=2026122205"></script>
 </body>
 </html>

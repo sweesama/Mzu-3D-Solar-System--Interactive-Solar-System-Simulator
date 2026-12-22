@@ -1,0 +1,136 @@
+.zoom-symbols { position:absolute; width:0; height:0; overflow:hidden }
+.cosmic-page { --edge:clamp(18px,3.8vw,68px); --bar:clamp(15px,2.5vh,30px); --glass:rgba(11,19,34,.84); --wire:#b9d6fd38; --amber:#ffd78c }
+.cosmic-nav { gap:10px }
+.cosmic-page :is(.z-icon,#open-zoom,#zoom-mode,#zoom-open,#z-speed,#zoom-retry), .zoom-mode :is(.cosmic-home,#lang-toggle) {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    color:#ebf3ff; background:var(--glass); border:1px solid var(--wire); border-radius:24px;
+    cursor:pointer; line-height:1.25; font-size:14px; font-weight:550;
+    min-height:42px; padding:8px 17px; white-space:nowrap;
+}
+.cosmic-page .z-icon { width:42px; height:42px; padding:0 }
+.z-icon svg { width:19px; height:19px; stroke:currentColor; stroke-width:1.65; stroke-linejoin:round; stroke-linecap:round; fill:none; flex:none }
+#z-prev svg { transform:rotate(180deg) }
+#z-play svg { fill:currentColor; stroke-width:1 }
+.cosmic-page #z-play { background:var(--amber); width:auto; min-width:108px; padding:0 20px; color:#231c11; font-weight:700; border:none }
+.cosmic-page #z-play:hover { background:#ffe9bc }
+.cosmic-page #zoom-open,.cosmic-page #open-zoom { color:var(--amber); border-color:#e7ba6a5e }
+.cosmic-page :is(.z-icon,#open-zoom,#zoom-mode,#zoom-open,#zoom-retry,.cosmic-home,#lang-toggle):enabled:not(#z-play):hover,
+.zoom-mode a:is(.cosmic-home,#zoom-open):hover { background:#1c2c45; border-color:#ffe1a89c }
+.cosmic-page .z-icon:disabled { opacity:.42; cursor:default }
+.cosmic-page #zoom-labels[aria-pressed=true] { color:var(--amber) }
+#cosmic-canvas { touch-action:none; cursor:grab }
+#cosmic-canvas:active { cursor:grabbing!important }
+#zoom-notes { width:min(92vw,510px); max-height:85dvh; padding:24px; border-radius:19px; color:white; background:#0b1322; border:1px solid #ffffff36; overscroll-behavior:contain }
+#zoom-notes::backdrop { background:#01040ab8; backdrop-filter:blur(6px) }
+#zoom-notes form { display:flex; align-items:center; justify-content:space-between; gap:8px }
+#zoom-notes h2 { margin:0; font-size:21px }
+#zoom-notes article { font-size:14px; line-height:1.6; color:#c2d1e7 }
+#zoom-notes a { display:block; color:#8ecbff; font-size:12px; padding-block:5px; overflow-wrap:anywhere }
+#zoom-date { color:var(--amber) }
+#zoom-warning:not([hidden]) { position:absolute; bottom:14%; left:50%; transform:translateX(-50%); width:max-content; max-width:94%; display:flex; gap:8px; align-items:center; justify-content:center; font-size:13px; padding:4px 4px 4px 14px; background:#0d1629ee; border-radius:24px }
+#zoom-scale,#zoom-credit { position:absolute; bottom:10px; font-size:11px; color:#c8d7ea; text-shadow:0 1px 4px #000,0 0 3px #000 }
+#zoom-scale { right:14px; display:flex; align-items:flex-end; flex-direction:column; gap:4px; pointer-events:none; font-variant-numeric:tabular-nums }
+#zoom-ruler { height:6px; border:1px solid #d6e4f7; border-top:0; filter:drop-shadow(0 0 2px black) }
+#zoom-credit { left:14px; display:flex; flex-wrap:wrap; gap:3px 13px; max-width:58% }
+#zoom-credit:empty { display:none }
+#zoom-credit a:hover { color:#fff; text-decoration:underline }
+.cosmic-page:not(.zoom-mode) :is(#zoom-status,#zoom-mode,#zoom-dock,#zoom-tools) { display:none }
+.cosmic-stage-head { align-items:center; flex-wrap:wrap; gap:10px }
+body.zoom-mode { overflow:hidden; min-height:100dvh; background:#010308; overscroll-behavior:none }
+.zoom-mode :is(.cosmic-nav>a,.cosmic-hero,.cosmic-panel,.cosmic-stage-head,.cosmic-readout,.cosmic-controls,.cosmic-progress-label,#cosmic-progress,.cosmic-facts,.cosmic-footer,.cosmic-canvas-caption) { display:none }
+.zoom-mode :is(main,.cosmic-layout,.cosmic-stage-shell) { display:block; padding:0; overflow:visible; border:none; background:none; backdrop-filter:none; box-shadow:none }
+.zoom-mode .cosmic-top { z-index:2; position:fixed; inset:max(var(--bar),env(safe-area-inset-top)) var(--edge) auto; max-width:none; padding:0; pointer-events:none }
+.zoom-mode .cosmic-top :is(a,button) { pointer-events:auto }
+.zoom-mode .cosmic-home span:first-child { line-height:1 }
+.zoom-mode .cosmic-canvas-wrap,.zoom-mode #cosmic-canvas { border:0; border-radius:0; height:100%; width:100%; min-height:0; aspect-ratio:auto }
+.zoom-mode .cosmic-canvas-wrap { position:fixed; inset:0 }
+#zoom-tools { position:absolute; top:46%; transform:translateY(-50%); right:var(--edge); display:grid; gap:8px }
+#zoom-status { position:absolute; top:calc(max(var(--bar),env(safe-area-inset-top)) + 80px); left:var(--edge); max-width:min(37vw,400px); text-shadow:0 2px 14px #000,0 1px 4px #000; pointer-events:none }
+#zoom-kind { color:var(--amber); text-transform:uppercase; letter-spacing:.135em; font:650 11px/1.6 ui-monospace,monospace; white-space:pre }
+#zoom-title { margin:7px 0; font-size:clamp(34px,3.3vw,56px); line-height:1.15; letter-spacing:-.035em; font-weight:600; text-wrap:balance }
+#zoom-describe { font-size:15px; line-height:1.6; color:#d0dff3; text-wrap:pretty }
+.zoom-mode #zoom-scale,.zoom-mode #zoom-credit { bottom:calc(195px + env(safe-area-inset-bottom)); font-size:12px }
+.zoom-mode #zoom-credit { left:var(--edge) }
+.zoom-mode #zoom-scale { right:var(--edge); min-width:166px }
+.zoom-mode #zoom-warning { bottom:245px }
+#zoom-dock { z-index:1; position:fixed; bottom:0; left:0; right:0; padding:10px var(--edge) calc(15px + env(safe-area-inset-bottom)); background:linear-gradient(transparent,#040914da 40%,#050b15f2); user-select:none }
+.zoom-row,#zoom-player { display:flex; align-items:center; gap:9px }
+.zoom-row { justify-content:space-between }
+#z-speed { padding:0 10px; border:1px solid var(--wire); font-variant-numeric:tabular-nums }
+#z-track { position:relative; margin:12px 4% 0; height:69px }
+#z-scrub { appearance:none; -webkit-appearance:none; position:absolute; top:0; left:-7px; width:calc(100% + 14px); margin:0; height:32px; background:transparent; z-index:1; cursor:ew-resize; touch-action:none }
+#z-track::before { content:''; position:absolute; width:100%; height:2px; top:15px; background:linear-gradient(90deg,#ffcf75 var(--extent),#647794 var(--extent)) }
+#z-scrub::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border-radius:50%; background:var(--amber); border:2px solid #fff3ce; box-shadow:0 0 0 5px #ffd37224,0 0 18px #ffbe51a8 }
+#z-scrub::-moz-range-thumb { width:12px; height:12px; border:2px solid #fff3ce; border-radius:50%; background:var(--amber) }
+#z-dots { position:relative; top:30px; display:flex; justify-content:space-between; counter-reset:station }
+#z-dots button:first-child { margin-left:-6.75% }
+#z-dots button:last-child { margin-right:-6.75% }
+#z-dots button { position:relative; width:13.5%; height:35px; border:0; background:transparent; padding:0; color:#b4c6dc; font-size:13px; counter-increment:station }
+#z-dots button::before { position:absolute; content:''; width:8px; height:8px; left:calc(50% - 4px); top:-18px; background:#b6c6dd; border-radius:50%; pointer-events:none }
+#z-dots button.passed::before { background:var(--amber) }
+#z-dots button span { position:absolute; left:0; top:0; padding:3px 1px; width:100%; line-height:1.3; min-height:34px; cursor:pointer }
+#z-dots :is(button[aria-current=step],button:hover,button:focus-visible) { color:var(--amber) }
+#z-dots button:focus-visible span { outline:1px solid currentColor; border-radius:6px }
+#z-hint { font-size:12px; margin:2px 0 0; text-align:center; color:#93a8c1 }
+@media (max-width:900px) {
+    #z-dots button { font-size:11px }
+    #zoom-status { top:calc(max(var(--bar),env(safe-area-inset-top)) + 57px); max-width:70vw }
+    #zoom-title { font-size:30px; margin:4px 0 }
+    #zoom-describe { font-size:13px; max-width:340px }
+}
+@media (max-width:700px), (max-height:500px) {
+    .cosmic-page { --edge:14px; --bar:12px }
+    .cosmic-page .cosmic-top,.cosmic-nav,.zoom-row,#zoom-player { gap:6px }
+    .cosmic-page .cosmic-home span:last-child { display:none }
+    .cosmic-page .cosmic-home,.cosmic-page :is(#zoom-mode,#zoom-open,#lang-toggle,#z-speed,.z-icon) { font-size:13px; min-height:38px; padding:6px 12px }
+    .cosmic-page .z-icon,.zoom-mode .cosmic-home { width:38px; height:38px; padding:0 }
+    .cosmic-page #z-play { min-width:42px; width:42px; padding:0 }
+    #z-play span { display:none }
+    .cosmic-page #z-speed { appearance:none; text-align:center; text-align-last:center; padding:0; width:51px }
+    #zoom-tools { gap:6px }
+    #z-hint { line-height:1.25; text-wrap:balance }
+    #z-track { margin:8px 3% 0; height:61px }
+    #z-dots button span { font-size:0 }
+    #z-dots button span::after { content:counter(station,decimal-leading-zero); font:500 12px/24px ui-monospace,monospace }
+    #zoom-dock { padding-top:4px }
+    .zoom-mode :is(#zoom-scale,#zoom-credit) { font-size:10px; bottom:calc(158px + env(safe-area-inset-bottom)) }
+    .zoom-mode #zoom-scale { min-width:100px }
+    #zoom-kind { font-size:10px; letter-spacing:.1em }
+    #zoom-status { max-width:calc(100vw - 54px) }
+    #z-hint { font-size:11px }
+    #zoom-credit { max-width:53%; gap:2px 6px }
+    .cosmic-stage-head { align-items:flex-start }
+}
+@media (max-width:380px) {
+    #zoom-player,.zoom-row { gap:3px }
+    .cosmic-page #zoom-open { min-width:0; text-align:center; gap:4px; padding:3px 9px; font-size:12px; white-space:normal; line-height:1.17 }
+    .cosmic-page #z-speed { width:41px }
+    #zoom-player .z-icon { width:36px; min-width:36px }
+    #zoom-player { flex:none }
+    #zoom-title { font-size:25px }
+}
+@media (max-height:620px) {
+    #zoom-dock { padding-block:2px calc(4px + env(safe-area-inset-bottom)) }
+    #zoom-status { top:60px; max-width:65vw }
+    #zoom-title { font-size:23px; margin:2px 0 }
+    #zoom-describe { font-size:12px }
+    #z-hint { display:none }
+    .zoom-mode :is(#zoom-scale,#zoom-credit) { bottom:calc(122px + env(safe-area-inset-bottom)) }
+    .zoom-mode #zoom-warning { bottom:146px }
+}
+@media (max-height:500px) {
+    .cosmic-page { --bar:7px }
+    #zoom-dock { padding-bottom:env(safe-area-inset-bottom) }
+    #z-track { height:49px; margin-top:1px }
+    #z-dots button { height:22px }
+    #z-dots button span { top:-4px; padding:0; min-height:22px }
+    #zoom-status { max-width:30vw; top:55px }
+    #zoom-kind { font-size:9px; letter-spacing:0; white-space:normal }
+    #zoom-title { font-size:19px }
+    #zoom-describe { line-height:1.3; font-size:11px }
+    #zoom-tools { top:48%; gap:3px }
+    #zoom-tools .z-icon { min-height:32px; height:32px; width:32px }
+    .zoom-mode :is(#zoom-scale,#zoom-credit) { bottom:calc(96px + env(safe-area-inset-bottom)) }
+    .zoom-mode #zoom-scale { right:62px }
+    #zoom-credit { max-width:32%; line-height:1.25 }
+}

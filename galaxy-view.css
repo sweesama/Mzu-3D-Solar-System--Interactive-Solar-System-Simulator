@@ -2,6 +2,9 @@
 body[data-view=galaxy] main{z-index:6;pointer-events:none}
 body[data-view=galaxy] main>:not(header){display:none!important}
 #switch-scale{border-color:#f3d89c6b;color:#ffe3aa}
+#zoom-journey{border-color:#8edbd76b;color:#d6ffe0}
+#zoom-journey svg{width:18px;height:18px}
+#zoom-journey:hover{border-color:#a9f0bc;color:#fff}
 #milky{position:fixed;inset:0;background:#010205;isolation:isolate;overflow:hidden;user-select:none;-webkit-user-select:none}
 #mw-chart,.mw-vignette,#mw-markers{position:absolute;inset:0;width:100%;height:100%}
 #mw-chart{touch-action:none;cursor:grab;outline-offset:-3px}
@@ -54,7 +57,7 @@ body[data-view=galaxy] main>:not(header){display:none!important}
   .mw-pin:is(button):hover,.mw-tabs button:hover{background:#314966;color:#fff}
   .mw-action:hover{filter:brightness(1.09)}
 }
-@media(max-width:1120px){
+@media(max-width:1420px){
   #mw-bands{top:calc(var(--top) + 76px);left:auto;right:var(--edge);transform:none}
   .mw-tabs button,#mw-bands button{padding-inline:10px;font-size:13px}
   #milky aside p{display:none}
@@ -71,6 +74,10 @@ body[data-view=galaxy] main>:not(header){display:none!important}
   #mw-dock .row{margin-top:11px}
   .mw-pin{font-size:12px;padding:6px 9px}
 }
+@media(max-width:950px){
+  #zoom-journey{height:34px;min-width:34px;width:34px;padding:0;gap:0}
+  #zoom-journey span{display:none}
+}
 @media(max-width:680px){
   body[data-view=nearby] #switch-scale{position:fixed;top:calc(var(--top) + 63px);right:var(--edge);height:34px}
   body[data-view=nearby] h1{font-size:clamp(18px,5.5vw,28px);line-height:34px}
@@ -84,6 +91,10 @@ body[data-view=galaxy] main>:not(header){display:none!important}
   #mw-copy{line-height:1.45}
   .mw-vignette{background:linear-gradient(#02050dcc,transparent 29%,transparent 55%,#010510ee 95%)}
   .mw-pin{font-size:12px;padding:7px 9px;max-width:122px;white-space:normal;text-align:center}
+}
+@media(max-width:410px){
+  body[data-view=galaxy] #switch-scale span,body[data-view=nearby] #back span{display:none}
+  body[data-view=galaxy] #switch-scale,body[data-view=nearby] #back{width:40px;padding:0}
 }
 @media(max-width:510px){
   body[data-view=galaxy] #back span{display:none}

@@ -165,6 +165,39 @@ run(async (browser, baseURL) => {
     assert.equal(galaxyUrl.searchParams.get('view'), 'galaxy');
     assert.equal(galaxyUrl.searchParams.get('lang'), 'en');
     assert.equal(galaxyUrl.searchParams.get('from'), 'gallery');
+    const journeyLink = page.locator('#deep-sky .deep-journey-card');
+    assert.equal(await journeyLink.count(), 1, 'cosmic journey launch missing');
+    const journeyUrl = new URL(await journeyLink.getAttribute('href'), page.url());
+    assert.equal(journeyUrl.pathname, '/cosmic-journey.html');
+    assert.equal(journeyUrl.searchParams.get('view'), 'zoom');
+    assert.equal(journeyUrl.searchParams.get('from'), 'gallery');
+    assert.equal(journeyUrl.searchParams.get('lang'), 'en');
+    const solarJourney = page.locator('.beyond-links a[href*="cosmic-journey.html"]');
+    assert.equal(await solarJourney.count(), 1, 'homepage cosmic journey link missing');
+    const solarJourneyUrl = new URL(await solarJourney.getAttribute('href'), page.url());
+    assert.equal(solarJourneyUrl.pathname, '/cosmic-journey.html');
+    assert.equal(solarJourneyUrl.searchParams.get('view'), 'zoom');
+    assert.equal(solarJourneyUrl.searchParams.get('from'), 'solar');
+    assert.equal(solarJourneyUrl.searchParams.get('lang'), 'en');
+    const preservedSolarHref = await page.evaluate(() => {
+        const link = document.querySelector('.beyond-links a[href*="cosmic-journey.html"]');
+        const timeline = window.SolarTimeline;
+        const wasActive = timeline?.active?.() === true;
+        const oldTime = wasActive ? timeline.time() : null;
+        const oldFocus = window.CURRENT_FOCUS;
+        window.CURRENT_FOCUS = 'Earth';
+        timeline?.set?.(Date.parse('2024-01-01T00:00:00Z'), 'pause');
+        link.addEventListener('click', event => event.preventDefault(), { once: true });
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        const href = link.getAttribute('href');
+        if (wasActive) timeline?.set?.(oldTime);
+        else timeline?.clear?.();
+        window.CURRENT_FOCUS = oldFocus;
+        return href;
+    });
+    const preservedSolarUrl = new URL(preservedSolarHref, page.url());
+    assert.equal(preservedSolarUrl.searchParams.get('focus'), 'Earth', 'homepage journey lost the focused planet');
+    assert.equal(Number(preservedSolarUrl.searchParams.get('jd')), 2460310.5, 'homepage journey lost the validated JD');
     const localLink = page.locator('#deep-sky .deep-local-card');
     assert.equal(await localLink.count(), 1, 'Local Group map card missing');
     const localUrl = new URL(await localLink.getAttribute('href'), page.url());
@@ -238,6 +271,9 @@ run(async (browser, baseURL) => {
         assert.match(await page.locator('#deep-sky .deep-nearby-card').innerText(), language === 'zh' ? /太阳附近恒星|近邻恒星/ : language === 'pt' ? /Estrelas próximas/ : /Estrellas cercanas/);
         assert.match(await page.locator('#deep-sky .deep-galaxy-card').innerText(), language === 'zh' ? /银河系地图/ : language === 'pt' ? /Via Láctea/ : language === 'es' ? /Vía Láctea/ : /Milky Way/);
         assert.match(await page.locator('#deep-sky .deep-local-card').innerText(), language === 'zh' ? /本星系群/ : /Grupo Local|Local Group/);
+        assert.match(await page.locator('#deep-sky .deep-journey-card').innerText(), language === 'zh' ? /地球.*仙女座/ : language === 'pt' ? /Terra.*Andrômeda/ : language === 'es' ? /Tierra.*Andrómeda/ : /Earth.*Andromeda/);
+        const localizedSolarUrl = new URL(await page.locator('.beyond-links a[href*="cosmic-journey.html"]').getAttribute('href'), page.url());
+        assert.equal(localizedSolarUrl.searchParams.get('lang'), language, `${language} homepage journey link lost language`);
     }
     await closeGallery(page);
 
@@ -291,6 +327,7 @@ run(async (browser, baseURL) => {
     await openGallery(mobile);
     mark('mobile gallery open');
     assert.equal(await mobile.locator('#deep-sky [data-id]').count(), 11, 'mobile gallery should preview eleven targets');
+    assert.equal(await mobile.locator('#deep-sky .deep-journey-card').count(), 1, 'mobile cosmic journey launch missing');
     assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'mobile gallery overflows horizontally');
     await mobile.locator('#deep-sky [data-id="CrabNebula"] .deep-locate').click();
     await mobile.waitForFunction(() => !document.getElementById('deep-sky').open && window.SKY_EXPLORER.isStarMapEnabled());

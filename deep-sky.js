@@ -3,7 +3,12 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
+const body=document.body;
 const gallery=$('deep-sky');
+const journeyPlanets=new Set(['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune']);
+const solarJourneyLink=body.dataset.pageKind==='home'
+    ? document.querySelector('a[href^="cosmic-journey.html"]')
+    : null;
 const destinations={
     OrionNebula:'orion-nebula.html', CosmicCliffs:'cosmic-cliffs.html',
     CrabNebula:'crab-nebula.html', CassiopeiaA:'cassiopeia-a.html'
@@ -45,7 +50,11 @@ const words={
     localSubtitle:['Andromeda and the Magellanic Clouds','仙女座星系与麦哲伦双云','Andrômeda e as Nuvens de Magalhães','Andrómeda y las Nubes de Magallanes'],
     localRange:['Four galaxies in 3D','四个星系 · 三维地图','Quatro galáxias em 3D','Cuatro galaxias en 3D'],
     localOpen:['Open Local Group map','打开本星系群地图','Abrir o mapa do Grupo Local','Abrir el mapa del Grupo Local'],
-    localExplore:['Explore in the Local Group','在本星系群中探索','Explorar no Grupo Local','Explorar en el Grupo Local']
+    localExplore:['Explore in the Local Group','在本星系群中探索','Explorar no Grupo Local','Explorar en el Grupo Local'],
+    journeyRange:['Continuous cosmic scale','连续宇宙尺度','Escala cósmica contínua','Escala cósmica continua'],
+    journeyTitle:['Earth → Andromeda','地球 → 仙女座','Terra → Andrômeda','Tierra → Andrómeda'],
+    journeySubtitle:['Eight stops from our planet to a galaxy','从我们的星球到一个星系 · 八个节点','Oito paradas do nosso planeta a uma galáxia','Ocho paradas desde nuestro planeta hasta una galaxia'],
+    journeyOpen:['Open the cosmic scale journey','打开宇宙尺度之旅','Abrir a viagem pela escala cósmica','Abrir el viaje por la escala cósmica']
 };
 const t=key=>words[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())]||words[key][0];
 const local=value=>typeof value==='string'?value:value[SiteLanguage.read()]||value.en;
@@ -123,6 +132,39 @@ function localGroupHref(from='gallery',target='') {
     query.set('lang',SiteLanguage.read());
     return 'local-group.html?'+query;
 }
+function cosmicJourneyHref(from='gallery') {
+    const query=new URLSearchParams({view:'zoom',from,lang:SiteLanguage.read()});
+    if(from==='solar'){
+        const focus=window.CURRENT_FOCUS;
+        if(journeyPlanets.has(focus))query.set('focus',focus);
+        const timeline=window.SolarTimeline;
+        const instant=timeline?.active?.() ? Number(timeline.time?.()) : NaN;
+        const date=Number.isFinite(instant) ? new Date(instant) : null;
+        const jd=date&&!Number.isNaN(date.getTime()) ? window.SkyEphemeris?.julianDate?.(date) : NaN;
+        if(Number.isFinite(jd)&&jd>=1721425.5&&jd<=2817152.5)query.set('jd',String(Number(jd.toFixed(6))));
+    }
+    return new URL('/cosmic-journey.html',location.href).pathname+'?'+query;
+}
+function refreshSolarJourneyLink(){
+    if(solarJourneyLink)solarJourneyLink.href=cosmicJourneyHref('solar');
+}
+function journeyCard(){
+    const link=element('a','deep-journey-card deep-cosmic-journey-card');
+    link.href=cosmicJourneyHref();
+    link.setAttribute('aria-label',t('journeyOpen'));
+    const copy=element('span','deep-journey-copy');
+    copy.append(
+        element('span','deep-journey-kicker',t('journeyRange')),
+        element('strong','',t('journeyTitle')),
+        element('span','',t('journeySubtitle'))
+    );
+    link.append(copy,element('span','deep-journey-arrow','↗'));
+    link.addEventListener('click',()=>{
+        link.href=cosmicJourneyHref();
+        trackExperienceEvent('cosmic_journey_open',{source:'deep-sky-gallery'});
+    });
+    return link;
+}
 function nearbyCard() {
     const link=element('a','deep-nearby-card');
     link.href=nearbyHref();
@@ -183,7 +225,7 @@ function galleryPage(){
     }
     const routes=element('div','deep-space-routes');
     routes.append(nearbyCard(),galaxyCard(),localGroupCard());
-    contents.append(routes,features);
+    contents.append(journeyCard(),routes,features);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
     bar.append(element('h3','',t('photos')),credits);
@@ -297,7 +339,12 @@ function update(){
     $('sky-hub-open').querySelector('span').textContent=t('open');
     $('sky-hub-open').setAttribute('aria-label',t('title'));
     $('sky-hub-guide').querySelector('span').textContent=t('title');
+    refreshSolarJourneyLink();
 }
+if(solarJourneyLink)solarJourneyLink.addEventListener('click',()=>{
+    refreshSolarJourneyLink();
+    trackExperienceEvent('cosmic_journey_open',{source:'solar-home'});
+},{capture:true});
 new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 update();
 if(new URLSearchParams(location.search).get('deep')==='1'&&!document.body.classList.contains('embed-mode')){

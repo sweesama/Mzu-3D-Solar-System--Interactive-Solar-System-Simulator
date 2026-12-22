@@ -1,3 +1,6 @@
+import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122205';
+import {LY_AU as LY} from './zoom-orbits.js?v=2026122205';
+import {t} from './zoom-words.js?v=2026122205';
 (function () {
     'use strict';
 
@@ -8,24 +11,24 @@
             title: 'Cosmic scale journey',
             lead: 'Pull back from our blue planet and feel the distances change. This guided scale model crosses the Solar System, the space between stars, and the neighbourhood of galaxies.',
             routeEyebrow: 'THE ROUTE', routeHeading: 'Eight distances', scaleNoteTitle: 'A logarithmic view',
-            scaleNote: 'Use the numbered stops to compare distances. The logarithmic scale keeps the Moon and Andromeda on the same line.',
+            scaleNote: 'Each step changes the field of view. Between stops the scale changes by a constant factor per unit of travel.',
             stageEyebrow: 'READ THE DISTANCE', stageHeading: 'From a world to a galaxy',
             distanceFromEarthLabel: 'Approx. distance from Earth', distanceFromSunLabel: 'Approx. distance from Sun', lightLabel: 'Light travel time', contextLabel: 'What you are seeing',
             previous: 'Previous', play: 'Play journey', pause: 'Pause', replay: 'Replay', next: 'Next',
             speedLabel: 'Speed', progressLabel: 'Journey progress', complete: 'Journey complete',
             current: 'Current stop', factsEyebrow: 'WHY THESE STOPS', factsHeading: 'A scale you can hold in your head',
-            factsText: 'The first few stops use astronomical units. Once the route leaves the Sun, light-years become the useful language. The map is logarithmic, while every number in the readout is the published distance scale.',
+            factsText: 'The ruler shows distances projected onto your screen. The figures below the map give the approximate distance to the selected object and the time its light takes to travel that far.',
             sourcesLabel: 'Sources', sourceSolar: 'NASA Solar System', sourceVoyager: 'NASA Voyager facts',
             sourceAndromeda: 'NASA Andromeda Galaxy', sourceNote: 'Distances are rounded teaching values. The route is a visual scale model, not a navigational ephemeris.',
             routeMap: 'Interactive cosmic scale map', earth: 'Earth', moon: 'Moon', sun: 'Sun', neptune: 'Neptune',
             heliopause: 'Heliopause', proxima: 'Proxima Centauri', center: 'Milky Way centre', andromeda: 'Andromeda Galaxy',
             earthDistance: 'Our home', moonDistance: '384,400 km', sunDistance: '1 AU · 149.6 million km',
             neptuneDistance: '≈30.1 AU · 4.50 billion km', heliopauseDistance: '≈120 AU · 18.0 billion km',
-            proximaDistance: '4.246 light-years', centerDistance: '26,000 light-years', andromedaDistance: '2.5 million light-years',
+            proximaDistance: '4.246 light-years', centerDistance: '26,670 light-years', andromedaDistance: '2.54 million light-years',
             earthLight: 'Now', moonLight: '1.28 seconds', sunLight: '8 min 20 sec', neptuneLight: '4 h 10 min',
-            heliopauseLight: '16 h 40 min', proximaLight: '4.246 years', centerLight: '26,000 years', andromedaLight: '2.5 million years',
+            heliopauseLight: '16 h 40 min', proximaLight: '4.246 years', centerLight: '26,670 years', andromedaLight: '2.54 million years',
             earthContext: 'Earth is our starting point. The blue rim is a thin layer of atmosphere.', moonContext: 'A radio signal takes about 2.6 seconds to reach the Moon and return.', sunContext: 'Sunlight takes a little over eight minutes to reach Earth.', neptuneContext: 'The farthest major planet. A message there takes more than four hours one way.',
-            heliopauseContext: 'Voyager 1 crossed this boundary in 2012, leaving the Sun’s particle bubble.', proximaContext: 'The nearest star beyond the Sun appears as it was just over four years ago.', centerContext: 'The centre of our galaxy, hidden behind dust and about 26,000 light-years away.', andromedaContext: 'The nearest large galaxy. Its light shows Andromeda as it was 2.5 million years ago.',
+            heliopauseContext: 'Voyager 1 crossed this boundary in 2012, leaving the Sun’s particle bubble.', proximaContext: 'The nearest star beyond the Sun appears as it was just over four years ago.', centerContext: 'The centre of our galaxy, hidden behind dust and about 26,670 light-years away.', andromedaContext: 'The nearest large galaxy. Its light shows Andromeda as it was 2.54 million years ago.',
             routeStep: 'Route stop', lightFrom: 'Light from this stop', reached: 'You reached the edge of the route.'
         },
         zh: {
@@ -33,26 +36,26 @@
             brand: '三维太阳系', passport: '探索护照', pageNav: '页面导航', routeLabel: '宇宙路线', speedControl: '播放速度', progressControl: '旅程进度', eyebrow: '走出太阳系',
             title: '宇宙尺度之旅', lead: '从蓝色地球向外拉远，感受距离如何改变。这段引导式尺度模型会穿过太阳系、恒星之间的空间，抵达银河系和邻近星系。',
             routeEyebrow: '旅程路线', routeHeading: '八个距离节点', scaleNoteTitle: '对数尺度视图',
-            scaleNote: '对照编号选择一站。对数刻度让月球和仙女座星系的距离可以放在同一条轴上。',
+            scaleNote: '每一站对应一个视野范围。在相邻两站之间，进度条每移动相同的距离，视野就按相同比例变化。',
             stageEyebrow: '读懂距离', stageHeading: '从一个世界到一个星系',
             distanceFromEarthLabel: '距地球（近似）', distanceFromSunLabel: '距太阳（近似）', lightLabel: '光行时间', contextLabel: '你正在看到什么',
             previous: '上一个', play: '播放旅程', pause: '暂停', replay: '重新播放', next: '下一个',
             speedLabel: '速度', progressLabel: '旅程进度', complete: '旅程完成',
             current: '当前节点', factsEyebrow: '为什么选择这些节点', factsHeading: '把宇宙尺度装进脑海',
-            factsText: '前几个节点使用天文单位。离开太阳后，光年成为更合适的语言。地图采用对数尺度，读数中的每个数字都对应公开的距离量级。',
+            factsText: '比例尺表示投影到屏幕上的距离。地图下方列出所选天体的近似距离，以及光走完这段距离所需的时间。',
             sourcesLabel: '资料来源', sourceSolar: 'NASA 太阳系', sourceVoyager: 'NASA 旅行者号资料',
             sourceAndromeda: 'NASA 仙女座星系', sourceNote: '距离为四舍五入的教学数值。路线是视觉尺度模型，不是导航星历。',
             routeMap: '可交互的宇宙尺度地图', earth: '地球', moon: '月球', sun: '太阳', neptune: '海王星',
             heliopause: '日球层顶', proxima: '比邻星', center: '银河系中心', andromeda: '仙女座星系',
             earthDistance: '我们的家园', moonDistance: '38.44 万千米', sunDistance: '1 天文单位 · 1.496 亿千米',
             neptuneDistance: '约 30.1 天文单位 · 45.0 亿千米', heliopauseDistance: '约 120 天文单位 · 180 亿千米',
-            proximaDistance: '4.246 光年', centerDistance: '26,000 光年', andromedaDistance: '250 万光年',
+            proximaDistance: '4.246 光年', centerDistance: '26,670 光年', andromedaDistance: '254 万光年',
             earthLight: '现在', moonLight: '1.28 秒', sunLight: '8 分 20 秒', neptuneLight: '4 小时 10 分',
-            heliopauseLight: '16 小时 40 分', proximaLight: '4.246 年', centerLight: '26,000 年', andromedaLight: '250 万年',
+            heliopauseLight: '16 小时 40 分', proximaLight: '4.246 年', centerLight: '26,670 年', andromedaLight: '254 万年',
             earthContext: '旅程从地球出发。沿着蓝色地平线，可以看到薄薄的大气层。', moonContext: '无线电信号从地球到月球再返回，大约需要 2.6 秒。',
             sunContext: '阳光需要八分多钟才能抵达地球。', neptuneContext: '距离太阳最远的大行星，单程信息需要四个多小时。',
             heliopauseContext: '旅行者一号在 2012 年越过这道边界，离开太阳的粒子泡。', proximaContext: '比邻星是离太阳最近的恒星。我们现在看到的是它四年多以前的样子。',
-            centerContext: '银河系的中心藏在尘埃之后，距离我们约 26,000 光年。', andromedaContext: '最近的大型星系，它的光让我们看到 250 万年前的仙女座。',
+            centerContext: '银河系的中心藏在尘埃之后，距离我们约 26,670 光年。', andromedaContext: '最近的大型星系，它的光让我们看到 254 万年前的仙女座。',
             routeStep: '路线节点', lightFrom: '从这里出发的光', reached: '你已抵达路线的尽头。'
         },
         pt: {
@@ -60,26 +63,26 @@
             brand: 'Sistema Solar 3D', passport: 'Passaporte espacial', pageNav: 'Navegação da página', routeLabel: 'Rota cósmica', speedControl: 'Velocidade de reprodução', progressControl: 'Progresso da viagem', eyebrow: 'ALÉM DO SISTEMA SOLAR',
             title: 'Viagem pela escala cósmica', lead: 'Afaste-se do nosso planeta azul e sinta as distâncias mudarem. Este modelo guiado atravessa o Sistema Solar, o espaço entre estrelas e a vizinhança das galáxias.',
             routeEyebrow: 'A ROTA', routeHeading: 'Oito distâncias', scaleNoteTitle: 'Uma visão logarítmica',
-            scaleNote: 'Compare as distâncias pelas paradas numeradas. A escala logarítmica coloca a Lua e Andrômeda na mesma linha.',
+            scaleNote: 'Cada parada tem seu campo de visão. Entre duas paradas, passos iguais na barra ampliam a escala pelo mesmo fator.',
             stageEyebrow: 'LEIA A DISTÂNCIA', stageHeading: 'De um mundo a uma galáxia',
             distanceFromEarthLabel: 'Distância aproximada da Terra', distanceFromSunLabel: 'Distância aproximada do Sol', lightLabel: 'Tempo de viagem da luz', contextLabel: 'O que você está vendo',
             previous: 'Anterior', play: 'Iniciar viagem', pause: 'Pausar', replay: 'Repetir', next: 'Próximo',
             speedLabel: 'Velocidade', progressLabel: 'Progresso da viagem', complete: 'Viagem concluída',
             current: 'Parada atual', factsEyebrow: 'POR QUE ESTAS PARADAS', factsHeading: 'Uma escala que cabe na cabeça',
-            factsText: 'As primeiras paradas usam unidades astronômicas. Depois do Sol, anos-luz se tornam a linguagem útil. O mapa é logarítmico, enquanto cada número mostra a escala de distância publicada.',
+            factsText: 'A régua mostra distâncias projetadas na tela. Abaixo do mapa, veja a distância aproximada do objeto selecionado e quanto tempo a luz leva para percorrê-la.',
             sourcesLabel: 'Fontes', sourceSolar: 'Sistema Solar da NASA', sourceVoyager: 'Fatos da Voyager pela NASA',
             sourceAndromeda: 'Galáxia de Andrômeda pela NASA', sourceNote: 'Distâncias arredondadas para ensino. A rota é um modelo visual, não uma efeméride de navegação.',
             routeMap: 'Mapa interativo da escala cósmica', earth: 'Terra', moon: 'Lua', sun: 'Sol', neptune: 'Netuno',
             heliopause: 'Heliopausa', proxima: 'Proxima Centauri', center: 'Centro da Via Láctea', andromeda: 'Galáxia de Andrômeda',
             earthDistance: 'Nossa casa', moonDistance: '384.400 km', sunDistance: '1 UA · 149,6 milhões de km',
             neptuneDistance: '≈30,1 UA · 4,50 bilhões de km', heliopauseDistance: '≈120 UA · 18,0 bilhões de km',
-            proximaDistance: '4,246 anos-luz', centerDistance: '26.000 anos-luz', andromedaDistance: '2,5 milhões de anos-luz',
+            proximaDistance: '4,246 anos-luz', centerDistance: '26.670 anos-luz', andromedaDistance: '2,54 milhões de anos-luz',
             earthLight: 'Agora', moonLight: '1,28 segundo', sunLight: '8 min 20 s', neptuneLight: '4 h 10 min',
-            heliopauseLight: '16 h 40 min', proximaLight: '4,246 anos', centerLight: '26.000 anos', andromedaLight: '2,5 milhões de anos',
+            heliopauseLight: '16 h 40 min', proximaLight: '4,246 anos', centerLight: '26.670 anos', andromedaLight: '2,54 milhões de anos',
             earthContext: 'A viagem começa na Terra. A borda azul é uma fina camada de atmosfera.', moonContext: 'Um sinal de rádio leva cerca de 2,6 segundos para ir até a Lua e voltar.',
             sunContext: 'A luz solar leva pouco mais de oito minutos para chegar à Terra.', neptuneContext: 'O planeta principal mais distante. Uma mensagem leva mais de quatro horas em um sentido.',
             heliopauseContext: 'A Voyager 1 cruzou este limite em 2012, deixando a bolha de partículas do Sol.', proximaContext: 'Vemos a estrela mais próxima do Sol como era há pouco mais de quatro anos.',
-            centerContext: 'O centro da nossa galáxia, escondido atrás de poeira e a cerca de 26.000 anos-luz.', andromedaContext: 'A grande galáxia mais próxima. Sua luz mostra Andrômeda como era há 2,5 milhões de anos.',
+            centerContext: 'O centro da nossa galáxia, escondido atrás de poeira e a cerca de 26.670 anos-luz.', andromedaContext: 'A grande galáxia mais próxima. Sua luz mostra Andrômeda como era há 2,54 milhões de anos.',
             routeStep: 'Parada da rota', lightFrom: 'Luz desta parada', reached: 'Você chegou ao fim da rota.'
         },
         es: {
@@ -87,44 +90,43 @@
             brand: 'Sistema Solar 3D', passport: 'Pasaporte espacial', pageNav: 'Navegación de la página', routeLabel: 'Ruta cósmica', speedControl: 'Velocidad de reproducción', progressControl: 'Progreso del viaje', eyebrow: 'MÁS ALLÁ DEL SISTEMA SOLAR',
             title: 'Viaje por la escala cósmica', lead: 'Aléjate de nuestro planeta azul y siente cómo cambian las distancias. Este modelo guiado cruza el Sistema Solar, el espacio entre estrellas y el vecindario de las galaxias.',
             routeEyebrow: 'LA RUTA', routeHeading: 'Ocho distancias', scaleNoteTitle: 'Una vista logarítmica',
-            scaleNote: 'Compara las distancias con las paradas numeradas. La escala logarítmica sitúa la Luna y Andrómeda en la misma línea.',
+            scaleNote: 'Cada parada tiene un campo de visión. Entre dos paradas, pasos iguales en la barra cambian la escala por el mismo factor.',
             stageEyebrow: 'LEE LA DISTANCIA', stageHeading: 'De un mundo a una galaxia',
             distanceFromEarthLabel: 'Distancia aproximada desde la Tierra', distanceFromSunLabel: 'Distancia aproximada desde el Sol', lightLabel: 'Tiempo de viaje de la luz', contextLabel: 'Qué estás viendo',
             previous: 'Anterior', play: 'Reproducir viaje', pause: 'Pausar', replay: 'Repetir', next: 'Siguiente',
             speedLabel: 'Velocidad', progressLabel: 'Progreso del viaje', complete: 'Viaje completado',
             current: 'Parada actual', factsEyebrow: 'POR QUÉ ESTAS PARADAS', factsHeading: 'Una escala que cabe en la mente',
-            factsText: 'Las primeras paradas usan unidades astronómicas. Después del Sol, los años luz son el lenguaje útil. El mapa es logarítmico, mientras cada cifra muestra la escala de distancia publicada.',
+            factsText: 'La regla muestra distancias proyectadas en la pantalla. Bajo el mapa se indica la distancia aproximada al objeto elegido y el tiempo que tarda la luz en recorrerla.',
             sourcesLabel: 'Fuentes', sourceSolar: 'Sistema Solar de NASA', sourceVoyager: 'Datos de Voyager de NASA',
             sourceAndromeda: 'Galaxia de Andrómeda de NASA', sourceNote: 'Distancias redondeadas para enseñar. La ruta es un modelo visual, no una efeméride de navegación.',
             routeMap: 'Mapa interactivo de escala cósmica', earth: 'Tierra', moon: 'Luna', sun: 'Sol', neptune: 'Neptuno',
             heliopause: 'Heliopausa', proxima: 'Próxima Centauri', center: 'Centro de la Vía Láctea', andromeda: 'Galaxia de Andrómeda',
             earthDistance: 'Nuestro hogar', moonDistance: '384.400 km', sunDistance: '1 UA · 149,6 millones de km',
             neptuneDistance: '≈30,1 UA · 4.500 millones de km', heliopauseDistance: '≈120 UA · 18.000 millones de km',
-            proximaDistance: '4,246 años luz', centerDistance: '26.000 años luz', andromedaDistance: '2,5 millones de años luz',
+            proximaDistance: '4,246 años luz', centerDistance: '26.670 años luz', andromedaDistance: '2,54 millones de años luz',
             earthLight: 'Ahora', moonLight: '1,28 segundos', sunLight: '8 min 20 s', neptuneLight: '4 h 10 min',
-            heliopauseLight: '16 h 40 min', proximaLight: '4,246 años', centerLight: '26.000 años', andromedaLight: '2,5 millones de años',
+            heliopauseLight: '16 h 40 min', proximaLight: '4,246 años', centerLight: '26.670 años', andromedaLight: '2,54 millones de años',
             earthContext: 'El viaje empieza en la Tierra. El borde azul es una fina capa de atmósfera.', moonContext: 'Una señal de radio tarda unos 2,6 segundos en ir a la Luna y volver.',
             sunContext: 'La luz del Sol tarda algo más de ocho minutos en llegar a la Tierra.', neptuneContext: 'El planeta principal más lejano. Un mensaje tarda más de cuatro horas en un sentido.',
             heliopauseContext: 'La Voyager 1 cruzó este límite en 2012 y dejó la burbuja de partículas del Sol.', proximaContext: 'Vemos la estrella más cercana al Sol tal como era hace algo más de cuatro años.',
-            centerContext: 'El centro de nuestra galaxia, oculto tras polvo y a unos 26.000 años luz.', andromedaContext: 'La gran galaxia más cercana. Su luz muestra Andrómeda tal como era hace 2,5 millones de años.',
+            centerContext: 'El centro de nuestra galaxia, oculto tras polvo y a unos 26.670 años luz.', andromedaContext: 'La gran galaxia más cercana. Su luz muestra Andrómeda tal como era hace 2,54 millones de años.',
             routeStep: 'Parada de la ruta', lightFrom: 'Luz desde esta parada', reached: 'Has llegado al final de la ruta.'
         }
     };
 
     const stops = [
-        { id: 'earth', key: 'earth', distanceKey: 'earthDistance', lightKey: 'earthLight', contextKey: 'earthContext', au: 0 },
-        { id: 'moon', key: 'moon', distanceKey: 'moonDistance', lightKey: 'moonLight', contextKey: 'moonContext', au: 0.00257 },
-        { id: 'sun', key: 'sun', distanceKey: 'sunDistance', lightKey: 'sunLight', contextKey: 'sunContext', au: 1 },
-        { id: 'neptune', key: 'neptune', distanceKey: 'neptuneDistance', distanceReference: 'sun', lightKey: 'neptuneLight', contextKey: 'neptuneContext', au: 30.1 },
-        { id: 'heliopause', key: 'heliopause', distanceKey: 'heliopauseDistance', distanceReference: 'sun', lightKey: 'heliopauseLight', contextKey: 'heliopauseContext', au: 120 },
-        { id: 'proxima', key: 'proxima', distanceKey: 'proximaDistance', lightKey: 'proximaLight', contextKey: 'proximaContext', au: 268420 },
-        { id: 'center', key: 'center', distanceKey: 'centerDistance', lightKey: 'centerLight', contextKey: 'centerContext', au: 1644266000 },
-        { id: 'andromeda', key: 'andromeda', distanceKey: 'andromedaDistance', lightKey: 'andromedaLight', contextKey: 'andromedaContext', au: 158102500000 }
+        { id: 'earth', key: 'earth', distanceKey: 'earthDistance', lightKey: 'earthLight', contextKey: 'earthContext' },
+        { id: 'moon', key: 'moon', distanceKey: 'moonDistance', lightKey: 'moonLight', contextKey: 'moonContext' },
+        { id: 'sun', key: 'sun', distanceKey: 'sunDistance', lightKey: 'sunLight', contextKey: 'sunContext' },
+        { id: 'neptune', key: 'neptune', distanceKey: 'neptuneDistance', distanceReference: 'sun', lightKey: 'neptuneLight', contextKey: 'neptuneContext' },
+        { id: 'heliopause', key: 'heliopause', distanceKey: 'heliopauseDistance', distanceReference: 'sun', lightKey: 'heliopauseLight', contextKey: 'heliopauseContext' },
+        { id: 'proxima', key: 'proxima', distanceKey: 'proximaDistance', lightKey: 'proximaLight', contextKey: 'proximaContext' },
+        { id: 'center', key: 'center', distanceKey: 'centerDistance', lightKey: 'centerLight', contextKey: 'centerContext' },
+        { id: 'andromeda', key: 'andromeda', distanceKey: 'andromedaDistance', lightKey: 'andromedaLight', contextKey: 'andromedaContext' }
     ];
     const byId = id => document.getElementById(id);
     const routeList = byId('cosmic-stop-list');
     const canvas = byId('cosmic-canvas');
-    const context = canvas.getContext('2d');
     let progress = 0;
     let playing = false;
     let lastCompletedDay;
@@ -135,8 +137,6 @@
     let lastRenderedIndex = -1;
     let renderedComplete = false;
     let lastRenderedLanguage = '';
-    let stars = [];
-    const portraits = new Map();
 
     function language() {
         return window.SiteLanguage?.read?.() || 'en';
@@ -157,7 +157,6 @@
             button.type = 'button';
             button.className = 'cosmic-stop';
             button.dataset.stopId = stop.id;
-            button.type = 'button';
             button.innerHTML = '<span class="cosmic-stop-index">' + String(index + 1).padStart(2, '0') + '</span><span><span class="cosmic-stop-name"></span><span class="cosmic-stop-distance"></span></span>';
             button.addEventListener('click', () => setProgress(index / (stops.length - 1), true));
             routeList.appendChild(button);
@@ -176,184 +175,165 @@
         return pos.mix >= .5 ? pos.high : pos.low;
     }
 
-    function routeX(au, width) {
-        const max = stops[stops.length - 1].au;
-        // Resolve Earth and Moon separately while preserving a log distance axis.
-        return width * (.065 + .87 * Math.log1p(au * 1e4) / Math.log1p(max * 1e4));
+    const query=new URLSearchParams(location.search);
+    const firstDate=Number(query.get('jd'));
+    const dated=firstDate>=1721425.5&&firstDate<2817152.5;
+    const calendar=dated&&query.get('calendar')!=='off';
+    const jd=dated?firstDate:Date.now()/86400000+2440587.5;
+    const epoch=new Date((jd-2440587.5)*86400000);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const source=query.get('from');
+    const focus=query.get('focus')||'';
+    const solarNames=['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'];
+    const groupNames=['AndromedaGalaxy','LMC','SMC','pair'];
+    const nebulaNames=['CrabNebula','OrionNebula','CosmicCliffs','CassiopeiaA'];
+    let zoomed=query.get('view')==='zoom',scene,glide=null,pendingSave,previousBand;
+    const ui=key=>byId('z-'+key);
+    function updateUrl(){
+        const url=new URL(location.href);
+        const index=activeIndex();
+        url.searchParams.set('stop',stops[index].id);
+        if(Math.abs(progress*7-index)<1e-7)url.searchParams.delete('progress');
+        else url.searchParams.set('progress',String(Number(progress.toFixed(7))));
+        if(zoomed)url.searchParams.set('view','zoom');else url.searchParams.delete('view');
+        url.searchParams.set('jd',jd.toFixed(6));
+        if(!calendar)url.searchParams.set('calendar','off');
+        scene.save(url);
+        if(url.href!==location.href)history.replaceState(history.state,'',url);
     }
-
-    // Cache each illustration independently of the moving distance marker.
-    function portrait(index) {
-        if (portraits.has(index)) return portraits.get(index);
-        const tile = document.createElement('canvas');
-        tile.width = 680;
-        tile.height = 320;
-        const ctx = tile.getContext('2d');
-        ctx.translate(340, 160);
-        const tau = Math.PI * 2;
-        let seed = 1293 + index;
-        const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-        function glow(radius, color) {
-            const g = ctx.createRadialGradient(0,0,0,0,0,radius);
-            g.addColorStop(0,color);
-            g.addColorStop(1,'transparent');
-            ctx.fillStyle=g;
-            ctx.fillRect(-radius,-radius,radius*2,radius*2);
-        }
-        function disc(x,y,radius,color) {
-            ctx.beginPath();
-            ctx.arc(x,y,radius,0,tau);
-            ctx.fillStyle=color;
-            ctx.fill();
-        }
-        if (index>=6) {
-            ctx.rotate(index===7 ? -.31 : -.13);
-            ctx.scale(1,index===7 ? .32 : .56);
-            glow(290,'#6790e671');
-            for (let n=0; n<9600; n++) {
-                const r = Math.pow(rand(),1.5)*275;
-                const a = n%4 * Math.PI/2 + 4.5*Math.log1p(r/40) + (rand()-.5)*(.52+rand());
-                const jitter = (rand()-.5)*38;
-                ctx.globalAlpha = (.2+.8*rand())*(1-r/320);
-                ctx.fillStyle = r<60 ? '#ffd397' : n%5===0 ? '#fff8ec' : '#9fc6ff';
-                ctx.fillRect(Math.cos(a)*r+jitter,Math.sin(a)*r+jitter,rand()*2+.3,rand()*3+1);
-            }
-            ctx.globalAlpha=1;
-            glow(94,'#ffd49b');
-            glow(34,'#fffdf7');
-        } else if (index===4) {
-            for(let i=0;i<16;i++){
-                ctx.beginPath();
-                ctx.ellipse(i*4,0,175+i*3,94+i*2,0,0,tau);
-                ctx.strokeStyle='rgba(102,213,255,'+(.27-i*.014)+')';
-                ctx.stroke();
-            }
-            glow(115,'#f4a841b0');
-            disc(0,0,10,'#fffab4');
-            for(let i=0;i<760;i++){
-                const a=rand()*tau, d=rand()*94+16;
-                disc(Math.cos(a)*d*1.7,Math.sin(a)*d,.5+rand()*.9,'#8adeffa8');
-            }
-        } else if (index===2 || index===5) {
-            const red = index===5;
-            glow(160,red?'#ff3b18':'#ffc750');
-            disc(0,0,86,red?'#e3441e':'#ffb22c');
-            for(let i=0;i<4600;i++){
-                const a=rand()*tau,d=Math.sqrt(rand())*86;
-                disc(Math.cos(a)*d,Math.sin(a)*d,rand()*4, i%2 ? '#ffe77548' : '#b518001d');
-            }
-            glow(113,red?'#ff9e42':'#fff99d');
-        } else {
-            glow(155,'#73bfff9e');
-            disc(0,0,110,index===1?'#9b9da7':'#3760b1');
-            const map = new Image();
-            map.onload = () => {
-                // Sample the explorer's equirectangular map on a lit hemisphere.
-                const source = document.createElement('canvas');
-                source.width=768;
-                source.height=384;
-                const surface = source.getContext('2d');
-                surface.drawImage(map,0,0,768,384);
-                const pixels = surface.getImageData(0,0,768,384).data;
-                const globe = ctx.getImageData(230,50,220,220);
-                for(let i=0;i<220*220;i++){
-                    const x=(i%220-109.5)/110, y=(Math.floor(i/220)-109.5)/110;
-                    if (x*x+y*y>=1) continue;
-                    const z=Math.sqrt(1-x*x-y*y);
-                    const u=Math.floor(384+768*Math.atan2(x,z)/tau);
-                    const v=Math.floor(192+384*Math.asin(y)/Math.PI);
-                    const light=.12+Math.max(0,z*.9-x*.49-y*.34);
-                    for (let k=0;k<3;k++) globe.data[i*4+k]=pixels[(v*768+u)*4+k]*light;
-                    globe.data[i*4+3]=255;
-                }
-                ctx.putImageData(globe,230,50);
-                draw();
-            };
-            map.src = 'textures/'+({0:'overview/2k_earth_daymap',1:'previews/2k_moon',3:'overview/2k_neptune'})[index]+'.webp';
-        }
-        portraits.set(index,tile);
-        return tile;
+    function remember(){
+        clearTimeout(pendingSave);
+        pendingSave=setTimeout(updateUrl,160);
     }
-
-    function resizeCanvas() {
-        const rect = canvas.getBoundingClientRect();
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        const width = Math.max(1, rect.width);
-        const height = Math.max(250, rect.height || width / 1.9);
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
-        context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        stars = Array.from({ length: Math.max(80, Math.round(width / 5)) }, (_, index) => ({
-            x: ((index * 83.17) % 1000) / 1000 * width,
-            y: ((index * 47.33 + 19) % 1000) / 1000 * height,
-            r: .35 + ((index * 17) % 10) / 10,
-            a: .22 + ((index * 29) % 70) / 100
-        }));
-        draw();
+    function makeReturn(){
+        const p=new URLSearchParams({lang:language()});
+        let name='solar',path='./';
+        if(source==='gallery'){
+            name='gallery';p.set('deep','1');
+        }else if(source==='nearby'){
+            path='nearby-stars.html';name='nearby';p.set('from','gallery');
+            if(Object.hasOwn(NearbyCatalog.byId,focus))p.set('focus',focus);
+        }else if(source==='galaxy'){
+            path='nearby-stars.html';name='galaxy';p.set('view','galaxy');p.set('from','gallery');
+            if(['sun','center','edge',...nebulaNames].includes(focus))p.set('stop',focus);
+        }else if(source==='group'){
+            path='local-group.html';name='group';p.set('from','gallery');
+            if(groupNames.includes(focus))p.set('target',focus);
+        }else if(solarNames.includes(focus))p.set('focus',focus);
+        if(name==='solar'&&calendar)p.set('date',epoch.toISOString());
+        const back=document.querySelector('.cosmic-home');
+        back.href=path+'?'+p;
+        back.lastElementChild.textContent=zoomed?t(name):label('brand');
+        back.setAttribute('aria-label',back.lastElementChild.textContent);
     }
-
-    function draw() {
-        const width = canvas.width / Math.min(window.devicePixelRatio || 1, 2);
-        const height = canvas.height / Math.min(window.devicePixelRatio || 1, 2);
-        if (!width || !height) return;
-        context.clearRect(0, 0, width, height);
-        const background = context.createRadialGradient(width * .5, height * .42, 0, width * .5, height * .42, width * .72);
-        background.addColorStop(0, '#121f3e');
-        background.addColorStop(.45, '#070d20');
-        background.addColorStop(1, '#02040c');
-        context.fillStyle = background;
-        context.fillRect(0, 0, width, height);
-        context.save();
-        stars.forEach(star => {
-            context.globalAlpha = star.a;
-            context.fillStyle = '#dbe8ff';
-            context.beginPath();
-            context.arc(star.x, star.y, star.r, 0, Math.PI * 2);
-            context.fill();
+    function destination(target){
+        const p=new URLSearchParams({lang:language()});
+        let file='./';
+        if(target==='solar'){
+            const id=({earth:'Earth',moon:'Moon',earthOrbit:'Earth',neptune:'Neptune',kuiper:'Neptune'})[band()[0]]||'Sun';
+            if(calendar)p.set('date',epoch.toISOString());
+            p.set('focus',source==='solar'&&solarNames.includes(focus)&&!journeyInteracted?focus:id);
+        }else{
+            const u=new URL(location.href);
+            scene.save(u);
+            p.set('from','zoom');
+            p.set('zp',progress.toFixed(7));
+            if(calendar)p.set('zjd',jd.toFixed(6));
+            if(u.searchParams.has('labels'))p.set('zl','off');
+            for(const [src,key] of [['yaw','zy'],['tilt','zt']])if(u.searchParams.has(src))p.set(key,u.searchParams.get(src));
+            if(target==='nearby'||target.startsWith('nearby:')){
+                file='nearby-stars.html';
+                const id=target.split(':')[1]||focus;
+                p.set('focus',Object.hasOwn(NearbyCatalog.byId,id)?id:'ProximaCentauri');
+            }else if(target.startsWith('group')){
+                file='local-group.html';
+                p.set('target',target.split(':')[1]||(groupNames.includes(focus)?focus:'AndromedaGalaxy'));
+            }else{
+                file='nearby-stars.html';p.set('view','galaxy');
+                if(target.startsWith('nebula:'))p.set('stop',target.split(':')[1]);
+                else if(target==='core')p.set('stop','center');
+                else if(source==='galaxy'&&['sun','edge','center',...nebulaNames].includes(focus))p.set('stop',focus);
+            }
+        }
+        return file+'?'+p;
+    }
+    // Extra labels appear between the eight guide stops. The readout still
+    // refers to the selected landmark, never to instantaneous camera speed.
+    function band(){
+        const au=spanAt(progress),ly=au/LY;
+        if(au<.0017)return ['earth','solar'];
+        if(au<.085)return ['moon','solar'];
+        if(au<1.6)return ['earthOrbit','solar','orbitNote'];
+        if(au<12)return ['sun','solar'];
+        if(au<90)return ['neptune','solar'];
+        if(au<193)return ['kuiper','solar','kuiperNote'];
+        if(au<4200)return ['heliopause','solar'];
+        if(ly<9)return ['oort','nearby','oortNote'];
+        if(ly<26)return ['proxima','nearby'];
+        if(ly<640)return ['nearby','nearby','starNote'];
+        if(ly<25500)return ['systems','galaxy','starNote'];
+        if(ly<325000)return ['galaxy','galaxy','modelNote'];
+        if(ly<1900000)return ['satellite','group','satelliteNote'];
+        if(ly<2900000)return ['group','group','groupNote'];
+        return ['andromeda','group','groupNote'];
+    }
+    function updateZoom(force){
+        const [titleKey,next,note]=band();
+        const changed=force||previousBand!==titleKey;
+        previousBand=titleKey;
+        ui('scrub').value=String(Math.round(progress*10000));
+        ui('track').style.setProperty('--extent',(progress*100).toFixed(3)+'%');
+        if(changed){
+            const index=activeIndex();
+            document.body.dataset.landmark=titleKey;
+            const position=String(index+1).padStart(2,'0')+' / 08';
+            byId('zoom-kind').textContent=position+'   ·   '+label('title');
+            byId('zoom-title').textContent=t(titleKey);
+            const match=stops.find(s=>s.id===titleKey);
+            const readout=note?t(note):match?formatStopDistance(match)+(titleKey==='earth'?'':'  ·  '+label('lightLabel')+' '+label(match.lightKey)):'';
+            byId('zoom-describe').textContent=readout;
+            ui('scrub').setAttribute('aria-valuetext',position+' · '+t(titleKey));
+            byId('zoom-open').firstElementChild.textContent=t(next);
+            byId('zoom-open').href=destination(next);
+            const text=progress>=1?'replay':playing?'pause':'play';
+            ui('play').lastElementChild.textContent=t(text);
+            ui('play').setAttribute('aria-label',t(text));
+            ui('play').querySelector('use').setAttribute('href',playing?'#zi-pause':'#zi-play');
+            for(const el of ui('dots').children){
+                el.setAttribute('aria-current',+el.dataset.index===index?'step':'false');
+            }
+        }
+        for(const el of ui('dots').children)el.classList.toggle('passed',+el.dataset.index<=progress*7+.00001);
+        ui('prev').disabled=byId('zoom-in').disabled=progress<=0;
+        ui('next').disabled=byId('zoom-out').disabled=progress>=1;
+        return changed;
+    }
+    function translateZoom(){
+        document.querySelectorAll('[data-zoom]').forEach(el=>el.textContent=t(el.dataset.zoom));
+        document.querySelectorAll('[data-zlabel]').forEach(el=>{
+            el.setAttribute('aria-label',t(el.dataset.zlabel));el.title=t(el.dataset.zlabel);
         });
-        context.restore();
-
-        const current = activeIndex();
-        const baseY = height - 44;
-        const size = Math.min((baseY-66)*.94,width/2.125);
-        context.drawImage(portrait(current),(width-size*2.125)/2, (baseY+30-size)/2, size*2.125,size);
-        const points = stops.map(stop=>({ x:routeX(stop.au,width), y:baseY }));
-        const pos = currentPosition();
-        const a = points[pos.low];
-        const b = points[pos.high];
-        const cx = a.x + (b.x - a.x) * pos.mix;
-        const cy = a.y + (b.y - a.y) * pos.mix;
-        context.save();
-        context.fillStyle = '#7894b478';
-        context.fillRect(points[0].x,baseY,width*.87,1.4);
-        context.fillStyle = '#ffd16a';
-        context.fillRect(points[0].x,baseY,cx-points[0].x,1.4);
-        context.textAlign = 'center';
-        points.forEach(({x,y},index)=>{
-            const selected = current === index;
-            context.fillStyle = selected ? '#ffe3a4' : '#b1ccef';
-            context.font = selected ? '700 12px system-ui' : '11px system-ui';
-            context.fillText(String(index+1).padStart(2,'0'),x,y+(index%2 ? 24 : -14));
-            context.beginPath();
-            context.arc(x,y,selected ? 4 : 2.5,0,Math.PI*2);
-            context.fill();
-        });
-        context.strokeStyle = '#ffd16a';
-        context.beginPath();
-        context.arc(cx,cy,7,0,Math.PI*2);
-        context.stroke();
-        context.restore();
+        for(const el of ui('dots').children){
+            const i=Number(el.dataset.index);
+            el.firstElementChild.textContent=t(stops[i].id);
+            el.setAttribute('aria-label',label(stops[i].id));el.title=label(stops[i].id);
+        }
+        byId('zoom-date').textContent=t('epoch')+' · '+epoch.toLocaleString(SiteLanguage.tag(),{dateStyle:'medium',timeZone:'UTC'})+' UTC';
+        makeReturn();
+    }
+    function resizeCanvas(){scene.resize()}
+    function setMode(wide){
+        zoomed=wide;
+        document.body.classList.toggle('zoom-mode',zoomed);
+        render(true);
+        resizeCanvas();
+        updateUrl();
+        if(!wide)canvas.scrollIntoView({block:'center'});
+        canvas.focus({preventScroll:true});
     }
 
     function formatProgressOutput(index) {
         return String(index + 1) + ' / ' + String(stops.length);
-    }
-
-    function updateUrl(index) {
-        const url = new URL(window.location.href);
-        url.searchParams.delete('progress');
-        url.searchParams.set('stop', stops[index].id);
-        window.history.replaceState(window.history.state, '', url);
     }
 
     function journeyStart(input) {
@@ -426,90 +406,195 @@
             lastRenderedLanguage = lang;
         }
         byId('cosmic-progress').value = String(Math.round(progress * 1000));
-        draw();
+        if(changed)translateZoom();
+        const layout=updateZoom(changed);
+        scene.draw(progress,layout);
     }
 
-    function setProgress(value, updateHistory) {
-        const parsed = Number(value);
-        if (!Number.isFinite(parsed)) return;
-        if (updateHistory) journeyStart('control');
-        progress = Math.min(1, Math.max(0, parsed));
-        if (progress >= 1) {
-            playing = false;
-            if (raf) cancelAnimationFrame(raf);
-            raf = 0;
-            recordCompletion();
+    function stopMotion(){
+        if(raf)cancelAnimationFrame(raf);
+        raf=0;playing=false;glide=null;lastFrame=0;
+    }
+    function pause(){
+        if(!playing&&!glide)return;
+        stopMotion();render(true);updateUrl();
+    }
+    function setProgress(value,manual=false){
+        const n=Number(value);
+        if(!Number.isFinite(n))return;
+        if(manual){stopMotion();journeyStart('control')}
+        const before=progress;
+        progress=clamp(n);
+        if(progress===1){
+            stopMotion();if(before<1)recordCompletion();
         }
-        if (updateHistory || progress===1) updateUrl(activeIndex());
-        render();
+        if(manual||progress===1)updateUrl();
+        render(manual||progress===0||before===0||before===1);
     }
-
-    function setStop(index) {
-        if (!Number.isFinite(index)) return;
-        const target = Math.min(stops.length - 1, Math.max(0, index));
-        setProgress(target / (stops.length - 1), true);
-    }
-
-    function frame(timestamp) {
-        raf = 0;
-        if (!playing) return;
-        if (!lastFrame) lastFrame = timestamp;
-        const delta = Math.min(80, timestamp - lastFrame);
-        lastFrame = timestamp;
-        const speed = Number(byId('cosmic-speed').value) || 1;
-        setProgress(progress + delta * speed / 52000, false);
-        if (playing) raf = requestAnimationFrame(frame);
-    }
-
-    function togglePlay() {
-        journeyStart('play');
-        if (progress >= 1) progress = 0;
-        playing = !playing;
-        lastFrame = 0;
-        if (!playing && raf) {
-            cancelAnimationFrame(raf);
-            raf = 0;
+    function frame(time){
+        raf=0;
+        if(glide){
+            const k=clamp((time-glide.time)/glide.duration);
+            progress=glide.start+(glide.end-glide.start)*k*k*(3-2*k);
+            if(k>=1){
+                const end=glide.end;
+                glide=null;setProgress(end,true);return;
+            }
+            render();
+        }else if(playing){
+            const speed=Number(byId('cosmic-speed').value)||1;
+            const delta=lastFrame?clamp(time-lastFrame,0,200):0;
+            lastFrame=time;
+            setProgress(progress+delta*speed/52000);
         }
-        if (playing && !raf) raf = requestAnimationFrame(frame);
-        updateUrl(activeIndex());
-        render(true);
+        if(playing||glide)raf=requestAnimationFrame(frame);
     }
-
-    function start() {
-        window.SiteAnalytics?.trackOnce?.('cosmic-view','cosmic_journey_view');
-        buildRoute();
-        byId('cosmic-prev').addEventListener('click', () => setStop(activeIndex() - 1));
-        byId('cosmic-next').addEventListener('click', () => setStop(activeIndex() + 1));
-        byId('cosmic-play').addEventListener('click', togglePlay);
-        byId('cosmic-progress').addEventListener('input', event => setProgress(Number(event.target.value) / 1000, true));
-        canvas.addEventListener('click', event => {
-            const rect = canvas.getBoundingClientRect();
-            if (event.clientY < rect.bottom-81) { togglePlay(); return; }
-            const x = event.clientX - rect.left;
-            let closest = 0;
-            let distance = Infinity;
-            stops.forEach((stop, index) => {
-                const candidate = Math.abs(routeX(stop.au, rect.width) - x);
-                if (candidate < distance) { distance = candidate; closest = index; }
-            });
-            setStop(closest);
+    function seek(value,animate=true){
+        stopMotion();
+        const end=clamp(value);
+        if(!animate||reduced.matches||Math.abs(end-progress)<.001){setProgress(end,true);return}
+        journeyStart('seek');
+        glide={start:progress,end,time:performance.now(),duration:clamp(Math.abs(end-progress)*3300,330,2200)};
+        render(true);raf=requestAnimationFrame(frame);
+    }
+    function setStop(index){
+        if(Number.isFinite(index))seek(index/7,zoomed);
+    }
+    function step(dir){
+        const n=progress*7;
+        setStop(dir>0?Math.floor(n+.000001)+1:Math.ceil(n-.000001)-1);
+    }
+    function togglePlay(){
+        if(playing){pause();return}
+        stopMotion();journeyStart('play');
+        if(progress>=1)progress=0;
+        playing=true;raf=requestAnimationFrame(frame);
+        render(true);updateUrl();
+    }
+    function zoom(factor){
+        pause();
+        if(!journeyInteracted)journeyStart('zoom');
+        const value=positionAt(spanAt(progress)*factor);
+        if(value===1){if(progress<1)setProgress(1)}
+        else{
+            const force=progress===1||value===0;
+            progress=value;render(force);remember();
+        }
+    }
+    function installInput(){
+        const touches=new Map();
+        let press;
+        canvas.addEventListener('wheel',e=>{
+            if(!zoomed&&!e.ctrlKey)return;
+            e.preventDefault();
+            zoom(Math.exp(clamp(e.deltaY*(e.deltaMode ? .11:.0034),-.68,.68)));
+        },{passive:false});
+        canvas.onpointerdown=e=>{
+            if(e.button!==0||touches.size>=2)return;
+            canvas.setPointerCapture(e.pointerId);
+            press=touches.size?null:e;
+            touches.set(e.pointerId,e);
+        };
+        canvas.onpointermove=e=>{
+            const old=touches.get(e.pointerId);
+            if(!old){
+                if(e.pointerType==='mouse')canvas.style.cursor=scene.pick(e.clientX,e.clientY)!==null?'pointer':'';
+                return;
+            }
+            if(press&&Math.hypot(press.clientX-e.clientX,press.clientY-e.clientY)<5)return;
+            press=null;
+            const other=[...touches.values()].find(p=>p!==old);
+            touches.set(e.pointerId,e);
+            if(other){
+                const gap=p=>Math.max(3,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY));
+                zoom(gap(old)/gap(e));
+            }else{
+                pause();scene.turn(e.clientX-old.clientX,e.clientY-old.clientY);remember();
+            }
+        };
+        canvas.onpointerup=e=>{
+            if(press&&press.pointerId===e.pointerId){
+                const hit=scene.pick(e.clientX,e.clientY);
+                if(typeof hit==='number')setStop(hit);
+                else if(hit){pause();updateUrl();location.href=destination(hit)}
+                else if(!zoomed)togglePlay();
+                else pause();
+            }
+            touches.delete(e.pointerId);press=null;
+        };
+        canvas.onpointercancel=canvas.onlostpointercapture=e=>{touches.delete(e.pointerId);press=null};
+        byId('zoom-in').onclick=()=>seek(positionAt(spanAt(progress)/2.2));
+        byId('zoom-out').onclick=()=>seek(positionAt(spanAt(progress)*2.2));
+        byId('zoom-reset').onclick=()=>{pause();scene.reset();updateUrl()};
+        byId('zoom-labels').onclick=()=>{scene.toggle();updateUrl()};
+        document.addEventListener('keydown',e=>{
+            if(!zoomed||e.metaKey||e.altKey||e.ctrlKey||document.querySelector('dialog[open]')||e.target.matches('input,select'))return;
+            if(e.key==='ArrowLeft')step(-1);
+            else if(e.key==='ArrowRight')step(1);
+            else if(e.key==='Home')setStop(0);
+            else if(e.key==='End')setStop(7);
+            else if(e.key==='+'||e.key==='=')byId('zoom-in').click();
+            else if(e.key==='-')byId('zoom-out').click();
+            else if(e.key===' '&&!e.target.closest('button,a'))togglePlay();
+            else if(e.key==='Escape'){pause();setMode(false)}
+            else return;
+            e.preventDefault();
         });
-        window.addEventListener('resize', resizeCanvas, { passive: true });
-        window.addEventListener('pagehide', () => journeyExit('pagehide'));
-        const query = new URLSearchParams(window.location.search);
-        const requested = stops.findIndex(stop => stop.id === query.get('stop'));
-        if (requested >= 0) progress = requested / (stops.length - 1);
-        if (query.has('progress')) {
-            const requestedProgress = Number(query.get('progress'));
-            if (Number.isFinite(requestedProgress)) progress = Math.min(1, Math.max(0, requestedProgress));
+    }
+    function start(){
+        window.SiteAnalytics?.trackOnce?.('cosmic-view','cosmic_journey_view');
+        document.body.classList.toggle('zoom-mode',zoomed);
+        buildRoute();
+        scene=createAtlas(canvas,jd);
+        installInput();
+        for(let i=0;i<stops.length;i++){
+            const el=document.createElement('button');
+            el.type='button';el.dataset.index=i;
+            el.append(document.createElement('span'));
+            el.onclick=()=>setStop(i);
+            ui('dots').append(el);
         }
-        // Opening a shared stop should not complete a mission without interaction.
-        window.SiteLanguage?.bind?.('lang-toggle', () => render(true));
-        resizeCanvas();
-        render(true);
+        byId('cosmic-prev').onclick=ui('prev').onclick=()=>step(-1);
+        byId('cosmic-next').onclick=ui('next').onclick=()=>step(1);
+        byId('cosmic-play').onclick=ui('play').onclick=togglePlay;
+        for(const slider of [ui('scrub'),byId('cosmic-progress')]){
+            slider.oninput=()=>{
+                pause();
+                if(!journeyInteracted)journeyStart('control');
+                setProgress(+slider.value/+slider.max);remember();
+            };
+            slider.onchange=updateUrl;
+        }
+        byId('cosmic-speed').onchange=e=>ui('speed').value=e.target.value;
+        ui('speed').onchange=e=>byId('cosmic-speed').value=e.target.value;
+        byId('zoom-info').onclick=()=>{pause();byId('zoom-notes').showModal()};
+        byId('open-zoom').onclick=()=>setMode(true);
+        byId('zoom-mode').onclick=()=>setMode(false);
+        byId('zoom-open').onclick=e=>{
+            pause();updateUrl();
+            e.currentTarget.href=destination(band()[1]);
+        };
+        window.addEventListener('resize',resizeCanvas,{passive:true});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+        window.addEventListener('pagehide',()=>{pause();journeyExit('pagehide')});
+        window.addEventListener('pageshow',e=>{if(e.persisted){render(true);resizeCanvas()}});
+        const requested=stops.findIndex(s=>s.id===query.get('stop'));
+        if(requested>=0)progress=requested/7;
+        else if(source==='nearby'&&Object.hasOwn(NearbyCatalog.byId,focus))
+            progress=positionAt(Math.max(30,3*NearbyCatalog.byId[focus].ly)*LY);
+        else if(source==='group'&&groupNames.includes(focus))
+            progress=positionAt(610000*LY);
+        else if(source==='galaxy'&&nebulaNames.includes(focus))
+            progress=positionAt(2.75*SkyCatalog.findSkyTarget(focus).ly*LY);
+        else if(source==='solar'&&solarNames.includes(focus)&&focus!=='Earth')
+            progress=(solarNames.indexOf(focus)<4?2:3)/7;
+        if(query.has('progress')&&Number.isFinite(Number(query.get('progress'))))
+            progress=clamp(Number(query.get('progress')));
+        // An incoming link is a preview, not a completed passport activity.
+        window.SiteLanguage.bind('lang-toggle',()=>{render(true);resizeCanvas()});
+        document.body.dataset.scene='ready';
     }
 
-    window.CosmicJourney = Object.freeze({ setStop, setProgress, play: togglePlay, getProgress: () => progress });
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-    else start();
+    window.CosmicJourney=Object.freeze({setStop,setProgress,play:togglePlay,getProgress:()=>progress});
+    start();
 }());

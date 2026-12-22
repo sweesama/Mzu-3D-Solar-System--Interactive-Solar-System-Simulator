@@ -1155,7 +1155,7 @@ for (const file of publicPages) {
       errors.push(file + ': use the canonical home path for ' + href);
     }
   }
-  for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)) {
+  for (const [tag, src] of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)) {
     if (/^(?:https?:)?\/\//i.test(src)) { errors.push(file + ': external script ' + src); continue; }
     const local = new URL(src, 'https://example.test/' + file).pathname.slice(1);
     if (!fs.existsSync(path.join(root,local))) {
@@ -1163,7 +1163,12 @@ for (const file of publicPages) {
     } else if (!checkedScripts.has(local)) {
       checkedScripts.add(local);
       // Compile without executing DOM code or starting a 3D renderer.
-      new vm.Script(fs.readFileSync(path.join(root,local),'utf8'), { filename:local });
+      const text = fs.readFileSync(path.join(root,local),'utf8');
+      if (/\btype\s*=\s*["']module["']/i.test(tag)) {
+        require('node:child_process').execFileSync(process.execPath, ['--input-type=module', '--check'], { input:text });
+      } else {
+        new vm.Script(text, { filename:local });
+      }
     }
   }
 }
