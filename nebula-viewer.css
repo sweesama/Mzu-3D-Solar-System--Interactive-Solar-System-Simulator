@@ -49,7 +49,7 @@ nav button[aria-pressed=true]{background:#233b56;color:#fff}
 body:not([data-scene=ready]) :is(.zoom,.dock,.tip),[data-photo=true] #waiting{display:none}
 [data-photo=true] :is(.dock,.tip){visibility:hidden}
 [data-photo=true] #spin{display:none}
-[data-photo=true] #camera-tools{z-index:3}
+[data-photo=true] #camera-tools{z-index:3;touch-action:none}
 #photo-view{touch-action:none;user-select:none;cursor:zoom-in}
 #photo-view.magnified{cursor:grab}
 #photo-view.magnified:active{cursor:grabbing}

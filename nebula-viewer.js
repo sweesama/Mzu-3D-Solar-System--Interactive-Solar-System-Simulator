@@ -764,6 +764,26 @@ viewport.onpointermove=e=>{
     point.x=e.clientX;point.y=e.clientY;
 };
 viewport.onlostpointercapture=viewport.onpointerup=viewport.onpointercancel=e=>touches.delete(e.pointerId);
+// A fast swipe on the photograph can suppress Chrome's next synthetic
+// click, even though the following button receives a full touch sequence.
+// Handle a single deliberate tap once. Leave keyboard and mouse clicks alone.
+for(const button of [$('plus'),$('minus'),$('reset'),$('photo-toggle')]){
+    let tap;
+    button.addEventListener('touchstart',e=>{
+        tap=photo&&e.touches.length===1?e.touches[0]:null;
+    },{passive:true});
+    button.addEventListener('touchcancel',()=>{tap=null});
+    button.addEventListener('touchend',e=>{
+        const start=tap;
+        tap=null;
+        if(!start||!photo||!e.cancelable||e.touches.length)return;
+        const end=e.changedTouches[0];
+        if(start.identifier!==end.identifier||Math.hypot(end.clientX-start.clientX,end.clientY-start.clientY)>10)return;
+        if(!button.contains(document.elementFromPoint(end.clientX,end.clientY)))return;
+        e.preventDefault();
+        button.click();
+    },{passive:false});
+}
 function showPhoto(enabled) {
     touches.clear();
     photo=enabled;body.dataset.photo=String(enabled);
