@@ -15,6 +15,26 @@ const destinations={
     RingNebula:'ring-nebula.html',
     CrabNebula:'crab-nebula.html', CassiopeiaA:'cassiopeia-a.html'
 };
+const cloudFlights=[
+    {
+        id:'Homunculus',
+        name:['Homunculus','小人星云','Homúnculo','Homúnculo'],
+        note:['Shell mapped by spectroscopy','光谱重建双叶外壳','Casca mapeada por espectroscopia','Envoltura reconstruida por espectroscopía'],
+        image:'models/cloud-flight/Homunculus.webp'
+    },
+    {
+        id:'Orion',
+        name:['Orion molecular cloud','猎户座分子云','Nuvem molecular de Órion','Nube molecular de Orión'],
+        note:['3D extinction structure','三维消光结构','Estrutura 3D de extinção','Estructura 3D de extinción'],
+        image:'models/cloud-flight/Orion.webp'
+    },
+    {
+        id:'Rosette',
+        name:['Rosette molecular cloud','玫瑰分子云','Nuvem molecular da Roseta','Nube molecular de la Roseta'],
+        note:['3D extinction structure','三维消光结构','Estrutura 3D de extinção','Estructura 3D de extinción'],
+        image:'models/cloud-flight/Rosette.webp'
+    }
+];
 const codes={
     OrionNebula:'M42   /   NGC 1976', CosmicCliffs:'NGC 3324   /   GUM 31',
     PillarsOfCreation:'M16   ·   Webb NIRCam',
@@ -37,6 +57,8 @@ const words={
     title:['Deep space','深空探索','Espaço profundo','Espacio profundo'],
     explore:['Explore in 3D','进入三维探索','Explorar em 3D','Explorar en 3D'],
     guided:['Nebulae and star clusters','星云与星团 · 高清导览','Nebulosas e aglomerados','Nebulosas y cúmulos'],
+    cloudHeading:['Fly through nebulae','飞入星云','Voe pelas nebulosas','Vuela por las nebulosas'],
+    cloudSubtitle:['3D models from spectra and dust extinction','三维光谱与尘埃消光重建','Reconstruções espectrais e de extinção','Reconstrucciones espectrales y de extinción'],
     inspect:['Inspect image','查看高清观测图','Ampliar imagem','Ampliar imagen'],
     photos:['Telescope images','望远镜观测图','Imagens de telescópios','Imágenes de telescopios'],
     map:['Open star map','打开星图','Abrir mapa estelar','Abrir mapa estelar'],
@@ -68,8 +90,9 @@ const words={
     outwardTitle:['Zoom out from the Solar System to the heliopause','从太阳系拉远至日球层顶','Afaste-se do Sistema Solar até a heliopausa','Aléjate del sistema solar hasta la heliopausa'],
     journeyOpen:['Open the cosmic scale journey','打开宇宙尺度之旅','Abrir a viagem pela escala cósmica','Abrir el viaje por la escala cósmica']
 };
-const t=key=>words[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())]||words[key][0];
+const t=key=>localizedText(words[key]);
 const local=value=>typeof value==='string'?value:value[SiteLanguage.read()]||value.en;
+const localizedText=values=>values[['en','zh','pt','es'].indexOf(SiteLanguage.read())]||values[0];
 const element=(tag,cls,text)=>{
     const el=document.createElement(tag);
     if(cls)el.className=cls;
@@ -155,6 +178,9 @@ function cosmicJourneyHref(from='gallery') {
     if(Number.isFinite(jd)&&jd>=1721425.5&&jd<2817152.5)query.set('jd',String(Number(jd.toFixed(6))));
     return new URL('/cosmic-journey.html',location.href).pathname+'?'+query;
 }
+function cloudFlightHref(id){
+    return 'nebula-flight.html?'+new URLSearchParams({target:id,lang:SiteLanguage.read(),from:'gallery'});
+}
 // Keep real links for sharing, new tabs and browsers without modal dialogs.
 const launchers=[];
 if(solarJourneyLink){
@@ -235,6 +261,29 @@ function localGroupCard() {
     link.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'deep-sky-gallery'}));
     return link;
 }
+function cloudFlightCard(cloud){
+    const link=element('a','deep-cloud-card');
+    link.dataset.cloud=cloud.id;
+    link.href=cloudFlightHref(cloud.id);
+    link.setAttribute('aria-label',localizedText(cloud.name)+' · '+localizedText(cloud.note));
+    const image=element('img','deep-cloud-preview');
+    image.src=cloud.image;
+    image.alt='';
+    image.loading='lazy';
+    image.decoding='async';
+    const copy=element('span','deep-cloud-copy');
+    copy.append(element('strong','',localizedText(cloud.name)),element('small','',localizedText(cloud.note)));
+    link.append(image,element('span','deep-cloud-shade'),copy,element('span','deep-cloud-arrow','↗'));
+    link.addEventListener('click',()=>trackExperienceEvent('nebula_cloud_flight_open',{cloud_name:cloud.id}));
+    return link;
+}
+function cloudFlightSection(){
+    const heading=element('div','deep-row deep-cloud-heading');
+    heading.append(element('h3','',t('cloudHeading')),element('span','deep-cloud-subtitle',t('cloudSubtitle')));
+    const cards=element('div','deep-cloud-cards');
+    cloudFlights.forEach(cloud=>cards.appendChild(cloudFlightCard(cloud)));
+    return [heading,cards];
+}
 let restore,top=0;
 function galleryPage(){
     const contents=$('deep-content');
@@ -253,6 +302,7 @@ function galleryPage(){
     }
     const routes=element('div','deep-space-routes');
     routes.append(nearbyCard(),galaxyCard(),localGroupCard());
+    const [cloudHeading,cloudCards]=cloudFlightSection();
     // The telescope tour uses the complete observation, with no inferred
     // depth. Keep these entries separate from the 3D model links.
     const heading=element('div','deep-row');
@@ -268,7 +318,7 @@ function galleryPage(){
     }
     const models=element('div','deep-row');
     models.append(element('h3','',t('explore')));
-    contents.append(journeyCard(),routes,heading,tours,models,features);
+    contents.append(journeyCard(),routes,cloudHeading,cloudCards,heading,tours,models,features);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
     bar.append(element('h3','',t('photos')),credits);

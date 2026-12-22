@@ -86,6 +86,20 @@
 .deep-galaxy-link:hover{background:#49344b;color:#fff}
 .deep-local-link{display:inline-flex;align-items:center;justify-content:center;width:max-content;margin-top:10px;padding:9px 14px;border-radius:22px;border:1px solid #84cfc288;background:#163235;color:#d9fff5;text-decoration:none;font-size:13px;font-weight:600}
 .deep-local-link:hover{background:#285a58;color:#fff}
+.deep-cloud-heading{align-items:baseline;margin-bottom:10px}
+.deep-cloud-heading h3{font-size:17px;font-weight:600}
+.deep-cloud-subtitle{color:#aabed8;font-size:12px;line-height:1.35}
+.deep-cloud-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.deep-cloud-card{position:relative;isolation:isolate;overflow:hidden;display:block;min-width:0;min-height:142px;border:1px solid #8cb3dc4d;border-radius:14px;background:#050a13;text-decoration:none;box-shadow:0 8px 22px #0003;transition:border-color .25s ease,transform .25s ease}
+.deep-cloud-card:hover{border-color:#c7e0ffad;transform:translateY(-2px)}
+.deep-cloud-preview,.deep-cloud-shade{position:absolute;inset:0;width:100%;height:100%}
+.deep-cloud-preview{z-index:-2;object-fit:cover;transition:transform .45s ease}
+.deep-cloud-card:hover .deep-cloud-preview{transform:scale(1.05)}
+.deep-cloud-shade{z-index:-1;background:linear-gradient(180deg,#03071305 15%,#03071320 39%,#030713e8 100%)}
+.deep-cloud-copy{position:absolute;left:12px;right:34px;bottom:11px;display:grid;gap:3px;min-width:0}
+.deep-cloud-copy strong{font-size:14px;line-height:1.2;letter-spacing:-.01em;color:#f1f6ff;text-shadow:0 1px 8px #000}
+.deep-cloud-copy small{color:#c7dbf5;font-size:11px;line-height:1.25;text-shadow:0 1px 6px #000}
+.deep-cloud-arrow{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:25px;height:25px;border:1px solid #c8e0ff88;border-radius:50%;color:#e6f1ff;font-size:14px;background:#08172b9c}
 .deep-feature,.deep-tile{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:start;justify-content:end;border-radius:15px;text-align:left;min-width:0}
 .deep-feature{min-height:202px;background:#02040a;padding:22px;box-shadow:0 0 0 1px #83abde3d}
 .deep-preview,.deep-feature::before,.deep-tile::before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
@@ -148,6 +162,12 @@
     .deep-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
     #deep-sky .deep-tile{min-height:123px;padding:10px}
     .deep-tile strong{font-size:14px}
+    .deep-cloud-cards{gap:8px}
+    .deep-cloud-card{min-height:118px;border-radius:12px}
+    .deep-cloud-copy{left:9px;right:30px;bottom:9px}
+    .deep-cloud-copy strong{font-size:13px}
+    .deep-cloud-copy small{font-size:10px}
+    .deep-cloud-arrow{right:8px;bottom:8px;width:23px;height:23px;font-size:13px}
     .deep-row{margin-top:17px;flex-wrap:wrap;gap:6px}
     .deep-row strong{width:100%}
     #deep-sky .deep-locate,#deep-sky .deep-fly{font-size:12px;min-height:40px}
@@ -178,8 +198,23 @@
     .deep-nearby-copy>span:last-child,.deep-galaxy-copy>span:last-child,.deep-local-copy>span:last-child{display:none}
     .deep-nearby-arrow,.deep-galaxy-arrow,.deep-local-arrow{width:24px;height:24px;font-size:15px;align-self:flex-end}
     .deep-galaxy-link,.deep-local-link{max-width:100%}
+    .deep-cloud-heading{margin-top:13px;margin-bottom:7px;gap:4px}
+    .deep-cloud-subtitle{font-size:10px}
+    .deep-cloud-card{min-height:104px}
+    .deep-cloud-copy strong{font-size:12px;line-height:1.18}
+    .deep-cloud-copy small{font-size:10px;line-height:1.15}
 }
-@media(prefers-reduced-motion:reduce){.deep-tile .deep-preview{transition:none}}
+@media(max-width:580px){
+    .deep-cloud-cards{grid-template-columns:1fr;gap:6px}
+    .deep-cloud-card{display:flex;align-items:center;gap:9px;padding:4px 8px 4px 0;min-height:58px}
+    .deep-cloud-preview{position:static;flex:none;width:25%;height:50px;object-fit:contain}
+    .deep-cloud-shade{display:none}
+    .deep-cloud-copy{position:static;flex:1}
+    .deep-cloud-copy strong{font-size:13px}
+    .deep-cloud-copy small{font-size:11px}
+    .deep-cloud-arrow{position:static;flex:none}
+}
+@media(prefers-reduced-motion:reduce){.deep-tile .deep-preview,.deep-cloud-preview,.deep-cloud-card{transition:none}}
 
 /* The scale journey shares a row with the existing gallery. On the canvas,
    it only appears when the visitor reaches the end of an outward zoom. */
