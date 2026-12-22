@@ -2,7 +2,7 @@
 // views are separate from the published telescope fields. All assets here
 // are lazy, including the optional high-resolution version of the disc.
 import './sky-catalog.js?v=2026122215';
-import {words} from './galaxy-words.js?v=2026122215';
+import {words} from './galaxy-words.js?v=2026122216';
 
 const $=id=>document.getElementById(id);
 const stops=['overview','sun','edge','center'];
@@ -14,6 +14,11 @@ const nebulae={
     Westerlund2:'observatory',OmegaCentauri:'observatory'
 };
 const locales=['en','zh','pt','es'];
+const groupTargets=new Set(['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair','m31m33']);
+const incomingParams=new URLSearchParams(location.search);
+const incomingGroupTarget=groupTargets.has(incomingParams.get('groupTarget'))
+    ?incomingParams.get('groupTarget'):'';
+const incomingGroupReverse=incomingParams.get('groupReverse')==='1';
 const t=(key,value)=>(words[key]||window.NearbyWords[key])[locales.indexOf(SiteLanguage.read())].replace('{0}',()=>String(value));
 const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
 const lerp=(a,b,k)=>a+(b-a)*k;
@@ -112,6 +117,12 @@ export function createGalaxy(root,address){
       <a id="mw-group" class="glass"><span data-mw-t="group"></span> ↗</a>
     </div>
     <div id="mw-bands" class="mw-tabs glass" role="group" data-mw-label="bands">${buttons(fields,'data-band')}</div>
+    <div id="mw-compare" class="glass" hidden>
+      <button id="mw-compare-toggle" class="glass" data-mw-label="compare"><span data-mw-t="compare"></span></button>
+      <button id="mw-compare-next" class="glass" data-mw-label="compareNext" hidden><span></span></button>
+    </div>
+    <input id="mw-compare-range" type="range" min="8" max="92" value="50" step="1" data-mw-label="split" hidden>
+    <div id="mw-grip" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></div>
     <div id="mw-markers"></div>
     <div class="tools">
       ${tool('plus','zoomIn','plus')}${tool('minus','zoomOut','minus')}
@@ -125,6 +136,7 @@ export function createGalaxy(root,address){
         <p id="mw-overline" class="mw-tag"></p>
         <h2 id="mw-place"></h2>
         <p id="mw-copy"></p>
+        <a id="mw-compare-credit" class="mw-credit" target="_blank" rel="noopener noreferrer" hidden></a>
         <a id="mw-image-source" class="mw-credit" target="_blank" rel="noopener noreferrer"></a>
       </div>
       <div class="row">
@@ -185,10 +197,92 @@ export function createGalaxy(root,address){
     let camera={x:.5,y:.5,zoom:1},tween=null;
     let flight='idle',elapsed=0,last=0,route=0,raf=0;
     let number,retry,hits=[];
+    let compareOn=false,compareBand='',compareImage=null,compareRequest=0,compareFraction=.5,compareError=false;
+    let restoreCompare='';
     const mapMode=()=>stop==='overview'||stop==='sun';
     const pathFor=key=>(key==='hubble'?'textures/observations/':base)+plates[key];
     const ly=(d,key='ly')=>t(key,number.format(Math.round(d)));
     const isStrip=key=>key==='hubble'||key==='spitzer'||key==='chandra';
+    const compareCandidates=()=>fields.filter(key=>isStrip(key)&&key!==band);
+    function nextCompareBand(){
+        const candidates=compareCandidates();
+        if(!candidates.length)return '';
+        const index=candidates.indexOf(compareBand);
+        return candidates[(index+1+candidates.length)%candidates.length];
+    }
+    const range=$('mw-compare-range'),grip=$('mw-grip');
+    function positionSplit(value){
+        compareFraction=cap(Math.round(value),8,92)/100;
+        const pct=Math.round(compareFraction*100)+'%';
+        range.value=String(Math.round(compareFraction*100));
+        range.setAttribute('aria-valuetext',pct);
+        grip.style.left=pct;
+        drawSoon();
+    }
+    function updateCompareUI(){
+        const eligible=stop==='center'&&isStrip(band);
+        const active=eligible&&compareOn;
+        const ready=active&&!!compareImage;
+        $('mw-compare').hidden=!eligible;
+        const credit=$('mw-compare-credit');
+        credit.hidden=!ready;
+        range.hidden=grip.hidden=!ready;
+        root.dataset.compare=ready?compareBand:'';
+        if(!eligible)return;
+        const toggle=$('mw-compare-toggle');
+        toggle.setAttribute('aria-pressed',String(active));
+        toggle.firstElementChild.textContent=t(compareError?'compareRetry':active?'compareOn':'compare');
+        toggle.setAttribute('aria-label',toggle.firstElementChild.textContent);
+        const next=$('mw-compare-next');
+        next.hidden=!active;
+        if(!active)return;
+        const names=t(compareBand)+' ↔ '+t(band);
+        next.firstElementChild.textContent=ready?names+'  ↻':t('loading');
+        next.disabled=!ready;
+        next.setAttribute('aria-label',t('compareNext')+' · '+names);
+        if(!ready)return;
+        positionSplit(compareFraction*100);
+        const current=$('mw-image-source');
+        current.title=credits[band];
+        current.textContent=t(band)+' ↗';
+        credit.href='https://esahubble.org/images/'+plates[compareBand].split('.')[0]+'/';
+        credit.title=credits[compareBand];
+        credit.textContent=t(compareBand)+' ↗';
+        $('mw-place').textContent=names;
+        $('mw-copy').textContent=t(compareBand+'Title')+'  /  '+t(band+'Title')+' · '+t('splitHelp');
+    }
+    async function loadComparison(){
+        const target=compareBand;
+        if(!target||!isStrip(band)||target===band)return;
+        const ticket=++compareRequest;
+        compareError=false;
+        updateCompareUI();
+        try{
+            const image=await fetchPlate(target);
+            if(ticket!==compareRequest||target!==compareBand)return;
+            compareImage=image;labels();drawSoon();
+        }catch{
+            if(ticket===compareRequest){
+                compareImage=null;compareOn=false;compareError=true;
+                address(stop,band);labels();
+            }
+            drawSoon();
+        }
+    }
+    function drawImageWithComparison(image){
+        if(!compareOn||!compareImage||!isStrip(band)||!isStrip(compareBand)){
+            ctx.drawImage(image,ox-camera.x*px,oy-camera.y*py,px,py);
+            return;
+        }
+        const divider=cap(compareFraction,.08,.92)*w;
+        const left=()=>ctx.drawImage(compareImage,ox-camera.x*px,oy-camera.y*py,px,py);
+        const right=()=>ctx.drawImage(image,ox-camera.x*px,oy-camera.y*py,px,py);
+        ctx.save();ctx.beginPath();ctx.rect(0,0,divider,h);ctx.clip();left();ctx.restore();
+        ctx.save();ctx.beginPath();ctx.rect(divider,0,w-divider,h);ctx.clip();right();ctx.restore();
+        ctx.save();ctx.strokeStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.lineWidth=1.5;
+        const top=oy-camera.y*py;
+        ctx.beginPath();ctx.moveTo(divider,Math.max(0,top));ctx.lineTo(divider,Math.min(h,top+py));ctx.stroke();ctx.restore();
+    }
     const portrait=()=>innerWidth<680&&innerWidth<innerHeight;
     function fetchPlate(key){
         const hit=cache.get(key);
@@ -243,12 +337,19 @@ export function createGalaxy(root,address){
         $('mw-kind').textContent=t(photo?'plate':'model');
         $('mw-title').textContent=t(photo?'centerName':'title');
         $('mw-bands').hidden=!photo;
-        $('mw-group').hidden=photo;
-        $('mw-group').href='local-group.html?'+new URLSearchParams({from:'galaxy',stop:active?.id||stop,lang:SiteLanguage.read()});
+        $('mw-group').title=t('group');
+        const groupQuery=new URLSearchParams({from:'galaxy',stop:active?.id||stop,lang:SiteLanguage.read()});
+        if(incomingGroupTarget)groupQuery.set('target',incomingGroupTarget);
+        if(incomingGroupReverse)groupQuery.set('reverse','1');
+        if(stop==='center'&&isStrip(band)){
+            groupQuery.set('band',band);
+            if(compareOn&&compareBand)groupQuery.set('compare',compareBand);
+        }
+        $('mw-group').href='local-group.html?'+groupQuery;
         $('mw-map-source').hidden=photo;
         $('mw-map-source').href=media+(stop==='edge'?'-edge-on':'');
         const source=$('mw-image-source');
-        source.hidden=!photo;
+        source.hidden=!photo;source.removeAttribute('title');
         if(photo){
             source.href='https://esahubble.org/images/'+plates[band].split('.')[0]+'/';
             source.textContent=credits[band]+' ↗';
@@ -266,6 +367,7 @@ export function createGalaxy(root,address){
         $('mw-place').textContent=flying?t('remaining',ly(centre.ly*(1-route))):active?spotName(active):t(key+'Title');
         $('mw-copy').textContent=flying?t('travelText'):active?'':t(key+'Text');
         $('mw-copy').hidden=!!active;
+        updateCompareUI();
         $('mw-fly').hidden=photo||!!active;
         $('mw-fly').lastElementChild.textContent=t(flight==='running'?'pause':flight==='paused'?'resume':'fly');
         $('mw-fly').querySelector('use').setAttribute('href',flight==='running'?'#pause':'#ship');
@@ -317,7 +419,7 @@ export function createGalaxy(root,address){
     }
     const project=p=>[ox+(p.x-camera.x)*px,oy+(p.y-camera.y)*py];
     function measureBoxes(){
-        blocks=[...root.querySelectorAll('.heading,#mw-group,.tools,#mw-story,#mw-dock .row,#mw-bands,aside'),$('back'),$('switch-scale').parentElement]
+        blocks=[...root.querySelectorAll('.heading,#mw-group,.tools,#mw-story,#mw-dock .row,#mw-bands,#mw-compare,aside'),$('back'),$('switch-scale').parentElement]
             .map(el=>el.getBoundingClientRect()).filter(r=>r.width);
         const tools=root.querySelector('.tools').getBoundingClientRect();
         labelBounds={
@@ -475,7 +577,7 @@ export function createGalaxy(root,address){
         const zoomed=mapMode()&&px*dpr>1900;
         if(zoomed&&camera.zoom>1.65&&flight==='idle'&&!tween)detail();
         const image=zoomed&&sharp?.ready?sharp.image:plate;
-        ctx.drawImage(image,ox-camera.x*px,oy-camera.y*py,px,py);
+        drawImageWithComparison(image);
         markers();
         const scale=$('mw-scale');
         scale.hidden=!mapMode();
@@ -516,6 +618,8 @@ export function createGalaxy(root,address){
     // requests must never apply a new caption to a previous telescope plate.
     async function choose(next,field='combo',point='',pullBack=false){
         const ticket=++request;
+        const restored=restoreCompare||(compareOn&&isStrip(field)?(field===compareBand?band:compareBand):'');
+        restoreCompare='';
         stopMotion();
         clearTimeout(timer);
         retry=null;status.hidden=true;
@@ -532,7 +636,7 @@ export function createGalaxy(root,address){
             if(ticket!==request)return false;
             clearTimeout(timer);
             root.dataset.state='error';
-            retry=()=>choose(next,field,point,pullBack);
+            retry=()=>{restoreCompare=restored;return choose(next,field,point,pullBack)};
             status.firstElementChild.textContent=t('failed');
             $('mw-retry-image').hidden=false;
             status.hidden=false;
@@ -543,6 +647,11 @@ export function createGalaxy(root,address){
         status.hidden=true;
         const match=plate&&stop==='center'&&next==='center'&&isStrip(band)&&isStrip(field)&&field!==band;
         const animate=!reduced.matches&&(pullBack||plate===image&&stop!==next);
+        compareRequest++;
+        compareOn=Boolean(next==='center'&&isStrip(field)&&restored&&restored!==field);
+        compareError=false;
+        compareImage=null;
+        compareBand=isStrip(field)?(restored&&restored!==field?restored:field==='hubble'?'spitzer':'hubble'):'';
         plate=image;stop=next;band=field;
         trimPlateCache();
         active=spots.find(p=>p.id===point)||null;
@@ -552,8 +661,10 @@ export function createGalaxy(root,address){
             else camera=preset();
         }
         root.dataset.state='ready';
-        address(active?.id||stop,band);
-        labels();drawSoon();
+        address(active?.id||stop,band,compareOn?compareBand:'');
+        labels();
+        if(compareOn)loadComparison();
+        drawSoon();
         return true;
     }
     let departure;
@@ -614,13 +725,19 @@ export function createGalaxy(root,address){
     canvas.onwheel=e=>{
         e.preventDefault();panZoom(Math.exp(-cap(e.deltaY*(e.deltaMode ? .05 : .0018),-.35,.35)),e.clientX,e.clientY);
     };
+    let splitPointer;
     canvas.onpointerdown=e=>{
         if(e.button!==0||points.size>=2)return;
+        if(!range.hidden&&!points.size&&Math.abs(e.clientX-w*compareFraction)<13){
+            splitPointer=e.pointerId;canvas.setPointerCapture(e.pointerId);
+            return;
+        }
         tap=points.size?null:pick(e.clientX,e.clientY);
         canvas.setPointerCapture(e.pointerId);
         points.set(e.pointerId,e);
     };
     canvas.onpointermove=e=>{
+        if(e.pointerId===splitPointer){positionSplit(e.clientX/w*100);return}
         const a=points.get(e.pointerId);
         if(!a){
             if(e.pointerType==='mouse')canvas.style.cursor=pick(e.clientX,e.clientY)?'pointer':'';
@@ -639,10 +756,11 @@ export function createGalaxy(root,address){
         }
     };
     canvas.onpointerup=e=>{
+        if(e.pointerId===splitPointer){splitPointer=undefined;return}
         if(tap&&points.has(e.pointerId)&&pick(e.clientX,e.clientY)===tap)tap.click();
         tap=null;points.delete(e.pointerId);
     };
-    canvas.onlostpointercapture=canvas.onpointercancel=e=>{tap=null;points.delete(e.pointerId)};
+    canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(e.pointerId===splitPointer)splitPointer=undefined;tap=null;points.delete(e.pointerId)};
     $('mw-plus').onclick=()=>panZoom(1.36);
     $('mw-minus').onclick=()=>panZoom(1/1.36);
     $('mw-reset').onclick=reset;
@@ -652,8 +770,22 @@ export function createGalaxy(root,address){
     $('mw-retry-image').onclick=()=>retry?.();
     root.querySelectorAll('[data-mw-stop]').forEach(el=>el.onclick=()=>choose(el.dataset.mwStop));
     root.querySelectorAll('[data-band]').forEach(el=>el.onclick=()=>choose('center',el.dataset.band));
+    $('mw-compare-toggle').onclick=()=>{
+        if(stop!=='center'||!isStrip(band))return;
+        compareOn=!compareOn;
+        if(compareOn)loadComparison();else{compareRequest++;compareImage=null}
+        address(active?.id||stop,band,compareOn?compareBand:'');
+        labels();drawSoon();
+    };
+    $('mw-compare-next').onclick=()=>{
+        if(!compareOn)return;
+        compareBand=nextCompareBand();compareImage=null;loadComparison();
+        address(active?.id||stop,band,compareBand);
+        labels();drawSoon();
+    };
+    range.oninput=e=>positionSplit(e.currentTarget.valueAsNumber);
     document.addEventListener('keydown',e=>{
-        if(!open||$('mw-notes').open||e.ctrlKey||e.metaKey||e.altKey)return;
+        if(!open||e.target===range||$('mw-notes').open||e.ctrlKey||e.metaKey||e.altKey)return;
         const shifts={ArrowRight:[-38,0],ArrowLeft:[38,0],ArrowDown:[0,-38],ArrowUp:[0,38]};
         if(Object.hasOwn(shifts,e.key))panZoom(1,ox,oy,...shifts[e.key]);
         else if(e.key==='='||e.key==='+')panZoom(1.33);
@@ -666,7 +798,9 @@ export function createGalaxy(root,address){
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     return {
         translate,
-        show(view,field,fromLocal){
+        show(view,field,fromLocal,comparison){
+            restoreCompare=isStrip(comparison)?comparison:'';
+            compareOn=false;compareImage=null;
             hits=[];plate=null;
             root.dataset.state='loading';
             for(const pin of marks.values())pin.hidden=true;
@@ -678,7 +812,7 @@ export function createGalaxy(root,address){
             choose(next,band,id,fromLocal&&next==='overview');
         },
         suspend(){
-            open=false;request++;
+            open=false;request++;compareRequest++;compareOn=false;compareImage=null;
             clearTimeout(timer);
             stopMotion();points.clear();
             cancelAnimationFrame(raf);raf=0;

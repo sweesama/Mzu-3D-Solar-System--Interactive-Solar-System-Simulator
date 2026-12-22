@@ -9,7 +9,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 export const objects={MilkyWay:{p:[0,0,0],icon:'galactic-center/gaia-face.webp'}};
 const m31='AndromedaGalaxy';
 const m33='TriangulumGalaxy';
-const largeRoutes=new Set([m31,m33]);
+const spirals=new Set([m31,m33]);
+const duration=7800;
 const radius=SkyCatalog.findSkyTarget('GalacticCenter').ly;
 for(const id of [m31,'LMC','SMC',m33]){
     const {ra,dec,ly}=SkyCatalog.findSkyTarget(id);
@@ -22,14 +23,16 @@ export const paths={
     TriangulumGalaxy:['MilkyWay',m33],
     LMC:['MilkyWay','LMC'],
     SMC:['MilkyWay','SMC'],
-    pair:['LMC','SMC']
+    pair:['LMC','SMC'],
+    m31m33:[m31,m33]
 };
 
-export function gesture(el,move,pick){
+export function gesture(el,move,pick,pin){
     const points=new Map();
     let tap;
     el.onpointerdown=e=>{
-        if(e.target.closest('button,a')||e.button!==0||points.size===2)return;
+        const control=e.target.closest('button,a');
+        if((control&&control!==pin)||e.button!==0||points.size===2)return;
         tap=!points.size&&pick?e:null;
         el.setPointerCapture(e.pointerId);
         points.set(e.pointerId,e);
@@ -49,11 +52,12 @@ export function gesture(el,move,pick){
         }
     };
     el.onpointerup=e=>{
-        if(tap&&tap.pointerId===e.pointerId)pick(e.clientX,e.clientY);
+        if(tap&&tap.pointerId===e.pointerId)pick(e.clientX,e.clientY,tap.target);
         points.delete(e.pointerId);tap=null;
     };
     el.onpointercancel=el.onlostpointercapture=e=>{points.delete(e.pointerId);tap=null};
     el.onwheel=e=>{
+        if(e.ctrlKey||e.metaKey)return;
         e.preventDefault();
         move(0,0,Math.exp(-clamp(e.deltaY*(e.deltaMode ? .06 : .0017),-.32,.32)),e.clientX,e.clientY);
     };
@@ -97,7 +101,7 @@ export function createMap({choose,progress,arrive,step}){
     let w,h,cx,cy,frame,view,route,from,to,anim,screen={},hits=[],bounds=[],grid=true;
     let flying=false,elapsed=0,last=0,travel=0,dirty=true;
     const small=()=>w<=640&&h>w;
-    const adjacent=()=>!largeRoutes.has(route);
+    const adjacent=()=>!paths[route].some(id=>spirals.has(id));
     function queue(){if(!frame&&!document.hidden)frame=requestAnimationFrame(render)}
     function boundsChanged(){dirty=true;queue()}
     function preset(){
@@ -107,7 +111,7 @@ export function createMap({choose,progress,arrive,step}){
         // Frame both spiral galaxies. Moving between routes changes the
         // camera target, never the relative position of either galaxy.
         const far=mix(objects[m31].p,objects[m33].p,route===m33 ? .4:.15);
-        const focus=clouds?mix([0,0,0],mix(objects.LMC.p,objects.SMC.p,.5),.54):mix(from,far,.5);
+        const focus=clouds?mix([0,0,0],mix(objects.LMC.p,objects.SMC.p,.5),.54):mix(objects.MilkyWay.p,far,.5);
         const scale=clouds?
             (mobile?Math.min(w*.53/94000,h*.25/64000):Math.min(w*.5/124000,h*.33/67000)):
             (mobile?Math.min(w*.59/1000000,h*(h<680 ? .24:.31)/1365000):Math.min(w*.50/1300000,h*(h<355 ? .61:.70)/1000000));
@@ -127,13 +131,15 @@ export function createMap({choose,progress,arrive,step}){
     function reset(){
         anim=null;view=preset();queue();
     }
-    function setRoute(name){
+    let departure,arrival;
+    function setRoute(name,reverse){
         const prev=route;
         route=name;
-        [from,to]=paths[name].map(id=>objects[id].p);
+        [departure,arrival]=reverse?paths[name].slice().reverse():paths[name];
+        from=objects[departure].p;to=objects[arrival].p;
         elapsed=travel=0;flying=false;anim=null;
         const goal=preset();
-        if(prev&&prev!==name&&(largeRoutes.has(prev)||largeRoutes.has(name))&&!reduced.matches)
+        if(prev&&prev!==name&&(paths[prev].some(id=>spirals.has(id))||!adjacent())&&!reduced.matches)
             anim={before:view,goal,time:performance.now()};
         else view=goal;
         boundsChanged();
@@ -161,16 +167,16 @@ export function createMap({choose,progress,arrive,step}){
         }
         if(flying){
             elapsed+=Math.max(0,now-last);last=now;
-            travel=ease(clamp(elapsed/7200,0,1));
+            travel=ease(clamp(elapsed/duration,0,1));
             progress(travel);
         }
         const {yaw,pitch}=view;
         const cs=Math.cos(yaw),sn=Math.sin(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
         let focus=view.focus,scale=view.scale*view.zoom;
         if(elapsed>0&&!reduced.matches){
-            const follow=ease(clamp(travel*5,0,1));
+            const follow=ease(clamp(travel*3,0,1));
             focus=mix(focus,mix(from,to,travel),follow);
-            scale*=1+.65*Math.sin(Math.PI*travel)+2.4*travel**8;
+            scale*=1+.68*Math.sin(Math.PI*travel)+3.6*travel**7;
         }
         const project=p=>{
             const x=p[0]-focus[0],y=p[1]-focus[1],z=p[2]-focus[2];
@@ -198,7 +204,7 @@ export function createMap({choose,progress,arrive,step}){
             }
             ctx.setLineDash([3,5]);
             for(const id of ids){
-                if(id==='MilkyWay'||adjacent()===largeRoutes.has(id))continue;
+                if(id==='MilkyWay'||adjacent()===spirals.has(id))continue;
                 const [x,y]=objects[id].p;
                 const foot=project([x,y,0]);
                 line(foot,screen[id],'#b1d7ff75');
@@ -208,9 +214,23 @@ export function createMap({choose,progress,arrive,step}){
             ctx.restore();
         }
         const a=project(from),b=project(to);
-        ctx.setLineDash([5,5]);line(a,b,'#ffdd98c9',1.4);ctx.setLineDash([]);
         const ship=project(mix(from,to,travel));
-        if(elapsed)line(a,ship,'#ffe4ab',1.9);
+        const heading=Math.atan2(b[1]-a[1],b[0]-a[0]);
+        const extent=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        ctx.save();
+        ctx.setLineDash([5,5]);line(ship,b,'#ffda96cd',1.4);ctx.setLineDash([]);
+        if(elapsed){
+            ctx.shadowColor='#f9a542';ctx.shadowBlur=8;
+            line(a,ship,'#ffe4ab',1.9);
+        }
+        // The arrow follows the projected segment, including reversed trips.
+        if(extent>72){
+            const point=elapsed?ship:mix(a,b,.5);
+            ctx.translate(point[0],point[1]);ctx.rotate(heading);
+            ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-6,-5);ctx.lineTo(-3,0);ctx.lineTo(-6,5);ctx.closePath();
+            ctx.fillStyle='#ffe2a6';ctx.fill();
+        }
+        ctx.restore();
         if(dirty){
             const credits=$('map-credits').getBoundingClientRect();
             $('trip').style.setProperty('--clearance',Math.ceil(h-credits.top+11)+'px');
@@ -232,8 +252,12 @@ export function createMap({choose,progress,arrive,step}){
             LMC:collapsed?6:base*.79,
             SMC:collapsed?5:base*.68
         };
+        if(elapsed&&!reduced.matches){
+            const approach=ease(clamp((travel-.83)/.17,0,1));
+            sizes[arrival]+=(Math.max(sizes[arrival],basis*.83)-sizes[arrival])*approach;
+        }
         hits=[];
-        const visible=ids.filter(id=>!near||!largeRoutes.has(id)||anim);
+        const visible=ids.filter(id=>!near||!spirals.has(id)||anim);
         for(const id of visible.sort((a,b)=>screen[a][2]-screen[b][2])){
             const [x,y]=screen[id],d=sizes[id];
             if(x<-d||x>w+d||y<-d||y>h+d)continue;
@@ -245,7 +269,7 @@ export function createMap({choose,progress,arrive,step}){
                 ctx.fillStyle='#e0f2ff';ctx.shadowColor='#9ccfff';ctx.shadowBlur=10;
                 ctx.beginPath();ctx.arc(x,y,d>10?5:d*.5,0,tau);ctx.fill();
             }
-            if(paths[route][1]===id&&d>10){
+            if(arrival===id&&d>10){
                 ctx.lineWidth=1.65;ctx.strokeStyle='#ffda91';
                 for(let i=0;i<4;i++){
                     ctx.beginPath();ctx.arc(x,y,d*.42,i*tau/4-.125,i*tau/4+.125);ctx.stroke();
@@ -287,14 +311,14 @@ export function createMap({choose,progress,arrive,step}){
                 occupied.push({left,top,right,bottom});
                 shown.add(el);el.hidden=false;
                 el.style.transform='translate('+Math.round(left)+'px,'+Math.round(top)+'px)';
-                el.classList.toggle('selected',id===paths[route][1]);
+                el.classList.toggle('selected',id===arrival);
                 const end=[clamp(x,left,right),clamp(y,top,bottom)];
                 const len=Math.hypot(x-end[0],y-end[1]);
                 if(len>size*.44+10||id==='clouds')line(mix([x,y],end,(id==='clouds'?4:size*.4)/len),end,'#aec9e3a8');
                 return;
             }
         }
-        if(!anim){
+        if(!anim&&(!elapsed||reduced.matches)){
             if(!near){
                 label(m31,...screen[m31].slice(0,2),sizes.AndromedaGalaxy,false);
                 label(m33,...screen[m33].slice(0,2),sizes.TriangulumGalaxy,true);
@@ -310,10 +334,13 @@ export function createMap({choose,progress,arrive,step}){
         }
         for(const el of markers)el.hidden=!shown.has(el);
         if(elapsed){
-            ctx.save();ctx.fillStyle='#fff1c2';ctx.shadowColor='#ffbd42';ctx.shadowBlur=14;
-            ctx.beginPath();ctx.arc(ship[0],ship[1],5,0,tau);ctx.fill();ctx.restore();
+            ctx.save();ctx.translate(ship[0],ship[1]);ctx.rotate(heading);
+            ctx.shadowColor='#ffbd42';ctx.shadowBlur=10;
+            ctx.fillStyle='#fff6d4';ctx.strokeStyle='#19150c';ctx.lineWidth=1;
+            ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-8,-6);ctx.lineTo(-5,0);ctx.lineTo(-8,6);ctx.closePath();
+            ctx.stroke();ctx.fill();ctx.restore();
         }
-        if(travel===1){flying=false;arrive()}
+        if(flying&&travel===1){flying=false;arrive()}
         if(anim||flying)queue();
     }
     function loadIcon(id){
@@ -336,12 +363,12 @@ export function createMap({choose,progress,arrive,step}){
     for(const el of markers)if(el.tagName==='BUTTON')el.onclick=()=>select(el.id.slice(7));
     $('zoom-in').onclick=()=>move(0,0,1.35);
     $('zoom-out').onclick=()=>move(0,0,1/1.35);
-    $('reset-map').onclick=()=>{if(flying||elapsed)choose(route);else reset()};
+    $('reset-map').onclick=()=>{if(flying||elapsed)choose(route,departure===paths[route][1]);else reset()};
     plane.onclick=()=>{grid=!grid;plane.setAttribute('aria-pressed',String(grid));queue()};
     const keys={ArrowRight:[-29,0,1],ArrowLeft:[29,0,1],ArrowDown:[0,26,1],ArrowUp:[0,-26,1],
         '+':[0,0,1.25],'=':[0,0,1.25],'-':[0,0,.8]};
     document.addEventListener('keydown',e=>{
-        if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
+        if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.tagName==='INPUT'&&e.key!=='Escape')return;
         if(Object.hasOwn(keys,e.key)){move(...keys[e.key]);e.preventDefault()}
         if(e.key==='Escape')$('reset-map').click();
     });
@@ -350,9 +377,9 @@ export function createMap({choose,progress,arrive,step}){
     for(const id of ['MilkyWay','LMC','SMC'])loadIcon(id);
     resize();
     return {
-        show(name){
-            if(largeRoutes.has(name))for(const id of largeRoutes)loadIcon(id);
-            setRoute(name);
+        show(name,reverse){
+            if(paths[name].some(id=>spirals.has(id)))for(const id of spirals)loadIcon(id);
+            setRoute(name,reverse);
         },
         boundsChanged,
         start(){
@@ -360,6 +387,13 @@ export function createMap({choose,progress,arrive,step}){
             last=performance.now();flying=true;boundsChanged();
         },
         pause(){flying=false},
+        seek(value){
+            flying=false;anim=null;
+            travel=clamp(value,0,1);
+            // Invert smoothstep so resuming a distance scrub never jumps.
+            elapsed=duration*(.5-Math.sin(Math.asin(1-2*travel)/3));
+            progress(travel);boundsChanged();
+        },
         cancel(){flying=false;travel=elapsed=0;boundsChanged()}
     };
 }

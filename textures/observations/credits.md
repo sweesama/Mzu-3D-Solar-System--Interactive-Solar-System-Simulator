@@ -81,3 +81,38 @@ The coordinates and distances used by the sky catalogue are the centre and the o
 
 - Main image: [`eso1119b.jpg`](https://www.eso.org/public/images/eso1119b/) and `eso1119b-hd.jpg`. ESO `eso1119b`, a VST/OmegaCAM optical G (480 nm), R (625 nm) and I (770 nm) observation. The published main field is 50.88 × 50.88 arcminutes, centred at RA 13h26m47.27s, Dec −47°28′46.34″. ESO gives an approximate distance of 17,000 light-years. The wide VST field contains roughly 300,000 stars and includes the faint outer regions of the globular cluster. Credit: ESO/INAF-VST/OmegaCAM. Acknowledgement: A. Grado and L. Limatola/INAF-Capodimonte Observatory.
 - Companion: [`heic2409a`](https://esahubble.org/images/heic2409a/), `heic2409a.jpg`. Hubble's high-resolution Omega Centauri observation, with a 9.16 × 9.16 arcminute published field. It samples a smaller region than the ESO main field and is kept as a screen-sized comparison. ESA/Hubble gives the cluster an approximate distance of 17,000 light-years. Credit: ESA/Hubble & NASA, M. Häberle (MPIA).
+## Phase 14 high-resolution Local Group fields
+
+The following files are direct official publication JPEGs for the same source IDs already used by `local-group.js`. They are loaded on demand by the Local Group viewer and keep the source colours and orientation. The dimensions below are the downloaded JPEG dimensions. All six files are below 8 MB.
+
+### Andromeda Galaxy — M31
+
+- [`heic1112f-hd.jpg`](https://esahubble.org/images/heic1112f/) — ESA/Hubble publication JPEG, 4000 × 2587. This is the wide optical M31 field from ESA/Hubble and the Digitized Sky Survey 2, acknowledged to Davide De Martin.
+- [`heic1502a-hd.jpg`](https://esahubble.org/images/heic1502a/) — ESA/Hubble publication JPEG, 4000 × 1279. This is the Hubble ACS PHAT disc segment. Credit goes to NASA, ESA, J. Dalcanton, B. F. Williams, L. C. Johnson, the PHAT team and R. Gendler.
+
+### Triangulum Galaxy — M33
+
+- [`eso1424a-hd.jpg`](https://www.eso.org/public/images/eso1424a/) — ESO VST/OmegaCAM publication JPEG, 4000 × 3355. Credit goes to ESO.
+- [`weic2407a-hd.jpg`](https://esawebb.org/images/weic2407a/) — ESA/Webb publication JPEG, 4000 × 3245. Webb NIRCam view of NGC 604. Credit goes to NASA, ESA, CSA and STScI.
+
+### Magellanic Cloud detail fields
+
+- [`weic2212a-hd.jpg`](https://esawebb.org/images/weic2212a/) — ESA/Webb publication JPEG, 4000 × 2313. Webb NIRCam view of 30 Doradus in the Large Magellanic Cloud. Credit goes to NASA, ESA, CSA and STScI.
+- [`weic2301a-hd.jpg`](https://esawebb.org/images/weic2301a/) — ESA/Webb publication JPEG, 2754 × 4000. Webb NIRCam view of NGC 346 in the Small Magellanic Cloud. Credit goes to NASA, ESA, CSA, STScI and A. Pagan.
+
+The official wide-field publication JPEGs for `lmc-schmidt-1986-6000p` and `eso1008b` are approximately 20 MB and 15 MB respectively. They remain unchanged in this phase so the site does not add oversized downloads or recompressed derivatives. The existing screen editions continue to provide the wide Cloud context.
+
+### Locating a small field on a wider observation
+
+`group-fields.js` uses the published centre coordinates, angular dimensions and orientation associated with the image IDs below. It projects the small field onto the tangent plane of the wide field. A north-up observation has east on the left. The image origin is at the top left. The centre marks and outlines are approximate because the public metadata are rounded and the photographs use different projections.
+
+| Wide field | Detail | Relative centre (x, y) |
+| --- | --- | --- |
+| [DSS2 M31](https://esahubble.org/images/heic1112f/) | [PHAT disc](https://esahubble.org/images/heic1502a/) | 0.4484, 0.4171 |
+| [VST M33](https://www.eso.org/public/images/eso1424a/) | [NGC 604](https://esawebb.org/images/weic2407a/) | 0.4041, 0.6575 |
+| [ESO Schmidt LMC](https://www.eso.org/public/images/lmc-schmidt-1986-6000p/) | [30 Doradus](https://esawebb.org/images/weic2212a/) | 0.2874, 0.4840 |
+| [DSS2 SMC](https://www.eso.org/public/images/eso1008b/) | [NGC 346](https://esawebb.org/images/weic2301a/) | 0.4953, 0.5015 |
+
+The Webb 30 Doradus release gives a centre without the angular field and orientation, so only the centre is marked. An outline on the other three photographs represents the approximate extent of the released detail.
+
+The Galactic centre comparison uses [Hubble near-infrared](https://esahubble.org/images/opo0928e/), [Spitzer infrared](https://esahubble.org/images/opo0928d/) and [Chandra X-rays](https://esahubble.org/images/opo0928f/). Their published field is 20.99′ × 9.99′ centred at 17h45m46.19s, −28°54′15.62″, with north 58.7° left of vertical. Comparisons share the same pan and zoom. The composite and smaller core field stay separate.

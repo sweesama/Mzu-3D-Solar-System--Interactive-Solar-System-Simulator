@@ -195,6 +195,12 @@ import {t} from './zoom-words.js?v=2026122215';
         lightKey:'triangulumLight',contextKey:'triangulumContext'};
     const solarNames=['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'];
     const groupNames=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair'];
+    function restoreGroupRoute(p){
+        const route=query.get('groupTarget');
+        if(source!=='group'||!(groupNames.includes(route)||route==='m31m33'))return;
+        p.set('target',route);
+        if(query.get('groupReverse')==='1')p.set('reverse','1');
+    }
     const nebulaNames=['CrabNebula','OrionNebula','HorseheadNebula','CosmicCliffs','PillarsOfCreation','RingNebula','ButterflyNebula','Westerlund2','OmegaCentauri','CassiopeiaA'];
     let zoomed=query.get('view')==='zoom',scene,glide=null,pendingSave,previousBand;
     const ui=key=>byId('z-'+key);
@@ -233,6 +239,7 @@ import {t} from './zoom-words.js?v=2026122215';
         }else if(source==='group'){
             path='local-group.html';name='group';p.set('from','gallery');
             if(groupNames.includes(focus))p.set('target',focus);
+            restoreGroupRoute(p);
         }else if(solarNames.includes(focus))p.set('focus',focus);
         if(name==='gallery'&&solarNames.includes(focus))p.set('focus',focus);
         if((name==='solar'||name==='gallery')&&calendar)p.set('date',epoch.toISOString());
@@ -266,6 +273,7 @@ import {t} from './zoom-words.js?v=2026122215';
             }else if(target.startsWith('group')){
                 file='local-group.html';
                 p.set('target',target.split(':')[1]||(groupNames.includes(focus)?focus:'AndromedaGalaxy'));
+                if(!target.includes(':'))restoreGroupRoute(p);
             }else{
                 file='nearby-stars.html';p.set('view','galaxy');
                 if(target.startsWith('nebula:'))p.set('stop',target.split(':')[1]);

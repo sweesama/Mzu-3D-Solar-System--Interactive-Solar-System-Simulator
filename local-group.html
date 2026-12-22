@@ -8,8 +8,8 @@
 <title>Local Group · 3D Solar System</title>
 <link rel="stylesheet" href="site-language.css">
 <link rel="stylesheet" href="nearby-stars.css?v=2026122206">
-<link rel="stylesheet" href="galaxy-view.css?v=2026122206">
-<link rel="stylesheet" href="local-group.css?v=2026122206">
+<link rel="stylesheet" href="galaxy-view.css?v=2026122217">
+<link rel="stylesheet" href="local-group.css?v=2026122216">
 </head>
 <body translate="no">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -22,6 +22,9 @@
   <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
   <symbol id="ship" viewBox="0 0 24 24"><path d="m3 4 18 8-18 8 4-8-4-8zm4 8h14"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="M3 8h18l-5-5m5 13H3l5 5"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
   <symbol id="photo" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 17 5-5 4 4 5-6 5 6"/><circle cx="9" cy="9" r="1"/></symbol>
   <symbol id="disc" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M4 8q3-5 10-5M20 16q-3 5-10 5"/></symbol>
 </svg>
@@ -50,9 +53,10 @@
     <nav class="glass tabs" data-label="choose" id="routes">
       <button data-route="AndromedaGalaxy" data-label="AndromedaGalaxy"><span data-text="m31"></span><span class="compact">M31</span></button>
       <button data-route="TriangulumGalaxy" data-label="TriangulumGalaxy"><span data-text="m33"></span><span class="compact">M33</span></button>
+      <button data-route="m31m33" data-label="m31pair"><span data-text="m31m33"></span><span class="compact">M31↔M33</span></button>
       <button data-route="LMC" data-label="LMC"><span data-text="lmc"></span><span class="compact">LMC</span></button>
       <button data-route="SMC" data-label="SMC"><span data-text="smc"></span><span class="compact">SMC</span></button>
-      <button data-route="pair" data-label="pair"><span data-text="pair"></span><span class="compact">LMC ↔ SMC</span></button>
+      <button data-route="pair" data-label="pair"><span data-text="pair"></span><span class="compact">LMC↔SMC</span></button>
     </nav>
   </div>
   <div class="tools" id="map-tools">
@@ -67,9 +71,10 @@
       <h2 id="distance"></h2>
       <p id="story"></p>
     </div>
-    <div id="meter" hidden><div></div></div>
+    <div id="meter" hidden><input id="flight-seek" type="range" min="0" max="1000" value="0" data-label="seek"><output for="flight-seek" id="percent"></output></div>
     <div class="row">
       <button id="fly"><svg><use href="#ship"/></svg><span></span></button>
+      <button id="swap-route" class="round glass" data-label="reverse"><svg><use href="#swap"/></svg></button>
       <button id="observe" class="glass"><svg><use href="#photo"/></svg><span data-text="see"></span></button>
     </div>
   </section>
@@ -85,10 +90,16 @@
       <button id="wide" data-text="wide"></button>
       <button id="detail" data-text="detail"></button>
     </div>
-    <button class="round glass" id="close-view" data-label="close"><svg><use href="#cross"/></svg></button>
+    <div class="row">
+      <button class="glass" id="photo-hd" hidden></button>
+      <button class="round glass" id="clean" data-label="clean" aria-pressed="false"><svg><use href="#fit"/></svg></button>
+      <button class="round glass" id="close-view" data-label="close"><svg><use href="#cross"/></svg></button>
+    </div>
   </div>
   <div id="photo-frame">
-    <button id="ngc604" type="button" hidden data-label="locate604"><span>NGC 604 ↗</span></button>
+    <button id="field-pin" type="button" hidden><span></span></button>
+    <svg id="footprint" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1000 1000" hidden><polygon vector-effect="non-scaling-stroke"/></svg>
+    <button id="finder" type="button" hidden data-label="finder"><img alt="" draggable="false"><span></span></button>
     <p id="photo-status" role="status" hidden><span></span> <button id="retry" class="glass" data-text="retry"></button></p>
     <div class="tools">
       <button id="photo-in" class="round glass" data-label="plus"><svg><use href="#plus"/></svg></button>
@@ -98,7 +109,11 @@
   </div>
   <section class="photo-caption">
     <p id="instrument" class="kicker"></p><h2 id="field"></h2>
-    <p id="photo-note" hidden></p>
+    <p id="photo-note"></p>
+    <div id="photo-actions">
+      <button id="inspect" class="glass"></button>
+      <button id="onward" class="glass"><svg><use href="#ship"/></svg><span></span></button>
+    </div>
     <a id="credit" rel="noopener noreferrer" target="_blank"></a>
   </section>
 </dialog>
@@ -113,6 +128,6 @@
 <script src="zoom-navigation.js?v=2026122208"></script>
 <script src="sky-catalog.js?v=2026122215"></script>
 <script src="nearby-scene.js?v=2026122206"></script>
-<script type="module" src="local-group.js?v=2026122206"></script>
+<script type="module" src="local-group.js?v=2026122216"></script>
 </body>
 </html>

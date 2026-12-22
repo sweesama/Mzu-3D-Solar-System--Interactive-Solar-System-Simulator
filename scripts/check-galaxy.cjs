@@ -216,9 +216,70 @@ run(async (browser, baseURL) => {
     await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point=OmegaCentauri] #mw-visit');
     await page.goForward();
     await waitNearby(page, 'history forward');
+
+    // The three published single-instrument plates share one field. The
+    // comparison slider must load a second plate without moving the map.
+    await page.goto('/nearby-stars.html?view=galaxy&stop=center&lang=zh', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#milky[data-state="ready"][data-stop="center"]');
+    await page.locator('[data-band="hubble"]').click();
+    await page.waitForSelector('#milky[data-state="ready"][data-band="hubble"]');
+    const compare=page.locator('#mw-compare');
+    await compare.waitFor();
+    assert.equal(await compare.isVisible(),true,'comparison controls visible for a shared field');
+    await page.locator('#mw-compare-toggle').click();
+    await page.waitForFunction(() => document.querySelector('#mw-compare-toggle')?.getAttribute('aria-pressed')==='true');
+    await page.waitForFunction(() => document.querySelector('#mw-compare-next')?.textContent.includes('斯皮策'));
+    assert.equal(new URL(page.url()).searchParams.get('compare'),'spitzer');
+    const grip=await page.locator('#mw-grip').boundingBox();
+    assert.ok(grip);
+    await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+    await page.mouse.down();
+    await page.mouse.move(page.viewportSize().width*.64,grip.y+grip.height/2,{steps:5});
+    await page.mouse.up();
+    assert.ok(Math.abs(Number(await page.inputValue('#mw-compare-range'))-64)<=1);
+    await page.locator('#mw-compare-range').fill('35');
+    assert.equal(await page.locator('#mw-compare-range').inputValue(),'35');
+    await page.locator('#mw-compare-range').press('ArrowRight');
+    assert.equal(await page.inputValue('#mw-compare-range'),'36');
+    assert.match(await page.innerText('#mw-place'),/斯皮策.*哈勃/);
+    await page.locator('#mw-compare-next').click();
+    await page.waitForFunction(() => document.querySelector('#mw-compare-next')?.textContent.includes('钱德拉'));
+    assert.equal(new URL(page.url()).searchParams.get('compare'),'chandra');
+    await page.locator('#mw-compare-toggle').click();
+    assert.equal(await page.locator('#mw-compare-toggle').getAttribute('aria-pressed'),'false');
+    assert.equal(new URL(page.url()).searchParams.has('compare'),false);
+
+    // A group target supplied by the scale journey is validated and carried
+    // into the Local Group route, while the reverse flag remains explicit.
+    await page.goto('/nearby-stars.html?view=galaxy&stop=center&band=spitzer&compare=chandra&lang=zh&groupTarget=TriangulumGalaxy&groupReverse=1', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#milky[data-state="ready"][data-stop="center"]');
+    await page.waitForFunction(() => document.querySelector('#mw-compare-toggle')?.getAttribute('aria-pressed')==='true');
+    const groupURL = new URL(await page.locator('#mw-group').getAttribute('href'), page.url());
+    assert.equal(groupURL.pathname,'/local-group.html');
+    assert.equal(groupURL.searchParams.get('target'),'TriangulumGalaxy');
+    assert.equal(groupURL.searchParams.get('reverse'),'1');
+    assert.equal(groupURL.searchParams.get('band'),'spitzer');
+    assert.equal(groupURL.searchParams.get('compare'),'chandra');
+    await page.click('#mw-group');
+    await page.waitForSelector('body[data-target=TriangulumGalaxy][data-end=MilkyWay]');
+    await page.click('#back');
+    await page.waitForSelector('#milky[data-band=spitzer][data-compare=chandra] #mw-grip');
+    await page.click('[data-band=core]');
+    await page.waitForSelector('#milky[data-band=core]');
+    assert(await page.isHidden('#mw-grip'));
+    assert(await page.isHidden('#mw-compare'));
+    assert(!new URL(page.url()).searchParams.has('compare'));
+
     assert.deepEqual(errors, [], 'errors before the failure tests');
     const isolated = await browser.newPage({ baseURL, reducedMotion:'reduce' });
     isolated.setDefaultTimeout(15000);
+    await isolated.route('**/opo0928d.jpg',r=>r.abort(),{times:1});
+    await isolated.goto('/nearby-stars.html?view=galaxy&stop=center&band=hubble&compare=spitzer&lang=zh');
+    await isolated.waitForSelector('#mw-compare-toggle:has-text("重试")');
+    assert(!new URL(isolated.url()).searchParams.has('compare'));
+    assert(await isolated.isHidden('#mw-grip'));
+    await isolated.click('#mw-compare-toggle');
+    await isolated.waitForSelector('#milky[data-compare=spitzer] #mw-grip');
     const edge = '**/gaia-edge.webp';
     await isolated.route(edge, route => route.abort(), { times:1 });
     await isolated.goto(map, { waitUntil:'domcontentloaded' });

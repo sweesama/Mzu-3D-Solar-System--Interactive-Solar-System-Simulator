@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {run,switchLanguage}=require('./browser-test-server.cjs');
 require('../sky-catalog.js');
 const {findSkyTarget}=global.SkyCatalog;
-const names=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair'];
+const names=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair','m31m33'];
 const pairs=[
     ['heic1112f','heic1502a'],['eso1424a','weic2407a'],
     ['lmc-schmidt-1986-6000p','weic2212a'],['eso1008b','weic2301a']
@@ -36,7 +36,7 @@ run(async(browser,baseURL)=>{
     assert.equal((await urlOf('#back')).searchParams.get('stop'),'edge');
     assert(!requests.some(u=>/weic2212a|weic2301a|heic1502a|eso1424a|weic2407a/.test(u)));
     assert.equal(await page.locator('h1').innerText(),'本星系群');
-    assert.equal(await page.locator('[data-route]').count(),5);
+    assert.equal(await page.locator('[data-route]').count(),6);
     assert.ok(await page.locator('#marker-TriangulumGalaxy').count());
     await page.locator('#help').click();
     await page.waitForSelector('#notes[open]');
@@ -55,7 +55,7 @@ run(async(browser,baseURL)=>{
     assert.equal(await page.getAttribute('#plane','aria-pressed'),'false');
     await page.tap('#plane');
     const photo=async id=>{
-        const img=page.locator('#viewer[data-state=ready] img');
+        const img=page.locator('#viewer[data-state=ready] #photo-frame > img');
         await img.waitFor();
         assert.ok((await img.getAttribute('src')).endsWith('/'+id+'.jpg'));
         assert.ok((await urlOf('#credit')).pathname.endsWith('/'+id+'/'));
@@ -63,30 +63,31 @@ run(async(browser,baseURL)=>{
     };
     for(const [i,name] of names.entries()){
         await page.tap('[data-route='+name+']');
-        const expected=name==='pair'?distance('LMC','SMC'):distance('GalacticCenter',name);
+        const expected=name==='pair'?distance('LMC','SMC'):name==='m31m33'?distance('AndromedaGalaxy','TriangulumGalaxy'):distance('GalacticCenter',name);
         assert(Math.abs(Number(await data())-expected)<4,name+' inconsistent centre distance');
         assert.equal(new URL(page.url()).searchParams.get('target'),name);
-        if(name==='pair')break;
+        if(i>=pairs.length)continue;
         await page.tap('#observe');
         await photo(pairs[i][0]);
         await page.tap('#photo-in');
         assert.equal(await page.getAttribute('#photo-frame','data-zoom'),'1.50');
         if(name==='TriangulumGalaxy'){
-            const offset=await page.locator('#ngc604').evaluate(el=>{
-                const r=el.getBoundingClientRect(),img=document.querySelector('#viewer img').getBoundingClientRect();
+            const offset=await page.locator('#field-pin').evaluate(el=>{
+                const r=el.getBoundingClientRect(),img=document.querySelector('#photo-frame > img').getBoundingClientRect();
                 return [(r.x+r.width/2-img.x)/img.width,(r.y+r.height/2-img.y)/img.height];
             });
             assert.ok(Math.abs(offset[0]-.4041)<.002&&Math.abs(offset[1]-.6575)<.002,'NGC 604 position after zoom');
-            await page.tap('#ngc604');
+            await page.tap('#field-pin');
         }else{
-            assert(await page.isHidden('#ngc604'));
+            assert(await page.isVisible('#field-pin'));
             await page.tap('#detail');
         }
         await photo(pairs[i][1]);
-        assert(await page.isHidden('#ngc604'));
+        assert(await page.isHidden('#field-pin'));
         assert.equal(await page.getAttribute('#photo-frame','data-zoom'),'1.00');
         await page.tap('#close-view');
     }
+    await page.tap('[data-route=pair]');
     await page.tap('#fly');
     await page.waitForSelector('body[data-flight=running]');
     await page.tap('#fly');
@@ -107,7 +108,7 @@ run(async(browser,baseURL)=>{
                 const failed=await page.evaluate(()=>{
                     const controls=[...document.querySelectorAll('main header a,main header button,#routes button,#map-tools button,#trip button,#map-credits,.pin')].filter(e=>e.offsetWidth);
                     const bad=[];
-                    const names=['AndromedaGalaxy','TriangulumGalaxy'].includes(document.body.dataset.target)?
+                    const names=['AndromedaGalaxy','TriangulumGalaxy','m31m33'].includes(document.body.dataset.target)?
                         ['MilkyWay','AndromedaGalaxy','TriangulumGalaxy','clouds']:['MilkyWay','LMC','SMC'];
                     for(const id of names)if(document.getElementById('marker-'+id).hidden)bad.push('missing '+id);
                     for(const el of controls){
@@ -140,5 +141,5 @@ run(async(browser,baseURL)=>{
     assert.equal(await page.getAttribute('body','data-target'),'AndromedaGalaxy');
     assert.equal((await urlOf('#back')).searchParams.get('deep'),'1');
     assert.deepEqual(errors,[]);
-    console.log('Local Group passed: centres, 5 routes, 8 images, flight, camera, links, languages, mobile and retry');
+    console.log('Local Group passed: centres, 6 routes, 8 images, flight, camera, links, languages, mobile and retry');
 });

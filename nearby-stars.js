@@ -359,13 +359,15 @@ function scaleLabels(){
         galaxy?.translate();
     }
 }
-function setAddress(isGalaxy,push=false,stop='overview',band='combo'){
+function setAddress(isGalaxy,push=false,stop='overview',band='combo',compare=''){
     const url=new URL(location.href);
-    for(const k of ['view','stop','band'])url.searchParams.delete(k);
+    for(const k of ['view','stop','band','compare'])url.searchParams.delete(k);
     if(isGalaxy){
         url.searchParams.set('view','galaxy');
         if(stop!=='overview')url.searchParams.set('stop',stop);
         if(stop==='center'&&band!=='combo')url.searchParams.set('band',band);
+        if(stop==='center'&&['hubble','spitzer','chandra'].includes(compare)&&compare!==band)
+            url.searchParams.set('compare',compare);
     }
     if(String(url)!==location.href)history[push?'pushState':'replaceState'](history.state,'',url);
 }
@@ -392,11 +394,11 @@ async function changeScale(large,push=false){
     $('mw-loading').hidden=!!galaxy;
     scaleLabels();
     try{
-        loading??=import('./galaxy-view.js?v=2026122215');
+        loading??=import('./galaxy-view.js?v=2026122217');
         const api=await loading;
         if(ticket!==scaleRequest)return;
-        galaxy??=api.createGalaxy($('milky'),(stop,band)=>{
-            setAddress(true,false,stop,band);
+        galaxy??=api.createGalaxy($('milky'),(stop,band,compare)=>{
+            setAddress(true,false,stop,band,compare);
             syncZoomJourney();
         });
         if(!galaxyJourneyObserver){
@@ -405,7 +407,7 @@ async function changeScale(large,push=false){
         }
         $('milky').hidden=false;
         $('mw-loading').hidden=true;
-        galaxy.show(url.searchParams.get('stop'),url.searchParams.get('band'),push);
+        galaxy.show(url.searchParams.get('stop'),url.searchParams.get('band'),push,url.searchParams.get('compare'));
     }catch(e){
         if(ticket!==scaleRequest)return;
         console.warn('Galaxy view',e.message);
