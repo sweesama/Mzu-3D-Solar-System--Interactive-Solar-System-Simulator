@@ -120,7 +120,7 @@ run(async (browser, baseURL) => {
     assert.deepEqual(nurseryImages,[],'No nursery images before opt-in');
     const viewer = page.locator('#info-observation-photo');
     const targets = await page.evaluate(()=>SkyCatalog.DEEP_SKY.map(o=>o.id));
-    assert.equal(targets.length,14);
+    assert.equal(targets.length,18);
     for (const id of targets) {
         await page.evaluate(name=>focusSkyObject(name,{duration:0}),id);
         assert.equal(await viewer.getAttribute('data-target'),id);
@@ -133,15 +133,28 @@ run(async (browser, baseURL) => {
         const isCliffs = id==='CosmicCliffs';
         const isPillars = id==='PillarsOfCreation';
         const isRing = id==='RingNebula';
+        const observationCta = {
+            HorseheadNebula: 'horsehead-observatory',
+            ButterflyNebula: 'butterfly-observatory',
+            Westerlund2: 'westerlund2-observatory',
+            OmegaCentauri: 'omega-centauri-observatory'
+        }[id];
         assert.equal(await page.locator('#crab-explore').count(), isCrab ? 1 : 0);
         assert.equal(await page.locator('#casa-explore').count(), isCasa ? 1 : 0);
         assert.equal(await page.locator('#orion-explore').count(), isOrion ? 1 : 0);
         assert.equal(await page.locator('#cliffs-explore').count(), isCliffs ? 1 : 0);
         assert.equal(await page.locator('#pillars-explore').count(), isPillars ? 1 : 0);
         assert.equal(await page.locator('#ring-explore').count(), isRing ? 1 : 0);
+        assert.equal(await page.locator('#horsehead-observatory').count(), observationCta === 'horsehead-observatory' ? 1 : 0);
+        assert.equal(await page.locator('#butterfly-observatory').count(), observationCta === 'butterfly-observatory' ? 1 : 0);
+        assert.equal(await page.locator('#westerlund2-observatory').count(), observationCta === 'westerlund2-observatory' ? 1 : 0);
+        assert.equal(await page.locator('#omega-centauri-observatory').count(), observationCta === 'omega-centauri-observatory' ? 1 : 0);
+        if (observationCta) {
+            assert.equal(await page.locator('#' + observationCta).getAttribute('href'), `observatory.html?target=${id}&from=sky&lang=zh`);
+        }
         assert.ok(await viewer.locator((isCrab || isCasa) ? 'a[href*="chandra.si.edu/photo/image_use.html"]' : 'a[href*="creativecommons.org"]').count());
     }
-    assert.equal(new Set(images).size,12);
+    assert.equal(new Set(images).size,16);
     assert.deepEqual(new Set(nurseryImages), new Set(['/textures/nurseries/weic2218d.jpg','/textures/nurseries/weic2320b.jpg']), 'only selected nursery observations may load from the nursery folder');
     await viewer.locator('.observation-zoom').evaluate(button => button.click());
     const enlarged = page.locator('dialog.observation-preview[open]');
@@ -223,5 +236,5 @@ run(async (browser, baseURL) => {
     await enter.waitFor();
     assert.equal(models,1);
     assert.deepEqual(errors,[]);
-    console.log('Passed Sun and ice giant modes and all fourteen local observation images, M1/Cas A/M42/NGC 3324 search, six nursery links and return with four languages');
+    console.log('Passed Sun and ice giant modes and all eighteen local observation images, M1/Cas A/M42/NGC 3324 search, six nursery links and return with four languages');
 });

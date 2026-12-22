@@ -620,6 +620,114 @@ const OBSERVATION_PHOTOS = Object.freeze({
         },
         credit: 'ESO',
         alt: { en: 'Wide-field view of the Coalsack dark nebula', zh: '煤袋暗星云宽场图像', pt: 'Vista de campo amplo da nebulosa escura Saco de Carvão', es: 'Vista de campo amplio de la nebulosa oscura Saco de Carbón' }
+    },
+    HorseheadNebula: {
+        image: 'textures/observations/heic1307a.jpg',
+        source: 'https://esahubble.org/images/heic1307a/',
+        field: '5.78 × 6.04′',
+        dimensions: '1280 × 1338 px',
+        orientation: {
+            en: 'North is 103.0° left of vertical in the official ESA/Hubble image.',
+            zh: '沿用 ESA/Hubble 官方原图方向，北方位于垂直方向左侧 103.0°。',
+            pt: 'Na imagem oficial da ESA/Hubble, o norte fica 103,0° à esquerda da vertical.',
+            es: 'En la imagen oficial de ESA/Hubble, el norte está 103,0° a la izquierda de la vertical.'
+        },
+        instrument: 'Hubble · WFC3',
+        band: 'J 1.1 μm · H 1.6 μm',
+        processing: {
+            en: 'Infrared light passes through some dust to reveal folds in the cloud. Colours represent two infrared filters.',
+            zh: '红外光能穿透部分尘埃，让云中的褶皱显现出来。图像颜色来自两个红外滤镜的观测数据。',
+            pt: 'O infravermelho atravessa parte da poeira e revela dobras na nuvem. As cores representam dois filtros infravermelhos.',
+            es: 'El infrarrojo atraviesa parte del polvo y revela pliegues de la nube. Los colores representan dos filtros infrarrojos.'
+        },
+        credit: 'NASA, ESA, and the Hubble Heritage Team (AURA/STScI)',
+        alt: {
+            en: 'Hubble infrared view of the Horsehead Nebula (Barnard 33)',
+            zh: '哈勃望远镜拍摄的马头星云红外图像',
+            pt: 'Vista infravermelha do Hubble da Nebulosa Cabeça de Cavalo',
+            es: 'Vista infrarroja de Hubble de la Nebulosa Cabeza de Caballo'
+        }
+    },
+    ButterflyNebula: {
+        image: 'textures/observations/heic0910h.jpg',
+        source: 'https://esahubble.org/images/heic0910h/',
+        field: '2.35 × 2.74′',
+        dimensions: '1280 × 1492 px',
+        orientation: {
+            en: 'North is 128.4° right of vertical in the official ESA/Hubble image.',
+            zh: '沿用 ESA/Hubble 官方原图方向，北方位于垂直方向右侧 128.4°。',
+            pt: 'Na imagem oficial da ESA/Hubble, o norte fica 128,4° à direita da vertical.',
+            es: 'En la imagen oficial de ESA/Hubble, el norte está 128,4° a la derecha de la vertical.'
+        },
+        instrument: 'Hubble · WFC3',
+        band: 'UV 373 nm · He II 469 nm · [O III] 502 nm · Hα 656 nm · [N II] 658 nm · [S II] 673 nm',
+        processing: {
+            en: 'Ultraviolet and visible narrowband filters trace oxygen, helium, hydrogen, nitrogen and sulphur. The colours are a processed composite.',
+            zh: '紫外与可见光窄带滤镜分别追踪氧、氦、氢、氮和硫，颜色经过合成色处理。',
+            pt: 'Filtros ultravioleta e visíveis de banda estreita mostram oxigênio, hélio, hidrogênio, nitrogênio e enxofre. As cores são uma composição processada.',
+            es: 'Filtros ultravioleta y visibles de banda estrecha muestran oxígeno, helio, hidrógeno, nitrógeno y azufre. Los colores son una composición procesada.'
+        },
+        credit: 'NASA, ESA and the Hubble SM4 ERO Team',
+        alt: {
+            en: 'Hubble image of the Butterfly Nebula (NGC 6302)',
+            zh: '哈勃望远镜拍摄的蝴蝶星云图像',
+            pt: 'Imagem do Hubble da Nebulosa da Borboleta',
+            es: 'Imagen de Hubble de la Nebulosa de la Mariposa'
+        }
+    },
+    Westerlund2: {
+        image: 'textures/observations/heic1509a.jpg',
+        source: 'https://esahubble.org/images/heic1509a/',
+        field: '7.44 × 5.57′',
+        dimensions: '1280 × 959 px',
+        orientation: {
+            en: 'North is 8.8° left of vertical in the official ESA/Hubble image.',
+            zh: '沿用 ESA/Hubble 官方原图方向，北方位于垂直方向左侧 8.8°。',
+            pt: 'Na imagem oficial da ESA/Hubble, o norte fica 8,8° à esquerda da vertical.',
+            es: 'En la imagen oficial de ESA/Hubble, el norte está 8,8° a la izquierda de la vertical.'
+        },
+        instrument: 'Hubble · ACS + WFC3',
+        band: 'V 555 nm · I 814 nm · J 1.25 μm',
+        processing: {
+            en: 'Visible and near-infrared observations combine the cluster’s dense stellar core with the surrounding dusty star-forming region.',
+            zh: '可见光与近红外观测结合了星团致密核心和周围的尘埃恒星形成区。',
+            pt: 'Observações visíveis e infravermelhas combinam o núcleo estelar denso com a região de formação estelar coberta de poeira.',
+            es: 'Las observaciones visible e infrarroja combinan el núcleo estelar denso con la región de formación estelar cubierta de polvo.'
+        },
+        credit: 'NASA, ESA, the Hubble Heritage Team (STScI/AURA), A. Nota (ESA/STScI), and the Westerlund 2 Science Team',
+        alt: {
+            en: 'Hubble view of the young open cluster Westerlund 2',
+            zh: '哈勃望远镜拍摄的年轻疏散星团韦斯特卢德 2',
+            pt: 'Vista do Hubble do jovem aglomerado aberto Westerlund 2',
+            es: 'Vista de Hubble del joven cúmulo abierto Westerlund 2'
+        }
+    },
+    OmegaCentauri: {
+        image: 'textures/observations/eso1119b.jpg',
+        source: 'https://www.eso.org/public/images/eso1119b/',
+        field: '50.88 × 50.88′',
+        dimensions: '1280 × 1280 px',
+        orientation: {
+            en: 'North is up in the official ESO image.',
+            zh: '沿用 ESO 官方原图方向，北方朝上。',
+            pt: 'Na imagem oficial do ESO, o norte fica para cima.',
+            es: 'En la imagen oficial de ESO, el norte está arriba.'
+        },
+        instrument: 'VST · OmegaCAM',
+        band: 'G 480 nm · R 625 nm · I 770 nm',
+        processing: {
+            en: 'Wide-field optical survey composite containing roughly 300,000 stars and reaching the cluster’s faint outer regions.',
+            zh: '宽场光学巡天合成图，包含约 30 万颗恒星，并延伸到星团暗淡的外围区域。',
+            pt: 'Composição óptica de campo amplo com cerca de 300 mil estrelas, alcançando as regiões externas mais tênues do aglomerado.',
+            es: 'Composición óptica de campo amplio con unas 300 000 estrellas que alcanza las regiones exteriores más débiles del cúmulo.'
+        },
+        credit: 'ESO/INAF-VST/OmegaCAM. Acknowledgement: A. Grado, L. Limatola/INAF-Capodimonte Observatory',
+        alt: {
+            en: 'ESO VST wide-field view of the globular cluster Omega Centauri',
+            zh: 'ESO VST 拍摄的半人马座 ω 球状星团宽场图像',
+            pt: 'Vista ampla do ESO VST do aglomerado globular Ômega Centauri',
+            es: 'Vista amplia del VST de ESO del cúmulo globular Omega Centauri'
+        }
     }
 });
 
@@ -775,6 +883,7 @@ function fillSkyObjectInfo(item) {
     skyFields.hidden = false;
 
     const zh = isZh();
+    const language = ['zh', 'pt', 'es'].includes(window.UI_LANG) ? window.UI_LANG : 'en';
     const badge = document.getElementById('info-badge');
     const kindLabelsEn = {
         star: 'Deep Space · Star',
@@ -812,7 +921,10 @@ function fillSkyObjectInfo(item) {
             : (item.kind === 'asterism' ? 'Classic sky landmark pattern' : (item.category || 'Deep-sky object'));
     }
 
-    for (const id of ['crab-explore', 'casa-explore', 'orion-explore', 'cliffs-explore', 'pillars-explore', 'ring-explore']) {
+    for (const id of [
+        'crab-explore', 'casa-explore', 'orion-explore', 'cliffs-explore', 'pillars-explore', 'ring-explore',
+        'horsehead-observatory', 'butterfly-observatory', 'westerlund2-observatory', 'omega-centauri-observatory'
+    ]) {
         document.getElementById(id)?.remove();
     }
     const expeditionCta = {
@@ -859,6 +971,37 @@ function fillSkyObjectInfo(item) {
         enter.className = 'info-expedition-cta';
         enter.href = expeditionCta.href + window.UI_LANG;
         enter.textContent = zh ? expeditionCta.zh : SiteLanguage.t(expeditionCta.key);
+        subtitleEl.after(enter);
+    }
+    const observationCta = {
+        HorseheadNebula: {
+            id: 'horsehead-observatory',
+            zh: '查看马头星云高清观测图',
+            key: 'View the high-resolution Horsehead Nebula observation'
+        },
+        ButterflyNebula: {
+            id: 'butterfly-observatory',
+            zh: '查看蝴蝶星云高清观测图',
+            key: 'View the high-resolution Butterfly Nebula observation'
+        },
+        Westerlund2: {
+            id: 'westerlund2-observatory',
+            zh: '查看韦斯特卢德 2 高清观测图',
+            key: 'View the high-resolution Westerlund 2 observation'
+        },
+        OmegaCentauri: {
+            id: 'omega-centauri-observatory',
+            zh: '查看半人马座 ω 星团高清观测图',
+            key: 'View the high-resolution Omega Centauri observation'
+        }
+    }[item.id];
+    if (observationCta) {
+        const enter = document.createElement('a');
+        const lang = SiteLanguage.read();
+        enter.id = observationCta.id;
+        enter.className = 'info-expedition-cta info-observation-cta';
+        enter.href = 'observatory.html?' + new URLSearchParams({ target: item.id, from: 'sky', lang });
+        enter.textContent = lang === 'zh' ? observationCta.zh : SiteLanguage.t(observationCta.key);
         subtitleEl.after(enter);
     }
 
@@ -945,7 +1088,13 @@ function fillSkyObjectInfo(item) {
 
     // 3. 通俗单语看点
     const storyEl = document.getElementById('info-sky-story');
-    let storyText = zh ? (item.storyZh || item.storyEn || '') : (item.storyEn || '');
+    let storyText = language === 'zh'
+        ? (item.storyZh || item.storyEn || '')
+        : language === 'pt'
+            ? (item.storyPt || item.storyEn || '')
+            : language === 'es'
+                ? (item.storyEs || item.storyEn || '')
+                : (item.storyEn || '');
     if (!storyText && item.kind === 'constellation' && window.SkyCatalog) {
         const members = window.SkyCatalog.STARS.filter(s => s.con === item.id).slice(0, 4);
         if (members.length) {

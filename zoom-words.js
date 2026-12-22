@@ -91,6 +91,10 @@ const words={
  Pleiades:['Pleiades','昴星团','Plêiades','Pléyades'],
  CrabNebula:['Crab Nebula','蟹状星云','Nebulosa do Caranguejo','Nebulosa del Cangrejo'],
  CassiopeiaA:['Cassiopeia A','仙后座 A','Cassiopeia A','Casiopea A'],
+ HorseheadNebula:['Horsehead Nebula','马头星云','Nebulosa Cabeça de Cavalo','Nebulosa Cabeza de Caballo'],
+ ButterflyNebula:['Butterfly Nebula','蝴蝶星云','Nebulosa da Borboleta','Nebulosa de la Mariposa'],
+ Westerlund2:['Westerlund 2','韦斯特卢德 2 星团','Westerlund 2','Westerlund 2'],
+ OmegaCentauri:['Omega Centauri','半人马座 ω 星团','Ômega Centauri','Omega Centauri'],
     CosmicCliffs:['Cosmic Cliffs','宇宙悬崖','Penhascos Cósmicos','Acantilados Cósmicos'],
     PillarsOfCreation:['Pillars of Creation','创生之柱','Pilares da Criação','Pilares de la Creación'],
     RingNebula:['Ring Nebula','环状星云','Nebulosa do Anel','Nebulosa del Anillo']

@@ -20,7 +20,11 @@ const ids = [
     ['RingNebula', 'weic2320b', 'textures/nurseries'],
     ['LMC', 'lmc-schmidt-1986-6000p'],
     ['SMC', 'eso1008b'],
-    ['Coalsack', 'eso1539a']
+    ['Coalsack', 'eso1539a'],
+    ['HorseheadNebula', 'heic1307a'],
+    ['ButterflyNebula', 'heic0910h'],
+    ['Westerlund2', 'heic1509a'],
+    ['OmegaCentauri', 'eso1119b']
 ];
 
 assert.match(experience, /const OBSERVATION_PHOTOS = Object\.freeze/);

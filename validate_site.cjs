@@ -137,7 +137,11 @@ for(const alias of ['环状星云','天琴座环状星云','M57','NGC 6720','Rin
     assert.equal(skyCatalog.findSkyTarget(alias),ring);
     assert.equal(skyCatalog.search(alias)[0].id,ring.id);
 }
-assert.equal(skyCatalog.DEEP_SKY.length, 14);
+assert.equal(skyCatalog.DEEP_SKY.length, 18);
+for(const [alias,id] of Object.entries({'B33':'HorseheadNebula','NGC 6302':'ButterflyNebula','Westerlund 2':'Westerlund2','NGC 5139':'OmegaCentauri'})){
+    assert.equal(skyCatalog.findSkyTarget(alias)?.id,id);
+    assert.equal(skyCatalog.search(alias)[0]?.id,id);
+}
 const m33=skyCatalog.findSkyTarget('M33');
 assert.deepEqual([m33.id,m33.ra,m33.dec,m33.ly],['TriangulumGalaxy',23.462069,30.660175,2740000]);
 assert.equal(skyCatalog.findSkyTarget('Triangulum').id,'Tri');

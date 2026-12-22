@@ -1,6 +1,6 @@
-import {clamp,createAtlas,spanAt,positionAt,travelAt,progressAt,interpolateFlight} from './zoom-atlas.js?v=2026122214';
+import {clamp,createAtlas,spanAt,positionAt,travelAt,progressAt,interpolateFlight} from './zoom-atlas.js?v=2026122215';
 import {LY_AU as LY} from './zoom-orbits.js?v=2026122207';
-import {t} from './zoom-words.js?v=2026122214';
+import {t} from './zoom-words.js?v=2026122215';
 (function () {
     'use strict';
 
@@ -195,7 +195,7 @@ import {t} from './zoom-words.js?v=2026122214';
         lightKey:'triangulumLight',contextKey:'triangulumContext'};
     const solarNames=['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'];
     const groupNames=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair'];
-    const nebulaNames=['CrabNebula','OrionNebula','CosmicCliffs','CassiopeiaA','PillarsOfCreation','RingNebula'];
+    const nebulaNames=['CrabNebula','OrionNebula','HorseheadNebula','CosmicCliffs','PillarsOfCreation','RingNebula','ButterflyNebula','Westerlund2','OmegaCentauri','CassiopeiaA'];
     let zoomed=query.get('view')==='zoom',scene,glide=null,pendingSave,previousBand;
     const ui=key=>byId('z-'+key);
     function updateUrl(){
@@ -645,8 +645,10 @@ import {t} from './zoom-words.js?v=2026122214';
         else if(m33)progress=1;
         else if(source==='group'&&groupNames.includes(focus))
             progress=positionAt(610000*LY);
-        else if(source==='galaxy'&&nebulaNames.includes(focus))
-            progress=positionAt(2.75*SkyCatalog.findSkyTarget(focus).ly*LY);
+        else if(source==='galaxy'&&nebulaNames.includes(focus)){
+            const distance=SkyCatalog.findSkyTarget(focus)?.ly;
+            if(Number.isFinite(distance))progress=positionAt(2.75*distance*LY);
+        }
         else if(source==='solar'&&solarNames.includes(focus)&&focus!=='Earth')
             progress=(solarNames.indexOf(focus)<4?2:3)/7;
         if(query.has('progress')&&Number.isFinite(Number(query.get('progress'))))

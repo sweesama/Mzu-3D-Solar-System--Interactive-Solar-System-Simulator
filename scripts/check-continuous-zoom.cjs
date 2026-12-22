@@ -39,7 +39,7 @@ run(async(browser,baseURL)=>{
     assert.equal(await progress(),0);
     assert.ok(![...assets].some(id=>/gaia-face|heic1112f|TriangulumGalaxy|eso1424a|weic2407a|zoom-stars|cosmic-cliffs/.test(id)),'distant assets on Earth');
     const result=await page.evaluate(async()=>{
-        const {positionAt,spanAt}=await import('./zoom-atlas.js?v=2026122214');
+        const {positionAt,spanAt}=await import('./zoom-atlas.js?v=2026122215');
         let previous=0,error=0,maxRatio=1;
         for(let i=0;i<=3500;i++){
             const value=i/3500;
@@ -250,6 +250,18 @@ run(async(browser,baseURL)=>{
     await page.click('#zoom-open');
     await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point=RingNebula]');
     assert.equal(new URL(page.url()).searchParams.get('stop'),'RingNebula');
+    for (const id of ['HorseheadNebula','ButterflyNebula','Westerlund2','OmegaCentauri']) {
+        await page.goto('/cosmic-journey.html?view=zoom&lang=en&from=galaxy&focus='+id+'&jd=2460310.5');
+        await page.waitForSelector('body.zoom-mode[data-scene=ready]');
+        assert.ok(await page.evaluate(() => CosmicJourney.getProgress()>0));
+        await page.click('#zoom-open');
+        await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point="'+id+'"]');
+        const visit=new URL(await page.getAttribute('#mw-visit','href'),page.url());
+        assert.equal(visit.pathname,'/observatory.html');
+        assert.equal(visit.searchParams.get('target'),id);
+        assert.equal(visit.searchParams.get('from'),'galaxy');
+        assert.equal(visit.searchParams.get('lang'),'en');
+    }
     await page.goto('/cosmic-journey.html'+query);
     await page.waitForSelector('body.zoom-mode[data-scene=ready]');
     await page.setViewportSize({width:1100,height:740});

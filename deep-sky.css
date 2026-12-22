@@ -110,8 +110,13 @@
 .deep-row{justify-content:space-between;margin:22px 0 12px}
 #deep-sky .deep-row h3{font-size:17px;font-weight:600}
 #deep-sky .deep-row .deep-link{font-size:13px}
-.deep-photos{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(min-width:821px){.deep-tile:first-child{grid-column:span 2}}
+.deep-photos,.deep-plates{grid-template-columns:repeat(4,minmax(0,1fr))}
+.deep-plates{display:grid;gap:12px}
+#deep-sky .deep-tile.deep-plate{min-height:clamp(140px,16vw,182px);text-decoration:none}
+.deep-plate::after{content:"↗";position:absolute;top:10px;right:10px;background:#0409129e;border:1px solid #ffffff45;border-radius:50%;width:26px;line-height:26px;text-align:center;color:#ffdc9e}
+.deep-plate[data-id="HorseheadNebula"] img{object-position:50% 22%}
+@media(max-width:820px){.deep-plates{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(min-width:821px){.deep-photos .deep-tile:first-child{grid-column:span 2}}
 #deep-sky .deep-tile{justify-content:end;padding:15px;min-height:145px;background:#030811;border:1px solid #a7c0e830}
 .deep-tile::before{background:linear-gradient(0deg,#03070ffa 0%,#03070f9e 38%,transparent 89%)}
 .deep-tile .deep-preview{transition:transform .35s}

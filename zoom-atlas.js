@@ -2,7 +2,7 @@
 // stays in heliocentric Galactic coordinates, using double-precision AU.
 import {solarSnapshot,LY_AU as LY,AU_KM} from './zoom-orbits.js?v=2026122207';
 import {images,sphere,star} from './zoom-surfaces.js?v=2026122207';
-import {t} from './zoom-words.js?v=2026122214';
+import {t} from './zoom-words.js?v=2026122215';
 const $=id=>document.getElementById(id);
 export const clamp=(a,l=0,h=1)=>Math.min(h,Math.max(l,a));
 const tween=(a,b,x)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)};
@@ -19,7 +19,7 @@ const gc=[target('GalacticCenter').ly*LY,0,0];
 const north=[0,0,1],origin=[0,0,0];
 const galaxies=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC'].map(id=>({id,p:skyPoint(target(id))}));
 const spiralMidpoint=mix(galaxies[0].p,galaxies[1].p,.5);
-const nebulae=['OrionNebula','CrabNebula','CassiopeiaA','CosmicCliffs','PillarsOfCreation','RingNebula','Pleiades'].map(id=>({id,p:skyPoint(target(id))}));
+const nebulae=['OrionNebula','HorseheadNebula','Pleiades','CrabNebula','CassiopeiaA','CosmicCliffs','PillarsOfCreation','RingNebula','ButterflyNebula','Westerlund2','OmegaCentauri'].map(id=>({id,p:skyPoint(target(id))}));
 const sizes=[24000/AU_KM,.0056,3.7,82,345,13.8*LY,145000*LY,4.4e6*LY];
 const logs=sizes.map(v=>Math.log(v));
 export function spanAt(value){
@@ -372,12 +372,13 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
         for(const s of nebulae){
             const p=project(s.p),dist=hypot(...s.p);
             if(!inside(p)||span<dist*.7)continue;
-            const alpha=tween(.7,1.65,span/dist)*(1-tween(7,30,span/dist));
+            const alpha=tween(.7,1.65,span/dist)*(1-tween(7,30,span/dist))*(1-tween(56000,76000,extent));
             if(alpha<.03)continue;
             ctx.globalAlpha=alpha;
-            star(ctx,...p,4,'#a6dcff');
-            ctx.lineWidth=1;ctx.strokeStyle='#9ed8faaf';ctx.beginPath();ctx.arc(...p,7,0,tau);ctx.stroke();
-            if(alpha>.4)mark(s.id,p,8,3,s.id==='Pleiades'?null:'nebula:'+s.id,'#addefb');
+            const chosen=s.id===selected;
+            star(ctx,...p,4,chosen?'#ffdb8e':'#a6dcff');
+            ctx.lineWidth=1;ctx.strokeStyle=chosen?'#ffdb8e':'#9ed8faaf';ctx.beginPath();ctx.arc(...p,7,0,tau);ctx.stroke();
+            if(alpha>.4)mark(s.id,p,8,chosen?1:3,s.id==='Pleiades'?null:'nebula:'+s.id,chosen?'#ffdb8e':'#addefb');
         }
         ctx.globalAlpha=1;
     }

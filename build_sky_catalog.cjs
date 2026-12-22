@@ -476,6 +476,47 @@ const deepSky = [
         kind: 'Dark Dust Cloud', kindZh: '暗尘埃星云', ra: 192.5, dec: -62.5, ly: 600,
         storyEn: 'Not an empty void, but a thick cloud of cold cosmic dust beside the Southern Cross blocking the Milky Way starlight behind it.',
         storyZh: '并不是没有星星的空洞，而是南十字座旁一团浓密冰冷的星际尘埃云，像墨迹一样遮住了身后的银河星光。'
+    },
+    // Official J2000 coordinates and distances from the linked observation
+    // pages. The image itself remains in OBSERVATION_PHOTOS in experience.js.
+    {
+        id: 'HorseheadNebula', en: 'Horsehead Nebula (B33)', zh: '马头星云',
+        aliases: ['Barnard 33', 'B33', 'Horsehead Nebula', 'Horsehead', '马头星云', '马头',
+            'Nebulosa Cabeça de Cavalo', 'Nebulosa Cabeza de Caballo', 'Cabeça de Cavalo', 'Cabeza de Caballo'],
+        kind: 'Dark Dust Cloud', kindZh: '暗尘埃星云', ra: 85.254125, dec: -2.453311, ly: 1300,
+        storyEn: 'An infrared view of Barnard 33, a dark cloud in Orion. Infrared light passes through some of the dust, revealing folds that are hard to see in visible light.',
+        storyZh: '猎户座中的暗尘埃云巴纳德 33。红外光能穿透部分尘埃，让我们看到在可见光下难以分辨的细密褶皱。',
+        storyPt: 'Uma vista infravermelha de Barnard 33, uma nuvem escura em Órion. A luz infravermelha atravessa parte da poeira e revela dobras difíceis de distinguir na luz visível.',
+        storyEs: 'Una vista infrarroja de Barnard 33, una nube oscura en Orión. El infrarrojo atraviesa parte del polvo y revela pliegues difíciles de distinguir en luz visible.'
+    },
+    {
+        id: 'ButterflyNebula', en: 'Butterfly Nebula (NGC 6302)', zh: '蝴蝶星云',
+        aliases: ['NGC 6302', 'NGC6302', 'Bug Nebula', 'Butterfly Nebula', 'Butterfly', '蝴蝶星云',
+            '虫形星云', 'Nebulosa da Borboleta', 'Nebulosa de la Mariposa'],
+        kind: 'Planetary Nebula', kindZh: '行星状星云', ra: 258.432333, dec: -37.103475, ly: 3800,
+        storyEn: 'A bipolar planetary nebula in Scorpius. A dying star expelled its outer layers, shaping hot gas into two fast-moving wings.',
+        storyZh: '天蝎座中的双极行星状星云。一颗垂死恒星抛出外层气体，炽热物质在高速外流中形成两片蝶翼。',
+        storyPt: 'Uma nebulosa planetária bipolar em Escorpião. Uma estrela moribunda expulsou as camadas externas, formando duas asas de gás quente em movimento rápido.',
+        storyEs: 'Una nebulosa planetaria bipolar en Escorpio. Una estrella moribunda expulsó sus capas externas y formó dos alas de gas caliente en rápido movimiento.'
+    },
+    {
+        id: 'Westerlund2', en: 'Westerlund 2', zh: '韦斯特卢德 2 星团',
+        aliases: ['Westerlund 2', 'Westerlund2', 'Gum 29', 'RCW 49', '韦斯特卢德2', '韦斯特卢德 2'],
+        kind: 'Open Star Cluster', kindZh: '疏散星团', ra: 156.027083, dec: -57.76345, ly: 20000,
+        storyEn: 'A young open cluster in the star-forming region Gum 29 in Carina. Visible and near-infrared views reveal a dense group of stars behind a dusty veil.',
+        storyZh: '船底座恒星形成区 Gum 29 中的年轻疏散星团。可见光与近红外观测共同揭示了尘埃帷幕后的致密恒星群。',
+        storyPt: 'Um jovem aglomerado aberto na região de formação estelar Gum 29, em Carina. A luz visível e o infravermelho próximo revelam um grupo denso de estrelas atrás de um véu de poeira.',
+        storyEs: 'Un cúmulo abierto joven en la región de formación estelar Gum 29, en Carina. La luz visible y el infrarrojo cercano revelan un grupo denso de estrellas tras un velo de polvo.'
+    },
+    {
+        id: 'OmegaCentauri', en: 'Omega Centauri', zh: '半人马座 ω 星团',
+        aliases: ['NGC 5139', 'NGC5139', 'Omega Centauri', 'Omega', 'ω Centauri', '半人马座ω星团',
+            '半人马座 ω 星团', '半人马座欧米茄星团', 'Ômega Centauri'],
+        kind: 'Globular Star Cluster', kindZh: '球状星团', ra: 201.696958, dec: -47.479539, ly: 17000,
+        storyEn: 'A giant globular cluster in Centaurus. This wide VST view contains roughly 300,000 stars and reaches into the cluster’s faint outer regions.',
+        storyZh: '半人马座中的巨大球状星团。这幅宽场 VST 图像包含约 30 万颗恒星，并延伸到星团暗淡的外围区域。',
+        storyPt: 'Um enorme aglomerado globular em Centauro. Esta vista ampla do VST contém cerca de 300 mil estrelas e alcança as regiões externas mais tênues.',
+        storyEs: 'Un enorme cúmulo globular en Centauro. Esta vista amplia del VST contiene unas 300 000 estrellas y alcanza las regiones exteriores más débiles.'
     }
 ];
 

@@ -29,11 +29,15 @@ const coverSources={
     PillarsOfCreation:['https://esawebb.org/images/weic2218d/','NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI)'],
     RingNebula:['https://esawebb.org/images/weic2320b/','ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson']
 };
+const observations=['HorseheadNebula','Westerlund2','ButterflyNebula','OmegaCentauri'];
+const observationLink=id=>'observatory.html?'+new URLSearchParams({target:id,lang:SiteLanguage.read(),from:'gallery'});
 const galleryOrder=['AndromedaGalaxy','TriangulumGalaxy','CarinaNebula','Pleiades','GalacticCenter','LMC','SMC','Coalsack'];
 const words={
     open:['Deep space','深空','Espaço','Espacio'],
     title:['Deep space','深空探索','Espaço profundo','Espacio profundo'],
     explore:['Explore in 3D','进入三维探索','Explorar em 3D','Explorar en 3D'],
+    guided:['Nebulae and star clusters','星云与星团 · 高清导览','Nebulosas e aglomerados','Nebulosas y cúmulos'],
+    inspect:['Inspect image','查看高清观测图','Ampliar imagem','Ampliar imagen'],
     photos:['Telescope images','望远镜观测图','Imagens de telescópios','Imágenes de telescopios'],
     map:['Open star map','打开星图','Abrir mapa estelar','Abrir mapa estelar'],
     locate:['Locate in sky','在星图中定位','Localizar no céu','Localizar en el cielo'],
@@ -87,7 +91,7 @@ function external(href,text) {
 }
 function nameOf(item) {
     if(SiteLanguage.read()==='zh')return item.zh;
-    return SiteLanguage.t(item.en).replace(/ \((?:M\d+|Sgr A\*|Cas A|NGC 3324)\)$/,'');
+    return SiteLanguage.t(item.en).replace(/ \((?:M\d+|Sgr A\*|Cas A|NGC 3324|B33|NGC 6302)\)$/,'');
 }
 function distance(item){
     const locale=SiteLanguage.tag();
@@ -249,7 +253,22 @@ function galleryPage(){
     }
     const routes=element('div','deep-space-routes');
     routes.append(nearbyCard(),galaxyCard(),localGroupCard());
-    contents.append(journeyCard(),routes,features);
+    // The telescope tour uses the complete observation, with no inferred
+    // depth. Keep these entries separate from the 3D model links.
+    const heading=element('div','deep-row');
+    heading.append(element('h3','',t('guided')));
+    const tours=element('div','deep-plates');
+    for(const id of observations){
+        const item=SkyCatalog.findSkyTarget(id);
+        const card=element('a','deep-tile deep-plate');
+        card.dataset.id=id;
+        card.href=observationLink(id);
+        card.append(preview(item),element('strong','',nameOf(item)),element('small','',distance(item)));
+        tours.append(card);
+    }
+    const models=element('div','deep-row');
+    models.append(element('h3','',t('explore')));
+    contents.append(journeyCard(),routes,heading,tours,models,features);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
     bar.append(element('h3','',t('photos')),credits);
@@ -290,6 +309,11 @@ function details(item,origin){
         image.src=data.image;
         const buttons=element('div','deep-buttons');
         if(destinations[item.id])buttons.append(launch(item));
+        if(observations.includes(item.id)){
+            const link=element('a','deep-fly',t('inspect')+' →');
+            link.href=observationLink(item.id);
+            buttons.append(link);
+        }
         buttons.append(locate(item));
         const line=element('div','deep-row');
         line.append(element('strong','',data.instrument+' · '+local(data.band)+' · '+data.field),buttons);
@@ -311,7 +335,7 @@ function details(item,origin){
         trackExperienceEvent('deep_sky_photo',{object_name:item.id});
     }else{
         contents.append(element('p','deep-caption',t('cropped')));
-        for(const id of [...Object.keys(destinations),...galleryOrder]){
+        for(const id of [...Object.keys(destinations),...observations,...galleryOrder]){
             const target=SkyCatalog.findSkyTarget(id);
             const line=element('div','deep-source');
             const button=action('deep-link',nameOf(target),()=>details(target,origin));

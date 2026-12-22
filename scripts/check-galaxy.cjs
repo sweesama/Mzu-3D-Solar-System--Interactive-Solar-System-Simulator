@@ -155,7 +155,7 @@ run(async (browser, baseURL) => {
         for (const [width,height] of [[390,844],[320,568]]) {
             await page.setViewportSize({width,height});
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-            await page.waitForFunction(() => [...document.querySelectorAll('.mw-nebula')].filter(el => !el.hidden).length === 6, null, { timeout:5000 });
+            await page.waitForFunction(() => [...document.querySelectorAll('.mw-nebula')].filter(el => !el.hidden).length === 10, null, { timeout:5000 });
             await assertLayout(page, language+' Sun '+width);
         }
         await page.locator('[data-mw-stop=center]').click();
@@ -191,7 +191,7 @@ run(async (browser, baseURL) => {
     assert.deepEqual(requests.filter(path => /bsc5_stars|galaxy_stars|gaia-detail|opo0928/.test(path)), []);
     await page.locator('[data-point=solar]').tap();
     await page.waitForSelector('#milky[data-stop=sun] .mw-nebula');
-    assert.equal(await page.locator('.mw-nebula:visible').count(), 6);
+    assert.equal(await page.locator('.mw-nebula:visible').count(), 10);
     for (const [id,path] of Object.entries({
         OrionNebula:'orion-nebula',CassiopeiaA:'cassiopeia-a',CrabNebula:'crab-nebula',CosmicCliffs:'cosmic-cliffs',RingNebula:'ring-nebula',PillarsOfCreation:'pillars-of-creation'
     })) {
@@ -200,10 +200,20 @@ run(async (browser, baseURL) => {
         assert.equal(new URL(page.url()).searchParams.get('stop'), id);
         assert.equal(await page.locator('#mw-visit').getAttribute('href'),path+'.html?from=galaxy&lang=zh');
     }
+    for (const id of ['HorseheadNebula','ButterflyNebula','Westerlund2','OmegaCentauri']) {
+        await page.locator('button[data-point="'+id+'"]').tap();
+        await page.waitForSelector('#milky[data-point="'+id+'"] #mw-visit');
+        const visit=new URL(await page.locator('#mw-visit').getAttribute('href'),page.url());
+        assert.equal(visit.pathname,'/observatory.html');
+        assert.equal(visit.searchParams.get('target'),id);
+        assert.equal(visit.searchParams.get('from'),'galaxy');
+        assert.equal(visit.searchParams.get('lang'),'zh');
+        assert.match(await page.locator('#mw-visit').innerText(),/观测/);
+    }
     await page.locator('#switch-scale').click();
     await waitNearby(page, 'history');
     await page.goBack();
-    await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point=PillarsOfCreation] #mw-visit');
+    await page.waitForSelector('body[data-view=galaxy] #milky[data-state=ready][data-point=OmegaCentauri] #mw-visit');
     await page.goForward();
     await waitNearby(page, 'history forward');
     assert.deepEqual(errors, [], 'errors before the failure tests');

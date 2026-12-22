@@ -7,7 +7,9 @@
 const assert = require('node:assert/strict');
 const { run, switchLanguage } = require('./browser-test-server.cjs');
 
+const GUIDED_IDS = ['HorseheadNebula','Westerlund2','ButterflyNebula','OmegaCentauri'];
 const EXPECTED_IDS = [
+    ...GUIDED_IDS,
     'CrabNebula', 'CassiopeiaA', 'GalacticCenter', 'AndromedaGalaxy', 'TriangulumGalaxy',
     'OrionNebula', 'Pleiades', 'CarinaNebula', 'CosmicCliffs', 'PillarsOfCreation', 'RingNebula', 'LMC', 'SMC', 'Coalsack'
 ];
@@ -29,7 +31,7 @@ function assertNoRuntimeErrors(errors, label) {
 async function waitForReady(page) {
     await page.waitForSelector('#loading-screen[hidden]', { state: 'attached' });
     await page.waitForFunction(() =>
-        window.SkyCatalog?.DEEP_SKY?.length >= 14 &&
+        window.SkyCatalog?.DEEP_SKY?.length >= 18 &&
         window.SKY_EXPLORER &&
         typeof window.focusSkyObject === 'function'
     );
@@ -39,7 +41,7 @@ async function openGallery(page) {
     const button = page.locator('#sky-hub-guide:visible, #sky-hub-open:visible').first();
     await button.click();
     await page.waitForSelector('#deep-sky[open]', { state: 'attached' });
-    await page.waitForFunction(() => document.querySelectorAll('#deep-sky [data-id]').length === 14);
+    await page.waitForFunction(() => document.querySelectorAll('#deep-sky [data-id]').length === 18);
 }
 
 async function closeGallery(page) {
@@ -149,7 +151,7 @@ run(async (browser, baseURL) => {
     mark('desktop ready');
 
     const catalogIds = await page.evaluate(() => window.SkyCatalog.DEEP_SKY.map(item => item.id));
-    assert.deepEqual(new Set(catalogIds), new Set(EXPECTED_IDS), 'the gallery and star map must share all fourteen deep-sky entries');
+    assert.deepEqual(new Set(catalogIds), new Set(EXPECTED_IDS), 'the gallery and star map must share all eighteen deep-sky entries');
     assert.deepEqual(deepRequests, [], 'deep-sky assets must not preload at startup');
 
     await openGallery(page);
@@ -208,7 +210,7 @@ run(async (browser, baseURL) => {
     assert.equal(localUrl.searchParams.get('lang'), 'en');
     assert.equal(localUrl.searchParams.has('target'), false, 'Local Group card should open its overview');
     const previewInfo = await page.locator('#deep-sky img.deep-preview').evaluateAll(images => images.map(image => image.getAttribute('src')));
-    assert.equal(previewInfo.length, 14, 'gallery should preview fourteen targets');
+    assert.equal(previewInfo.length, EXPECTED_IDS.length, 'gallery should preview eighteen targets');
     assert.deepEqual(new Set(previewInfo.map(src => src.split('/').pop().replace(/\.webp$/i, ''))), new Set(EXPECTED_IDS));
     assert.deepEqual(deepRequests.filter(path => /\/textures\/nurseries\//i.test(path)), [],
         'page-specific nursery observations must not preload in the gallery');
@@ -220,7 +222,18 @@ run(async (browser, baseURL) => {
         }, index);
     }
 
-    for (const id of EXPECTED_IDS.filter(targetId => !THREE_D_PATHS[targetId])) {
+    assert.deepEqual(deepRequests.filter(path => path.includes('/textures/observations/')), [], 'opening the gallery only needs previews');
+    const tileTops=await page.locator('.deep-plate').evaluateAll(cards=>cards.map(c=>c.getBoundingClientRect().top));
+    assert.equal(new Set(tileTops).size,1,'all four guided targets fit in one desktop row');
+    for(const id of GUIDED_IDS){
+        const href=await page.locator('.deep-plate[data-id="'+id+'"]').getAttribute('href');
+        const url=new URL(href,page.url());
+        assert.equal(url.pathname,'/observatory.html');
+        assert.equal(url.searchParams.get('target'),id);
+        assert.equal(url.searchParams.get('from'),'gallery');
+        assert.equal(url.searchParams.get('lang'),'en');
+    }
+    for (const id of EXPECTED_IDS.filter(targetId => !THREE_D_PATHS[targetId] && !GUIDED_IDS.includes(targetId))) {
         mark(`observation ${id}`);
         await page.locator(`#deep-sky .deep-tile[data-id="${id}"]`).click();
         await inspectDetails(page, id);
@@ -239,7 +252,7 @@ run(async (browser, baseURL) => {
     // Featured 3D targets are intentionally not duplicate photo tiles;
     // open them from the credit index so their full observation and 3D links
     // are covered as well.
-    for (const id of Object.keys(THREE_D_PATHS)) {
+    for (const id of [...Object.keys(THREE_D_PATHS),...GUIDED_IDS]) {
         mark(`featured observation ${id}`);
         await page.locator('#deep-sky .deep-link').filter({ hasText: 'Image credits' }).click();
         await page.waitForSelector('#deep-sky .deep-source .deep-link');
@@ -269,7 +282,7 @@ run(async (browser, baseURL) => {
         await page.waitForFunction(expected => document.documentElement.lang.toLowerCase().startsWith(expected === 'zh' ? 'zh' : expected), language);
         await openGallery(page);
         assert.match(await page.locator('#deep-title').innerText(), titlePatterns[language], `${language} gallery title missing`);
-        assert.equal(await page.locator('#deep-sky [data-id]').count(), 14, `${language} gallery lost a target`);
+        assert.equal(await page.locator('#deep-sky [data-id]').count(), EXPECTED_IDS.length, `${language} gallery lost a target`);
         assert.match(await page.locator('#deep-sky .deep-nearby-card').innerText(), language === 'zh' ? /太阳附近恒星|近邻恒星/ : language === 'pt' ? /Estrelas próximas/ : /Estrellas cercanas/);
         assert.match(await page.locator('#deep-sky .deep-galaxy-card').innerText(), language === 'zh' ? /银河系地图/ : language === 'pt' ? /Via Láctea/ : language === 'es' ? /Vía Láctea/ : /Milky Way/);
         assert.match(await page.locator('#deep-sky .deep-local-card').innerText(), language === 'zh' ? /本星系群/ : /Grupo Local|Local Group/);
@@ -331,7 +344,7 @@ run(async (browser, baseURL) => {
     assert.deepEqual(mobileRequests, [], 'mobile startup must not preload deep-sky assets');
     await openGallery(mobile);
     mark('mobile gallery open');
-    assert.equal(await mobile.locator('#deep-sky [data-id]').count(), 14, 'mobile gallery should preview fourteen targets');
+    assert.equal(await mobile.locator('#deep-sky [data-id]').count(), EXPECTED_IDS.length, 'mobile gallery should preview eighteen targets');
     assert.equal(await mobile.locator('#deep-sky .deep-journey-card').count(), 1, 'mobile cosmic journey launch missing');
     assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'mobile gallery overflows horizontally');
     await mobile.locator('#deep-sky [data-id="CrabNebula"] .deep-locate').click();

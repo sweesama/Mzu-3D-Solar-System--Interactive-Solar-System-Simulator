@@ -1,13 +1,18 @@
 // A solar-centred catalogue projected on the ESA/Gaia map. The two artist's
 // views are separate from the published telescope fields. All assets here
 // are lazy, including the optional high-resolution version of the disc.
-import './sky-catalog.js?v=2026122207';
-import {words} from './galaxy-words.js?v=2026122207';
+import './sky-catalog.js?v=2026122215';
+import {words} from './galaxy-words.js?v=2026122215';
 
 const $=id=>document.getElementById(id);
 const stops=['overview','sun','edge','center'];
 const fields=['combo','hubble','spitzer','chandra','core'];
-const nebulae={OrionNebula:'orion-nebula',CrabNebula:'crab-nebula',CosmicCliffs:'cosmic-cliffs',CassiopeiaA:'cassiopeia-a',PillarsOfCreation:'pillars-of-creation',RingNebula:'ring-nebula'};
+const nebulae={
+    OrionNebula:'orion-nebula',CrabNebula:'crab-nebula',CosmicCliffs:'cosmic-cliffs',
+    CassiopeiaA:'cassiopeia-a',PillarsOfCreation:'pillars-of-creation',RingNebula:'ring-nebula',
+    HorseheadNebula:'observatory',ButterflyNebula:'observatory',
+    Westerlund2:'observatory',OmegaCentauri:'observatory'
+};
 const locales=['en','zh','pt','es'];
 const t=(key,value)=>(words[key]||window.NearbyWords[key])[locales.indexOf(SiteLanguage.read())].replace('{0}',()=>String(value));
 const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
@@ -28,7 +33,7 @@ const credits={
 };
 const href=(url,label)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>';
 const media='https://www.esa.int/media/the-best-milky-way-map-by-gaia';
-const entry=(id)=>window.SkyCatalog.findSkyTarget(id);
+const entry=id=>window.SkyCatalog.findSkyTarget(id);
 const centre=entry('GalacticCenter');
 // ESA's technical labelled plate has 5 kpc circles of radius 1/8 of
 // the map width. The view looks down from Galactic north, +Y at left.
@@ -71,15 +76,27 @@ const spotName=spot=>({
     CosmicCliffs:['Cosmic Cliffs','宇宙悬崖','Penhascos Cósmicos','Acantilados Cósmicos'],
     CassiopeiaA:['Cassiopeia A','仙后座 A','Cassiopeia A','Casiopea A'],
     PillarsOfCreation:['Pillars of Creation','创生之柱','Pilares da Criação','Pilares de la Creación'],
-    RingNebula:['Ring Nebula','环状星云','Nebulosa do Anel','Nebulosa del Anillo']
+    RingNebula:['Ring Nebula','环状星云','Nebulosa do Anel','Nebulosa del Anillo'],
+    HorseheadNebula:['Horsehead Nebula','马头星云','Nebulosa Cabeça de Cavalo','Nebulosa Cabeza de Caballo'],
+    ButterflyNebula:['Butterfly Nebula','蝴蝶星云','Nebulosa da Borboleta','Nebulosa de la Mariposa'],
+    Westerlund2:['Westerlund 2','韦斯特卢德 2 星团','Westerlund 2','Westerlund 2'],
+    OmegaCentauri:['Omega Centauri','半人马座 ω 星团','Ômega Centauri','Omega Centauri']
 })[spot.id][locales.indexOf(SiteLanguage.read())];
 
 // Preserve the full accessible names on phones where the visible labels
 // use Messier numbers to keep all six markers clear of the controls.
 const compactSpotName=spot=>{
-    if(innerWidth<=410){
-        if(spot.id==='PillarsOfCreation')return 'M16';
-        if(spot.id==='RingNebula')return 'M57';
+    if(innerWidth<680||innerHeight<500){
+        const short={PillarsOfCreation:'M16',RingNebula:'M57',HorseheadNebula:'B33',
+            ButterflyNebula:'NGC 6302',Westerlund2:'Wd 2',OmegaCentauri:'ω Cen'};
+        if(innerWidth>=370&&SiteLanguage.read()==='zh'){
+            if(spot.id==='Westerlund2')return 'Wd 2';
+            if(spot.id==='OmegaCentauri')return 'ω 星团';
+            return spotName(spot);
+        }else{
+            Object.assign(short,{OrionNebula:'M42',CrabNebula:'M1',CassiopeiaA:'Cas A',CosmicCliffs:'NGC 3324'});
+        }
+        return short[spot.id]||spotName(spot);
     }
     return spotName(spot);
 };
@@ -254,20 +271,33 @@ export function createGalaxy(root,address){
         $('mw-fly').querySelector('use').setAttribute('href',flight==='running'?'#pause':'#ship');
         $('mw-progress').hidden=!flying;
         $('mw-visit').hidden=!active;
-        if(active)$('mw-visit').href=nebulae[active.id]+'.html?from=galaxy&lang='+SiteLanguage.read();
+        if(active){
+            const lang=SiteLanguage.read();
+            const photoView=nebulae[active.id]==='observatory';
+            $('mw-visit').firstElementChild.textContent=t(photoView?'observe':'open');
+            $('mw-visit').href=photoView
+                ? 'observatory.html?'+new URLSearchParams({target:active.id,from:'galaxy',lang})
+                : nebulae[active.id]+'.html?from=galaxy&lang='+lang;
+        }
     }
     // All cameras use fractions of the original, uncropped plate.
     const mixView=(a,b,k)=>({x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),zoom:lerp(a.zoom,b.zoom,k)});
-    let w,h,dpr,ox,oy,px,py,blocks=[],measure=true;
+    let w,h,dpr,ox,oy,px,py,blocks=[],labelBounds,measure=true;
+    const solarView=narrow=>({x:.552,y:.7,zoom:narrow?1.56:2.62});
+    const atSolarView=()=>{
+        const start=solarView(w<680&&w<h);
+        return stop==='sun'&&camera.x===start.x&&camera.y===start.y&&camera.zoom===start.zoom;
+    };
     function preset(){
-        if(stop==='sun')return {x:.49,y:.72,zoom:portrait()?4.7:4};
+        // Fit the four more distant fields without losing the solar neighbourhood.
+        if(stop==='sun')return solarView(portrait());
         if(stop==='center'&&portrait())return {x:anchor(band).x-.035,y:.51,zoom:1};
         return {x:.5,y:.5,zoom:1};
     }
     function resize(){
         if(!open)return;
         // Reframe when rotating a phone, leaving hand-zoomed maps untouched.
-        if(plate&&camera.zoom===1&&w&&w!==canvas.clientWidth&&!tween&&flight==='idle')camera=preset();
+        if(plate&&w&&!tween&&flight==='idle'&&(camera.zoom===1||atSolarView()))camera=preset();
         w=canvas.clientWidth;h=canvas.clientHeight;
         dpr=Math.min(devicePixelRatio||1,constrained?1.5:2,Math.sqrt(4e6/(w*h)));
         const width=Math.round(w*dpr),height=Math.round(h*dpr);
@@ -289,11 +319,47 @@ export function createGalaxy(root,address){
     function measureBoxes(){
         blocks=[...root.querySelectorAll('.heading,#mw-group,.tools,#mw-story,#mw-dock .row,#mw-bands,aside'),$('back'),$('switch-scale').parentElement]
             .map(el=>el.getBoundingClientRect()).filter(r=>r.width);
+        const tools=root.querySelector('.tools').getBoundingClientRect();
+        labelBounds={
+            top:(w<680?root.querySelector('.heading'):$('switch-scale').parentElement).getBoundingClientRect().bottom+6,
+            bottom:(w<680?$('mw-dock'):$('mw-dock').querySelector('.row')).getBoundingClientRect().top-6,
+            right:tools.left-7
+        };
         for(const pin of marks.values()){
             pin.hidden=false;
             pin.size=[pin.offsetWidth,pin.offsetHeight];
         }
         measure=false;
+    }
+    // Reserve a row for each object in the initial solar view. Keep the
+    // projected sky positions intact, even when B33 and M42 share a pixel.
+    function solarLabels(){
+        const offsets={};
+        const [sx,sy]=project(sun);
+        const objects=[...spots,{...sun,id:'solar'}];
+        const left=new Set(['PillarsOfCreation','RingNebula','solar','CassiopeiaA','CrabNebula']);
+        const points=objects.map(p=>({id:p.id,pos:project(p),size:marks.get(p.id).size}));
+        for(const side of [-1,1]){
+            const column=points.filter(p=>left.has(p.id)===(side<0)).sort((a,b)=>a.pos[1]-b.pos[1]);
+            const height=column.reduce((h,p)=>h+p.size[1],0);
+            const gap=cap((labelBounds.bottom-labelBounds.top-height)/(column.length-1),4,Math.min(24,h*.022));
+            const span=height+gap*(column.length-1);
+            let cursor=cap(sy+(side>0?-.03:.005)*px-span/2,labelBounds.top,Math.max(labelBounds.top,labelBounds.bottom-span));
+            for(const {id,pos:[x,y],size:[width,height]} of column){
+                const cy=cursor+height/2;
+                let outside=Math.max(side*x,side*sx)+cap(px*.03,24,58);
+                const near=points.filter(p=>Math.abs(p.pos[1]-cy)<height/2+9);
+                for(const p of near.sort((a,b)=>side*(a.pos[0]-b.pos[0]))){
+                    const u=side*p.pos[0];
+                    if(u+12>outside&&u-12<outside+width)outside=u+16;
+                }
+                const edge=side<0?-(width+8):labelBounds.right-width;
+                const dx=side*Math.max(1,Math.min(outside,edge)-side*x);
+                offsets[id]=[dx,cy-y];
+                cursor+=height+gap;
+            }
+        }
+        return offsets;
     }
     // Put the labels around the actual coordinates. Leaders and rings are
     // drawn on the chart, so moving the text never moves the data point.
@@ -364,8 +430,8 @@ export function createGalaxy(root,address){
             ctx.restore();
             if(showLabels){
                 const nearby=stop==='sun'&&flight==='idle'&&!tween;
-                place('centerName',gc,[[30,-22],[-30,-22],[22,0],[-22,0]]);
-                place('solar',sun,[[-23,-20],[25,18],[-15,0],[15,0]],'#ffcf74');
+                const rows=nearby&&atSolarView()?solarLabels():{};
+                place('solar',sun,[...(rows.solar?[rows.solar]:[]),[-23,-20],[25,18],[-15,0],[15,0]],'#ffcf74');
                 if(nearby){
                     const offsets={
                         CassiopeiaA:[[17,22],[15,0],[12,-30],[12,43],[9,-25],[9,25]],
@@ -373,11 +439,26 @@ export function createGalaxy(root,address){
                         PillarsOfCreation:[[-22,-24],[-18,-44],[16,-20]],
                         RingNebula:[[20,22],[18,42],[-16,20]],
                         OrionNebula:[[19,19],[14,25],[0,31],[-18,19]],
-                        CrabNebula:[[20,26],[18,0],[-18,22],[0,32],[-21,26],[-28,21]]
+                        CrabNebula:[[20,26],[18,0],[-18,22],[0,32],[-21,26],[-28,21]],
+                        // B33 sits close to M42 in this projected map. Keep
+                        // the two labels on opposite sides, with several
+                        // alternate offsets for narrow portrait layouts.
+                        HorseheadNebula:[[50,42],[52,-42],[-56,38],[-58,-36],[72,8],[-72,8]],
+                        ButterflyNebula:[[34,-42],[-38,44],[58,-12],[-62,18],[0,-94],[0,94],[-70,-74],[62,74]],
+                        Westerlund2:[[-42,38],[44,-42],[-66,6],[66,-8],[-70,94],[-70,-94],[62,-94],[62,94]],
+                        OmegaCentauri:[[42,36],[-46,-38],[68,4],[-70,-6]]
                     };
                     const fallback=[[0,-40],[0,40],[16,-36],[-16,-36],[16,36],[-16,36],[13,64],[-13,64],[13,-64],[-13,-64],[0,72],[0,-72],[12,92],[-12,92]];
-                    for(const spot of spots)place(spot.id,spot,[...offsets[spot.id],...fallback],'#92e3ff');
+                    // Put a selected target first so its label and leader
+                    // remain visible even when its neighbour has already
+                    // occupied the best slot (notably B33/M42).
+                    const ordered=active?[active,...spots.filter(spot=>spot!==active)]:spots;
+                    for(const spot of ordered){
+                        const row=rows[spot.id];
+                        place(spot.id,spot,[...(row?[row]:[]),...offsets[spot.id],...fallback],'#92e3ff');
+                    }
                 }
+                place('centerName',gc,[[30,-22],[-30,-22],[22,0],[-22,0]]);
                 if(stop==='overview'&&flight==='idle'&&w>560){
                     place('perseus',{x:.30,y:.60},[[0,0]]);
                     place('carina',{x:.69,y:.615},[[0,0]]);
@@ -413,7 +494,7 @@ export function createGalaxy(root,address){
         if(flight==='running')advance(time);
         else if(tween){
             const k=cap((time-tween.time)/tween.duration,0,1);
-            camera=mixView(tween.from,tween.to,ease(k));
+            camera=k===1?tween.to:mixView(tween.from,tween.to,ease(k));
             if(k===1)tween=null;
         }
         draw();
