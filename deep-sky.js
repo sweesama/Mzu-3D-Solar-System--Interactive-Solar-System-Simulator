@@ -40,7 +40,12 @@ const words={
     galaxySubtitle:['Find the Sun and fly to the Galactic Center','找到太阳，飞向银河系中心','Localize o Sol e voe até o centro galáctico','Encuentra el Sol y vuela al centro galáctico'],
     galaxyRange:['ESA / Gaia · Artist’s view','ESA / Gaia · 科学示意图','ESA / Gaia · Ilustração','ESA / Gaia · Ilustración'],
     galaxyOpen:['Open Milky Way map','打开银河系地图','Abrir mapa da Via Láctea','Abrir mapa de la Vía Láctea'],
-    galaxyCenter:['Explore the Galactic Center','探索银河系中心','Explorar o centro galáctico','Explorar el centro galáctico']
+    galaxyCenter:['Explore the Galactic Center','探索银河系中心','Explorar o centro galáctico','Explorar el centro galáctico'],
+    localTitle:['Local Group','本星系群','Grupo Local','Grupo Local'],
+    localSubtitle:['Andromeda and the Magellanic Clouds','仙女座星系与麦哲伦双云','Andrômeda e as Nuvens de Magalhães','Andrómeda y las Nubes de Magallanes'],
+    localRange:['Four galaxies in 3D','四个星系 · 三维地图','Quatro galáxias em 3D','Cuatro galaxias en 3D'],
+    localOpen:['Open Local Group map','打开本星系群地图','Abrir o mapa do Grupo Local','Abrir el mapa del Grupo Local'],
+    localExplore:['Explore in the Local Group','在本星系群中探索','Explorar no Grupo Local','Explorar en el Grupo Local']
 };
 const t=key=>words[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())]||words[key][0];
 const local=value=>typeof value==='string'?value:value[SiteLanguage.read()]||value.en;
@@ -112,6 +117,12 @@ function galaxyHref(from='gallery',stop='') {
     if(stop)query.set('stop',stop);
     return 'nearby-stars.html?'+query;
 }
+function localGroupHref(from='gallery',target='') {
+    const query=new URLSearchParams({from});
+    if(target)query.set('target',target);
+    query.set('lang',SiteLanguage.read());
+    return 'local-group.html?'+query;
+}
 function nearbyCard() {
     const link=element('a','deep-nearby-card');
     link.href=nearbyHref();
@@ -140,6 +151,20 @@ function galaxyCard() {
     link.addEventListener('click',()=>trackExperienceEvent('galaxy_map_open',{source:'deep-sky-gallery'}));
     return link;
 }
+function localGroupCard() {
+    const link=element('a','deep-local-card deep-local-group-card');
+    link.href=localGroupHref();
+    link.setAttribute('aria-label',t('localOpen'));
+    const copy=element('span','deep-local-copy');
+    copy.append(
+        element('span','deep-local-kicker',t('localRange')),
+        element('strong','',t('localTitle')),
+        element('span','',t('localSubtitle'))
+    );
+    link.append(copy,element('span','deep-local-arrow','↗'));
+    link.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'deep-sky-gallery'}));
+    return link;
+}
 let restore,top=0;
 function galleryPage(){
     const contents=$('deep-content');
@@ -157,7 +182,7 @@ function galleryPage(){
         features.appendChild(card);
     }
     const routes=element('div','deep-space-routes');
-    routes.append(nearbyCard(),galaxyCard());
+    routes.append(nearbyCard(),galaxyCard(),localGroupCard());
     contents.append(routes,features);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
@@ -210,6 +235,12 @@ function details(item,origin){
             center.href=galaxyHref('gallery','center');
             center.addEventListener('click',()=>trackExperienceEvent('galaxy_map_open',{source:'galactic-center-photo'}));
             contents.append(center);
+        }
+        if(['LMC','SMC','AndromedaGalaxy'].includes(item.id)){
+            const local=element('a','deep-local-link deep-local-group-link',t('localExplore')+' →');
+            local.href=localGroupHref('gallery',item.id);
+            local.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'deep-sky-photo',object_name:item.id}));
+            contents.append(local);
         }
         trackExperienceEvent('deep_sky_photo',{object_name:item.id});
     }else{

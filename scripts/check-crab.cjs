@@ -28,6 +28,54 @@ async function waitForScene(page, state = 'ready') {
     await page.waitForFunction(expected => document.body.dataset.scene === expected, state, { timeout: 60000 });
 }
 
+async function checkDelayedGalaxyReturn(browser, baseURL) {
+    const expectedStop = casa ? 'CassiopeiaA' : 'CrabNebula';
+    const delayedContext = await browser.newContext({
+        baseURL,
+        locale: 'zh-CN',
+        viewport: { width: 390, height: 844 }
+    });
+    let releaseScript, scriptSeenResolve;
+    const scriptReleased = new Promise(resolve => { releaseScript = resolve; });
+    const scriptSeen = new Promise(resolve => { scriptSeenResolve = resolve; });
+    await delayedContext.route('**/nebula-viewer.js*', async route => {
+        scriptSeenResolve();
+        await scriptReleased;
+        await route.continue();
+    });
+    const delayedPage = await delayedContext.newPage();
+    await delayedPage.goto(source + '?from=galaxy&lang=zh', { waitUntil: 'commit' });
+    await scriptSeen;
+
+    const home = delayedPage.locator('#home');
+    // The HTML fallback is intentionally not exposed while the common script
+    // is still pending; a tap here must not go to the solar-system home page.
+    assert.equal(await home.getAttribute('hidden'), '', 'galaxy return is hidden while viewer script is delayed');
+    assert.equal(await home.getAttribute('href'), './', 'fallback home href remains inaccessible while delayed');
+
+    releaseScript();
+    await delayedPage.waitForFunction(stop => {
+        const link = document.querySelector('#home');
+        if (!link || link.hidden || link.textContent.trim() !== '银河系地图') return false;
+        const url = new URL(link.href);
+        return url.pathname.endsWith('/nearby-stars.html') &&
+            url.searchParams.get('from') === 'gallery' &&
+            url.searchParams.get('view') === 'galaxy' &&
+            url.searchParams.get('stop') === stop &&
+            url.searchParams.get('lang') === 'zh';
+    }, expectedStop);
+
+    assert.equal(await home.getAttribute('hidden'), null, 'galaxy return is revealed after the viewer binds');
+    assert.equal((await home.textContent()).trim(), '银河系地图');
+    const returnURL = new URL(await home.getAttribute('href'), delayedPage.url());
+    assert.equal(returnURL.pathname, '/nearby-stars.html');
+    assert.equal(returnURL.searchParams.get('from'), 'gallery');
+    assert.equal(returnURL.searchParams.get('view'), 'galaxy');
+    assert.equal(returnURL.searchParams.get('stop'), expectedStop);
+    assert.equal(returnURL.searchParams.get('lang'), 'zh');
+    await delayedContext.close();
+}
+
 // The default WebGL drawing buffer can be discarded after presentation.
 // Read the composited pixels so this also works after rendering goes idle.
 async function assertCanvasRendering(page, label) {
@@ -155,6 +203,7 @@ run(async (browser, baseURL) => {
         assert.deepEqual(clipped, [], language + ' narrow-screen controls: ' + clipped);
     }
     await context.close();
+    await checkDelayedGalaxyReturn(browser, baseURL);
 
     const failedModelContext = await browser.newContext({
         baseURL,

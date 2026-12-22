@@ -11,9 +11,11 @@ const stops = ['overview', 'sun', 'edge', 'center'];
 const bands = ['combo', 'hubble', 'spitzer', 'chandra', 'core'];
 
 async function assertLayout(page, label) {
+    // The map reprojects its markers on the next animation frame after a viewport resize.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const result = await page.evaluate(() => {
         const controls = [...document.querySelectorAll(
-            'header a,header button,#milky button,#mw-visit,#milky .mw-credit'
+            'header a,header button,#milky button,#mw-visit,#mw-group,#milky .mw-credit'
         )].filter(node => node.checkVisibility?.({ visibilityProperty: true }) ?? true);
         const bad = [];
         for (const node of controls) {

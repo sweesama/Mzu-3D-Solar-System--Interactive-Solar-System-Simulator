@@ -2,7 +2,7 @@
 // views are separate from the published telescope fields. All assets here
 // are lazy, including the optional high-resolution version of the disc.
 import './sky-catalog.js?v=2026122202';
-import {words} from './galaxy-words.js?v=2026122203';
+import {words} from './galaxy-words.js?v=2026122204';
 
 const $=id=>document.getElementById(id);
 const stops=['overview','sun','edge','center'];
@@ -80,6 +80,7 @@ export function createGalaxy(root,address){
       <p class="mw-tag" id="mw-kind"></p>
       <h1 id="mw-title"></h1>
       <a id="mw-map-source" class="mw-credit" target="_blank" rel="noopener noreferrer">ESA/Gaia/DPAC, Stefan Payne-Wardenaar ↗</a>
+      <a id="mw-group" class="glass"><span data-mw-t="group"></span> ↗</a>
     </div>
     <div id="mw-bands" class="mw-tabs glass" role="group" data-mw-label="bands">${buttons(fields,'data-band')}</div>
     <div id="mw-markers"></div>
@@ -188,6 +189,8 @@ export function createGalaxy(root,address){
         $('mw-kind').textContent=t(photo?'plate':'model');
         $('mw-title').textContent=t(photo?'centerName':'title');
         $('mw-bands').hidden=!photo;
+        $('mw-group').hidden=photo;
+        $('mw-group').href='local-group.html?'+new URLSearchParams({from:'galaxy',stop:active?.id||stop,lang:SiteLanguage.read()});
         $('mw-map-source').hidden=photo;
         $('mw-map-source').href=media+(stop==='edge'?'-edge-on':'');
         const source=$('mw-image-source');
@@ -246,7 +249,7 @@ export function createGalaxy(root,address){
     }
     const project=p=>[ox+(p.x-camera.x)*px,oy+(p.y-camera.y)*py];
     function measureBoxes(){
-        blocks=[...root.querySelectorAll('.heading,.tools,#mw-story,#mw-dock .row,#mw-bands,aside'),$('back'),$('switch-scale').parentElement]
+        blocks=[...root.querySelectorAll('.heading,#mw-group,.tools,#mw-story,#mw-dock .row,#mw-bands,aside'),$('back'),$('switch-scale').parentElement]
             .map(el=>el.getBoundingClientRect()).filter(r=>r.width);
         for(const pin of marks.values()){
             pin.hidden=false;

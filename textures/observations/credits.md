@@ -12,6 +12,14 @@ Unmodified screen JPEGs from [ESA/Hubble](https://esahubble.org/copyright/), [ES
 - [eso1008b.jpg](https://www.eso.org/public/images/eso1008b/) — ESO/Digitized Sky Survey 2. Acknowledgements: Davide De Martin
 - [eso1539a.jpg](https://www.eso.org/public/images/eso1539a/) — ESO
 
+## Additional Local Group fields
+
+The screen JPEGs below retain the published colours. All are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [ESA/Hubble terms](https://esahubble.org/copyright/) and [ESA/Webb terms](https://esawebb.org/copyright/). The map crops the wide views with a soft circular edge and enlarges them for identification. The wide views of the Clouds use the existing gallery thumbnails. The observation viewer displays the unmodified source JPEGs with zoom and pan.
+
+- [heic1112f.jpg](https://esahubble.org/images/heic1112f/) — ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble). Optical wide field of M31. Compare with the Hubble disc segment `heic1502a.jpg`.
+- [weic2212a.jpg](https://esawebb.org/images/weic2212a/) — NASA, ESA, CSA, and STScI. Webb NIRCam view of the Tarantula Nebula in the Large Magellanic Cloud. The wider field uses `lmc-schmidt-1986-6000p.jpg`.
+- [weic2301a.jpg](https://esawebb.org/images/weic2301a/) — NASA, ESA, CSA, STScI, A. Pagan (STScI). Webb NIRCam view of NGC 346. The wider Small Magellanic Cloud field `eso1008b.jpg` is centred on this region.
+
 ## High-resolution viewer assets in `../nurseries/`
 
 The original publication JPEGs use the same [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) terms. The viewer resizes and aligns the images for comparison. In 3D mode it adds an illustrative depth model. Gallery previews are resized WebP derivatives.

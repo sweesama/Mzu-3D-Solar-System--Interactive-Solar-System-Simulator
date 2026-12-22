@@ -82,6 +82,8 @@ function renderLabels() {
 SiteLanguage.bind('lang-toggle',lang=>{
     locale = ['en','zh','pt','es'].indexOf(lang);
     if(fromGalaxy)$('home').href=returnHref(lang);
+    // Avoid exposing the fallback destination while the 3D libraries are loading.
+    $('home').hidden=false;
     document.title = t('name') + (casa?' · Cas A':' · M1');
     document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
     document.querySelectorAll('[data-label]').forEach(el=>{

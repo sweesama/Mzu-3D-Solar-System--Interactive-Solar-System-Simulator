@@ -12,6 +12,16 @@ body[data-view=galaxy] main>:not(header){display:none!important}
 .mw-tag{color:var(--gold);font-size:12px;letter-spacing:.085em;line-height:1.4;font-weight:620;text-transform:uppercase}
 #mw-title{margin-top:5px}
 .mw-credit{display:block;width:fit-content;font-size:11px;font-weight:450;line-height:1.35;letter-spacing:normal;color:#c2d0df;margin-top:7px;text-decoration:none;text-shadow:0 1px 4px #000,0 0 7px #000}
+#mw-group{width:fit-content;height:35px;margin-top:13px;padding:0 14px;font-size:13px;color:#c6f2ec;border-color:#86d8d372}
+@media(max-height:680px){
+  #mw-group{height:30px;margin-top:6px;font-size:12px}
+}
+@media(max-width:680px),(max-height:550px){
+  #mw-group{position:fixed;right:var(--edge);top:calc(var(--top) + 56px);height:32px;margin:0;font-size:12px;padding-inline:11px}
+}
+@media(max-height:550px) and (orientation:landscape){
+  #mw-group{top:calc(var(--top) + 43px);height:29px}
+}
 .mw-credit:hover{text-decoration:underline;color:#fff}
 .mw-tabs.glass{padding:4px;gap:1px;height:auto;background:#091122eb}
 .mw-tabs button{padding:0 15px;height:36px;border-radius:40px;color:#d5dfef;font-size:14px}

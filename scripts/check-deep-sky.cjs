@@ -17,6 +17,7 @@ const THREE_D_PATHS = {
     OrionNebula: '/orion-nebula.html',
     CosmicCliffs: '/cosmic-cliffs.html'
 };
+const LOCAL_GROUP_IDS = ['LMC', 'SMC', 'AndromedaGalaxy'];
 const DEEP_ASSET = /(?:^|\/)textures\/(?:deep-sky\/|observations\/|nurseries\/)|(?:^|\/)textures\/(?:casa|crab3d_xray)\.jpg$|(?:^|\/)models\/(?:cassiopeia-a\.bin|orion-nebula\.bin|cosmic-cliffs\.bin)$/i;
 
 function assertNoRuntimeErrors(errors, label) {
@@ -65,7 +66,8 @@ async function inspectDetails(page, expectedId) {
             naturalWidth: image?.naturalWidth || 0,
             source: source?.getAttribute('href') || '',
             sourceTarget: source?.getAttribute('target') || '',
-            fly: fly?.getAttribute('href') || ''
+            fly: fly?.getAttribute('href') || '',
+            local: dialog.querySelector('.deep-local-link')?.getAttribute('href') || ''
         };
     });
     assert.match(details.image, /^textures\//, `${expectedId} observation image must be local`);
@@ -78,6 +80,14 @@ async function inspectDetails(page, expectedId) {
         assert.equal(url.searchParams.get('lang'), 'en', `${expectedId} 3D link lost language`);
         assert.equal(url.searchParams.get('from'), 'gallery', `${expectedId} 3D link lost gallery context`);
     }
+    if (LOCAL_GROUP_IDS.includes(expectedId)) {
+        const url = new URL(details.local, page.url());
+        assert.equal(url.pathname, '/local-group.html', `${expectedId} Local Group route changed`);
+        assert.equal(url.searchParams.get('from'), 'gallery', `${expectedId} Local Group link lost gallery context`);
+        assert.equal(url.searchParams.get('target'), expectedId, `${expectedId} Local Group target missing`);
+        assert.equal(url.searchParams.get('lang'), 'en', `${expectedId} Local Group link lost language`);
+    }
+    return details;
 }
 
 async function pickDeepSkyTarget(page, id, pointerType = 'mouse') {
@@ -155,6 +165,13 @@ run(async (browser, baseURL) => {
     assert.equal(galaxyUrl.searchParams.get('view'), 'galaxy');
     assert.equal(galaxyUrl.searchParams.get('lang'), 'en');
     assert.equal(galaxyUrl.searchParams.get('from'), 'gallery');
+    const localLink = page.locator('#deep-sky .deep-local-card');
+    assert.equal(await localLink.count(), 1, 'Local Group map card missing');
+    const localUrl = new URL(await localLink.getAttribute('href'), page.url());
+    assert.equal(localUrl.pathname, '/local-group.html');
+    assert.equal(localUrl.searchParams.get('from'), 'gallery');
+    assert.equal(localUrl.searchParams.get('lang'), 'en');
+    assert.equal(localUrl.searchParams.has('target'), false, 'Local Group card should open its overview');
     const previewInfo = await page.locator('#deep-sky img.deep-preview').evaluateAll(images => images.map(image => image.getAttribute('src')));
     assert.equal(previewInfo.length, 11, 'gallery should preview eleven targets');
     assert.deepEqual(new Set(previewInfo.map(src => src.split('/').pop().replace(/\.webp$/i, ''))), new Set(EXPECTED_IDS));
@@ -220,6 +237,7 @@ run(async (browser, baseURL) => {
         assert.equal(await page.locator('#deep-sky [data-id]').count(), 11, `${language} gallery lost a target`);
         assert.match(await page.locator('#deep-sky .deep-nearby-card').innerText(), language === 'zh' ? /太阳附近恒星|近邻恒星/ : language === 'pt' ? /Estrelas próximas/ : /Estrellas cercanas/);
         assert.match(await page.locator('#deep-sky .deep-galaxy-card').innerText(), language === 'zh' ? /银河系地图/ : language === 'pt' ? /Via Láctea/ : language === 'es' ? /Vía Láctea/ : /Milky Way/);
+        assert.match(await page.locator('#deep-sky .deep-local-card').innerText(), language === 'zh' ? /本星系群/ : /Grupo Local|Local Group/);
     }
     await closeGallery(page);
 
@@ -229,6 +247,16 @@ run(async (browser, baseURL) => {
     await page.locator('#starmap-toggle').click();
     mark('star map enabled');
     await page.waitForFunction(() => window.SKY_EXPLORER.isStarMapEnabled() && skyGalaxyObject?.userData?.getConstellationMode?.() !== 'off');
+    for (const id of LOCAL_GROUP_IDS) {
+        await page.evaluate(targetId => window.focusSkyObject(targetId, { source: 'deep-sky-check' }), id);
+        await page.waitForFunction(expected => window.CURRENT_FOCUS === expected && !!document.querySelector('#info-sky-actions .info-local-group-cta'), id);
+        const infoUrl = new URL(await page.locator('#info-sky-actions .info-local-group-cta').getAttribute('href'), page.url());
+        assert.equal(infoUrl.pathname, '/local-group.html', `${id} sky info Local Group route changed`);
+        assert.equal(infoUrl.searchParams.get('from'), 'sky', `${id} sky info link lost sky context`);
+        assert.equal(infoUrl.searchParams.get('target'), id, `${id} sky info target missing`);
+        assert.equal(infoUrl.searchParams.get('lang'), 'es', `${id} sky info link lost language`);
+    }
+    await page.locator('#info-panel .close-button').click();
     const desktopPick = await pickDeepSkyTarget(page, 'AndromedaGalaxy');
     mark(`desktop pick ${desktopPick.focus}`);
     assert.equal(desktopPick.focus, 'AndromedaGalaxy', 'desktop star-map pick did not focus Andromeda');

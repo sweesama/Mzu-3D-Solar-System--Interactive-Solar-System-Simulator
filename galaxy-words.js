@@ -1,5 +1,6 @@
 // en, zh-CN, pt-BR, es. Identifiers and instrument names stay untranslated.
 export const words={
+    group:['Local Group','本星系群','Grupo Local','Grupo Local'],
     title:['Milky Way','银河系','Via Láctea','Vía Láctea'],
     model:['ESA / Gaia · Artist’s view','ESA / Gaia · 科学示意图','ESA / Gaia · Ilustração','ESA / Gaia · Ilustración'],
     plate:['Telescope observations · Mapped colours','望远镜观测 · 合成色','Telescópios · Cores atribuídas','Telescopios · Colores asignados'],

@@ -65,6 +65,14 @@ const SKY_CHIP_LABELS = {
     AndromedaGalaxy: { en: 'Andromeda (M31)', zh: '仙女座星系' }
 };
 
+const LOCAL_GROUP_TARGETS = new Set(['LMC', 'SMC', 'AndromedaGalaxy']);
+const LOCAL_GROUP_CTA_LABELS = Object.freeze({
+    en: 'Explore in the Local Group',
+    zh: '在本星系群中探索',
+    pt: 'Explorar no Grupo Local',
+    es: 'Explorar en el Grupo Local'
+});
+
 const EXPEDITION_LABELS = {
     'moon.html': { en: ['Walk on the Moon', 'Surface walk'], zh: ['漫步月球', '地表行走'] },
     'mars-expedition.html': { en: ['Walk on Mars', 'Surface walk'], zh: ['漫步火星', '地表行走'] },
@@ -910,6 +918,14 @@ function fillSkyObjectInfo(item) {
         galaxy.href='nearby-stars.html?'+new URLSearchParams({view:'galaxy',stop:'center',lang:SiteLanguage.read(),from:'sky',focus:'GalacticCenter'});
         galaxy.addEventListener('click',()=>trackExperienceEvent('galaxy_map_open',{source:'sky-info',object_name:item.id}));
         actionsEl.appendChild(galaxy);
+    }
+    if (LOCAL_GROUP_TARGETS.has(item.id)) {
+        const local=document.createElement('a');
+        local.className='info-mini-btn info-local-group-cta';
+        local.textContent=LOCAL_GROUP_CTA_LABELS[SiteLanguage.read()] || LOCAL_GROUP_CTA_LABELS.en;
+        local.href='local-group.html?'+new URLSearchParams({from:'sky',target:item.id,lang:SiteLanguage.read()});
+        local.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'sky-info',object_name:item.id}));
+        actionsEl.appendChild(local);
     }
     const backBtn = document.createElement('button');
     backBtn.type = 'button';

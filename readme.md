@@ -124,6 +124,14 @@ Run `node scripts/check-orbit-solver.cjs`, `node scripts/check-observation-photo
 
 Open `/?deep=1` or select **Deep space** from the explorer. Eleven targets have telescope images and clickable star-map markers. Four cards open interactive scenes for two star-forming regions and two supernova remnants. Only the gallery requests its WebP cards. Run `node scripts/build-deep-sky-previews.cjs` after changing a source plate and `node scripts/check-deep-sky.cjs` to test the gallery, languages, map and deferred loading.
 
+### Local Group
+
+Open [the Local Group](https://www.3dsolarsystem.net/local-group.html?from=gallery) from Deep space, the Milky Way or the corresponding sky targets. Set `target` to `AndromedaGalaxy`, `LMC`, `SMC` or `pair` to choose a route. Drag to turn the orthographic 3D map and use a pinch or the wheel for zoom. The gold segment joins the endpoints of the selected route. The dashed verticals project the markers onto the Galactic plane. The grid spacing changes from 500,000 light-years to 50,000 light-years on the Magellanic routes.
+
+The four centres use `sky-catalog.js` distances and positions. The projection first rotates ICRS coordinates to the same axes as Nearby stars, then moves the origin from the Sun to the Galactic centre, 26,670 light-years along +X. The resulting galaxy-to-galaxy separations are approximate, especially for the Clouds, which have considerable depth and no unique centre. The flight time is compressed and no motion of the centres is assumed. The enlarged, camera-facing icons use [observations](textures/observations/credits.md) and the [ESA/Gaia illustration](textures/galactic-center/credits.md). Their apparent size and orientation do not encode physical extent or inclination.
+
+Each destination has a wide-field image and a more detailed field. The different observations use separate zoom and pan settings. Run `node scripts/check-local-group.cjs` to compare the distances against an independent spherical calculation and exercise map controls, photos, navigation and failure recovery.
+
 ### Milky Way
 
 Open [the Milky Way map](https://www.3dsolarsystem.net/nearby-stars.html?view=galaxy&from=gallery) from Deep space or from Nearby stars. The scale switch preserves the local camera and pauses any stellar journey. Use `stop=sun` for the projected nebulae, `stop=edge` for the side view, or `stop=center&band=chandra` for the X-ray field. A nebula's catalogue ID in `stop` restores its selected marker after a visit.

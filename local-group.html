@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#040811">
+<title>Local Group · 3D Solar System</title>
+<link rel="stylesheet" href="site-language.css">
+<link rel="stylesheet" href="nearby-stars.css?v=2026122203">
+<link rel="stylesheet" href="local-group.css?v=2026122204">
+</head>
+<body translate="no">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+  <symbol id="rings" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5"/><ellipse cx="12" cy="12" rx="5" ry="10"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+  <symbol id="ship" viewBox="0 0 24 24"><path d="m3 4 18 8-18 8 4-8-4-8zm4 8h14"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 17 5-5 4 4 5-6 5 6"/><circle cx="9" cy="9" r="1"/></symbol>
+  <symbol id="disc" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M4 8q3-5 10-5M20 16q-3 5-10 5"/></symbol>
+</svg>
+<main>
+  <canvas id="chart" tabindex="0" data-label="hint"></canvas>
+  <div id="markers">
+    <a id="marker-MilkyWay" class="pin" data-text="MilkyWay"></a>
+    <button id="marker-AndromedaGalaxy" class="pin" data-text="AndromedaGalaxy"></button>
+    <button id="marker-LMC" class="pin" data-text="LMC"></button>
+    <button id="marker-SMC" class="pin" data-text="SMC"></button>
+    <button id="marker-clouds" class="pin" data-text="clouds"></button>
+  </div>
+  <header>
+    <a class="glass" id="back" href="./?deep=1"><svg><use href="#left"/></svg><span></span></a>
+    <div class="row">
+      <a class="glass" id="mw-link"><svg><use href="#disc"/></svg><span data-text="MilkyWay"></span></a>
+      <button id="help" class="round glass" data-label="about"><svg><use href="#info"/></svg></button>
+      <button class="glass" id="lang-toggle">EN</button>
+    </div>
+  </header>
+  <div class="heading">
+    <p class="kicker" data-text="model"></p>
+    <h1 data-text="group"></h1>
+    <nav class="glass tabs" data-label="choose" id="routes">
+      <button data-route="AndromedaGalaxy" data-text="m31"></button>
+      <button data-route="LMC" data-text="lmc"></button>
+      <button data-route="SMC" data-text="smc"></button>
+      <button data-route="pair" data-text="pair"></button>
+    </nav>
+  </div>
+  <div class="tools" id="map-tools">
+    <button id="zoom-in" class="round glass" data-label="plus"><svg><use href="#plus"/></svg></button>
+    <button id="zoom-out" class="round glass" data-label="minus"><svg><use href="#minus"/></svg></button>
+    <button id="plane" class="round glass" data-label="grid" aria-pressed="true"><svg><use href="#rings"/></svg></button>
+    <button id="reset-map" class="round glass" data-label="reset"><svg><use href="#reset"/></svg></button>
+  </div>
+  <section id="trip">
+    <div id="readout">
+      <p class="kicker" id="direction"></p>
+      <h2 id="distance"></h2>
+      <p id="story"></p>
+    </div>
+    <div id="meter" hidden><div></div></div>
+    <div class="row">
+      <button id="fly"><svg><use href="#ship"/></svg><span></span></button>
+      <button id="observe" class="glass"><svg><use href="#photo"/></svg><span data-text="see"></span></button>
+    </div>
+  </section>
+  <aside>
+    <div id="scale"></div>
+    <p data-text="hint"></p>
+  </aside>
+  <div id="map-credits"></div>
+</main>
+<dialog id="viewer" aria-labelledby="field">
+  <div class="photo-bar">
+    <div class="glass tabs" role="group" data-label="see">
+      <button id="wide" data-text="wide"></button>
+      <button id="detail" data-text="detail"></button>
+    </div>
+    <button class="round glass" id="close-view" data-label="close"><svg><use href="#cross"/></svg></button>
+  </div>
+  <div id="photo-frame">
+    <p id="photo-status" role="status" hidden><span></span> <button id="retry" class="glass" data-text="retry"></button></p>
+    <div class="tools">
+      <button id="photo-in" class="round glass" data-label="plus"><svg><use href="#plus"/></svg></button>
+      <button id="photo-out" class="round glass" data-label="minus"><svg><use href="#minus"/></svg></button>
+      <button id="photo-reset" class="round glass" data-label="reset"><svg><use href="#reset"/></svg></button>
+    </div>
+  </div>
+  <section class="photo-caption">
+    <p id="instrument" class="kicker"></p><h2 id="field"></h2>
+    <a id="credit" rel="noopener noreferrer" target="_blank"></a>
+  </section>
+</dialog>
+<dialog id="notes" aria-labelledby="note-title">
+  <form method="dialog"><h2 id="note-title" data-text="about"></h2><button class="round glass" data-label="close"><svg><use href="#cross"/></svg></button></form>
+  <article><p data-text="mapInfo"></p><p data-text="distanceInfo"></p><p data-text="imageInfo"></p>
+    <h3 data-text="refs"></h3><div id="refs"></div>
+  </article>
+</dialog>
+<noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
+<script src="site-language.js"></script>
+<script src="sky-catalog.js?v=2026122202"></script>
+<script src="nearby-scene.js?v=2026122203"></script>
+<script type="module" src="local-group.js?v=2026122204"></script>
+</body>
+</html>
