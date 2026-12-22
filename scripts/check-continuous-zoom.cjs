@@ -39,7 +39,7 @@ run(async(browser,baseURL)=>{
     assert.equal(await progress(),0);
     assert.ok(![...assets].some(id=>/gaia-face|heic1112f|TriangulumGalaxy|eso1424a|weic2407a|zoom-stars|cosmic-cliffs/.test(id)),'distant assets on Earth');
     const result=await page.evaluate(async()=>{
-        const {positionAt,spanAt}=await import('./zoom-atlas.js?v=2026122206');
+        const {positionAt,spanAt}=await import('./zoom-atlas.js?v=2026122214');
         let previous=0,error=0,maxRatio=1;
         for(let i=0;i<=3500;i++){
             const value=i/3500;
@@ -106,11 +106,59 @@ run(async(browser,baseURL)=>{
     assert.equal(await progress(),paused);
     assert.ok(Math.abs(Number(get('progress'))-paused)<1e-6,'paused permalink');
     assert.equal(await page.inputValue('#cosmic-speed'),'16');
+    // Reverse from a shared endpoint, change direction mid-flight and take
+    // over with a slider. Never replay from Earth when choosing inward.
+    await open('&stop=andromeda');
+    await page.selectOption('#z-speed','4');
+    await page.click('#z-reverse');
+    await page.waitForFunction(()=>CosmicJourney.getProgress()<.92);
+    assert.ok(await progress()>.65);
+    await page.click('#z-reverse');
+    const inbound=await progress();
+    await page.waitForTimeout(140);
+    assert.equal(await progress(),inbound);
+    assert.ok(Math.abs(Number(get('progress'))-inbound)<1e-6);
+    assert.equal(await page.evaluate(()=>OrbitProgress.snapshot().activities.includes('voyage:beyond')),false);
+    await at(5);
+    await page.click('#z-play');
+    await page.waitForFunction(()=>CosmicJourney.getProgress()>.73);
+    const turn=await page.evaluate(()=>{
+        document.getElementById('z-reverse').click();
+        return CosmicJourney.getProgress();
+    });
+    await page.waitForFunction(p=>CosmicJourney.getProgress()<p-.02,turn);
+    await page.locator('#z-scrub').evaluate(el=>{
+        el.value='6250';
+        el.dispatchEvent(new Event('input'));
+        el.dispatchEvent(new Event('change'));
+    });
+    await page.waitForTimeout(180);
+    assert.equal(await progress(),.625,'first scrub during flight takes effect');
+    assert.equal(get('progress'),'0.625');
+    await at(1);
+    await page.selectOption('#z-speed','16');
+    await page.click('#z-reverse');
+    await page.waitForFunction(()=>CosmicJourney.getProgress()===0);
+    assert.equal(get('stop'),'earth');
+    assert.equal(await page.isDisabled('#z-reverse'),true);
+    await page.click('#z-play');
+    await page.waitForFunction(()=>CosmicJourney.getProgress()===1);
+    assert.equal(get('stop'),'andromeda');
+    assert.ok(await page.evaluate(()=>OrbitProgress.snapshot().activities.includes('voyage:beyond')));
     const ids=['earth','moon','sun','neptune','heliopause','proxima','galaxy','andromeda'];
     for(let i=0;i<=140;i++){
         await at(i*.05);
         if(i%20===0)assert.equal(await page.getAttribute('body','data-landmark'),ids[i/20]);
     }
+    // The title stays "Star clusters and nebulae" as the Gaia layer
+    // appears. Its explanatory text must still change in both directions.
+    await at(5.6);
+    assert.doesNotMatch(await page.textContent('#zoom-describe'),/Gaia/);
+    await at(5.75);
+    assert.match(await page.textContent('#zoom-describe'),/Gaia/);
+    await at(5.6);
+    assert.doesNotMatch(await page.textContent('#zoom-describe'),/Gaia/);
+    await at(7);
     assert.ok(assets.has('/textures/zoom-stars.bin'));
     await page.waitForFunction(()=>document.querySelector('#zoom-credit').textContent.includes('Hubble'));
     assert.equal(await page.locator('#zoom-warning').isVisible(),false);
@@ -129,7 +177,7 @@ run(async(browser,baseURL)=>{
             const outside=await page.evaluate(()=>{
                 const rect=id=>document.querySelector(id).getBoundingClientRect();
                 const outside=[];
-                for(const id of ['#zoom-title','#zoom-describe','#zoom-scale','#zoom-credit','#zoom-open','#zoom-player','#z-track','.cosmic-top','#zoom-tools','#z-hint']){
+                for(const id of ['#zoom-title','#zoom-describe','#zoom-width','#z-reverse','#zoom-scale','#zoom-credit','#zoom-open','#zoom-player','#z-track','.cosmic-top','#zoom-tools','#z-hint']){
                     const r=rect(id);
                     if(r.width&&(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5))outside.push([id,r.x,r.y,r.width,r.height]);
                 }
@@ -151,6 +199,12 @@ run(async(browser,baseURL)=>{
     const interrupted=await progress();
     await page.waitForTimeout(200);
     assert.ok(interrupted<1&&interrupted===await progress(),'wheel should interrupt flight');
+    // Multiple wheel events inside a frame must not discard earlier input.
+    await at(4);
+    await view.evaluate(el=>{
+        for(const deltaY of [120,60,-30])el.dispatchEvent(new WheelEvent('wheel',{deltaY}));
+    });
+    await page.waitForFunction(()=>Math.abs(+document.getElementById('cosmic-canvas').dataset.spanAu-345*Math.exp(150*.0034))<.001);
     const earth='**/textures/overview/2k_earth_daymap.webp';
     await page.route(earth,r=>r.abort());
     await open('');

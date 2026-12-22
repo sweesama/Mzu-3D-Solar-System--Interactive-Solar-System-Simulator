@@ -391,7 +391,7 @@ document.addEventListener('click',event=>{
     const url=new URL(link.href);
     if(url.origin!==location.origin||url.pathname!=='/cosmic-journey.html')return;
     event.preventDefault();
-    import('./scale-flight.js?v=2026122208').then(module=>module.enter(url)).catch(()=>location.assign(url));
+    import('./scale-flight.js?v=2026122214').then(module=>module.enter(url)).catch(()=>location.assign(url));
 });
 new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 update();

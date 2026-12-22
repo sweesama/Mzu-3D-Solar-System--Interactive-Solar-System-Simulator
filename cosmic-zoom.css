@@ -9,12 +9,13 @@
 }
 .cosmic-page .z-icon { width:42px; height:42px; padding:0 }
 .z-icon svg { width:19px; height:19px; stroke:currentColor; stroke-width:1.65; stroke-linejoin:round; stroke-linecap:round; fill:none; flex:none }
-#z-prev svg { transform:rotate(180deg) }
-#z-play svg { fill:currentColor; stroke-width:1 }
-.cosmic-page #z-play { background:var(--amber); width:auto; min-width:108px; padding:0 20px; color:#231c11; font-weight:700; border:none }
-.cosmic-page #z-play:hover { background:#ffe9bc }
+#z-reverse svg,#z-prev svg { transform:rotate(180deg) }
+:is(#z-play,#z-reverse) svg { fill:currentColor; stroke-width:1 }
+.cosmic-page :is(#z-play,#z-reverse) { width:auto; min-width:120px; padding:0 16px }
+.cosmic-page #zoom-player .current { background:var(--amber); color:#231c11; font-weight:700; border-color:transparent }
+.cosmic-page #zoom-player .current:hover { background:#ffe9bc }
 .cosmic-page #zoom-open,.cosmic-page #open-zoom { color:var(--amber); border-color:#e7ba6a5e }
-.cosmic-page :is(.z-icon,#open-zoom,#zoom-mode,#zoom-open,#zoom-retry,.cosmic-home,#lang-toggle):enabled:not(#z-play):hover,
+.cosmic-page :is(.z-icon,#open-zoom,#zoom-mode,#zoom-open,#zoom-retry,.cosmic-home,#lang-toggle):enabled:not(.current):hover,
 .zoom-mode a:is(.cosmic-home,#zoom-open):hover { background:#1c2c45; border-color:#ffe1a89c }
 .cosmic-page .z-icon:disabled { opacity:.42; cursor:default }
 .cosmic-page #zoom-labels[aria-pressed=true] { color:var(--amber) }
@@ -44,11 +45,16 @@ body.zoom-mode { overflow:hidden; min-height:100dvh; background:#010308; overscr
 .zoom-mode .cosmic-home span:first-child { line-height:1 }
 .zoom-mode .cosmic-canvas-wrap,.zoom-mode #cosmic-canvas { border:0; border-radius:0; height:100%; width:100%; min-height:0; aspect-ratio:auto }
 .zoom-mode .cosmic-canvas-wrap { position:fixed; inset:0 }
+.zoom-mode.returning :is(.cosmic-top,#zoom-dock,#zoom-tools,#zoom-status,#zoom-scale) { opacity:0; transition:opacity .22s }
 #zoom-tools { position:absolute; top:46%; transform:translateY(-50%); right:var(--edge); display:grid; gap:8px }
 #zoom-status { position:absolute; top:calc(max(var(--bar),env(safe-area-inset-top)) + 80px); left:var(--edge); max-width:min(37vw,400px); text-shadow:0 2px 14px #000,0 1px 4px #000; pointer-events:none }
 #zoom-kind { color:var(--amber); text-transform:uppercase; letter-spacing:.135em; font:650 11px/1.6 ui-monospace,monospace; white-space:pre }
 #zoom-title { margin:7px 0; font-size:clamp(34px,3.3vw,56px); line-height:1.15; letter-spacing:-.035em; font-weight:600; text-wrap:balance }
 #zoom-describe { font-size:15px; line-height:1.6; color:#d0dff3; text-wrap:pretty }
+#zoom-width { display:flex; gap:9px; align-items:baseline; font-size:13px; color:#adc4dc; margin-top:8px }
+#zoom-width bdi { color:#f0f6ff; font-variant-numeric:tabular-nums }
+@media(max-width:700px),(max-height:620px) { #zoom-width { font-size:11px; margin-top:4px } }
+@media(max-height:500px) { #zoom-width { display:block } }
 .zoom-mode #zoom-scale,.zoom-mode #zoom-credit { bottom:calc(195px + env(safe-area-inset-bottom)); font-size:12px }
 .zoom-mode #zoom-credit { left:var(--edge); gap:2px 10px; font-size:11px; line-height:1.35; max-width:calc(100% - 2 * var(--edge) - 178px) }
 .zoom-mode #zoom-scale { right:var(--edge); min-width:166px }
@@ -84,8 +90,8 @@ body.zoom-mode { overflow:hidden; min-height:100dvh; background:#010308; overscr
     .cosmic-page .cosmic-home span:last-child { display:none }
     .cosmic-page .cosmic-home,.cosmic-page :is(#zoom-mode,#zoom-open,#lang-toggle,#z-speed,.z-icon) { font-size:13px; min-height:38px; padding:6px 12px }
     .cosmic-page .z-icon,.zoom-mode .cosmic-home { width:38px; height:38px; padding:0 }
-    .cosmic-page #z-play { min-width:42px; width:42px; padding:0 }
-    #z-play span { display:none }
+    .cosmic-page :is(#z-play,#z-reverse) { min-width:38px; width:38px; padding:0 }
+    :is(#z-play,#z-reverse) span { display:none }
     .cosmic-page #z-speed { appearance:none; text-align:center; text-align-last:center; padding:0; width:51px }
     #zoom-tools { gap:6px }
     #z-hint { line-height:1.25; text-wrap:balance }
@@ -107,8 +113,13 @@ body.zoom-mode { overflow:hidden; min-height:100dvh; background:#010308; overscr
     .cosmic-page #zoom-open { min-width:0; text-align:center; gap:4px; padding:3px 9px; font-size:12px; white-space:normal; line-height:1.17 }
     .cosmic-page #z-speed { width:41px }
     #zoom-player .z-icon { width:36px; min-width:36px }
+    #zoom-player { gap:2px }
     #zoom-player { flex:none }
     #zoom-title { font-size:25px }
+}
+@media (max-width:410px) {
+    #zoom-player { gap:3px }
+    .cosmic-page #zoom-open { white-space:normal; text-align:center; line-height:1.15; font-size:12px; padding-inline:6px }
 }
 @media (max-height:620px) {
     #zoom-dock { padding-block:2px calc(4px + env(safe-area-inset-bottom)) }

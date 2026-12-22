@@ -1,6 +1,6 @@
-import {clamp,createAtlas,spanAt,positionAt} from './zoom-atlas.js?v=2026122210';
+import {clamp,createAtlas,spanAt,positionAt,travelAt,progressAt,interpolateFlight} from './zoom-atlas.js?v=2026122214';
 import {LY_AU as LY} from './zoom-orbits.js?v=2026122207';
-import {t} from './zoom-words.js?v=2026122207';
+import {t} from './zoom-words.js?v=2026122214';
 (function () {
     'use strict';
 
@@ -128,7 +128,7 @@ import {t} from './zoom-words.js?v=2026122207';
     const routeList = byId('cosmic-stop-list');
     const canvas = byId('cosmic-canvas');
     let progress = 0;
-    let playing = false;
+    let playing = false, direction = 1;
     let lastCompletedDay;
     let journeyExited = false;
     let journeyInteracted = false;
@@ -209,6 +209,7 @@ import {t} from './zoom-words.js?v=2026122207';
         url.searchParams.set('jd',jd.toFixed(6));
         if(!calendar)url.searchParams.set('calendar','off');
         scene.save(url);
+        if(zoomed)byId('zoom-open').href=destination(band()[1]);
         if(url.href!==location.href){
             history.replaceState(history.state,'',url);
             publish();
@@ -288,7 +289,8 @@ import {t} from './zoom-words.js?v=2026122207';
         if(ly<9)return ['oort','nearby','oortNote'];
         if(ly<26)return ['proxima','nearby'];
         if(ly<640)return ['nearby','nearby','starNote'];
-        if(ly<25500)return ['systems','galaxy','starNote'];
+        if(ly<6000)return ['systems','galaxy','starNote'];
+        if(ly<25500)return ['systems','galaxy','discNote'];
         if(ly<325000)return ['galaxy','galaxy','modelNote'];
         if(ly<1900000)return ['satellite','group','satelliteNote'];
         if(ly<2900000)return ['group','group','groupNote'];
@@ -296,8 +298,9 @@ import {t} from './zoom-words.js?v=2026122207';
     }
     function updateZoom(force){
         const [titleKey,next,note]=band();
-        const changed=force||previousBand!==titleKey;
-        previousBand=titleKey;
+        const bandKey=titleKey+'/'+(note||'');
+        const changed=force||previousBand!==bandKey;
+        previousBand=bandKey;
         ui('scrub').value=String(Math.round(progress*10000));
         ui('track').style.setProperty('--extent',(progress*100).toFixed(3)+'%');
         if(changed){
@@ -312,16 +315,21 @@ import {t} from './zoom-words.js?v=2026122207';
             ui('scrub').setAttribute('aria-valuetext',position+' · '+t(titleKey));
             byId('zoom-open').firstElementChild.textContent=t(next);
             byId('zoom-open').href=destination(next);
-            const text=progress>=1?'replay':playing?'pause':'play';
-            ui('play').lastElementChild.textContent=t(text);
-            ui('play').setAttribute('aria-label',t(text));
-            ui('play').querySelector('use').setAttribute('href',playing?'#zi-pause':'#zi-play');
+            for(const dir of [-1,1]){
+                const button=ui(dir<0?'reverse':'play'),active=playing&&dir===direction;
+                const key=active?'pause':dir<0?'inward':progress>=1?'replay':'outward';
+                button.lastElementChild.textContent=t(key);
+                button.setAttribute('aria-label',t(key));
+                button.title=t(key);
+                button.classList.toggle('current',dir===(playing?direction:progress===1?-1:1));
+                button.querySelector('use').setAttribute('href',active?'#zi-pause':'#zi-play');
+            }
             for(const el of ui('dots').children){
                 el.setAttribute('aria-current',+el.dataset.index===index?'step':'false');
             }
         }
         for(const el of ui('dots').children)el.classList.toggle('passed',+el.dataset.index<=progress*7+.00001);
-        ui('prev').disabled=byId('zoom-in').disabled=progress<=0;
+        ui('reverse').disabled=ui('prev').disabled=byId('zoom-in').disabled=progress<=0;
         ui('next').disabled=byId('zoom-out').disabled=progress>=1;
         return changed;
     }
@@ -417,7 +425,7 @@ import {t} from './zoom-words.js?v=2026122207';
                 if (buttonIndex === index) button.setAttribute('aria-current', 'step');
                 else button.removeAttribute('aria-current');
             });
-            byId('cosmic-prev').disabled = index === 0;
+            byId('cosmic-prev').disabled = progress === 0;
             byId('cosmic-next').disabled = progress >= 1;
             lastRenderedIndex = index;
             lastRenderedLanguage = lang;
@@ -430,6 +438,7 @@ import {t} from './zoom-words.js?v=2026122207';
 
     function stopMotion(){
         if(raf)cancelAnimationFrame(raf);
+        clearTimeout(pendingSave);
         raf=0;playing=false;glide=null;lastFrame=0;
     }
     function pause(){
@@ -442,37 +451,47 @@ import {t} from './zoom-words.js?v=2026122207';
         if(manual){stopMotion();journeyStart('control')}
         const before=progress;
         progress=clamp(n);
-        if(progress===1){
-            stopMotion();if(before<1)recordCompletion();
+        const finished=progress===1||(playing&&direction<0&&progress===0);
+        if(finished){
+            stopMotion();
+            if(progress===1&&before<1)recordCompletion();
         }
-        if(manual||progress===1)updateUrl();
-        render(manual||progress===0||before===0||before===1);
+        if(manual||finished)updateUrl();
+        render(manual||finished||progress===0||before===0||before===1);
     }
     function frame(time){
         raf=0;
         if(glide){
-            const k=clamp((time-glide.time)/glide.duration);
-            progress=glide.start+(glide.end-glide.start)*k*k*(3-2*k);
+            const {start,end,duration,wheel}=glide;
+            const k=clamp((time-glide.time)/duration);
             if(k>=1){
-                const end=glide.end;
-                glide=null;setProgress(end,true);return;
+                glide=null;
+                if(wheel){setProgress(end);updateUrl()}
+                else setProgress(end,true);
+                return;
             }
+            // Wheel bursts retarget the same move. Respond immediately to
+            // each tick and settle at the product of the requested factors.
+            progress=wheel?progressAt(travelAt(start)+(travelAt(end)-travelAt(start))*(1-(1-k)**3)):
+                interpolateFlight(start,end,k);
             render();
         }else if(playing){
             const speed=Number(byId('cosmic-speed').value)||1;
-            const delta=lastFrame?clamp(time-lastFrame,0,200):0;
+            const delta=lastFrame?clamp(time-lastFrame,0,100):0;
             lastFrame=time;
-            setProgress(progress+delta*speed/52000);
+            if(delta)setProgress(progressAt(travelAt(progress)+direction*delta*speed/52000));
         }
         if(playing||glide)raf=requestAnimationFrame(frame);
     }
-    function seek(value,animate=true){
+    function seek(value,animate=true,wheel=false){
         stopMotion();
         const end=clamp(value);
-        if(!animate||reduced.matches||Math.abs(end-progress)<.001){setProgress(end,true);return}
-        journeyStart('seek');
-        glide={start:progress,end,time:performance.now(),duration:clamp(Math.abs(end-progress)*3300,330,2200)};
-        render(true);raf=requestAnimationFrame(frame);
+        const distance=Math.abs(travelAt(end)-travelAt(progress));
+        if(!animate||reduced.matches||distance<.0001){setProgress(end,true);return}
+        if(!wheel||!journeyInteracted)journeyStart(wheel?'zoom':'seek');
+        glide={start:progress,end,time:performance.now(),duration:wheel?155:290+distance*3980,wheel};
+        if(!wheel)render(true);
+        raf=requestAnimationFrame(frame);
     }
     function setStop(index){
         if(Number.isFinite(index))seek(index/7,zoomed);
@@ -481,17 +500,24 @@ import {t} from './zoom-words.js?v=2026122207';
         const n=progress*7;
         setStop(dir>0?Math.floor(n+.000001)+1:Math.ceil(n-.000001)-1);
     }
-    function togglePlay(){
-        if(playing){pause();return}
+    function togglePlay(dir=playing?direction:1){
+        if(playing&&direction===dir){pause();return}
+        if(dir<0&&progress<=0)return;
         stopMotion();journeyStart('play');
-        if(progress>=1)progress=0;
+        if(dir>0&&progress>=1)progress=0;
+        direction=dir;
         playing=true;raf=requestAnimationFrame(frame);
         render(true);updateUrl();
     }
-    function zoom(factor){
+    function zoom(factor,wheel=false){
+        const base=wheel&&glide?.wheel?glide.end:progress;
+        const value=positionAt(spanAt(base)*factor);
+        if(wheel&&!reduced.matches){
+            if(playing)pause();
+            seek(value,true,true);return;
+        }
         pause();
         if(!journeyInteracted)journeyStart('zoom');
-        const value=positionAt(spanAt(progress)*factor);
         if(value===1){if(progress<1)setProgress(1)}
         else{
             const force=progress===1||value===0;
@@ -504,7 +530,7 @@ import {t} from './zoom-words.js?v=2026122207';
         canvas.addEventListener('wheel',e=>{
             if(!zoomed&&!e.ctrlKey)return;
             e.preventDefault();
-            zoom(Math.exp(clamp(e.deltaY*(e.deltaMode ? .11:.0034),-.68,.68)));
+            zoom(Math.exp(clamp(e.deltaY*(e.deltaMode ? .11:.0034),-.68,.68)),true);
         },{passive:false});
         canvas.onpointerdown=e=>{
             if(e.button!==0||touches.size>=2)return;
@@ -539,6 +565,9 @@ import {t} from './zoom-words.js?v=2026122207';
                 }
                 else if(!zoomed)togglePlay();
                 else pause();
+            }
+            if(!press&&touches.size===1&&touches.has(e.pointerId)){
+                clearTimeout(pendingSave);updateUrl();
             }
             touches.delete(e.pointerId);press=null;
         };
@@ -581,12 +610,15 @@ import {t} from './zoom-words.js?v=2026122207';
         }
         byId('cosmic-prev').onclick=ui('prev').onclick=()=>step(-1);
         byId('cosmic-next').onclick=ui('next').onclick=()=>step(1);
-        byId('cosmic-play').onclick=ui('play').onclick=togglePlay;
+        byId('cosmic-play').onclick=()=>togglePlay();
+        ui('play').onclick=()=>togglePlay(1);
+        ui('reverse').onclick=()=>togglePlay(-1);
         for(const slider of [ui('scrub'),byId('cosmic-progress')]){
             slider.oninput=()=>{
+                const requested=+slider.value/+slider.max;
                 pause();
                 if(!journeyInteracted)journeyStart('control');
-                setProgress(+slider.value/+slider.max);remember();
+                setProgress(requested);remember();
             };
             slider.onchange=updateUrl;
         }
@@ -629,17 +661,33 @@ import {t} from './zoom-words.js?v=2026122207';
                 e.preventDefault();
                 host.dispatchEvent(new Event('scalereturn'));
             });
+            function approachStart(pixels){
+                if(!pixels)return 0;
+                return clamp(positionAt(scene.orbitSpan(pixels))*7-3);
+            }
             host.atlas={
                 anchor:scene.anchor,
-                // The short approach to the heliopause is a preview. It must
-                // never record a passport visit or replace the shared link.
-                approachStart(pixels){
-                    if(!pixels)return 0;
-                    const span=spanAt(4/7)*scene.anchor().outerRadius/pixels;
-                    return clamp(positionAt(span)*7-3);
-                },
+                // These are previews. Neither the passport nor the address
+                // should advance while the parent owns the camera.
+                approachStart,
                 approach(t){progress=(3+t)/7;render(t===1)},
-                suspend(){clearTimeout(pendingSave);stopMotion();journeyExit('return')}
+                returnPath(pixels){
+                    if(!zoomed)return null;
+                    const start=progress;
+                    const end=start<2/7?0:Math.min(start,(3+approachStart(pixels))/7);
+                    const distance=Math.abs(travelAt(start)-travelAt(end));
+                    const straighten=scene.align();
+                    document.body.classList.add('returning');
+                    return {
+                        duration:distance||straighten?280+distance*3070:0,
+                        draw(t){
+                            straighten?.(t);
+                            progress=interpolateFlight(start,end,t);
+                            render();
+                        }
+                    };
+                },
+                suspend(){stopMotion();journeyExit('return')}
             };
         }
         window.SiteLanguage.bind('lang-toggle',()=>{render(true);resizeCanvas();publish()});

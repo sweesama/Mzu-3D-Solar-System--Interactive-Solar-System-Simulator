@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="site-language.css">
     <link rel="stylesheet" href="orbit-progress.css">
     <link rel="stylesheet" href="cosmic-journey.css?v=2026122206">
-    <link rel="stylesheet" href="cosmic-zoom.css?v=2026122206">
+    <link rel="stylesheet" href="cosmic-zoom.css?v=2026122214">
     <script src="analytics.js?v=2026122208"></script>
 </head>
 <body class="cosmic-page">
@@ -95,6 +95,7 @@
                         <div id="zoom-kind"></div>
                         <h2 id="zoom-title"></h2>
                         <div id="zoom-describe"></div>
+                        <div id="zoom-width"><span data-zoom="field"></span> <bdi></bdi></div>
                     </div>
                     <div id="zoom-scale" translate="no"><div id="zoom-ruler"></div><span></span></div>
                     <div id="zoom-credit" translate="no"></div>
@@ -108,6 +109,7 @@
                     <div class="zoom-row">
                         <div id="zoom-player">
                             <button id="z-prev" class="z-icon" data-zlabel="prev"><svg><use href="#zi-next"/></svg></button>
+                            <button id="z-reverse" class="z-icon"><svg><use href="#zi-play"/></svg><span></span></button>
                             <button id="z-play" class="z-icon"><svg><use href="#zi-play"/></svg><span></span></button>
                             <button id="z-next" class="z-icon" data-zlabel="next"><svg><use href="#zi-next"/></svg></button>
                             <select id="z-speed" data-zlabel="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="16">16×</option></select>
@@ -160,6 +162,6 @@
     <script src="nearby-catalog.js?v=2026122202"></script>
     <script src="nearby-scene.js?v=2026122203"></script>
     <script src="sky-catalog.js?v=2026122207"></script>
-    <script type="module" src="cosmic-journey.js?v=2026122210"></script>
+    <script type="module" src="cosmic-journey.js?v=2026122214"></script>
 </body>
 </html>

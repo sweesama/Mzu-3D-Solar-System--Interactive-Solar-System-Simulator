@@ -73,16 +73,30 @@ export function enter(url,forward=false){
             history.replaceState(history.state,'',home);
             window.dispatchEvent(new Event('languagechange'));
         }
-        if(!portion||reduced.matches||document.hidden){cleanup();return}
-        const start=performance.now(),from=portion,alpha=opacity;
-        // Fade back to the original camera even if the traveller rotated
-        // the atlas, changed scale or switched to the distance guide.
+        // Retrace the atlas to an orbit that the live camera can match. A
+        // cancelled departure or the distance guide only needs a short fade.
+        const path=opacity===1&&flight&&!reduced.matches&&!document.hidden
+            ?frame.atlas?.returnPath(flight.outerRadius):null;
+        if((!portion&&!path)||reduced.matches||document.hidden){cleanup();return}
+        const start=performance.now(),from=path?1:portion,alpha=opacity;
+        const duration=path?.duration||0;
+        let aligned=false;
         function step(now){
-            const t=Math.min(1,(now-start)/720);
-            frame.style.opacity=String(alpha*(1-ease(t/.57)));
-            flight?.draw(from*(1-ease(t)),aim);
-            if(t<1)raf=requestAnimationFrame(step);
-            else cleanup();
+            const elapsed=Math.max(0,now-start);
+            if(elapsed<duration){
+                path.draw(elapsed/duration);
+            }else{
+                if(path&&!aligned){
+                    path.draw(1);
+                    aim=frame.atlas.anchor();
+                    aligned=true;
+                }
+                const t=(elapsed-duration)/860;
+                frame.style.opacity=String(alpha*(1-ease(t/.44)));
+                flight?.draw(from*(1-ease((t-.14)/.86)),aim);
+                if(t>=1){cleanup();return}
+            }
+            raf=requestAnimationFrame(step);
         }
         raf=requestAnimationFrame(step);
     }

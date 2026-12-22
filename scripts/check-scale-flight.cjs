@@ -131,9 +131,39 @@ run(async (browser, baseURL) => {
     await desktop.locator('#scale-launch').click();
     const animated = await waitForFlight(desktop);
     assert.equal(await animated.evaluate(() => document.querySelector('#cosmic-canvas').getContext('2d').globalAlpha), 1);
+    const alignment = await animated.evaluate(() => frameElement.atlas.approachStart(220));
     await animated.locator('#z-dots button').nth(6).click();
     await desktop.waitForURL(/stop=center/);
-    await animated.locator('#zoom-open').click();
+    assert.equal(await animated.evaluate(() => frameElement.atlas.approachStart(220)), alignment,
+        'matching the home orbit must be independent of atlas scale');
+    // Rotate away from the default plane. Return must retrace the atlas in
+    // reverse, align the orbit and restore the live scene without navigation.
+    await desktop.mouse.move(630, 340);
+    await desktop.mouse.down();
+    await desktop.mouse.move(710, 390, {steps:3});
+    await desktop.mouse.up();
+    await desktop.waitForURL(/yaw=0\.48000/);
+    const rotated = desktop.url();
+    await animated.evaluate(() => {
+        const canvas = document.getElementById('cosmic-canvas');
+        const samples = parent.returnSamples = [];
+        const capture = () => samples.push([Number(canvas.dataset.spanAu), canvas.dataset.orientation]);
+        capture();
+        new MutationObserver(capture).observe(canvas, {attributes:true, attributeFilter:['data-span-au']});
+    });
+    await animated.locator('.cosmic-home').click();
+    await desktop.waitForSelector('#scale-flight', {state:'detached'});
+    const samples = await desktop.evaluate(() => window.returnSamples);
+    assert.ok(samples.length > 3 && samples[0][0] > 1e9 && samples.at(-1)[0] <= 346, 'retrace to solar orbits');
+    assert.ok(samples.every(([span],i) => !i || span <= samples[i-1][0]), 'monotonic return flight');
+    assert.equal(samples.at(-1)[1], '0.0000,0.0000');
+    assert.equal(await desktop.evaluate(() => window.homeSentinel), 'same-document');
+    assert.equal(await desktop.evaluate(() => window.CURRENT_FOCUS), homeMarker.focus);
+    assert.ok(Math.abs(await desktop.evaluate(() => Number(SolarTimeline.time())) - homeMarker.time) < 1000);
+    await desktop.goForward();
+    const resumed = await waitForFlight(desktop);
+    assert.equal(desktop.url(), rotated, 'return animation must not overwrite the shared view');
+    await resumed.locator('#zoom-open').click();
     await desktop.waitForURL(/nearby-stars\.html.*view=galaxy/);
     assert.equal(queryValue(desktop.url(), 'zfrom'), 'solar');
     assert.equal(queryValue(desktop.url(), 'lang'), 'es');
