@@ -2079,6 +2079,9 @@
         lastGalaxyState = threeView?.dataLoaded;
     }
 
+    const runtimeFlat = window.SiteAnalytics?.monitor?.('sandbox_2d');
+    const runtimeTilt = window.SiteAnalytics?.monitor?.('sandbox_3d');
+    let measuredView;
     function frame(now) {
         if (!lastTime) lastTime = now;
         const elapsed = Math.min(0.05, (now - lastTime) / 1000);
@@ -2100,6 +2103,14 @@
         // texture upload changes the image. Keep the integration clock fresh.
         if (advancing || needsFrame || lastMapRevision !== surfaces.revision || lastGalaxyState !== threeView?.dataLoaded) {
             renderFrame();
+        }
+        if (runtimeFlat || runtimeTilt) {
+            const view = advancing ? (perspectiveMode && threeView && !threeCanvas.hidden ? runtimeTilt : runtimeFlat) : null;
+            if (measuredView !== view) {
+                measuredView?.pause();
+                measuredView = view;
+            }
+            measuredView?.frame(now);
         }
         window.requestAnimationFrame(frame);
     }

@@ -127,6 +127,7 @@ import {t} from './zoom-words.js?v=2026122321';
     const byId = id => document.getElementById(id);
     const routeList = byId('cosmic-stop-list');
     const canvas = byId('cosmic-canvas');
+    const runtime = window.SiteAnalytics?.monitor?.('journey');
     let progress = 0;
     let playing = false, direction = 1;
     let lastCompletedDay;
@@ -445,6 +446,7 @@ import {t} from './zoom-words.js?v=2026122321';
     }
 
     function stopMotion(){
+        runtime?.pause();
         if(raf)cancelAnimationFrame(raf);
         clearTimeout(pendingSave);
         raf=0;playing=false;glide=null;lastFrame=0;
@@ -469,6 +471,7 @@ import {t} from './zoom-words.js?v=2026122321';
     }
     function frame(time){
         raf=0;
+        let rendered=false;
         if(glide){
             const {start,end,duration,wheel}=glide;
             const k=clamp((time-glide.time)/duration);
@@ -483,12 +486,15 @@ import {t} from './zoom-words.js?v=2026122321';
             progress=wheel?progressAt(travelAt(start)+(travelAt(end)-travelAt(start))*(1-(1-k)**3)):
                 interpolateFlight(start,end,k);
             render();
+            rendered=true;
         }else if(playing){
             const speed=Number(byId('cosmic-speed').value)||1;
             const delta=lastFrame?clamp(time-lastFrame,0,100):0;
             lastFrame=time;
-            if(delta)setProgress(progressAt(travelAt(progress)+direction*delta*speed/52000));
+            if(delta){setProgress(progressAt(travelAt(progress)+direction*delta*speed/52000));rendered=true}
         }
+        if(rendered&&(playing||glide))runtime?.frame(time);
+        else if(!playing&&!glide)runtime?.pause();
         if(playing||glide)raf=requestAnimationFrame(frame);
     }
     function seek(value,animate=true,wheel=false){

@@ -4,6 +4,7 @@ import {translate} from './flight-words.js?v=2026122321';
 
 const $=id=>document.getElementById(id);
 const space=$('space'),rail=$('progress'),play=$('play'),dialog=$('reference');
+const runtime=window.SiteAnalytics?.monitor?.('nebula_flight');
 const url=new URL(location.href);
 const remnants=['G292','E0102'];
 const remnant=remnants.includes(url.searchParams.get('target'));
@@ -150,7 +151,7 @@ function updateUI(){
     space.dataset.eye=pose.eye.map(n=>n.toFixed(5)).join(',');
 }
 function draw(moving=false){
-    if(state!=='ready'||document.hidden||dialog.open)return;
+    if(state!=='ready'||document.hidden||dialog.open){runtime?.pause();return}
     const camera=axes(pose);
     renderer.draw(camera,moving,section);
     drawMap(camera,section);
@@ -163,6 +164,7 @@ function preview(){
     settle=setTimeout(()=>{if(!playing&&!keys.size&&!buttons.size)draw()},145);
 }
 function stopMotion(){
+    runtime?.pause();
     playing=false;
     cancelAnimationFrame(frame);frame=null;
     cancelAnimationFrame(pendingPreview);pendingPreview=null;
@@ -247,8 +249,9 @@ function advance(now){
         const thrust=[...buttons.values()].reduce((sum,b)=>sum+b.sign,0);
         move((axis('w','s')+thrust)*dt*.52,axis('d','a')*dt*.43,axis('e','q')*dt*.43);
         steer(axis('arrowright','arrowleft')*dt*1.2,axis('arrowup','arrowdown')*dt);
-    }else{lastTime=0;draw();return}
+    }else{lastTime=0;runtime?.pause();draw();return}
     draw(true);
+    runtime?.frame(now);
     frame=requestAnimationFrame(advance);
 }
 function start(){

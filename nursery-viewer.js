@@ -4,6 +4,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const body=document.body;
+const runtime=window.SiteAnalytics?.monitor?.('nursery');
 const cliffs=body.dataset.target==='CosmicCliffs';
 const pillars=body.dataset.target==='PillarsOfCreation';
 const ring=body.dataset.target==='RingNebula';
@@ -151,11 +152,13 @@ SiteLanguage.bind('lang-toggle',lang=>{
     renderLabels();
 });
 function stopFlight(){
+    runtime?.pause();
     tour=null;
     transition=null;
     if(body.dataset.flight!=='idle'){body.dataset.flight='idle';renderLabels()}
 }
 function pause(){
+    runtime?.pause();
     if(body.dataset.flight==='running'){
         body.dataset.flight='paused';renderLabels();redraw();
     }
@@ -261,7 +264,7 @@ function flight(){
 }
 function animate(now){
     frame=0;
-    if(!ready||document.hidden)return;
+    if(!ready||document.hidden){runtime?.pause();return}
     const dt=now-last;
     last=now;
     if(transition){
@@ -300,7 +303,8 @@ function animate(now){
         if(mode===2)$('divider').firstElementChild.style.top=view.cy+'px';
         draw({state:{...state,y:state.y+offset},view,flat,moving:fast,mode,divider});
     }else draw({state,view,flat,moving:fast,mode,divider});
-    if(moving)redraw();
+    if(moving){runtime?.frame(now);redraw()}
+    else runtime?.pause();
 }
 function redraw(){if(!frame&&ready)frame=requestAnimationFrame(animate)}
 function interact(){

@@ -95,6 +95,7 @@
     if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'venus');
     let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false, onSlab = false;
+    const runtime = window.SiteAnalytics?.monitor?.('expedition');
     let renderer, scene, camera, surface, sunlight, hemisphereLight, walker, astronaut, animationId = null;
     let flash = 0;
     const timeUniform = { value: 0 };
@@ -932,7 +933,8 @@
         animationId = requestAnimationFrame(frame);
         const dt = Math.min((now - (lastTime || now)) / 1000, 0.1);
         lastTime = now;
-        if (exploring && !photoMode && !isDialogOpen() && dt > 0) {
+        const activeFrame = exploring && !photoMode && !isDialogOpen() && dt > 0;
+        if (activeFrame) {
             const forward = Number(keys.has('KeyW') || keys.has('ArrowUp') || touchKeys.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touchKeys.has('back'));
             const right = Number(keys.has('KeyD') || keys.has('ArrowRight') || touchKeys.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touchKeys.has('left'));
             const wasMoving = walker.speed > 0.001 || !walker.grounded;
@@ -988,6 +990,8 @@
         if (discoveryUI) discoveryUI.update(now);
         if (cinePass) cinePass.material.uniforms.uTime.value = now * 0.001;
         if (composer) composer.render(); else renderer.render(scene, camera);
+        if (activeFrame) runtime?.frame(now, quality);
+        else runtime?.pause();
         if (!sampleTime) sampleTime = now;
         frameCount++;
         if (now - sampleTime > 6000) {

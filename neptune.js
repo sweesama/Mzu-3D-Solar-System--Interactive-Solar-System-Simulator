@@ -97,6 +97,7 @@
     if (window.WorldLocales) window.WorldLocales.install(dictionary, discoveryStrings, 'neptune');
     let language = SiteLanguage.read();
     let stationIndex = 0, exploring = false, photoMode = false, ready = false;
+    const runtime = window.SiteAnalytics?.monitor?.('expedition');
     let renderer, scene, camera, sunlight, walker, probe, voyager, animationId = null;
     let motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     let yaw = 0.55, pitch = -0.04, lastTime = 0, frameCount = 0, sampleTime = 0, pixelRelief = 0, cameraTween = null;
@@ -681,7 +682,8 @@
         animationId = requestAnimationFrame(frame);
         const dt = Math.min((now - (lastTime || now)) / 1000, 0.1);
         lastTime = now;
-        if (exploring && !photoMode && !isDialogOpen() && dt > 0) {
+        const activeFrame = exploring && !photoMode && !isDialogOpen() && dt > 0;
+        if (activeFrame) {
             const forward = Number(keys.has('KeyW') || keys.has('ArrowUp') || touchKeys.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touchKeys.has('back'));
             const right = Number(keys.has('KeyD') || keys.has('ArrowRight') || touchKeys.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touchKeys.has('left'));
             const burn = keys.has('Space') || touchKeys.has('burn');
@@ -787,6 +789,8 @@
         }
         if (discoveryUI) discoveryUI.update(now);
         if (composer) composer.render(); else renderer.render(scene, camera);
+        if (activeFrame) runtime?.frame(now, quality);
+        else runtime?.pause();
         if (!sampleTime) sampleTime = now;
         frameCount++;
         if (now - sampleTime > 6000) {

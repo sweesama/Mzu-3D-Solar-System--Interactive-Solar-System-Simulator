@@ -4,6 +4,7 @@
 const $ = id => document.getElementById(id);
 const body = document.body;
 const casa = body.dataset.target === 'CassiopeiaA';
+const runtime = window.SiteAnalytics?.monitor?.('nebula_view');
 const platePath = casa ? 'textures/casa.jpg' : 'textures/crab3d_xray.jpg';
 const words = {
     home: ['Solar System','太阳系','Sistema Solar','Sistema Solar'],
@@ -571,6 +572,7 @@ function setSpin(active) {
 }
 function flightState(state) {
     body.dataset.flight=state;
+    if(state!=='running')runtime?.pause();
     $('track').hidden=state==='idle';
     renderLabels();
 }
@@ -628,7 +630,7 @@ function redraw() {
 }
 function frame(now) {
     queued=false;
-    if(photo || document.hidden || body.dataset.scene!=='ready')return;
+    if(photo || document.hidden || body.dataset.scene!=='ready'){runtime?.pause();return}
     const dt=Math.max(0,Math.min(.65,(now-previous)/1000||.016));
     previous=now;
     if(transition){
@@ -654,7 +656,8 @@ function frame(now) {
     const moving=!!transition||spin||body.dataset.flight==='running';
     if(cloud.steps)adjustSampling(moving||interacting,dt);
     renderer.render(scene,camera);
-    if(moving)redraw();
+    if(moving){runtime?.frame(now);redraw()}
+    else runtime?.pause();
 }
 function resize() {
     if(!renderer||!cloud||body.dataset.scene!=='ready')return;

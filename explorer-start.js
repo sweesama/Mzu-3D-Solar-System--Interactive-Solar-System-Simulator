@@ -32,9 +32,14 @@
         document.getElementById('loading-help').textContent = '加载时间较长？可以刷新（Windows 按 Ctrl+F5），或打开无需 WebGL 的页面。';
         localizeActions(true);
     }
+    // A tab opened in the background can wait minutes for its first frame.
+    // Preserve the ready count but exclude that wait from the startup metric.
+    let interrupted = document.hidden;
+    function recordInterruption() { if (document.hidden) interrupted = true; }
+    document.addEventListener('visibilitychange', recordInterruption);
     const slowLoad = setTimeout(() => {
         actions.hidden = false;
-        track('solar_scene_slow');
+        if (!interrupted) track('solar_scene_slow');
     }, 15000);
     track('solar_scene_start');
 
@@ -103,11 +108,17 @@
                 cancelAnimationFrame(animationFrameId);
                 fail('webgl');
             }, { once: true });
-            track('solar_scene_ready', { quality: window.SOLAR_QUALITY.active, load_ms: Math.round(performance.now()) });
+            const ready = { quality: window.SOLAR_QUALITY.active, rating:'interrupted' };
+            if (!interrupted) {
+                ready.load_ms = Math.round(performance.now());
+                ready.rating = ready.load_ms <= 3000 ? 'good' : ready.load_ms > 8000 ? 'poor' : 'needs-improvement';
+            }
+            track('solar_scene_ready', ready);
         } catch (error) {
             console.error('Could not start the 3D explorer:', error);
             fail(/webgl/i.test(String(error)) ? 'webgl' : 'initialization');
         } finally {
+            document.removeEventListener('visibilitychange', recordInterruption);
             clearTimeout(slowLoad);
         }
     }, { once: true });

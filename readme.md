@@ -54,6 +54,19 @@ Use `WEBKIT_BIN` to point the mobile and mission checks at a matching Playwright
 
 The expedition test exposes a movement hook only in the in-memory copy sent to its test browser. It steers along route directions using the normal physics step and scene obstacles, presses the discovery controls, checks local journal entries and event counts, and downloads all eight postcards. It does not prefill the journal. These tests do not measure performance on physical phones or receipt of analytics by GA4.
 
+### Field performance
+
+The browser sends `solar_web_vital` through the existing GA4 tag. Split by `metric` and `rating`. CLS is in thousandths, while INP and LCP are in milliseconds. The foreground `solar_scene_ready` event measures navigation through the first Three.js render submission. It uses `load_ms` and marks interrupted starts separately. A good startup is at most 3 seconds, a poor one exceeds 8 seconds. These are site-specific targets.
+
+On the production domain, 25% of document loads are eligible for `solar_runtime`. Each continuously rendering scene type can emit one sample. The scale iframe reuses the host. The monitor counts the first 10 seconds of eligible frame intervals. A page leaving or becoming hidden can flush after 2 seconds. Pauses break the timing chain. Gaps longer than 2.5 seconds are excluded as possible suspensions. Camera draws use animation timestamps, so the result measures application pacing and does not certify physical display refresh.
+
+- Group by `scene_kind`, `quality` (initial, or unknown), device category and `rating`. Use the page path for individual expeditions. Separate `sandbox_2d` from `sandbox_3d`.
+- `measured_fps` is interval count divided by eligible seconds. `slow_pct` is the percentage of intervals over 50 ms. For either GA4 custom metric, filter to `solar_runtime` and divide the sum by the event count. A sample is one observation, regardless of duration. The existing auto-adjustment event also contains FPS, so an event filter matters.
+- A poor sample has fewer than 25 fps, at least 10% slow intervals, or a gap of 500 ms or more. A good sample has at least 50 fps, fewer than 2% slow intervals and no gap of 200 ms or more. Other samples need improvement. Treat small segments and the initial window as directional.
+- No independent animation loop, device fingerprint, per-frame storage or new analytics destination. Do Not Track, Global Privacy Control and the GA disable flag suppress installation. Runtime samples use the canonical path without query, hash or referrer.
+
+Run `node scripts/check-rum.cjs`, `node scripts/check-web-vitals.cjs` and `node scripts/check-rum-browser.cjs` before changing the monitor. The browser test routes production URLs to the local checkout, forces sample inclusion and stubs Google Tag. Do not send fabricated visits to the live property.
+
 ## Run locally
 
 Serve the repository through a local HTTP server; opening the HTML files directly may prevent browser workers or assets from loading correctly.

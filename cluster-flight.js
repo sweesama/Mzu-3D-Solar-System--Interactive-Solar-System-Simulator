@@ -2,6 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const canvas=$('space'),map=$('map'),body=document.body,dialog=$('reference');
+const runtime=window.SiteAnalytics?.monitor?.('cluster');
 const params=new URLSearchParams(location.search),ids=['Hyades','Pleiades'];
 const target=ids.includes(params.get('target'))?params.get('target'):'Pleiades';
 const lang=()=>SiteLanguage.read();
@@ -195,6 +196,7 @@ function requestDraw(){
     frame=requestAnimationFrame(draw);
 }
 function pause(){
+    runtime?.pause();
     if(flight==='running')playback('paused');
     stopMoving();
     drag=null;
@@ -207,7 +209,7 @@ function forward(distance){
 }
 function draw(now){
     frame=null;
-    if(document.hidden||dialog.open||body.dataset.state!=='ready')return;
+    if(document.hidden||dialog.open||body.dataset.state!=='ready'){runtime?.pause();return}
     const dt=last?clamp(now-last,0,100):0;
     last=Math.max(now,last);
     if(flight==='running'){
@@ -218,8 +220,9 @@ function draw(now){
     }else if(flight==='free')move(dt);
     renderer.draw({camera,selectedIndex:selected});
     drawMap();
-    if(flight==='running'||thrust||keyThrust||yawRate||pitchRate)requestDraw();
-    else last=0;
+    const moving=flight==='running'||thrust||keyThrust||yawRate||pitchRate;
+    if(moving){runtime?.frame(now);requestDraw()}
+    else {runtime?.pause();last=0}
 }
 function toggle(){
     if(!data)return;

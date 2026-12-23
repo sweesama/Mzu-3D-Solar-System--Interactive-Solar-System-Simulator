@@ -54,6 +54,7 @@
         const renderProfile = SolarQualityPolicy.RENDER_PROFILES[activeQuality];
         let runtimePixelRatioCap = renderProfile.maxPixelRatio;
         const frameMonitor = SolarQualityPolicy.createFrameMonitor(activeQuality, qualityPreference);
+        const solarRuntime = window.SiteAnalytics?.monitor?.('solar');
 
         window.SOLAR_QUALITY = {
             preference: qualityPreference,
@@ -4930,6 +4931,7 @@ self.onmessage = function(e) {
 
         function animate(frameTimestamp = performance.now()) {
             if (document.hidden) {
+                solarRuntime?.pause();
                 animationFrameId = null;
                 return;
             }
@@ -4937,6 +4939,7 @@ self.onmessage = function(e) {
             // loop once, also when the tab was hidden during the transition.
             if (activeScaleFlight || document.getElementById('deep-sky')?.open) {
                 frameMonitor.reset();
+                solarRuntime?.pause();
                 animationFrameId = null;
                 return;
             }
@@ -4945,6 +4948,7 @@ self.onmessage = function(e) {
             const backdrop = compactExplorer.matches && document.body.classList.contains('guide-open') &&
                 !isOrbitDragging && !isTransitioningCamera && !window.SolarJourney?.active() &&
                 !document.getElementById('experience-panel').classList.contains('touring');
+            let measure = !backdrop;
             if (backdrop) {
                 frameMonitor.reset();
                 if (frameTimestamp-lastBackdropFrame < 80) {
@@ -4955,6 +4959,7 @@ self.onmessage = function(e) {
             } else {
                 lastBackdropFrame = -Infinity;
                 const idle = idlePhone(frameTimestamp);
+                measure = !idle;
                 if (idle && frameTimestamp - lastPresented < 1000 / 30 - 1) {
                     animationFrameId = requestAnimationFrame(animate);
                     return;
@@ -5166,6 +5171,10 @@ self.onmessage = function(e) {
                 }
             }
             renderer.render(scene, camera);
+            if (solarRuntime) {
+                if (measure) solarRuntime.frame(frameTimestamp, window.SOLAR_QUALITY.active);
+                else solarRuntime.pause();
+            }
             animationFrameId = requestAnimationFrame(animate);
  
         }
