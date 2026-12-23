@@ -1244,7 +1244,19 @@ self.onmessage = function(e) {
                     surfaceLoader.load(url, resolve, undefined, () => resolve(null))));
             }
         }
-        function readMap(url, loaded, failed) {
+        // Decode close-up maps concurrently, then let the existing render loop
+        // promote one per frame. The preview stays visible until the swap.
+        const readyDetails = [];
+        function readMap(url, loaded, failed, detail = false) {
+            if (detail) {
+                return surfaceLoader.load(url, map => {
+                    const queue = () => readyDetails.push(() => loaded(map));
+                    // TextureLoader has already received a successful load. If
+                    // decode() is missing or rejects, keep its usual upload path.
+                    if (map.image.decode) map.image.decode().then(queue, queue);
+                    else queue();
+                }, undefined, failed);
+            }
             const pending = overviewMaps.get(url);
             if (!pending) return surfaceLoader.load(url, loaded, undefined, failed);
             overviewMaps.delete(url);
@@ -1274,6 +1286,10 @@ self.onmessage = function(e) {
         }
 
         function updateDetailedImages(view, projection, now) {
+            // Re-entering a world can restore several cached 2K layers at once.
+            // Those GPU uploads share the same budget as newly decoded layers.
+            let promoted = readyDetails.length > 0;
+            if (promoted) readyDetails.shift()();
             for (const entry of detailedImages) {
                 const mesh = entry.body.focusMesh;
                 if (!mesh) continue;
@@ -1282,6 +1298,10 @@ self.onmessage = function(e) {
                 const important = mesh === trackedObject || !touchViewport.matches || pixels > 48;
                 if (important || pixels > 24) entry.lastNear = now;
                 if (entry.reduced ? !important : now - entry.lastNear < 12000) continue;
+                if (entry.reduced) {
+                    if (promoted) continue;
+                    promoted = true;
+                }
                 entry.reduced = !entry.reduced;
                 entry.texture.image = entry.reduced ? entry.small : entry.large;
                 entry.texture.needsUpdate = true;
@@ -1319,7 +1339,7 @@ self.onmessage = function(e) {
                 console.warn(`Surface map unavailable, keeping fallback: ${url}`);
                 data.surfaceFallback = true;
                 refreshAssetNote();
-            });
+            }, !preview);
         }
 
         function loadMoonShape(moonMesh, moonData, moonVisualRadius) {
@@ -1392,7 +1412,7 @@ self.onmessage = function(e) {
                     decoded.dispose();
                 }, () => {
                     if (!high && !detailed) load(url, true);
-                });
+                }, high);
             }
             load(overviewURL(url),false);
             upgrades.push(() => { if (!detailed) load(url, true); });
@@ -4943,6 +4963,14 @@ self.onmessage = function(e) {
                 animationFrameId = null;
                 return;
             }
+            // The first render runs synchronously. A queued rAF can still carry
+            // a timestamp from before that render finished. Drawing it again
+            // would delay the first paint and charge startup to runtime twice.
+            if (frameTimestamp < lastPresented) {
+                animationFrameId = requestAnimationFrame(animate);
+                return;
+            }
+            const initialFrame = lastPresented === -Infinity;
             // On phones the open guide covers most of the canvas. Leave time
             // for scrolling, typing and taps; active camera motion always wins.
             const backdrop = compactExplorer.matches && document.body.classList.contains('guide-open') &&
@@ -4964,10 +4992,11 @@ self.onmessage = function(e) {
                     animationFrameId = requestAnimationFrame(animate);
                     return;
                 }
-                const change = frameMonitor.sample(frameTimestamp, idle);
-                if (change) applyRuntimeQuality(change);
+                if (!initialFrame) {
+                    const change = frameMonitor.sample(frameTimestamp, idle);
+                    if (change) applyRuntimeQuality(change);
+                }
             }
-            lastPresented = frameTimestamp;
             const frameDelta = clock.getDelta();
             window.SolarTimeline?.advance(frameDelta);
             const delta = window.SolarTimeline?.active() ? 0 : frameDelta;
@@ -5171,8 +5200,11 @@ self.onmessage = function(e) {
                 }
             }
             renderer.render(scene, camera);
+            // Shader compilation and initial uploads belong to solar_scene_ready.
+            // Keep the first real stall after submission in the runtime sample.
+            lastPresented = initialFrame ? performance.now() : frameTimestamp;
             if (solarRuntime) {
-                if (measure) solarRuntime.frame(frameTimestamp, window.SOLAR_QUALITY.active);
+                if (measure) solarRuntime.frame(lastPresented, window.SOLAR_QUALITY.active);
                 else solarRuntime.pause();
             }
             animationFrameId = requestAnimationFrame(animate);

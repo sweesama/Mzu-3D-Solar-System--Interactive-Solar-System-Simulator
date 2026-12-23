@@ -21,7 +21,7 @@ run(async (browser, local) => {
             return route.fulfill({ contentType:'application/javascript', body:'/* provider stub */' });
         }
         if (url.origin !== origin) return route.abort();
-        const response = await route.fetch({ url:local + url.pathname + url.search });
+        const response = await route.fetch({ url:local + url.pathname + url.search, maxRetries:2 });
         if (url.pathname === '/analytics.js') {
             const body = (await response.text()).replace('Math.random() < 0.25', 'true');
             return route.fulfill({ response, body });
@@ -91,15 +91,40 @@ run(async (browser, local) => {
         assert.deepEqual((await finish()).map(e=>e.scene_kind),[kind],url);
         console.log('Passed',kind);
     }
-    assert.equal(tags.length,8);
-    assert.equal(vitals.length,8);
+    // A queued animation callback can predate the synchronous WebGL submission.
+    // Reproduce that timestamp without making the test depend on GPU speed.
+    // A separate 620 ms freeze after startup must still affect the rating.
+    await page.addInitScript(()=>{
+        if (!location.search.includes('startupGap')) return;
+        const raf = window.requestAnimationFrame.bind(window);
+        let frame = 0;
+        window.requestAnimationFrame = cb => {
+            if (cb.name !== 'animate') return raf(cb);
+            return raf(()=>{
+                const ready = window.dataLayer.find(e=>e[1]==='solar_scene_ready')[2].load_ms;
+                const offset = frame===0 ? -1291 : frame*16 + (frame>=20 ? 620 : 0);
+                frame++;
+                cb(ready+offset);
+                if (frame===100) window.completedFrameTest=true;
+            });
+        };
+    });
+    await visit('/?quality=low&startupGap');
+    await page.waitForFunction(()=>window.completedFrameTest);
+    const [gap]=await finish();
+    assert.equal(gap.max_ms,636,'startup blocking must not inflate the later stall');
+    assert.equal(gap.rating,'poor');
+    assert(gap.active_ms>=2204 && gap.active_ms<2400);
+    console.log('Passed stale startup callback and actual post-startup freeze');
+    assert.equal(tags.length,9);
+    assert.equal(vitals.length,9);
 
     await page.addInitScript(()=>{window['ga-disable-G-783407FTTB']=true;});
     await visit('/?quality=low');
     await page.waitForSelector('#loading-screen[hidden]',{state:'attached'});
     assert.equal(await page.evaluate(()=>window.SiteAnalytics.monitor('solar')===null && !window.gtag),true);
-    assert.equal(tags.length,8);
-    assert.equal(vitals.length,8);
+    assert.equal(tags.length,9);
+    assert.equal(vitals.length,9);
     assert.deepEqual(errors,[]);
     console.log('Passed intercepted production-origin metrics, deduplication, quality, privacy and opt-out');
     await ctx.close();

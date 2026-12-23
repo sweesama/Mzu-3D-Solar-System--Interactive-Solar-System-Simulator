@@ -91,8 +91,22 @@ run(async (browser, baseURL) => {
         await page.waitForFunction(body => !isTransitioningCamera && trackedObject===findCelestialObject(body).mesh &&
             trackedObject.material.userData.fullMap, name);
     };
+    await page.evaluate(()=>{
+        // Count actual surface promotions on rendered frames, including those
+        // restored from the GPU memory policy without a new HTTP request.
+        const render=renderer.render;
+        const counts=window.earthLayers=[];
+        renderer.render=function(...args){
+            const result=render.apply(this,args);
+            const n=Array.from(detailedImages).filter(e=>e.body.name==='Earth' &&
+                e.texture.image===e.large).length;
+            if(n!==counts.at(-1)) counts.push(n);
+            return result;
+        };
+    });
     await inspect('Earth');
-    await page.waitForFunction(()=>Array.from(detailedImages).filter(e=>e.body.name==='Earth').length===3);
+    await page.waitForFunction(()=>window.earthLayers.at(-1)===3);
+    assert.deepEqual(await page.evaluate(()=>window.earthLayers),[0,1,2,3]);
     await inspect('Neptune');
     // Advance only the resource retention timers. Keep the focus intact.
     const memory = await page.evaluate(() => {
@@ -109,10 +123,12 @@ run(async (browser, baseURL) => {
     console.log('Earth texture widths',memory);
     assert(memory.freed && memory.focused>=2048);
     assert(memory.before.every((w,i)=>w>memory.after[i]));
+    await page.waitForFunction(()=>window.earthLayers.at(-1)===0);
     const requests=maps.filter(url=>url.includes('earth')).length;
     await inspect('Earth');
     await page.waitForFunction(()=>Array.from(detailedImages).filter(e=>e.body.name==='Earth')
         .every(e=>e.texture.image===e.large) && trackedObject.geometry.parameters.widthSegments===96);
+    assert.deepEqual(await page.evaluate(()=>window.earthLayers.slice(-4)),[0,1,2,3]);
     assert.equal(maps.filter(url=>url.includes('earth')).length,requests);
     assert.deepEqual(errors,[]);
     await page.close();
