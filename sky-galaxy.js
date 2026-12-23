@@ -151,13 +151,14 @@
             gl_FragColor.rgb = max(gl_FragColor.rgb + dither(gl_FragCoord.xy) / 255.0, 0.0) * uFade;
         }`;
 
-    // 把银河光带在启动时渲染一次到立方体贴图（半精度浮点，避免色带），之后每帧只读贴图。
+    // 启动时把银河渲染到立方体贴图，之后每帧只读贴图。天空无需深度或模板缓冲。
     // 仍然是代码实时生成的，不是图片文件；只是不必每一帧都重新计算几十次噪声。
     function bakeBand(renderer, uniforms, size, defines) {
         // 8 位 sRGB 存储（暗部精度和屏幕一样），不生成多级纹理：贴图像素比屏幕像素大，用不到。
         // 每面 1536 像素约占 57 MB 显存；之前的半精度浮点 + 多级纹理在 2048 时要 268 MB，手机吃不消。
         const target = new THREE.WebGLCubeRenderTarget(size, {
             type: THREE.UnsignedByteType, format: THREE.RGBAFormat, encoding: THREE.sRGBEncoding,
+            depthBuffer: false, stencilBuffer: false,
             generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter
         });
         const material = new THREE.ShaderMaterial({
@@ -252,19 +253,21 @@
         }`;
 
     // 色温 → 颜色（Tanner Helland 黑体近似），再适度向白色靠拢：亮星保留更鲜明的橙红/冰蓝对比
-    function temperatureColor(kelvin, target, vivid) {
+    function temperatureColor(kelvin, target, offset, vivid) {
         const t = kelvin / 100;
         const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
         const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
         const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
         const mixK = vivid ? 0.74 : 0.6;
         const c = (v) => Math.min(1, Math.max(0, v / 255)) * mixK + (1 - mixK);
-        return target.setRGB(c(r), c(g), c(b));
+        target[offset] = c(r);
+        target[offset + 1] = c(g);
+        target[offset + 2] = c(b);
     }
 
     // 用于暗星分布的银河亮度近似（与着色器同一模型，去掉噪声）
-    function galacticDensity(dir) {
-        const gx = dir.dot(GAL_X), gy = dir.dot(GAL_Y), gz = dir.dot(GAL_Z);
+    function galacticDensity(gx, gy, gz) {
+        const DEG = Math.PI / 180;
         const L = Math.atan2(gy, gx) / DEG, B = Math.asin(Math.max(-1, Math.min(1, gz))) / DEG;
         const inner = Math.exp(-L * L / 3600), h = 3.2 + 2.6 * inner;
         const disk = (0.3 + 0.7 * Math.exp(-L * L / 3900)) * (0.68 * Math.exp(-B * B / (h * h)) + 0.32 * Math.exp(-Math.abs(B) / 10));
@@ -273,11 +276,77 @@
         return (disk + bulge * 1.5) * Math.exp(-lane * 1.3);
     }
 
+    // Keep the same random sequence and float32 attributes in both paths.
+    function sampleFaintStars(count, radius, ax, ay, az) {
+        const positions = new Float32Array(count * 3);
+        const mags = new Float32Array(count);
+        const colors = new Float32Array(count * 3);
+        const k = Math.log(2.5), scale = Math.exp(k * 3) - 1;
+        let seed = 917331;
+        const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < count;) {
+            const y = rand() * 2 - 1, phi = rand() * Math.PI * 2, r = Math.sqrt(1 - y * y);
+            const x = r * Math.cos(phi), z = r * Math.sin(phi);
+            const draw = rand() * 1.9;
+            if (draw > 0.12) {
+                const gz = x * az.x + y * az.y + z * az.z;
+                // At |b| >= 20 degrees even the widest disk (h=5.8)
+                // plus the bulge at l=0 is below 0.061, before extinction.
+                if (Math.abs(gz) >= 0.343 && draw > 0.181) continue;
+                const gx = x * ax.x + y * ax.y + z * ax.z;
+                const gy = x * ay.x + y * ay.y + z * ay.z;
+                if (draw > 0.12 + galacticDensity(gx, gy, gz)) continue;
+            }
+            mags[i] = 9.5 - Math.log(1 + rand() * scale) / k;
+            temperatureColor(3200 + Math.pow(rand(), 1.6) * 9000, colors, i * 3, false);
+            positions[i * 3] = x * radius;
+            positions[i * 3 + 1] = y * radius;
+            positions[i * 3 + 2] = z * radius;
+            i++;
+        }
+        return { positions, mags, colors };
+    }
+
+    // Share the sampler with the synchronous path. A blocked or stalled
+    // worker must never leave the explorer waiting behind the loading screen.
+    function prepareFaintStars(count, radius) {
+        return new Promise(resolve => {
+            let worker, url, timer;
+            const finish = data => {
+                clearTimeout(timer);
+                worker?.terminate();
+                if (url) URL.revokeObjectURL(url);
+                resolve(data);
+            };
+            try {
+                const body = [
+                    temperatureColor.toString(), galacticDensity.toString(), sampleFaintStars.toString(),
+                    'self.onmessage = ({ data }) => {',
+                    '  const stars = sampleFaintStars(...data);',
+                    '  self.postMessage(stars, [stars.positions.buffer, stars.mags.buffer, stars.colors.buffer]);',
+                    '};'
+                ].join('\n');
+                url = URL.createObjectURL(new Blob([body], { type: 'application/javascript' }));
+                worker = new Worker(url);
+                worker.onmessage = e => finish(e.data);
+                worker.onerror = e => { e.preventDefault(); finish(null); };
+                timer = setTimeout(() => finish(null), 2500);
+                worker.postMessage([count, radius * 0.97, GAL_X, GAL_Y, GAL_Z]);
+            } catch { finish(null); }
+        });
+    }
+
+    function loadCatalog(url = 'textures/bsc5_stars.bin') {
+        return fetch(url)
+            .then(res => { if (!res.ok) throw new Error(res.status); return res.arrayBuffer(); })
+            .catch(err => { console.warn('亮星星表加载失败，只显示暗星和银河：', err); return null; });
+    }
+
     function makeStarPoints(positions, mags, colors, uniforms, additive) {
         const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geometry.setAttribute('aMag', new THREE.Float32BufferAttribute(mags, 1));
-        geometry.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3));
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('aMag', new THREE.BufferAttribute(mags, 1));
+        geometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
         const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
             vertexShader: starVertex, fragmentShader: starFragment, uniforms,
             // 不透明队列 + 关闭深度测试 + 叠加混合：星星在行星之前画好，行星再盖上去；
@@ -446,24 +515,15 @@
         group.userData.setSpikes = (enabled) => { uniforms.uSpikes.value = enabled ? 1 : 0; };
         group.userData.loadDataMaps = loadDataMaps;
         const starRadius = radius * 0.97;
-        const color = new THREE.Color(), dir = new THREE.Vector3();
+        const dir = new THREE.Vector3();
 
-        // 暗星：按银河密度做接受-拒绝采样；星等 6.5–9.5，越暗越多（每暗 1 等约多 2.5 倍）
-        let seed = 917331;
-        const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        const faintCount = o.faintStars === undefined ? 30000 : o.faintStars;
-        const fp = [], fm = [], fc = [];
-        while (fm.length < faintCount) {
-            const z = rand() * 2 - 1, phi = rand() * Math.PI * 2, r = Math.sqrt(1 - z * z);
-            dir.set(r * Math.cos(phi), z, r * Math.sin(phi));
-            if (rand() * 1.9 > 0.12 + galacticDensity(dir)) continue;
-            const k = Math.log(2.5), u = rand();
-            fm.push(9.5 - Math.log(1 + u * (Math.exp(k * 3) - 1)) / k);
-            temperatureColor(3200 + Math.pow(rand(), 1.6) * 9000, color, false);
-            fp.push(dir.x * starRadius, dir.y * starRadius, dir.z * starRadius);
-            fc.push(color.r, color.g, color.b);
-        }
-        group.add(makeStarPoints(fp, fm, fc, uniforms, additive));
+        const count = o.faintStars === undefined ? 30000 : o.faintStars;
+        const addFaint = data => {
+            const faint = data || sampleFaintStars(count, starRadius, GAL_X, GAL_Y, GAL_Z);
+            group.add(makeStarPoints(faint.positions, faint.mags, faint.colors, uniforms, additive));
+        };
+        if (o.faintData) group.userData.faintReady = o.faintData.then(addFaint);
+        else addFaint();
 
         // 亮星：真实星表
         const addCatalog = (buffer) => {
@@ -475,17 +535,15 @@
                 equatorialToScene(ra, dec, dir).multiplyScalar(starRadius);
                 pos.set([dir.x, dir.y, dir.z], i * 3);
                 mag[i] = view.getInt16(i * 8 + 4, true) / 100;
-                temperatureColor(2000 * Math.pow(20, view.getUint8(i * 8 + 6) / 255), color, mag[i] < 2.5);
-                col.set([color.r, color.g, color.b], i * 3);
+                temperatureColor(2000 * Math.pow(20, view.getUint8(i * 8 + 6) / 255), col, i * 3, mag[i] < 2.5);
             }
             const stars = makeStarPoints(pos, mag, col, uniforms, additive);
             stars.name = 'brightStarCatalog';
             group.add(stars);
         };
-        fetch(o.catalogUrl || 'textures/bsc5_stars.bin')
-            .then((res) => { if (!res.ok) throw new Error(res.status); return res.arrayBuffer(); })
-            .then(addCatalog)
-            .catch((err) => console.warn('亮星星表加载失败，只显示暗星和银河：', err));
+        (o.catalog || loadCatalog(o.catalogUrl))
+            .then(buffer => { if (buffer) addCatalog(buffer); })
+            .catch(err => console.warn('亮星星表解析失败：', err));
 
         // 星座连线、著名星群与深空选中定位环（当加载了 SkyCatalog 且启用星座图层时创建）
         const catalog = root.SkyCatalog;
@@ -679,5 +737,5 @@
         return group;
     }
 
-    root.SkyGalaxy = Object.freeze({ create, equatorialToScene, axes: { x: GAL_X, y: GAL_Y, z: GAL_Z } });
+    root.SkyGalaxy = Object.freeze({ create, prepareFaintStars, loadCatalog, equatorialToScene, axes: { x: GAL_X, y: GAL_Y, z: GAL_Z } });
 }(typeof globalThis !== 'undefined' ? globalThis : this));

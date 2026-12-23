@@ -509,7 +509,6 @@
         }
 
         const workerCode = `
-${beltRandom.toString()}
 self.onmessage = function(e) {
     const { type, data } = e.data;
     if (type === 'GENERATE_KUIPER_BELT') {
@@ -534,27 +533,6 @@ self.onmessage = function(e) {
         }
         self.postMessage({ type: 'KUIPER_BELT_DATA', positions }, [positions.buffer]);
     }
-    if (type === 'GENERATE_ASTEROID_BELT') {
-        const { count, beltInnerRadius, beltOuterRadius, beltHeight, poolSize } = data;
-        const random = beltRandom(1731);
-        const asteroidData = new Float32Array(count * 10);
-        for (let i = 0; i < count; i++) {
-            const poolIndex = Math.floor(random() * poolSize);
-            const scale = 0.8 + random() * 0.4;
-            const a = beltInnerRadius + random() * (beltOuterRadius - beltInnerRadius);
-            const e = random() * 0.08;
-            const y_pos = (random() - 0.5) * beltHeight * (1 + (random()-0.5)*1.0);
-            const rotX = (random() - 0.5) * 0.25; const rotZ = (random() - 0.5) * 0.25; const rotY = random() * Math.PI * 2;
-            const speed = 0.0015 + random() * 0.008; const rotationSpeed = random() * 0.02;
-            const offset = i * 10;
-            asteroidData[offset] = poolIndex; asteroidData[offset + 1] = scale;
-            asteroidData[offset + 2] = a; asteroidData[offset + 3] = e;
-            asteroidData[offset + 4] = y_pos; asteroidData[offset + 5] = rotX;
-            asteroidData[offset + 6] = rotZ; asteroidData[offset + 7] = rotY;
-            asteroidData[offset + 8] = speed; asteroidData[offset + 9] = rotationSpeed;
-        }
-        self.postMessage({ type: 'ASTEROID_BELT_DATA', asteroidData }, [asteroidData.buffer]);
-    }
 };
 `;
         const workerBlob = new Blob([workerCode], { type: 'application/javascript' });
@@ -570,10 +548,17 @@ self.onmessage = function(e) {
             if (barEl) barEl.style.width = Math.max(0, Math.min(100, pct)) + '%';
         }
 
+        const skyRadius = 9500;
+        const faintCount = Math.round(renderProfile.stars * 2.5);
         async function init() {
             updateProgress(isZh() ? '正在初始化场景…' : 'Initializing environment…', 5);
+            // Overlap network, star sampling and WebGL initialization. Only
+            // the overview maps used by every scene are requested here.
+            const catalog = SkyGalaxy.loadCatalog();
+            const faintStars = SkyGalaxy.prepareFaintStars(faintCount, skyRadius);
+            startOverviewMaps();
             await yieldThread();
-            
+
             scene = new THREE.Scene();
             camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 12000);
             camera.position.set(0, 130, 182);
@@ -585,7 +570,7 @@ self.onmessage = function(e) {
             });
             renderer.setSize(window.innerWidth, window.innerHeight);
             applyRendererPixelRatio();
-            // Also cover devices without instancing and a failed belt worker.
+            // Also cover devices without instancing.
             scene.onBeforeRender = (r, _scene, view) =>
                 updateSurfaceLevels(view, r.domElement.height * view.projectionMatrix.elements[5]);
             renderer.outputEncoding = THREE.sRGBEncoding; // 让画面颜色真实不偏暗（修复程序化纹理偏灰问题）
@@ -648,7 +633,7 @@ self.onmessage = function(e) {
 
             updateProgress(isZh() ? '正在生成银河…' : 'Generating Milky Way…', 80);
             await yieldThread();
-            createStarfield();
+            createStarfield(faintStars, catalog);
 
             updateProgress(isZh() ? '正在生成彗星…' : 'Creating comets…', 90);
             await yieldThread();
@@ -685,6 +670,8 @@ self.onmessage = function(e) {
             updateProgress(isZh() ? '正在准备视角…' : 'Preparing the view…', 95);
             await yieldThread();
 
+            // The sky and the comets can be built while the worker finishes.
+            await skyGalaxyObject.userData.faintReady;
             wakeScene();
             for (const type of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'resize']) {
                 window.addEventListener(type, wakeScene, {passive:true, capture:true});
@@ -1223,9 +1210,39 @@ self.onmessage = function(e) {
         const surfaceLoader = new THREE.TextureLoader();
         const moonPosition = new THREE.Vector3();
 
+        // A white texel leaves the fallback planet colour untouched while
+        // the real map decodes. Start with the final sRGB sampler so a late
+        // preview doesn't switch shader variants just after the first frame.
+        const pendingSurface = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+        pendingSurface.encoding = THREE.sRGBEncoding;
+        pendingSurface.needsUpdate = true;
+
+        // Share TextureLoader results even if the browser cache is disabled.
+        const overviewMaps = new Map();
+        function startOverviewMaps() {
+            const focus = pageParameters.get('focus') || window.INITIAL_PLANET;
+            const sources = [];
+            const planets = planetData.slice().sort((a, b) => Number(b.name === focus) - Number(a.name === focus));
+            for (const { name } of planets) {
+                if (REAL_TEXTURES[name]) sources.push(REAL_TEXTURES[name]);
+                if (name === 'Earth') sources.push(EXTRA_TEXTURES.earthNight, EXTRA_TEXTURES.earthClouds);
+            }
+            for (const source of sources) {
+                const url = overviewURL(source);
+                overviewMaps.set(url, new Promise(resolve =>
+                    surfaceLoader.load(url, resolve, undefined, () => resolve(null))));
+            }
+        }
+        function readMap(url, loaded, failed) {
+            const pending = overviewMaps.get(url);
+            if (!pending) return surfaceLoader.load(url, loaded, undefined, failed);
+            overviewMaps.delete(url);
+            pending.then(map => map ? loaded(map) : failed());
+        }
+
         // Keep the current surface until a replacement has actually decoded.
         function loadSurfaceMap(material, data, url, preview = false) {
-            surfaceLoader.load(url, map => {
+            readMap(url, map => {
                 if (preview && material.userData.fullMap) {
                     map.dispose();
                     return;
@@ -1233,7 +1250,7 @@ self.onmessage = function(e) {
                 map.wrapS = map.wrapT = THREE.RepeatWrapping;
                 map.encoding = THREE.sRGBEncoding;
                 if (!lowDetailMode) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-                material.map?.dispose();
+                if (material.map !== pendingSurface) material.map?.dispose();
                 material.map = map;
                 material.color.setHex(0xffffff);
                 material.needsUpdate = true;
@@ -1244,7 +1261,7 @@ self.onmessage = function(e) {
                         refreshAssetNote();
                     }
                 }
-            }, undefined, () => {
+            }, () => {
                 if (preview && material.userData.fullMap) return;
                 if (preview && url.startsWith('textures/overview/')) {
                     loadSurfaceMap(material, data, REAL_TEXTURES[data.name]);
@@ -1316,14 +1333,14 @@ self.onmessage = function(e) {
             const texture = new THREE.Texture();
             let detailed = false;
             function load(src, high) {
-                surfaceLoader.load(src, decoded => {
+                readMap(src, decoded => {
                     if (high || !detailed) {
                         texture.image = decoded.image;
                         texture.needsUpdate = true;
                         detailed = high;
                     }
                     decoded.dispose();
-                }, undefined, () => {
+                }, () => {
                     if (!high && !detailed) load(url, true);
                 });
             }
@@ -1405,7 +1422,7 @@ self.onmessage = function(e) {
             // 如果该行星在 REAL_TEXTURES 表中有对应贴图，使用真实贴图；否则走下面的程序化分支
             const realTextureUrl = REAL_TEXTURES[planetData.name];
             if (realTextureUrl) {
-                planetMaterial = new THREE.MeshStandardMaterial({ color: planetData.color, ...planetData.materialProps });
+                planetMaterial = new THREE.MeshStandardMaterial({ color: planetData.color, map: pendingSurface, ...planetData.materialProps });
                 loadSurfaceMap(planetMaterial, planetData, overviewURL(realTextureUrl), true);
                 upgrades.push(() => {
                     if (!planetMaterial.userData.fullMap) loadSurfaceMap(planetMaterial, planetData, realTextureUrl);
@@ -3310,14 +3327,30 @@ self.onmessage = function(e) {
             return texture;
         }
 
-        // 创建不同类型的行星环材质
+        // Write a complete RGBA buffer once per ring. Preserve the original
+        // sampling order, fine radial gaps and per-pixel opacity noise.
+        function createRingTexture(draw) {
+            return createProceduralTexture(1024, 64, (ctx, w, h) => {
+                const image = ctx.createImageData(w, h);
+                const pixels = image.data;
+                draw((x, y, r, g, b, alpha) => {
+                    const i = (y * w + x) * 4;
+                    pixels[i] = r;
+                    pixels[i + 1] = g;
+                    pixels[i + 2] = b;
+                    pixels[i + 3] = Math.round(alpha * 255);
+                }, w, h);
+                ctx.putImageData(image, 0, 0);
+            });
+        }
+
         function createRingMaterial(ringType, planetRadius) {
             let ringTexture;
             
             switch (ringType) {
                 case "saturn":
                     // 土星环 - 明亮复杂，多层结构
-                    ringTexture = createProceduralTexture(1024, 64, (ctx, w, h) => {
+                    ringTexture = createRingTexture((pixel, w, h) => {
                         const baseColor = new THREE.Color(0xad9f84);
                         for (let x = 0; x < w; x++) {
                             let radialPosition = x / w;
@@ -3345,8 +3378,7 @@ self.onmessage = function(e) {
                                 const currentR = THREE.MathUtils.clamp(r + noiseVal * 0.1, 0.0, 1.0);
                                 const currentG = THREE.MathUtils.clamp(g + noiseVal * 0.1, 0.0, 1.0);
                                 const currentB = THREE.MathUtils.clamp(b + noiseVal * 0.1, 0.0, 1.0);
-                                ctx.fillStyle = `rgba(${Math.floor(currentR*255)}, ${Math.floor(currentG*255)}, ${Math.floor(currentB*255)}, ${currentAlpha})`;
-                                ctx.fillRect(x, y, 1, 1);
+                                pixel(x, y, Math.floor(currentR*255), Math.floor(currentG*255), Math.floor(currentB*255), currentAlpha);
                             }
                         }
                     });
@@ -3354,7 +3386,7 @@ self.onmessage = function(e) {
                     
                 case "uranus":
                     // 天王星环 - 暗淡，由暗色物质组成
-                    ringTexture = createProceduralTexture(1024, 64, (ctx, w, h) => {
+                    ringTexture = createRingTexture((pixel, w, h) => {
                         for (let x = 0; x < w; x++) {
                             let radialPosition = x / w;
                             let alpha = 0.15; // 非常暗淡
@@ -3370,8 +3402,7 @@ self.onmessage = function(e) {
                             for (let y = 0; y < h; y++) {
                                 let noiseVal = Math.random() * 0.1 - 0.05;
                                 const currentAlpha = THREE.MathUtils.clamp(alpha + noiseVal, 0.01, 0.4);
-                                ctx.fillStyle = `rgba(${Math.floor(100 + noiseVal * 20)}, ${Math.floor(120 + noiseVal * 20)}, ${Math.floor(140 + noiseVal * 20)}, ${currentAlpha})`;
-                                ctx.fillRect(x, y, 1, 1);
+                                pixel(x, y, Math.floor(100 + noiseVal * 20), Math.floor(120 + noiseVal * 20), Math.floor(140 + noiseVal * 20), currentAlpha);
                             }
                         }
                     });
@@ -3379,7 +3410,7 @@ self.onmessage = function(e) {
                     
                 case "neptune":
                     // 海王星环 - 非常暗淡，有明亮的弧段
-                    ringTexture = createProceduralTexture(1024, 64, (ctx, w, h) => {
+                    ringTexture = createRingTexture((pixel, w, h) => {
                         for (let x = 0; x < w; x++) {
                             let radialPosition = x / w;
                             let alpha = 0.08; // 极其暗淡
@@ -3402,8 +3433,7 @@ self.onmessage = function(e) {
                             for (let y = 0; y < h; y++) {
                                 let noiseVal = Math.random() * 0.05 - 0.025;
                                 const currentAlpha = THREE.MathUtils.clamp(alpha + noiseVal, 0.01, 0.5);
-                                ctx.fillStyle = `rgba(${Math.floor(80 + noiseVal * 20)}, ${Math.floor(100 + noiseVal * 20)}, ${Math.floor(160 + noiseVal * 30)}, ${currentAlpha})`;
-                                ctx.fillRect(x, y, 1, 1);
+                                pixel(x, y, Math.floor(80 + noiseVal * 20), Math.floor(100 + noiseVal * 20), Math.floor(160 + noiseVal * 30), currentAlpha);
                             }
                         }
                     });
@@ -3411,7 +3441,7 @@ self.onmessage = function(e) {
                     
                 case "jupiter":
                     // 木星环 - 非常暗淡的尘埃环
-                    ringTexture = createProceduralTexture(1024, 64, (ctx, w, h) => {
+                    ringTexture = createRingTexture((pixel, w, h) => {
                         for (let x = 0; x < w; x++) {
                             let radialPosition = x / w;
                             let alpha = 0.03; // 几乎透明
@@ -3428,8 +3458,7 @@ self.onmessage = function(e) {
                             for (let y = 0; y < h; y++) {
                                 let noiseVal = Math.random() * 0.02 - 0.01;
                                 const currentAlpha = THREE.MathUtils.clamp(alpha + noiseVal, 0.005, 0.1);
-                                ctx.fillStyle = `rgba(${Math.floor(150 + noiseVal * 30)}, ${Math.floor(140 + noiseVal * 30)}, ${Math.floor(120 + noiseVal * 30)}, ${currentAlpha})`;
-                                ctx.fillRect(x, y, 1, 1);
+                                pixel(x, y, Math.floor(150 + noiseVal * 30), Math.floor(140 + noiseVal * 30), Math.floor(120 + noiseVal * 30), currentAlpha);
                             }
                         }
                     });
@@ -3437,7 +3466,7 @@ self.onmessage = function(e) {
                     
                 default:
                     // 默认土星环
-                    ringTexture = createProceduralTexture(1024, 64, (ctx, w, h) => {
+                    ringTexture = createRingTexture((pixel, w, h) => {
                         const baseColor = new THREE.Color(0xad9f84);
                         for (let x = 0; x < w; x++) {
                             let radialPosition = x / w;
@@ -3454,8 +3483,7 @@ self.onmessage = function(e) {
                             for (let y = 0; y < h; y++) {
                                 let noiseVal = Math.random() * 0.4 - 0.2;
                                 const currentAlpha = THREE.MathUtils.clamp(alpha + noiseVal * 0.2, 0.05, 0.8);
-                                ctx.fillStyle = `rgba(${Math.floor(r*255)}, ${Math.floor(g*255)}, ${Math.floor(b*255)}, ${currentAlpha})`;
-                                ctx.fillRect(x, y, 1, 1);
+                                pixel(x, y, Math.floor(r*255), Math.floor(g*255), Math.floor(b*255), currentAlpha);
                             }
                         }
                     });
@@ -3669,7 +3697,7 @@ self.onmessage = function(e) {
             const beltOuterRadius = 60;
             const beltHeight = 5;
 
-            console.log(`Creating Enhanced Asteroid Belt with ${asteroidCount} objects via Worker.`);
+            console.log(`Creating asteroid belt with ${asteroidCount} objects.`);
 
             const geometryPool = [];
             const materialPool = [];
@@ -3687,104 +3715,97 @@ self.onmessage = function(e) {
                 materialPool.push(createEnhancedAsteroidMaterial(baseSize, random));
             }
 
-            return new Promise((resolve) => {
-                let worker;
-                try {
-                    worker = new Worker(WORKER_URL);
-                } catch (e) {
-                    console.error("Asteroid Worker Error (Initialization):", e);
-                    resolve();
-                    return;
+            // A few thousand seeded samples take less time than starting
+            // a dedicated worker. Keep float32 rounding for shared orbits.
+            const count = Math.max(asteroidCount, requested);
+            const orbitRandom = beltRandom(1731);
+            const dataArray = new Float32Array(count * 10);
+            for (let i = 0; i < count; i++) {
+                const poolIndex = Math.floor(orbitRandom() * poolSize);
+                const scale = 0.8 + orbitRandom() * 0.4;
+                const a = beltInnerRadius + orbitRandom() * (beltOuterRadius - beltInnerRadius);
+                const e = orbitRandom() * 0.08;
+                const y_pos = (orbitRandom() - 0.5) * beltHeight * (1 + (orbitRandom()-0.5)*1.0);
+                const rotX = (orbitRandom() - 0.5) * 0.25; const rotZ = (orbitRandom() - 0.5) * 0.25; const rotY = orbitRandom() * Math.PI * 2;
+                const speed = 0.0015 + orbitRandom() * 0.008; const rotationSpeed = orbitRandom() * 0.02;
+                const offset = i * 10;
+                dataArray[offset] = poolIndex; dataArray[offset + 1] = scale;
+                dataArray[offset + 2] = a; dataArray[offset + 3] = e;
+                dataArray[offset + 4] = y_pos; dataArray[offset + 5] = rotX;
+                dataArray[offset + 6] = rotZ; dataArray[offset + 7] = rotY;
+                dataArray[offset + 8] = speed; dataArray[offset + 9] = rotationSpeed;
+            }
+
+            const batchSize = 300;
+
+            for (let i = 0; i < asteroidCount; i += batchSize) {
+                for (let j = i; j < Math.min(i + batchSize, asteroidCount); j++) {
+                    const number = j < renderProfile.asteroids ? j + 1 : requested;
+                    const offset = (number - 1) * 10;
+                    const poolIndex = dataArray[offset];
+                    const scale = dataArray[offset + 1];
+                    const a = dataArray[offset + 2];
+                    const e_val = dataArray[offset + 3];
+                    const y_pos = dataArray[offset + 4];
+                    const rotX = dataArray[offset + 5];
+                    const rotZ = dataArray[offset + 6];
+                    const rotY = dataArray[offset + 7];
+                    const speed = dataArray[offset + 8];
+                    const rotationSpeed = dataArray[offset + 9];
+
+                    const asteroidGeometry = geometryPool[poolIndex];
+                    const asteroidMaterial = materialPool[poolIndex];
+                    const asteroid = new THREE.Mesh(asteroidGeometry, asteroidMaterial);
+
+                    asteroid.scale.set(scale, scale, scale);
+                    const asteroidVisualSize = sizePool[poolIndex] * scale;
+
+                    asteroid.castShadow = false;
+                    asteroid.receiveShadow = true;
+
+                    const orbitPivot = new THREE.Object3D();
+                    orbitPivot.add(asteroid);
+                    orbitPivot.position.y = y_pos;
+                    orbitPivot.rotation.x = rotX;
+                    orbitPivot.rotation.z = rotZ;
+                    orbitPivot.rotation.y = rotY;
+
+                    scene.add(orbitPivot);
+
+                    // 真实主小行星带位于火星 (1.52 AU) 与木星 (5.20 AU) 之间的 2.1..3.3 AU 区间
+                    const asteroidOrbitAU = 2.1 + ((a - beltInnerRadius) / Math.max(1, beltOuterRadius - beltInnerRadius)) * 1.2;
+
+                    asteroid.userData = {
+                        displayName: `Asteroid ${number}`,
+                        simulated: true,
+                        type: "Asteroid",
+                        radius: asteroidVisualSize,
+                        orbitRadius: parseFloat(a.toFixed(1)),
+                        orbitSemiMajorAxisAU: parseFloat(asteroidOrbitAU.toFixed(3)),
+                        eccentricity: parseFloat(e_val.toFixed(3))
+                    };
+
+                    celestialObjects.push({
+                        isAsteroid: true,
+                        mesh: asteroid,
+                        pivot: orbitPivot,
+                        baseY: y_pos,
+                        speed: speed,
+                        rotationSpeed: rotationSpeed,
+                        orbitRadius: a,
+                        eccentricity: e_val,
+                        displayName: asteroid.userData.displayName,
+                        type: asteroid.userData.type,
+                        radius: asteroid.userData.radius,
+                    });
                 }
-                
-                worker.onerror = function(err) {
-                    console.error("Asteroid Worker Error:", err);
-                    resolve();
-                };
-                
-                worker.onmessage = async function(e) {
-                    if (e.data.type === 'ASTEROID_BELT_DATA') {
-                        const dataArray = e.data.asteroidData;
-                        const batchSize = 300;
-                        
-                        for (let i = 0; i < asteroidCount; i += batchSize) {
-                            for (let j = i; j < Math.min(i + batchSize, asteroidCount); j++) {
-                                const number = j < renderProfile.asteroids ? j + 1 : requested;
-                                const offset = (number - 1) * 10;
-                                const poolIndex = dataArray[offset];
-                                const scale = dataArray[offset + 1];
-                                const a = dataArray[offset + 2];
-                                const e_val = dataArray[offset + 3];
-                                const y_pos = dataArray[offset + 4];
-                                const rotX = dataArray[offset + 5];
-                                const rotZ = dataArray[offset + 6];
-                                const rotY = dataArray[offset + 7];
-                                const speed = dataArray[offset + 8];
-                                const rotationSpeed = dataArray[offset + 9];
-                                
-                                const asteroidGeometry = geometryPool[poolIndex];
-                                const asteroidMaterial = materialPool[poolIndex];
-                                const asteroid = new THREE.Mesh(asteroidGeometry, asteroidMaterial);
-                                
-                                asteroid.scale.set(scale, scale, scale);
-                                const asteroidVisualSize = sizePool[poolIndex] * scale;
-                                
-                                asteroid.castShadow = false;
-                                asteroid.receiveShadow = true;
-                                
-                                const orbitPivot = new THREE.Object3D();
-                                orbitPivot.add(asteroid);
-                                orbitPivot.position.y = y_pos;
-                                orbitPivot.rotation.x = rotX;
-                                orbitPivot.rotation.z = rotZ;
-                                orbitPivot.rotation.y = rotY;
-                                
-                                scene.add(orbitPivot);
-                                
-                                // 真实主小行星带位于火星 (1.52 AU) 与木星 (5.20 AU) 之间的 2.1..3.3 AU 区间
-                                const asteroidOrbitAU = 2.1 + ((a - beltInnerRadius) / Math.max(1, beltOuterRadius - beltInnerRadius)) * 1.2;
-                                
-                                asteroid.userData = {
-                                    displayName: `Asteroid ${number}`,
-                                    simulated: true,
-                                    type: "Asteroid",
-                                    radius: asteroidVisualSize,
-                                    orbitRadius: parseFloat(a.toFixed(1)),
-                                    orbitSemiMajorAxisAU: parseFloat(asteroidOrbitAU.toFixed(3)),
-                                    eccentricity: parseFloat(e_val.toFixed(3))
-                                };
-                                
-                                celestialObjects.push({
-                                    isAsteroid: true,
-                                    mesh: asteroid,
-                                    pivot: orbitPivot,
-                                    baseY: y_pos,
-                                    speed: speed,
-                                    rotationSpeed: rotationSpeed,
-                                    orbitRadius: a,
-                                    eccentricity: e_val,
-                                    displayName: asteroid.userData.displayName,
-                                    type: asteroid.userData.type,
-                                    radius: asteroid.userData.radius,
-                                });
-                            }
-                            const pct = 50 + ((i + batchSize) / asteroidCount) * 20;
-                            const progress = Math.min(100, Math.round((i + batchSize) / asteroidCount * 100));
-                            updateProgress(isZh() ? `正在生成小行星（${progress}%）…` : `Creating asteroids (${progress}%)…`, pct);
-                            await yieldThread();
-                        }
-                        batchBelt();
-                        worker.terminate();
-                        resolve();
-                    }
-                };
-                
-            updateProgress(isZh() ? '正在计算小行星轨道…' : 'Calculating asteroid orbits…', 50);
-                worker.postMessage({
-                    type: 'GENERATE_ASTEROID_BELT',
-                    data: { count: Math.max(asteroidCount, requested), beltInnerRadius, beltOuterRadius, beltHeight, poolSize }
-                });
-            });
+                const fraction = Math.min(1, (i + batchSize) / asteroidCount);
+                const pct = 50 + fraction * 18;
+                const progress = Math.round(fraction * 100);
+                updateProgress(isZh() ? `正在生成小行星（${progress}%）…` : `Creating asteroids (${progress}%)…`, pct);
+                if (i + batchSize < asteroidCount) await yieldThread();
+            }
+            batchBelt();
         }
 
         const featuredAsteroids = [
@@ -3919,10 +3940,10 @@ self.onmessage = function(e) {
   
         // 星空与银河：真实星表的亮星 + 按银河结构分布的暗星 + 按真实银道坐标计算的银河光带（见 sky-galaxy.js）。
         // 整组每帧跟随镜头（名字仍叫 starfield），相当于在无限远处；暗星数量按画质档位调整。
-        function createStarfield() {
+        function createStarfield(faintData, catalog) {
             const sky = SkyGalaxy.create({
-                radius: 9500,
-                faintStars: Math.round(renderProfile.stars * 2.5),
+                radius: skyRadius,
+                faintStars: faintCount, faintData, catalog,
                 pixelRatio: renderer.getPixelRatio(),
                 renderer,
                 bakeSize: activeQuality === 'low' ? 768 : activeQuality === 'balanced' ? 1024 : 1536,

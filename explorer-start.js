@@ -65,7 +65,9 @@
         track('solar_scene_error', { reason });
     }
 
-    window.addEventListener('load', async () => {
+    // All scene dependencies are parser-inserted scripts. Analytics and other
+    // independent subresources must not hold up WebGL until window.load.
+    document.addEventListener('DOMContentLoaded', async () => {
         try {
             if (!window.THREE?.OrbitControls || !window.TWEEN || !window.SolarQualityPolicy || !window.SkyGalaxy || !window.SiteLanguage ||
                 typeof init !== 'function' || typeof setupExperienceUi !== 'function') {

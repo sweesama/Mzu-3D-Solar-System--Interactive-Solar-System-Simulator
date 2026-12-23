@@ -8,15 +8,34 @@ run(async (browser, baseURL) => {
     const context = await browser.newContext({ baseURL, viewport:{width:1366,height:768} });
     context.setDefaultTimeout(120000);
     const errors = [], resources = [];
-    await context.route('**/*',route => {
+    await context.route('**/*',async route => {
       const url = new URL(route.request().url());
       if (!/^https?:$/.test(url.protocol) || url.origin === baseURL) return route.continue();
+      // Fast connections may prime audio metadata after the scene opens.
+      // Block that transfer and still flag any network work during startup.
+      if (route.request().resourceType()==='media' && url.origin==='https://archive.org' &&
+          await route.request().frame().evaluate(src => {
+            const audio = document.getElementById('background-music');
+            return document.getElementById('loading-screen').hidden && !navigator.connection?.saveData &&
+              audio.preload==='metadata' && audio.paused && audio.querySelector('source').src===src;
+          }, url.href)) return route.abort();
       errors.push('Remote request '+url.origin);
       return route.abort();
     });
     const page = await context.newPage();
     await page.addInitScript(saveData => {
       if (saveData) Object.defineProperty(navigator.connection, 'saveData',{ value:true });
+      // Three r128 stores the face dimensions on the target, not on its texture.
+      document.addEventListener('DOMContentLoaded', () => {
+        const Cube = THREE.WebGLCubeRenderTarget;
+        window.cubeTargets = [];
+        THREE.WebGLCubeRenderTarget = class extends Cube {
+          constructor(...args) {
+            super(...args);
+            window.cubeTargets.push(this);
+          }
+        };
+      }, {once:true});
       // Limit software rendering while exercising the resource selection rules.
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = cb => setTimeout(() => raf(cb),140);
@@ -44,6 +63,33 @@ run(async (browser, baseURL) => {
     assert.ok(overview.bytes < 1000000, 'Keep the startup model/texture payload under 1 MB');
     const maps = new Set(resources.filter(url=>url.startsWith('/textures/overview/')));
     assert.equal(maps.size,15,'Preview all planet maps on startup');
+    assert.equal(resources.filter(url=>url.startsWith('/textures/overview/')).length,15,'No duplicate overview downloads');
+    assert.equal(resources.filter(url=>url==='/textures/bsc5_stars.bin').length,1);
+    await page.waitForFunction(()=>skyGalaxyObject.getObjectByName('brightStarCatalog'));
+    const sky = await page.evaluate(() => {
+      const bright = skyGalaxyObject.getObjectByName('brightStarCatalog');
+      const faint = skyGalaxyObject.children.find(o=>o.isPoints && o!==bright && o.geometry.attributes.aMag);
+      const cube = skyGalaxyObject.getObjectByName('milkyWayBand').material.uniforms.uCube.value;
+      return {bright:bright.geometry.attributes.position.count, faint:faint.geometry.attributes.position.count,
+        expected:Math.round(renderProfile.stars * 2.5), size:window.cubeTargets.find(target=>target.texture===cube)?.width, quality:activeQuality,
+        rocks:celestialObjects.filter(o=>o.isAsteroid && o.mesh.userData.simulated).length, expectedRocks:renderProfile.asteroids};
+    });
+    assert.equal(sky.bright,9096);
+    assert.equal(sky.faint,sky.expected);
+    assert.equal(sky.rocks,sky.expectedRocks);
+    assert.equal(sky.size,({low:768,balanced:1024,high:1536})[sky.quality]);
+    if (profile === 'low') {
+      const matches = await page.evaluate(async () => {
+        // Compare the transferred arrays with the no-worker path using the same seed.
+        const data = await SkyGalaxy.prepareFaintStars(512, 9500);
+        if (!data) return false;
+        const reference = SkyGalaxy.create({faintStars:512, radius:9500, dataMaps:false, catalog:Promise.resolve(null)});
+        const attrs = reference.children.find(o=>o.isPoints).geometry.attributes;
+        return [['position','positions'],['aMag','mags'],['aColor','colors']].every(([attr,key]) =>
+          attrs[attr].array.every((v,i)=>v===data[key][i]));
+      });
+      assert.ok(matches,'Worker and fallback should produce the same sky');
+    }
     const dwarfMaps = await page.evaluate(() => ['Ceres','Eris','Haumea','Makemake'].map(name => {
       const image = findCelestialObject(name).mesh.material.map.image;
       return [image.naturalWidth, image.naturalHeight, new URL(image.src).search];
