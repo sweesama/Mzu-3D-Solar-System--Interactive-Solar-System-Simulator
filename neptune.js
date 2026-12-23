@@ -381,6 +381,7 @@
         // Real star catalogue + generated Milky Way (sky-galaxy.js), the same sky as the home page,
         // added on top of the page's own sky colour. starField keeps its slow drift in animate().
         starField = SkyGalaxy.create({
+            scene,
             radius: 6000, renderer, pixelRatio: renderer.getPixelRatio(), additive: true, intensity: 0.55, starGain: 1.0,
             faintStars: quality === 'low' ? 30000 : 70000, bakeSize: quality === 'low' ? 768 : 1536
         });

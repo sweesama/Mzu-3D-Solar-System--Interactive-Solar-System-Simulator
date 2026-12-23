@@ -135,8 +135,11 @@
         let realDaysPerSecond = 0; // 0 = 艺术化速度；> 0 = 真实速度，每秒经过多少地球日
 
         // 场景轨道半径 → 天文单位：仅取主序单调递增的行星与海王星外矮行星作基准点插值
+        let orbitDistancePoints;
         function sceneRadiusToAU(radius) {
-            const pts = [[0, 0]].concat(
+            // planetData contains the fixed artistic radii. Scale changes
+            // operate on celestialObjects, so the interpolation table is stable.
+            const pts = orbitDistancePoints ??= [[0, 0]].concat(
                 planetData
                     .filter(p => p.orbitSemiMajorAxisAU && p.orbitRadius && p.type !== 'Moon' && p.name !== 'Ceres')
                     .map(p => [p.orbitRadius, p.orbitSemiMajorAxisAU])
@@ -233,6 +236,10 @@
                 }
                 if (obj.isAsteroid && obj.baseY !== undefined && obj.pivot) {
                     obj.pivot.position.y = obj.baseY * orbitFactor;
+                    if (!obj.pivot.matrixAutoUpdate) {
+                        obj.pivot.updateMatrix();
+                        obj.pivot.updateMatrixWorld();
+                    }
                 }
                 const scalable = (obj.isPlanet || obj.isMoon) && obj.mesh && obj.radius;
                 if (scalable) {
@@ -935,7 +942,7 @@ self.onmessage = function(e) {
             eclipseReceivers.push({ uniforms, occluders });
         }
         const _eclipseWorldPos = new THREE.Vector3();
-        const _eclipseWorldScale = new THREE.Vector3();
+
         // 每帧：星空与银河背景跟随镜头（相当于无限远）；靠近很小的天体时把近裁剪面调小，
         // 否则真实大小模式下镜头还没贴近行星，行星就被裁掉了；离某颗行星很近时隐藏它的标记
         let starfieldObject = null;
@@ -981,9 +988,12 @@ self.onmessage = function(e) {
                 for (let i = 0; i < ECLIPSE_MAX_OCCLUDERS; i++) {
                     const mesh = receiver.occluders[i];
                     if (!mesh || !mesh.geometry || !mesh.geometry.parameters) { slots[i].set(0, 0, 0, 0); continue; }
+                    // getWorldPosition refreshes matrixWorld. The first column
+                    // already contains the same positive X scale used by the shadow.
                     mesh.getWorldPosition(_eclipseWorldPos);
-                    mesh.getWorldScale(_eclipseWorldScale);
-                    slots[i].set(_eclipseWorldPos.x, _eclipseWorldPos.y, _eclipseWorldPos.z, mesh.geometry.parameters.radius * _eclipseWorldScale.x);
+                    const m = mesh.matrixWorld.elements;
+                    const scale = Math.sqrt(m[0]*m[0] + m[1]*m[1] + m[2]*m[2]);
+                    slots[i].set(_eclipseWorldPos.x, _eclipseWorldPos.y, _eclipseWorldPos.z, mesh.geometry.parameters.radius * scale);
                 }
             }
         }
@@ -1240,9 +1250,47 @@ self.onmessage = function(e) {
             pending.then(map => map ? loaded(map) : failed());
         }
 
+        // Keep the browser's source images for instant return visits, but
+        // don't leave a 2K texture on the GPU for every distant world. The
+        // same texture object is used by Earth's night and cloud uniforms.
+        const surfaceImages = new WeakMap();
+        const detailedImages = new Set();
+        function rememberImage(owner, body, image, preview, texture) {
+            if (!touchViewport.matches) return;
+            let entry = surfaceImages.get(owner);
+            if (!entry) {
+                entry = { body, reduced:false, lastNear:performance.now() };
+                surfaceImages.set(owner, entry);
+            }
+            if (preview) entry.small = image;
+            else {
+                entry.large = image;
+                entry.texture = texture;
+                entry.reduced = false;
+                entry.lastNear = performance.now();
+            }
+            if (entry.large && entry.small && entry.large.width > entry.small.width) detailedImages.add(entry);
+        }
+
+        function updateDetailedImages(view, projection, now) {
+            for (const entry of detailedImages) {
+                const mesh = entry.body.focusMesh;
+                if (!mesh) continue;
+                const distance = surfacePosition.setFromMatrixPosition(mesh.matrixWorld).distanceTo(view.position);
+                const pixels = entry.body.radius * mesh.matrixWorld.getMaxScaleOnAxis() * projection / distance;
+                const important = mesh === trackedObject || !touchViewport.matches || pixels > 48;
+                if (important || pixels > 24) entry.lastNear = now;
+                if (entry.reduced ? !important : now - entry.lastNear < 12000) continue;
+                entry.reduced = !entry.reduced;
+                entry.texture.image = entry.reduced ? entry.small : entry.large;
+                entry.texture.needsUpdate = true;
+            }
+        }
+
         // Keep the current surface until a replacement has actually decoded.
         function loadSurfaceMap(material, data, url, preview = false) {
             readMap(url, map => {
+                rememberImage(material, data, map.image, preview, map);
                 if (preview && material.userData.fullMap) {
                     map.dispose();
                     return;
@@ -1329,11 +1377,12 @@ self.onmessage = function(e) {
 
         // Keep samplers stable when replacing the two Earth overlay maps.
         // The cloud and night shaders retain references to the original texture.
-        function earthLayer(url, upgrades) {
+        function earthLayer(url, upgrades, body) {
             const texture = new THREE.Texture();
             let detailed = false;
             function load(src, high) {
                 readMap(src, decoded => {
+                    rememberImage(texture, body, decoded.image, !high, texture);
                     if (high || !detailed) {
                         texture.image = decoded.image;
                         texture.needsUpdate = true;
@@ -1432,7 +1481,7 @@ self.onmessage = function(e) {
                 // 思路：太阳在世界原点 (0,0,0)。对每个像素计算它的世界法线和"指向太阳"方向的夹角，
                 // 夹角 > 0 = 朝阳的白天侧（用日间贴图），夹角 < 0 = 背阳的夜晚侧（叠加城市灯光自发光）。
                 if (planetData.isEarth) {
-                    const nightTex = earthLayer(EXTRA_TEXTURES.earthNight, upgrades);
+                    const nightTex = earthLayer(EXTRA_TEXTURES.earthNight, upgrades, planetData);
                     nightTex.encoding = THREE.sRGBEncoding;
                     nightTex.wrapS = THREE.RepeatWrapping;
                     nightTex.wrapT = THREE.RepeatWrapping;
@@ -2854,7 +2903,7 @@ self.onmessage = function(e) {
             // 地球独立云层（Phase 2）：在地球本体外套一个稍大一点的透明球，贴上 2k_earth_clouds.jpg
             // 云层会随地球本体一起旋转（因为是 planetMesh 的子物体）
             if (planetData.isEarth) {
-                const cloudsTex = earthLayer(EXTRA_TEXTURES.earthClouds, upgrades);
+                const cloudsTex = earthLayer(EXTRA_TEXTURES.earthClouds, upgrades, planetData);
                 cloudsTex.encoding = THREE.sRGBEncoding;
                 cloudsTex.wrapS = THREE.RepeatWrapping;
                 cloudsTex.wrapT = THREE.RepeatWrapping;
@@ -3610,6 +3659,8 @@ self.onmessage = function(e) {
 
         const surfacePosition = new THREE.Vector3();
         function updateSurfaceLevels(view, projection) {
+            const now = performance.now();
+            updateDetailedImages(view, projection, now);
             for (const item of surfaceLevels) {
                 const mesh = item.mesh;
                 const distance = surfacePosition.setFromMatrixPosition(mesh.matrixWorld).distanceTo(view.position);
@@ -3618,7 +3669,14 @@ self.onmessage = function(e) {
                 if (mesh === trackedObject || pixels > 32) {
                     if (!item.full) item.full = new THREE.SphereGeometry(item.radius, item.width, item.height);
                     mesh.geometry = item.full;
-                } else if (pixels < 24) mesh.geometry = item.preview;
+                    item.lastNear = now;
+                } else if (pixels < 24) {
+                    mesh.geometry = item.preview;
+                    if (item.full && pixels < 16 && touchViewport.matches && now - item.lastNear > 12000) {
+                        item.full.dispose();
+                        item.full = null;
+                    }
+                } else if (item.full) item.lastNear = now;
             }
         }
 
@@ -3645,7 +3703,6 @@ self.onmessage = function(e) {
         // is batched, so camera tracking, calendar and shared IDs stay unchanged.
         const beltGroups = [];
         function batchBelt() {
-            if (!renderer.capabilities.isWebGL2 && !renderer.extensions.has('ANGLE_instanced_arrays')) return;
             const pools = new Map();
             for (const {mesh,pivot} of celestialObjects) {
                 if (!mesh?.userData.simulated) continue;
@@ -3658,6 +3715,22 @@ self.onmessage = function(e) {
                 instances.name = 'Belt batch';
                 instances.frustumCulled = false;
                 instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                // Three r128 raycasts an entire batch one matrix at a time.
+                // Reject empty sightlines first. A possible hit still uses
+                // Three's exact triangles, instance IDs and depth ordering.
+                const bound = (geometry.boundingSphere.center.length() + geometry.boundingSphere.radius) * 1.201;
+                const localRay = new THREE.Ray(), inverse = new THREE.Matrix4(), center = new THREE.Vector3();
+                const exact = instances.raycast;
+                instances.raycast = function (caster, hits) {
+                    localRay.copy(caster.ray).applyMatrix4(inverse.copy(this.matrixWorld).invert());
+                    const array = this.instanceMatrix.array;
+                    for (let i = 0; i < this.count; i++) {
+                        center.fromArray(array, 16 * i + 12);
+                        if (localRay.distanceSqToPoint(center) <= bound * bound) {
+                            return exact.call(this, caster, hits);
+                        }
+                    }
+                };
                 scene.add(instances);
                 beltGroups.push({members, instances, full:geometry, distant:distantRock(geometry)});
             }
@@ -3670,11 +3743,12 @@ self.onmessage = function(e) {
                 frustum.setFromProjectionMatrix(projection.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
                 for (const {members, instances, full, distant} of beltGroups) {
                     let count=0, near=false;
-                    // The belt worker limits rock scales to 1.2. One nearby
+                    // The belt generator limits rock scales to 1.2. One nearby
                     // member is enough to switch its entire batch to full detail.
                     const threshold = full.boundingSphere.radius * 1.2 * projectionHeight / 3;
                     for (const mesh of members) {
-                        if (mesh.parent?.parent !== scene || !frustum.intersectsObject(mesh)) continue;
+                        mesh.updateMatrixWorld();
+                        if (!frustum.intersectsObject(mesh)) continue;
                         if (!near) near = mesh === trackedObject ||
                             position.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(view.position) < threshold * threshold;
                         instances.setMatrixAt(count++,mesh.matrixWorld);
@@ -3682,7 +3756,10 @@ self.onmessage = function(e) {
                     instances.geometry = near ? full : distant;
                     instances.count = count;
                     instances.visible = count > 0;
-                    if (count) instances.instanceMatrix.needsUpdate = true;
+                    if (count) {
+                        instances.instanceMatrix.updateRange.count = count * 16;
+                        instances.instanceMatrix.needsUpdate = true;
+                    }
                 }
             };
         }
@@ -3718,6 +3795,7 @@ self.onmessage = function(e) {
             // A few thousand seeded samples take less time than starting
             // a dedicated worker. Keep float32 rounding for shared orbits.
             const count = Math.max(asteroidCount, requested);
+            const batched = renderer.capabilities.isWebGL2 || renderer.extensions.has('ANGLE_instanced_arrays');
             const orbitRandom = beltRandom(1731);
             const dataArray = new Float32Array(count * 10);
             for (let i = 0; i < count; i++) {
@@ -3770,7 +3848,13 @@ self.onmessage = function(e) {
                     orbitPivot.rotation.z = rotZ;
                     orbitPivot.rotation.y = rotY;
 
-                    scene.add(orbitPivot);
+                    if (batched) {
+                        // An instance needs the pivot's fixed inclination, not
+                        // another pair of nodes in the renderer's traversal.
+                        orbitPivot.matrixAutoUpdate = false;
+                        orbitPivot.updateMatrix();
+                        orbitPivot.updateMatrixWorld();
+                    } else scene.add(orbitPivot);
 
                     // 真实主小行星带位于火星 (1.52 AU) 与木星 (5.20 AU) 之间的 2.1..3.3 AU 区间
                     const asteroidOrbitAU = 2.1 + ((a - beltInnerRadius) / Math.max(1, beltOuterRadius - beltInnerRadius)) * 1.2;
@@ -3794,6 +3878,7 @@ self.onmessage = function(e) {
                         rotationSpeed: rotationSpeed,
                         orbitRadius: a,
                         eccentricity: e_val,
+                        minorAxisRatio: Math.sqrt(1 - e_val * e_val),
                         displayName: asteroid.userData.displayName,
                         type: asteroid.userData.type,
                         radius: asteroid.userData.radius,
@@ -3805,7 +3890,7 @@ self.onmessage = function(e) {
                 updateProgress(isZh() ? `正在生成小行星（${progress}%）…` : `Creating asteroids (${progress}%)…`, pct);
                 if (i + batchSize < asteroidCount) await yieldThread();
             }
-            batchBelt();
+            if (batched) batchBelt();
         }
 
         const featuredAsteroids = [
@@ -3942,6 +4027,7 @@ self.onmessage = function(e) {
         // 整组每帧跟随镜头（名字仍叫 starfield），相当于在无限远处；暗星数量按画质档位调整。
         function createStarfield(faintData, catalog) {
             const sky = SkyGalaxy.create({
+                scene,
                 radius: skyRadius,
                 faintStars: faintCount, faintData, catalog,
                 pixelRatio: renderer.getPixelRatio(),
@@ -4813,6 +4899,14 @@ self.onmessage = function(e) {
 
             if (e > 0.0001) {
                 const E = solveEccentricAnomaly(M_wrapped, e);
+                // Numbered belt rocks have no tides or comet tails that
+                // need true anomaly. Use the same Kepler solution in Cartesian
+                // form and avoid the round trip through atan2, sin and cos.
+                if (obj.isAsteroid && obj.mesh.userData.simulated) {
+                    obj.mesh.position.x = a * (Math.cos(E) - e);
+                    obj.mesh.position.z = -a * obj.minorAxisRatio * Math.sin(E);
+                    return;
+                }
                 r = a * (1 - e * Math.cos(E));
                 trueAnomaly = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
             }
@@ -4894,6 +4988,10 @@ self.onmessage = function(e) {
                 if (obj.meanAnomaly === undefined) obj.meanAnomaly = 0;
                 obj.meanAnomaly += orbitRateFor(obj) * delta;
                 updateOrbitalPosition(obj);
+                if (obj.isAsteroid && obj.mesh.userData.simulated) {
+                    obj.mesh.rotation.y += obj.rotationSpeed * ARTISTIC_SPIN_MULTIPLIER * delta;
+                    return;
+                }
 
                 if (obj.mesh) { // Self-rotation
                     const rates = realRates(obj);

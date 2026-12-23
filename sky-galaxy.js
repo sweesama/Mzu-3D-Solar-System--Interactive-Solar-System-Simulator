@@ -342,6 +342,80 @@
             .catch(err => { console.warn('亮星星表加载失败，只显示暗星和银河：', err); return null; });
     }
 
+    function cullStarCells(scene, group, radius) {
+        // The mobile viewport sees a small part of the celestial sphere.
+        // Keep positions and magnitudes in catalog order and change only the
+        // draw indices, without adding a draw call per sky cell.
+        const skyCells = new WeakMap();
+        const skyClip = new THREE.Matrix4(), skyFrustum = new THREE.Frustum();
+        function indexStarCells(geometry) {
+            const positions = geometry.attributes.position;
+            const n = 12, bins = new Array(n * n * n);
+            // The star layers are shells in sky-local coordinates.
+            const half = radius / n;
+            const bin = v => Math.min(n - 1, Math.max(0, Math.floor((v + radius) / (2 * half))));
+            for (let i = 0; i < positions.count; i++) {
+                const x = bin(positions.getX(i)), y = bin(positions.getY(i)), z = bin(positions.getZ(i));
+                const key = x + n * (y + n * z);
+                if (!bins[key]) {
+                    const center = new THREE.Vector3(2*x + 1 - n, 2*y + 1 - n, 2*z + 1 - n).multiplyScalar(half);
+                    // Enclose the whole cell, plus a margin for floating point rounding.
+                    bins[key] = { sphere:new THREE.Sphere(center, half * 1.734), indices:[], visible:false };
+                }
+                bins[key].indices.push(i);
+            }
+            const Index = positions.count > 65535 ? Uint32Array : Uint16Array;
+            const cells = bins.filter(Boolean);
+            for (const cell of cells) cell.indices = new Index(cell.indices);
+            const index = new THREE.BufferAttribute(new Index(positions.count), 1).setUsage(THREE.DynamicDrawUsage);
+            geometry.setIndex(index);
+            const state = { cells, index, clip:new THREE.Matrix4(), initialized:false };
+            skyCells.set(geometry, state);
+            return state;
+        }
+
+        const previous = scene.onBeforeRender;
+        // Buffer updates must precede Three's geometry upload for this
+        // particular camera (including the scale-flight camera).
+        scene.onBeforeRender = function (renderer, world, view) {
+            previous.apply(this, arguments);
+            if (!group.visible) return;
+            skyClip.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse).multiply(group.matrixWorld);
+            skyFrustum.setFromProjectionMatrix(skyClip);
+            for (const points of group.children) {
+                const geometry = points.geometry;
+                if (!points.isPoints || !geometry.attributes.aMag) continue;
+                let state = skyCells.get(geometry);
+                if (!state) {
+                    if (geometry.attributes.position.count > 65535 && !renderer.capabilities.isWebGL2 &&
+                        !renderer.extensions.has('OES_element_index_uint')) continue;
+                    state = indexStarCells(geometry);
+                }
+                if (state.initialized && state.clip.equals(skyClip)) continue;
+                state.clip.copy(skyClip);
+                let changed = !state.initialized;
+                state.initialized = true;
+                for (const cell of state.cells) {
+                    const visible = skyFrustum.intersectsSphere(cell.sphere);
+                    if (cell.visible !== visible) changed = true;
+                    cell.visible = visible;
+                }
+                if (!changed) continue;
+                let count = 0;
+                for (const cell of state.cells) {
+                    if (!cell.visible) continue;
+                    state.index.array.set(cell.indices, count);
+                    count += cell.indices.length;
+                }
+                geometry.setDrawRange(0, count);
+                if (count) {
+                    state.index.updateRange.count = count;
+                    state.index.needsUpdate = true;
+                }
+            }
+        };
+    }
+
     function makeStarPoints(positions, mags, colors, uniforms, additive) {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -515,6 +589,9 @@
         group.userData.setSpikes = (enabled) => { uniforms.uSpikes.value = enabled ? 1 : 0; };
         group.userData.loadDataMaps = loadDataMaps;
         const starRadius = radius * 0.97;
+        if (o.scene && root.matchMedia?.('(pointer: coarse), (max-width: 720px)').matches) {
+            cullStarCells(o.scene, group, starRadius);
+        }
         const dir = new THREE.Vector3();
 
         const count = o.faintStars === undefined ? 30000 : o.faintStars;

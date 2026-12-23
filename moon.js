@@ -476,6 +476,7 @@
         // Real star catalogue + procedural Milky Way (sky-galaxy.js), the same sky as the home page.
         // The galactic centre is turned to the upper right of the starting view, away from the Sun.
         if (window.SkyGalaxy) scene.add(SkyGalaxy.create({
+            scene,
             radius: 6500, renderer, pixelRatio: renderer.getPixelRatio(), faintStars: quality === 'low' ? 30000 : 70000, starGain: 1.6,
             bakeSize: quality === 'low' ? 768 : 1536, centerToward: new THREE.Vector3(0.6, 0.55, -0.6)
         }));

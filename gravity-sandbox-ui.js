@@ -1024,7 +1024,7 @@
             try {
                 const connection = navigator.connection;
                 const useGalaxyMaps = !(connection && connection.saveData) && Number(navigator.deviceMemory) >= 4;
-                galaxy = window.SkyGalaxy.create({ renderer, radius: 3200, pixelRatio: renderer.getPixelRatio(),
+                galaxy = window.SkyGalaxy.create({ scene, renderer, radius: 3200, pixelRatio: renderer.getPixelRatio(),
                     intensity: 0.64, starGain: 0.65, faintStars: 6000, bakeSize: 256, dataMaps: useGalaxyMaps,
                     centerToward: new THREE.Vector3(0.28, -0.56, -0.8).normalize() });
                 scene.add(galaxy);
@@ -1197,7 +1197,7 @@
         if (!threeLoadPromise) {
             threeLoadPromise = Promise.resolve()
                 .then(function () { return window.THREE ? null : loadSandboxScript('vendor/three.min.js'); })
-                .then(function () { return window.SkyGalaxy ? null : loadSandboxScript('sky-galaxy.js'); })
+                .then(function () { return window.SkyGalaxy ? null : loadSandboxScript('sky-galaxy.js?v=2026122340'); })
                 .then(function () { threeView = initThreeView(); return threeView; })
                 .catch(function (error) { threeLoadPromise = null; throw error; });
         }
