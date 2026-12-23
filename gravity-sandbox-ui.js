@@ -44,7 +44,7 @@
         if (!drag) return;
         const sun = sunBody();
         const r = Math.hypot(drag.x - sun.x, drag.y - sun.y);
-        const circular = sandbox.circularSpeed(Math.max(1,r), sun.m);
+        const circular = sandbox.circularOrbitSpeed(Math.max(1,r), sun.m, BODY_KINDS[selectedKind].m);
         const speed = drag.useCircular ? circular : Math.hypot(drag.px-drag.x, drag.py-drag.y);
         if (!observation.hasAttribute('data-drag')) {
             // Keep the launch point under the finger when a multi-line question is replaced.
@@ -521,6 +521,7 @@
     }
 
     function updateControls() {
+        practiceControls();
         if (!drag) observePreset();
         needsFrame = true;
         updateHud();
@@ -558,6 +559,8 @@
     }
 
     function replaceBodies(list) {
+        checkpoints.length = 0;
+        trial = null;
         bodies = decorate(list);
         colorIndex = bodies.length;
         accumulator = trailTick = 0;
@@ -625,7 +628,7 @@
         const dx = point.x - sun.x, dy = point.y - sun.y;
         const dist = Math.hypot(dx, dy);
         if (dist < MIN_SUN_DISTANCE) return { vx: 0, vy: 0, speed: 0 };
-        const speed = sandbox.circularSpeed(dist, sun.m);
+        const speed = sandbox.circularOrbitSpeed(dist, sun.m, BODY_KINDS[selectedKind].m);
         return {
             vx: sun.vx - (dy / dist) * speed,
             vy: sun.vy + (dx / dist) * speed,
@@ -633,34 +636,126 @@
         };
     }
 
-    // 实时引力轨道预测：用轻量副本提前积分 ~2.5 秒，返回相对中心太阳的路径与轨道类型
-    function predictOrbit(origin, vx, vy, mass) {
-        const sim = bodies.map(function (b) { return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, m: b.m }; });
-        const idx = sim.length;
-        sim.push({ x: origin.x, y: origin.y, vx: vx, vy: vy, m: mass });
-        const sun0 = sim[0];
-        const r0 = Math.hypot(origin.x - sun0.x, origin.y - sun0.y);
-        const rv = Math.hypot(vx - sun0.vx, vy - sun0.vy);
-        const energy = 0.5 * rv * rv - (sandbox.G * sun0.m) / Math.max(1, r0);
-        const nearCircular = sandbox.nearCircular(origin.x - sun0.x, origin.y - sun0.y,
-            vx - sun0.vx, vy - sun0.vy, sun0.m);
-
-        const pts = [{ x: origin.x - sun0.x, y: origin.y - sun0.y }];
-        let plunges = false;
-        const stepDt = sandbox.DT * 2;
-        for (let s = 0; s < 165; s++) {
-            sandbox.step(sim, stepDt);
-            const rx = sim[idx].x - sim[0].x, ry = sim[idx].y - sim[0].y;
-            const d = Math.hypot(rx, ry);
-            if (d < 24) { plunges = true; pts.push({ x: rx, y: ry }); break; }
-            if (s % 2 === 0) pts.push({ x: rx, y: ry });
-        }
-        let kind = 'elliptical';
-        if (plunges) kind = 'plunge';
-        else if (energy >= 0) kind = 'escape';
-        else if (nearCircular) kind = 'circular';
-        return { pts: pts, kind: kind, speed: rv };
+    // Store exact, local checkpoints only. Shared links and drafts continue
+    // to contain a single system. Trail samples are immutable after creation.
+    const checkpoints = [];
+    let trial = null;
+    const practice = document.getElementById('sandbox-practice');
+    const tryButton = document.getElementById('sandbox-try');
+    const undoButton = document.getElementById('sandbox-undo');
+    const trialPanel = document.getElementById('sandbox-trial');
+    const cancelTrial = document.getElementById('sandbox-trial-cancel');
+    const fireTrial = document.getElementById('sandbox-trial-launch');
+    const trialReadout = document.getElementById('sandbox-trial-readout');
+    const ratios = Array.from(trialPanel.querySelectorAll('[data-ratio]'));
+    const practiceLabels = {
+        open: ['Try an orbit','轨道实验','Testar órbita','Probar órbita','Thử quỹ đạo','Essayer une orbite'],
+        undo: ['Undo launch','撤销发射','Desfazer lançamento','Deshacer lanzamiento','Hoàn tác phóng','Annuler le lancer'],
+        hint: ['Choose a fraction of the circular speed. Compare the paths before launching.',
+            '选择圆轨道参考速度的百分比，比较不同的预测路径。',
+            'Escolha uma porcentagem da velocidade circular e compare as trajetórias.',
+            'Elige un porcentaje de la velocidad circular y compara las trayectorias.',
+            'Chọn phần trăm tốc độ quỹ đạo tròn để so sánh đường bay.',
+            'Choisissez un pourcentage de la vitesse circulaire et comparez les trajectoires.'],
+        launch: ['Launch','发射','Lançar','Lanzar','Phóng','Lancer'],
+        cancel: ['Cancel','取消','Cancelar','Cancelar','Hủy','Annuler'],
+        estimate: ['Estimate','估计','Estimativa','Estimación','Ước tính','Estimation']
+    };
+    function practiceText(key) {
+        return practiceLabels[key][['en','zh','pt','es','vi','fr'].indexOf(SiteLanguage.read())] || practiceLabels[key][0];
     }
+    function practiceControls() {
+        tryButton.querySelector('span').textContent = practiceText('open');
+        undoButton.querySelector('span').textContent = practiceText('undo');
+        document.getElementById('sandbox-trial-hint').textContent = practiceText('hint');
+        fireTrial.textContent = practiceText('launch');
+        cancelTrial.textContent = practiceText('cancel');
+        trialPanel.hidden = !trial;
+        practice.hidden = !!trial;
+        undoButton.disabled = checkpoints.length === 0;
+        tryButton.setAttribute('aria-expanded', String(!!trial));
+        ratios.forEach(button => button.setAttribute('aria-pressed', String(+button.dataset.ratio === trial?.ratio)));
+        needsFrame = true;
+    }
+    function enterFlatView() {
+        if (!perspectiveMode) return;
+        perspectiveMode = false;
+        threeView?.setVisible(false);
+        updateControls();
+        setStatus('Returned to the flat launch view for precise placement.', '已回到平面发射视角，方便精确投放。');
+    }
+    function setTrial(ratio) {
+        const sun = sunBody();
+        // Start on the right and aim upwards, keeping the arc clear of the dock.
+        const origin = { x: sun.x + .49*viewRadius, y: sun.y - .065*viewRadius };
+        const cv = circularVelocityAt(origin);
+        // Show a complete reference orbit when possible. Limit the cost
+        // for large user systems and very long periods.
+        const radius = Math.hypot(origin.x - sun.x, origin.y - sun.y);
+        const period = 2 * Math.PI * radius / cv.speed;
+        const duration = Math.min(bodies.length > 12 ? 3 : 12, period * (ratio < 1 ? .54 : 1));
+        trial = { ratio, duration, origin, release: {
+            x: origin.x - ratio*(cv.vx - sun.vx),
+            y: origin.y - ratio*(cv.vy - sun.vy)
+        }};
+        practiceControls();
+    }
+    function finishTrial(focus = false) {
+        if (!trial) return;
+        trial = null;
+        lastTime = 0;
+        practiceControls();
+        if (focus) tryButton.focus({preventScroll:true});
+    }
+    function rememberLaunch(ratio) {
+        if (checkpoints.length >= 8) checkpoints.shift();
+        checkpoints.push({
+            list: bodies.map(body => ({...body,trail:body.trail.slice()})),
+            colorIndex, trailTick, accumulator, simClock, selectedKind, viewRadius, ratio
+        });
+        undoButton.disabled = false;
+    }
+    tryButton.addEventListener('click', () => {
+        if (drag) return;
+        enterFlatView();
+        setTrial(1);
+        ratios[1].focus({preventScroll:true});
+        sendEvent('sandbox_trial_open');
+    });
+    ratios.forEach(button => button.addEventListener('click', () => {
+        if (!trial) return;
+        const ratio = +button.dataset.ratio;
+        setTrial(ratio);
+        sendEvent('sandbox_trial_speed',{percent:Math.round(100*ratio)});
+    }));
+    cancelTrial.addEventListener('click', () => finishTrial(true));
+    fireTrial.addEventListener('click', () => {
+        if (!trial) return;
+        const {origin,release,ratio} = trial;
+        finishTrial(true);
+        launch(origin, release, false, ratio);
+    });
+    undoButton.addEventListener('click', () => {
+        if (drag || trial || !checkpoints.length) return;
+        const previous = checkpoints.pop();
+        bodies = previous.list;
+        closeShareCard();
+        linkField.hidden = true;
+        ({colorIndex,trailTick,accumulator,simClock,selectedKind,viewRadius} = previous);
+        if (!trailsOn) for (const body of bodies) body.trail = [];
+        hoverWorld = null;
+        lastTime = 0;
+        updateControls();
+        setStatus('Drag on the canvas to preview an orbit and launch a planet.', '在画布上拖动预览轨道，松手发射行星。');
+        if (previous.ratio) {
+            enterFlatView();
+            setTrial(previous.ratio);
+            ratios.find(b=>+b.dataset.ratio===previous.ratio).focus({preventScroll:true});
+        } else if (undoButton.disabled) tryButton.focus({preventScroll:true});
+        scheduleDraft();
+        sendEvent('sandbox_launch_undo');
+    });
+
 
     function recordTrails() {
         if (!trailsOn) return;
@@ -757,7 +852,12 @@
         // 拖拽实时轨道预测预览（或在 Auto-orbit 模式下悬停预览圆轨道）
         const previewSpec = BODY_KINDS[selectedKind] || BODY_KINDS.rocky;
         let previewOrigin = null, previewVx = 0, previewVy = 0, drawArrowTo = null;
-        if (drag) {
+        if (trial) {
+            previewOrigin = trial.origin;
+            drawArrowTo = trial.release;
+            previewVx = sun.vx + drawArrowTo.x - previewOrigin.x;
+            previewVy = sun.vy + drawArrowTo.y - previewOrigin.y;
+        } else if (drag) {
             previewOrigin = { x: drag.x, y: drag.y };
             if (drag.useCircular) {
                 const cv = circularVelocityAt(previewOrigin);
@@ -775,11 +875,11 @@
         }
 
         if (previewOrigin) {
-            const pred = predictOrbit(previewOrigin, previewVx, previewVy, previewSpec.m);
+            const pred = sandbox.predictOrbit(bodies, previewOrigin, previewVx, previewVy, previewSpec.m, trial);
             const strokeColor = pred.kind === 'plunge' ? '#ff7d7d' : pred.kind === 'escape' ? '#7be3ff' : '#ffe08a';
             ctx.save();
             ctx.strokeStyle = strokeColor;
-            ctx.globalAlpha = drag ? 0.72 : 0.4;
+            ctx.globalAlpha = drag || trial ? .84 : .4;
             ctx.lineWidth = 1.6 / scale;
             ctx.setLineDash([6 / scale, 5 / scale]);
             ctx.beginPath();
@@ -792,24 +892,50 @@
             ctx.globalAlpha = 1;
 
             if (drawArrowTo) {
+                // Even time intervals make changes in orbital speed visible.
+                ctx.fillStyle = strokeColor;
+                let nextMark = .5;
+                for (const p of pred.pts) {
+                    if (p.t < nextMark) continue;
+                    ctx.beginPath();
+                    ctx.arc(sun.x + p.x, sun.y + p.y, 2.25 / scale, 0, Math.PI * 2);
+                    ctx.fill();
+                    nextMark += .5;
+                }
                 ctx.strokeStyle = '#ffffff';
                 ctx.lineWidth = 1.4 / scale;
                 ctx.beginPath();
                 ctx.moveTo(previewOrigin.x, previewOrigin.y);
                 ctx.lineTo(drawArrowTo.x, drawArrowTo.y);
+                const dx = drawArrowTo.x - previewOrigin.x, dy = drawArrowTo.y - previewOrigin.y;
+                const length = Math.hypot(dx, dy);
+                if (length * scale > 15) {
+                    const ux = dx / length / scale, uy = dy / length / scale;
+                    ctx.lineTo(drawArrowTo.x - 8*ux + 4*uy, drawArrowTo.y - 8*uy - 4*ux);
+                    ctx.moveTo(drawArrowTo.x, drawArrowTo.y);
+                    ctx.lineTo(drawArrowTo.x - 8*ux - 4*uy, drawArrowTo.y - 8*uy + 4*ux);
+                }
                 ctx.stroke();
             }
 
             ctx.fillStyle = strokeColor;
             ctx.beginPath();
-            ctx.arc(previewOrigin.x, previewOrigin.y, Math.max(4, previewSpec.radius * 0.75), 0, Math.PI * 2);
+            ctx.arc(previewOrigin.x, previewOrigin.y, Math.max(6 / scale, previewSpec.radius * 0.75), 0, Math.PI * 2);
             ctx.fill();
 
-            if (drag) {
-                const tag = copy(...ORBIT_LABELS[pred.kind]);
-                ctx.font = (12 / scale) + 'px Inter, system-ui, sans-serif';
-                ctx.fillStyle = strokeColor;
-                ctx.fillText(tag + ' · ' + Math.round(pred.speed) + copy(' px/s', ' 像素/秒'), previewOrigin.x + 12 / scale, previewOrigin.y - 10 / scale);
+            if (drag || trial) {
+                const label = copy(...ORBIT_LABELS[pred.kind]) + ' · ' + Math.round(pred.speed) + copy(' px/s', ' 像素/秒');
+                if (trial) {
+                    const summary = practiceText('estimate') + ' · ' + label;
+                    if (trialReadout.textContent !== summary) trialReadout.textContent = summary;
+                } else {
+                    ctx.font = (12 / scale) + 'px Inter, system-ui, sans-serif';
+                    const xEdge = (width / 2 - 8) / scale;
+                    const yEdge = (height / 2 - 16) / scale;
+                    const x = Math.max(sun.x - xEdge, Math.min(previewOrigin.x + 12 / scale, sun.x + xEdge - ctx.measureText(label).width));
+                    const y = Math.max(sun.y - yEdge, Math.min(previewOrigin.y - 10 / scale, sun.y + yEdge));
+                    ctx.fillText(label, x, y);
+                }
             }
             ctx.restore();
         }
@@ -1096,7 +1222,7 @@
         });
     }
 
-    function launch(origin, release, useCircular) {
+    function launch(origin, release, useCircular, ratio = 0) {
         const sun = sunBody();
         const dist = Math.hypot(origin.x - sun.x, origin.y - sun.y);
         if (dist < MIN_SUN_DISTANCE) {
@@ -1123,13 +1249,15 @@
             color: color, trail: []
         };
         body.radius = radiusForBody(body);
+        rememberLaunch(ratio);
         bodies.push(body);
+        if (ratio) sendEvent('sandbox_trial_launch', {percent: Math.round(ratio * 100)});
         colorIndex += 1;
         launchedTotal += 1;
         if (launchedTotal === 1) {
             window.SiteAnalytics?.trackOnce?.('sandbox-first-launch', 'sandbox_first_launch', {
                 body_kind: selectedKind, layout: matchMedia('(max-width:900px)').matches ? 'compact' : 'wide',
-                assisted: autoOrbit || useCircular
+                assisted: Boolean(ratio || useCircular)
             });
         }
         updateHud();
@@ -1145,12 +1273,8 @@
 
     canvas.addEventListener('pointerdown', function (event) {
         if (event.button != null && event.button !== 0) return;
-        if (perspectiveMode) {
-            perspectiveMode = false;
-            if (threeView) threeView.setVisible(false);
-            updateControls();
-            setStatus('Returned to the flat launch view for precise placement.', '已回到平面发射视角，方便精确投放。');
-        }
+        if (drag || event.isPrimary === false || trial) return;
+        enterFlatView();
         canvas.setPointerCapture(event.pointerId);
         const point = eventToWorld(event);
         const useCircular = autoOrbit || event.shiftKey;
@@ -1169,17 +1293,33 @@
     function endDrag(event) {
         if (!drag || drag.id !== event.pointerId) return;
         const origin = { x: drag.x, y: drag.y };
-        const release = { x: drag.px, y: drag.py };
+        const release = eventToWorld(event);
         const useCircular = drag.useCircular || (Math.hypot(release.x - origin.x, release.y - origin.y) < 3 && autoOrbit);
-        drag = null;
+        hoverWorld = drag = null;
+        lastTime = 0;
         observePreset();
         launch(origin, release, useCircular);
     }
     canvas.addEventListener('pointerup', endDrag);
-    canvas.addEventListener('pointercancel', function (event) {
-        if (drag && drag.id === event.pointerId) { drag = null; observePreset(); }
+    function cancelDrag(event) {
+        if (!drag || (event?.pointerId != null && drag.id !== event.pointerId)) return;
+        const id = drag.id;
+        hoverWorld = drag = null;
+        if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+        lastTime = 0;
+        needsFrame = true;
+        observePreset();
+    }
+    canvas.addEventListener('pointercancel', cancelDrag);
+    canvas.addEventListener('lostpointercapture', cancelDrag);
+    window.addEventListener('blur', cancelDrag);
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+        cancelDrag();
+        finishTrial(true);
     });
     canvas.addEventListener('wheel', function (event) {
+        if (drag || trial) return;
         // Page zoom and normal scrolling remain available at the view limits.
         if (event.ctrlKey || event.metaKey || (event.deltaY>0 ? viewRadius>=760 : viewRadius<=150)) return;
         event.preventDefault();
@@ -1241,6 +1381,7 @@
             const sun = sunBody();
             sun.m = sandbox.SUN_MASS * sunMassSlider.valueAsNumber;
             sun.radius = radiusForBody(sun);
+            if (trial) setTrial(trial.ratio);
             updateHud();
             scheduleDraft();
         });
@@ -1622,6 +1763,7 @@
     if (loadButton) loadButton.addEventListener('click', loadLegacySystem);
 
     if (viewButton) viewButton.addEventListener('click', function () {
+        if (drag || trial) return;
         perspectiveMode = !perspectiveMode;
         updateControls();
         setStatus(perspectiveMode ? '2.5D observation enabled. Physics remains in the flat simulation plane.' : 'Flat 2D observation restored.',
@@ -1882,6 +2024,7 @@
     document.querySelectorAll('[data-body-kind]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             selectedKind = btn.getAttribute('data-body-kind') || 'rocky';
+            if (trial) setTrial(trial.ratio);
             updateControls();
             scheduleDraft();
         });
@@ -1900,7 +2043,8 @@
         if (!lastTime) lastTime = now;
         const elapsed = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
-        if (running) {
+        const advancing = running && !drag && !trial;
+        if (advancing) {
             simClock += elapsed;
             accumulator += elapsed * SPEEDS[speedIndex];
             let steps = 0;
@@ -1914,7 +2058,7 @@
         }
         // A paused canvas can reuse its pixels until input, a resize or a
         // texture upload changes the image. Keep the integration clock fresh.
-        if (running || needsFrame || lastMapRevision !== surfaces.revision || lastGalaxyState !== threeView?.dataLoaded) {
+        if (advancing || needsFrame || lastMapRevision !== surfaces.revision || lastGalaxyState !== threeView?.dataLoaded) {
             renderFrame();
         }
         window.requestAnimationFrame(frame);
@@ -1932,7 +2076,7 @@
     window.addEventListener('resize', resize);
     window.addEventListener('pagehide', writeDraft);
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) writeDraft();
+        if (document.hidden) { cancelDrag(); writeDraft(); }
     });
     resize();
     const params = new URLSearchParams(window.location.search);

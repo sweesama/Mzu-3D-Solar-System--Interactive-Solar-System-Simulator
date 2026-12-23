@@ -161,6 +161,73 @@
   #sandbox-pause:hover { filter: brightness(1.08); }
   .sandbox-stage a:hover { color: var(--accent-soft); }
 }
+
+/* Experiment controls share the playback dock, outside the mobile sky. */
+#sandbox-practice {
+  display: flex; gap: 4px; align-items: center; justify-content: center;
+  pointer-events: auto; order: -1;
+}
+#sandbox-practice button {
+  font-size: 13px; min-height: 38px; background: #080c14dc; border-color: #e1efff26;
+  color: #e2e8f2;
+}
+#sandbox-practice button:disabled { opacity: .55; }
+#sandbox-practice #sandbox-try { color: #f5daaa; }
+#sandbox-practice button:hover:not(:disabled) { border-color: #e4c397b0; }
+#sandbox-practice svg { width: 16px; height: 16px; }
+.sandbox-playback:has(#sandbox-trial:not([hidden])) > :not(#sandbox-trial) { display: none; }
+#sandbox-trial {
+  pointer-events: auto; padding: 12px; width: min(355px,100%); text-align: center;
+  background: #090e17f7; border: 1px solid var(--edge); border-radius: 14px;
+  color: #cbd7e9; font-size: 13px; line-height: 1.4; box-shadow: 0 6px 26px #0005;
+}
+#sandbox-trial-hint { margin: 0 0 9px; }
+.sandbox-ratios, .sandbox-trial-actions { display: grid; gap: 5px; grid-template-columns: repeat(3,1fr); }
+.sandbox-trial-actions { grid-template-columns: 1fr 1fr; }
+#sandbox-trial button { border: 1px solid var(--edge); background: #101924; }
+#sandbox-trial button[aria-pressed=true] { border-color: #ecbe7b; color: #ffde9c; background: #272219; }
+#sandbox-trial #sandbox-trial-launch { background: #ffd078; color: #1b1406; font-weight: 600; }
+#sandbox-trial-readout { display: block; margin-block: 9px; color: #ecdbb9; font-variant-numeric: tabular-nums; }
+@media (min-width:901px) {
+  .sandbox-playback { position: relative; }
+  #sandbox-practice { position: absolute; left: 50%; bottom: calc(100% + 9px); transform: translateX(-50%); white-space: nowrap; }
+  .sandbox-playback:has(#sandbox-trial:not([hidden])) { width: min(500px,90%); }
+  #sandbox-trial { width: 100%; padding: 10px; }
+  #sandbox-trial-readout { margin-block: 6px; }
+  #sandbox-trial button { min-height: 35px; }
+}
+@media (min-width:1240px) {
+  .sandbox-playback:not(:has(#sandbox-trial:not([hidden]))) {
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 9px;
+  }
+  #sandbox-status { grid-row: 1; grid-column: 1 / -1; }
+  #sandbox-practice {
+    position: static; transform: none; grid-row: 2; grid-column: 1;
+    gap: 2px; padding: 5px; background: #090d16ed; border: 1px solid var(--edge); border-radius: 14px;
+  }
+  #sandbox-practice button { min-height: 42px; font-size: 14px; background: transparent; border-color: transparent; }
+  #sandbox-practice #sandbox-try { background: #ecbe7b14; }
+  .sandbox-bottom-bar { grid-row: 2; grid-column: 2; }
+}
+@media (max-width:900px) {
+  #sandbox-practice { order: 1; gap: 8px; }
+  #sandbox-practice button { min-height: 44px; padding: 5px 10px; }
+  #sandbox-status { font-size: 12.5px; }
+  #sandbox-trial { padding: 8px; }
+  #sandbox-trial button { min-height: 44px; }
+}
+@media (max-width:900px) and (max-height:720px) {
+  .sandbox-stage:has(#sandbox-trial:not([hidden])) #sandbox-observation { display:none; }
+  #sandbox-trial { font-size: 12px; padding-block: 5px; }
+  #sandbox-trial-hint { margin-bottom: 4px; }
+  #sandbox-trial-readout { margin-block: 4px; }
+}
+@media (max-width:360px) {
+  #sandbox-practice button { font-size: 12px; gap: 4px; padding-inline: 7px; }
+}
+
 /* Local drafts, sharing and the reading area below the simulation. */
 .sandbox-below, .sandbox-section, .sandbox-page .site-footer { width: min(100% - 48px,1090px); margin: 30px auto; padding: 0; }
 .sandbox-page .site-footer { padding: 14px 0 24px; font-size: 13px; line-height: 1.8; }

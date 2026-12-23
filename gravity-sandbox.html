@@ -102,7 +102,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="article.css?v=2026122310">
-    <link rel="stylesheet" href="sandbox.css?v=2026122310">
+    <link rel="stylesheet" href="sandbox.css?v=2026122321">
     <script src="analytics.js?v=2026122103"></script>
     <link rel="stylesheet" href="site-language.css">
     <link rel="stylesheet" href="orbit-progress.css">
@@ -159,6 +159,29 @@
                 </div>
             </div>
             <div class="sandbox-playback">
+                <div id="sandbox-practice" translate="no">
+                    <button id="sandbox-try" type="button" aria-controls="sandbox-trial" aria-expanded="false">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-36 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M15 4h5v5"/></svg>
+                        <span>Try an orbit</span>
+                    </button>
+                    <button type="button" id="sandbox-undo" disabled>
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
+                        <span>Undo launch</span>
+                    </button>
+                </div>
+                <div id="sandbox-trial" translate="no" hidden>
+                    <p id="sandbox-trial-hint"></p>
+                    <div class="sandbox-ratios" role="group" aria-labelledby="sandbox-trial-hint">
+                        <button type="button" data-ratio="0.7" aria-pressed="false">70%</button>
+                        <button type="button" data-ratio="1" aria-pressed="true">100%</button>
+                        <button type="button" data-ratio="1.5" aria-pressed="false">150%</button>
+                    </div>
+                    <output id="sandbox-trial-readout" aria-live="polite"></output>
+                    <div class="sandbox-trial-actions">
+                        <button type="button" id="sandbox-trial-cancel">Cancel</button>
+                        <button type="button" id="sandbox-trial-launch">Launch</button>
+                    </div>
+                </div>
                 <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to preview an orbit and launch a planet.</p>
                 <div class="sandbox-bottom-bar">
                     <button id="sandbox-pause" type="button">Pause</button>
@@ -321,10 +344,10 @@
     </footer>
     <script src="site-language.js?v=2026122103"></script>
     <script src="locales/tools.js?v=2026122104"></script>
-    <script src="gravity-sandbox.js?v=2026122305"></script>
+    <script src="gravity-sandbox.js?v=2026122321"></script>
     <script src="gravity-sandbox-state.js"></script>
     <script src="sandbox-surfaces.js"></script>
     <script src="orbit-progress.js?v=2026122102"></script>
-    <script src="gravity-sandbox-ui.js?v=2026122310"></script>
+    <script src="gravity-sandbox-ui.js?v=2026122321"></script>
 </body>
 </html>
