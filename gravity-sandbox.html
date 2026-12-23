@@ -60,6 +60,14 @@
     },
     {
       "@type": "Question",
+      "name": "How does launch speed change an orbit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Choose Empty Sun and Try an orbit. Launch at 100% of the circular speed, then use Undo launch to return to the same starting point. At 70% the path is elliptical. At 150% the planet escapes. Dots on the preview are half a simulated second apart. Wider gaps mean faster motion. Other bodies can change these paths."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "How do I launch a planet?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -102,7 +110,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="article.css?v=2026122310">
-    <link rel="stylesheet" href="sandbox.css?v=2026122321">
+    <link rel="stylesheet" href="sandbox.css?v=2026122322">
     <script src="analytics.js?v=2026122103"></script>
     <link rel="stylesheet" href="site-language.css">
     <link rel="stylesheet" href="orbit-progress.css">
@@ -182,7 +190,10 @@
                         <button type="button" id="sandbox-trial-launch">Launch</button>
                     </div>
                 </div>
-                <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to preview an orbit and launch a planet.</p>
+                <div class="sandbox-feedback">
+                    <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to preview an orbit and launch a planet.</p>
+                    <button id="sandbox-keep" type="button" translate="no" hidden></button>
+                </div>
                 <div class="sandbox-bottom-bar">
                     <button id="sandbox-pause" type="button">Pause</button>
                     <button id="sandbox-speed" type="button" title="Cycle simulation speed" data-zh-title="切换模拟速度">Speed: 1×</button>
@@ -325,6 +336,10 @@
                     <p data-zh="每个天体都是质点，按经过软化的牛顿平方反比定律相互吸引。模拟采用像素和秒，G = 100，不是国际单位制下的引力常数。8 像素的软化长度使重叠时的加速度保持有限。系统每 1/120 秒用速度 Verlet 法更新运动。画出的大小不参与计算，天体可以相互穿过。">Each body is a point mass. It accelerates toward every other body by G times that body's mass, along the line between them, using a softened inverse-square law. G is 100 in pixel-and-second units, not the SI constant. A softening length of 8 pixels keeps the acceleration finite when bodies overlap. The motion uses the velocity Verlet method in steps of 1/120 second. Drawn sizes are only visual: bodies do not collide, and they can pass through each other.</p>
                 </details>
                 <details class="sandbox-faq-item">
+                    <summary><h3 data-zh="发射速度怎样改变轨道？">How does launch speed change an orbit?</h3></summary>
+                    <p data-zh="选择“仅太阳”，打开“轨道实验”。先以圆轨道速度的 100% 发射，再按“撤销发射”回到相同起点。改为 70% 时轨道呈椭圆形，150% 时行星会逃逸。预览上的点每隔半个模拟秒标记一次，间距越大，运动越快。其他天体的引力会改变轨迹。">Choose Empty Sun and Try an orbit. Launch at 100% of the circular speed, then use Undo launch to return to the same starting point. At 70% the path is elliptical. At 150% the planet escapes. Dots on the preview are half a simulated second apart. Wider gaps mean faster motion. Other bodies can change these paths.</p>
+                </details>
+                <details class="sandbox-faq-item">
                     <summary><h3 data-zh="怎样发射一颗行星？">How do I launch a planet?</h3></summary>
                     <p data-zh="用鼠标或手指按住画布并拖动。按下的位置是起点，箭头决定相对太阳的初速度，松手即可发射。暂停会停止时间，重置会恢复你选中的预设或打开的存档。可以关闭轨迹，画面始终以太阳为中心。">Click or touch the canvas and drag. The planet starts where you press. The arrow sets its initial velocity relative to the Sun. Pause stops time. Reset restores the selected preset or the snapshot you opened. Trails can be switched off. The view stays centered on the Sun.</p>
                 </details>
@@ -337,17 +352,18 @@
     </main>
     <div id="sandbox-toast" class="sandbox-toast" role="status" aria-live="polite"></div>
     <footer class="site-footer">
+        <p><span data-zh="太阳和行星贴图改编自">Sun and planet textures adapted from</span> <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). <span data-zh="贴图经过缩放和调色，海洋行星另加了云层。其余四种表面采用程序生成的地形。">Resized and recolored, with clouds added to the ocean world. Four other surfaces use generated terrain.</span></p>
         <p><span data-zh="探索行星：">Explore a planet:</span> <a href="mercury.html" data-zh="水星">Mercury</a> · <a href="venus.html" data-zh="金星">Venus</a> · <a href="earth.html" data-zh="地球">Earth</a> · <a href="mars.html" data-zh="火星">Mars</a> · <a href="jupiter.html" data-zh="木星">Jupiter</a> · <a href="saturn.html" data-zh="土星">Saturn</a> · <a href="uranus.html" data-zh="天王星">Uranus</a> · <a href="neptune.html" data-zh="海王星">Neptune</a></p>
         <p><span data-zh="星空与对比：">Sky and compare:</span> <a href="distance/" data-zh="当前距离">Distances now</a> · <a href="visible-tonight/" data-zh="今夜可见">Visible tonight</a> · <a href="moon-phase/" data-zh="月相">Moon phase</a> · <a href="gas-giants/" data-zh="巨行星">Gas giants</a> · <a href="size-comparison/" data-zh="大小对比">Size comparison</a></p>
         <p><a href="./" data-zh="三维太阳系">Solar System Simulator</a> · <a href="space-explorer-guide.html" data-zh="探索指南">Guide</a> · <a href="planet-sizes-and-distances.html" data-zh="大小与距离">Sizes &amp; distances</a> · <a href="embed.html" data-zh="嵌入">Embed</a></p>
         <p data-zh="三维太阳系是免费的科普可视化作品，并非实时星历。">3D Solar System is a free, artistic educational visualization. It is not a live ephemeris.</p>
     </footer>
     <script src="site-language.js?v=2026122103"></script>
-    <script src="locales/tools.js?v=2026122104"></script>
+    <script src="locales/tools.js?v=2026122322"></script>
     <script src="gravity-sandbox.js?v=2026122321"></script>
     <script src="gravity-sandbox-state.js"></script>
-    <script src="sandbox-surfaces.js"></script>
+    <script src="sandbox-surfaces.js?v=2026122322"></script>
     <script src="orbit-progress.js?v=2026122102"></script>
-    <script src="gravity-sandbox-ui.js?v=2026122321"></script>
+    <script src="gravity-sandbox-ui.js?v=2026122322"></script>
 </body>
 </html>

@@ -5117,7 +5117,7 @@ self.onmessage = function(e) {
         };
         let musicState = 'off', musicRequest = 0, musicStart = null;
         const wantsMusic = () => musicState === 'on' || musicState === 'waiting';
-        const musicText = key => musicLabels[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())] || musicLabels[key][0];
+        const musicText = key => musicLabels[key][['en','zh','pt','es'].indexOf(SiteLanguage.read())] || SiteLanguage.t(musicLabels[key][0]);
 
         function updateMusicButtonLabel() {
             const action = {off:'play',on:'pause',waiting:'cancel',error:'retry'}[musicState];

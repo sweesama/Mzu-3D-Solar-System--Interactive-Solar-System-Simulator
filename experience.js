@@ -732,6 +732,8 @@ const OBSERVATION_PHOTOS = Object.freeze({
 });
 
 const OBSERVATION_LABELS = Object.freeze({
+    vi: { zoom: 'Phóng to ảnh', close: 'Đóng', open: 'Ảnh qua kính thiên văn', heading: 'Ảnh quan sát chính thức', field: 'Trường nhìn', dimensions: 'Kích thước ảnh', orientation: 'Hướng ảnh', instrument: 'Thiết bị / kính thiên văn', band: 'Dải sóng / bộ lọc', credit: 'Ghi công', source: 'Nguồn chính thức ↗', license: 'CC BY 4.0', failure: 'Không tải được ảnh xem trước. Hãy mở nguồn chính thức bên dưới.' },
+    fr: { zoom: 'Agrandir l’image', close: 'Fermer', open: 'Image du télescope', heading: 'Image d’observation officielle', field: 'Champ de vision', dimensions: 'Taille de l’image', orientation: 'Orientation', instrument: 'Instrument / télescope', band: 'Bande / filtres', credit: 'Crédit', source: 'Source officielle ↗', license: 'CC BY 4.0', failure: 'Impossible de charger l’aperçu. Consultez la source officielle ci-dessous.' },
     en: { zoom: 'Enlarge image', close: 'Close', open: 'Telescope image', heading: 'Official observation image', field: 'Field of view', dimensions: 'Image size', orientation: 'Orientation', instrument: 'Instrument / telescope', band: 'Band / filters', credit: 'Credit', source: 'Official source ↗', license: 'CC BY 4.0', failure: 'The local preview could not be loaded. Use the official source below.' },
     zh: { zoom: '放大观测图', close: '关闭', open: '望远镜观测图', heading: '官方观测图', field: '视场', dimensions: '图像尺寸', orientation: '图像方向', instrument: '仪器 / 望远镜', band: '波段 / 滤镜', credit: '署名', source: '官方来源 ↗', license: 'CC BY 4.0', failure: '本地预览加载失败，请打开下方的官方来源。' },
     pt: { zoom: 'Ampliar imagem', close: 'Fechar', open: 'Imagem do telescópio', heading: 'Imagem de observação oficial', field: 'Campo de visão', dimensions: 'Tamanho da imagem', orientation: 'Orientação', instrument: 'Instrumento / telescópio', band: 'Banda / filtros', credit: 'Crédito', source: 'Fonte oficial ↗', license: 'CC BY 4.0', failure: 'A prévia local não pôde ser carregada. Use a fonte oficial abaixo.' },
@@ -767,9 +769,9 @@ function renderObservationPhoto(item, skyFields, actionsEl) {
     previousObservation?.remove();
     const observation = OBSERVATION_PHOTOS[item.id];
     if (observation) {
-        const language = ['zh', 'pt', 'es'].includes(window.UI_LANG) ? window.UI_LANG : 'en';
-        const labels = OBSERVATION_LABELS[language];
-        const localized = value => typeof value === 'string' ? value : (value[language] || value.en);
+        const language = SiteLanguage.read();
+        const labels = OBSERVATION_LABELS[language] || OBSERVATION_LABELS.en;
+        const localized = value => typeof value === 'string' ? value : (value[language] || SiteLanguage.t(value.en));
         const details = document.createElement('details');
         details.id = 'info-observation-photo';
         details.className = 'info-observation';

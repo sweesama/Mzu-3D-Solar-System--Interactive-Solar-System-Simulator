@@ -1,0 +1,958 @@
+{
+ "Enhanced colors · cloud detail": [
+  "Màu tăng cường · chi tiết mây",
+  "Couleurs renforcées · détails des nuages"
+ ],
+ "Approximate natural colors": [
+  "Màu tự nhiên gần đúng",
+  "Couleurs naturelles approximatives"
+ ],
+ "Show approximate natural colors": [
+  "Hiển thị màu tự nhiên gần đúng",
+  "Afficher les couleurs naturelles approximatives"
+ ],
+ "Show enhanced colors": [
+  "Hiển thị màu tăng cường",
+  "Afficher les couleurs renforcées"
+ ],
+ "Visible light · illustration": [
+  "Ánh sáng khả kiến · minh họa",
+  "Lumière visible · illustration"
+ ],
+ "Extreme UV · 304 Å · simulated colors": [
+  "Tử ngoại cực mạnh · 304 Å · màu mô phỏng",
+  "UV extrême · 304 Å · couleurs simulées"
+ ],
+ "Show visible light": [
+  "Hiển thị ánh sáng khả kiến",
+  "Afficher la lumière visible"
+ ],
+ "Show extreme UV": [
+  "Hiển thị tia UV cực mạnh",
+  "Afficher l’UV extrême"
+ ],
+ "Illustrated surface. Some details are reconstructed.": [
+  "Bề mặt minh họa. Một số chi tiết được dựng lại.",
+  "Surface illustrée. Certains détails sont reconstitués."
+ ],
+ "Illustrative orbit. The Moon’s position and phase do not follow the calendar.": [
+  "Quỹ đạo minh họa. Vị trí và pha của Mặt Trăng không theo lịch.",
+  "Orbite illustrative. La position et la phase de la Lune ne suivent pas le calendrier."
+ ],
+ "Example orbit. The comet’s position is illustrative.": [
+  "Quỹ đạo ví dụ. Vị trí sao chổi chỉ mang tính minh họa.",
+  "Orbite d’exemple. La position de la comète est illustrative."
+ ],
+ "This interactive visualization requires JavaScript and WebGL.": [
+  "Hình ảnh tương tác này cần JavaScript và WebGL.",
+  "Cette visualisation interactive nécessite JavaScript et WebGL."
+ ],
+ "Read the guide without 3D": [
+  "Đọc hướng dẫn không cần 3D",
+  "Lire le guide sans 3D"
+ ],
+ "Classroom activities": [
+  "Hoạt động trên lớp",
+  "Activités en classe"
+ ],
+ "Planets by city": [
+  "Các hành tinh theo thành phố",
+  "Planètes par ville"
+ ],
+ "More ways to explore": [
+  "Thêm cách khám phá",
+  "Plus de façons d’explorer"
+ ],
+ "Today’s sky": [
+  "Bầu trời hôm nay",
+  "Ciel du jour"
+ ],
+ "Daily mission": [
+  "Nhiệm vụ hằng ngày",
+  "Mission du jour"
+ ],
+ "Cosmic journey": [
+  "Hành trình vũ trụ",
+  "Voyage cosmique"
+ ],
+ "What if the Sun disappeared?": [
+  "Điều gì xảy ra nếu Mặt Trời biến mất?",
+  "Et si le Soleil disparaissait ?"
+ ],
+ "Cratered plain beside a huge Sun": [
+  "Đồng bằng đầy miệng hố cạnh Mặt Trời khổng lồ",
+  "Plaine cratérisée près d’un Soleil immense"
+ ],
+ "Drift through dark tilted rings": [
+  "Trôi qua những vành đai nghiêng tối",
+  "Dérivez à travers des anneaux inclinés et sombres"
+ ],
+ "Solar System Simulator: Interactive 3D Model": [
+  "Mô phỏng Hệ Mặt Trời: Mô hình 3D tương tác",
+  "Simulateur du Système solaire : modèle 3D interactif"
+ ],
+ "3D Solar System": [
+  "Hệ Mặt Trời 3D",
+  "Système solaire 3D"
+ ],
+ "Preparing the Solar System…": [
+  "Đang chuẩn bị Hệ Mặt Trời…",
+  "Préparation du Système solaire…"
+ ],
+ "Still waiting? Try reloading (Ctrl+F5 on Windows) or open a page that works without WebGL.": [
+  "Vẫn đang chờ? Hãy tải lại (Ctrl+F5 trên Windows) hoặc mở trang không cần WebGL.",
+  "Toujours en attente ? Rechargez la page (Ctrl+F5 sous Windows) ou ouvrez une page compatible sans WebGL."
+ ],
+ "Retry": [
+  "Thử lại",
+  "Réessayer"
+ ],
+ "Open 2D sandbox": [
+  "Mở sandbox 2D",
+  "Ouvrir le bac à sable 2D"
+ ],
+ "Read the guide": [
+  "Đọc hướng dẫn",
+  "Lire le guide"
+ ],
+ "Solar System guide": [
+  "Hướng dẫn Hệ Mặt Trời",
+  "Guide du Système solaire"
+ ],
+ "Search planets, moons and stars": [
+  "Tìm hành tinh, mặt trăng và sao",
+  "Rechercher des planètes, lunes et étoiles"
+ ],
+ "Search Solar System, stars, and constellations": [
+  "Tìm Hệ Mặt Trời, sao và chòm sao",
+  "Rechercher le Système solaire, des étoiles et des constellations"
+ ],
+ "Clear search": [
+  "Xóa tìm kiếm",
+  "Effacer la recherche"
+ ],
+ "Search matches": [
+  "Kết quả tìm kiếm",
+  "Résultats de recherche"
+ ],
+ "Hide guide": [
+  "Ẩn hướng dẫn",
+  "Masquer le guide"
+ ],
+ "Free · online · no sign-up": [
+  "Miễn phí · trực tuyến · không cần đăng ký",
+  "Gratuit · en ligne · sans inscription"
+ ],
+ "Drag to rotate, scroll or pinch to zoom. Select a world to see its size, orbit and destinations.": [
+  "Kéo để xoay, cuộn hoặc chụm để thu phóng. Chọn một thiên thể để xem kích thước, quỹ đạo và các điểm đến.",
+  "Faites glisser pour faire pivoter, faites défiler ou pincez pour zoomer. Sélectionnez un astre pour voir sa taille, son orbite et ses destinations."
+ ],
+ "Scale and time are compressed by default. Open Calendar for planet positions by date.": [
+  "Mặc định, tỷ lệ và thời gian được nén. Mở Lịch để xem vị trí hành tinh theo ngày.",
+  "Par défaut, l’échelle et le temps sont compressés. Ouvrez le calendrier pour voir les positions planétaires selon la date."
+ ],
+ "Explore more": [
+  "Khám phá thêm",
+  "Explorer davantage"
+ ],
+ "Calendar": [
+  "Lịch",
+  "Calendrier"
+ ],
+ "Voyage": [
+  "Hành trình",
+  "Voyage"
+ ],
+ "Science lab": [
+  "Phòng thí nghiệm khoa học",
+  "Laboratoire scientifique"
+ ],
+ "Passport": [
+  "Hộ chiếu",
+  "Passeport"
+ ],
+ "Explorer actions": [
+  "Tác vụ khám phá",
+  "Actions de l’explorateur"
+ ],
+ "Start planet tour": [
+  "Bắt đầu tham quan các hành tinh",
+  "Commencer la visite des planètes"
+ ],
+ "Share view": [
+  "Chia sẻ góc nhìn",
+  "Partager la vue"
+ ],
+ "Save image": [
+  "Lưu ảnh",
+  "Enregistrer l’image"
+ ],
+ "Copy embed": [
+  "Sao chép mã nhúng",
+  "Copier le code d’intégration"
+ ],
+ "First-person expeditions": [
+  "Chuyến thám hiểm góc nhìn thứ nhất",
+  "Expéditions à la première personne"
+ ],
+ "Walk on rocky worlds, dive into clouds or fly through rings and storms.": [
+  "Đi bộ trên các thế giới đá, lặn vào mây hoặc bay qua các vành đai và bão.",
+  "Marchez sur des mondes rocheux, plongez dans les nuages ou traversez les anneaux et les tempêtes."
+ ],
+ "Walk on the Moon": [
+  "Đi bộ trên Mặt Trăng",
+  "Marcher sur la Lune"
+ ],
+ "Surface walk": [
+  "Đi bộ trên bề mặt",
+  "Marche à la surface"
+ ],
+ "Walk on Mars": [
+  "Đi bộ trên Sao Hỏa",
+  "Marcher sur Mars"
+ ],
+ "Walk on Venus": [
+  "Đi bộ trên Sao Kim",
+  "Marcher sur Vénus"
+ ],
+ "Walk on Mercury": [
+  "Đi bộ trên Sao Thủy",
+  "Marcher sur Mercure"
+ ],
+ "Descend into Jupiter": [
+  "Hạ xuống Sao Mộc",
+  "Descendre dans Jupiter"
+ ],
+ "Cloud descent": [
+  "Hạ xuống qua mây",
+  "Descente dans les nuages"
+ ],
+ "Fly Saturn’s rings": [
+  "Bay qua vành đai Sao Thổ",
+  "Survoler les anneaux de Saturne"
+ ],
+ "Ring cruise": [
+  "Du ngoạn vành đai",
+  "Croisière dans les anneaux"
+ ],
+ "Fly Uranus’s rings": [
+  "Bay qua vành đai Sao Thiên Vương",
+  "Survoler les anneaux d’Uranus"
+ ],
+ "Dark-ring flight": [
+  "Chuyến bay qua vành đai tối",
+  "Vol dans les anneaux sombres"
+ ],
+ "Fly Neptune’s storms": [
+  "Bay qua bão trên Sao Hải Vương",
+  "Survoler les tempêtes de Neptune"
+ ],
+ "Storm flight": [
+  "Chuyến bay qua bão",
+  "Vol dans la tempête"
+ ],
+ "Explore a planet": [
+  "Khám phá một hành tinh",
+  "Explorer une planète"
+ ],
+ "Mercury": [
+  "Sao Thủy",
+  "Mercure"
+ ],
+ "Venus": [
+  "Sao Kim",
+  "Vénus"
+ ],
+ "Earth": [
+  "Trái Đất",
+  "Terre"
+ ],
+ "Mars": [
+  "Sao Hỏa",
+  "Mars"
+ ],
+ "Jupiter": [
+  "Sao Mộc",
+  "Jupiter"
+ ],
+ "Saturn": [
+  "Sao Thổ",
+  "Saturne"
+ ],
+ "Uranus": [
+  "Sao Thiên Vương",
+  "Uranus"
+ ],
+ "Neptune": [
+  "Sao Hải Vương",
+  "Neptune"
+ ],
+ "Look into deep space": [
+  "Nhìn vào không gian sâu",
+  "Observer l’espace profond"
+ ],
+ "Featured stars and constellations": [
+  "Các sao và chòm sao nổi bật",
+  "Étoiles et constellations à la une"
+ ],
+ "Proxima Centauri": [
+  "Proxima Centauri",
+  "Proxima Centauri"
+ ],
+ "Sirius": [
+  "Sirius",
+  "Sirius"
+ ],
+ "Betelgeuse": [
+  "Betelgeuse",
+  "Bételgeuse"
+ ],
+ "Big Dipper": [
+  "Gấu Lớn",
+  "Grande Ourse"
+ ],
+ "Orion": [
+  "Lạp Hộ",
+  "Orion"
+ ],
+ "Polaris": [
+  "Sao Bắc Cực",
+  "Polaris"
+ ],
+ "Galactic Center": [
+  "Tâm Ngân Hà",
+  "Centre galactique"
+ ],
+ "Andromeda (M31)": [
+  "Tiên Nữ (M31)",
+  "Andromède (M31)"
+ ],
+ "Triangulum (M33)": [
+  "Tam Giác (M33)",
+  "Triangle (M33)"
+ ],
+ "Also in the browser": [
+  "Cũng có trên trình duyệt",
+  "Également dans le navigateur"
+ ],
+ "Gravity sandbox": [
+  "Sandbox trọng lực",
+  "Bac à sable gravitationnel"
+ ],
+ "Distances now": [
+  "Khoảng cách hiện tại",
+  "Distances actuelles"
+ ],
+ "Visible tonight": [
+  "Có thể thấy tối nay",
+  "Visible ce soir"
+ ],
+ "Moon phase": [
+  "Pha Mặt Trăng",
+  "Phase de la Lune"
+ ],
+ "Gas giants": [
+  "Các hành tinh khí khổng lồ",
+  "Géantes gazeuses"
+ ],
+ "Size comparison": [
+  "So sánh kích thước",
+  "Comparaison des tailles"
+ ],
+ "Simulator guide and FAQ": [
+  "Hướng dẫn và FAQ của trình mô phỏng",
+  "Guide et FAQ du simulateur"
+ ],
+ "About this simulator & controls": [
+  "Về trình mô phỏng và các điều khiển",
+  "À propos du simulateur et des commandes"
+ ],
+ "Free online, with no download": [
+  "Miễn phí trực tuyến, không cần tải xuống",
+  "Gratuit en ligne, sans téléchargement"
+ ],
+ "This free interactive 3D solar system runs in a WebGL browser on a desktop, phone or tablet, with no download and no sign-up.": [
+  "Mô phỏng Hệ Mặt Trời 3D tương tác miễn phí này chạy trên trình duyệt WebGL trên máy tính, điện thoại hoặc máy tính bảng, không cần tải xuống hay đăng ký.",
+  "Ce système solaire 3D interactif et gratuit fonctionne dans un navigateur WebGL sur ordinateur, téléphone ou tablette, sans téléchargement ni inscription."
+ ],
+ "Where to start": [
+  "Bắt đầu từ đâu",
+  "Par où commencer"
+ ],
+ "Select a planet, moon or dwarf planet for its radius and orbit. Numbered rocks in the main belt are simulated.": [
+  "Chọn một hành tinh, mặt trăng hoặc hành tinh lùn để xem bán kính và quỹ đạo của nó. Các tiểu hành tinh được đánh số trong vành đai chính được mô phỏng.",
+  "Sélectionnez une planète, une lune ou une planète naine pour voir son rayon et son orbite. Les astéroïdes numérotés de la ceinture principale sont simulés."
+ ],
+ "Use Scale to compare real distances and sizes. Speed lets you accelerate orbital motion. On smaller screens, both menus are in Settings.": [
+  "Dùng Tỷ lệ để so sánh khoảng cách và kích thước thật. Tốc độ cho phép tăng tốc chuyển động quỹ đạo. Trên màn hình nhỏ, cả hai menu nằm trong Cài đặt.",
+  "Utilisez Échelle pour comparer les distances et les tailles réelles. Vitesse accélère le mouvement orbital. Sur les petits écrans, les deux menus se trouvent dans Réglages."
+ ],
+ "Calendar accepts UTC dates from year 1 to 3000. Scrub within a year or play time forward and backward. Heliocentric planet positions are approximate and intended for education.": [
+  "Lịch chấp nhận ngày UTC từ năm 1 đến 3000. Kéo trong một năm hoặc phát thời gian tiến và lùi. Vị trí hành tinh theo nhật tâm là gần đúng và dành cho giáo dục.",
+  "Le calendrier accepte les dates UTC des années 1 à 3000. Parcourez une année ou faites avancer et reculer le temps. Les positions héliocentriques sont approximatives et destinées à l’enseignement."
+ ],
+ "Take a voyage from Earth to Saturn. Route length sums straight-line distances at departure, including a simulated belt stop. Time left is playback time.": [
+  "Thực hiện hành trình từ Trái Đất đến Sao Thổ. Độ dài tuyến đường cộng các khoảng cách đường thẳng tại thời điểm khởi hành, bao gồm một điểm dừng mô phỏng trong vành đai. Thời gian còn lại là thời gian phát.",
+  "Voyagez de la Terre à Saturne. La longueur de l’itinéraire additionne les distances en ligne droite au départ, avec une escale simulée dans la ceinture. Le temps restant correspond à la durée de lecture."
+ ],
+ "Passport and postcards": [
+  "Hộ chiếu và bưu thiếp",
+  "Passeport et cartes postales"
+ ],
+ "Controls and sharing": [
+  "Điều khiển và chia sẻ",
+  "Commandes et partage"
+ ],
+ "Drag to orbit, scroll or pinch to zoom. Press G for the guide, H for a clean view or O for the overview. After selecting an object, go back to the previous target or stop following it.": [
+  "Kéo để xoay quỹ đạo, cuộn hoặc chụm để thu phóng. Nhấn G để mở hướng dẫn, H để xem sạch hoặc O để mở tổng quan. Sau khi chọn một vật thể, quay lại mục tiêu trước đó hoặc dừng theo dõi.",
+  "Faites glisser pour orbiter, faites défiler ou pincez pour zoomer. Appuyez sur G pour le guide, H pour une vue épurée ou O pour l’aperçu. Après avoir sélectionné un objet, revenez à la cible précédente ou arrêtez de le suivre."
+ ],
+ "Read the full guide": [
+  "Đọc toàn bộ hướng dẫn",
+  "Lire le guide complet"
+ ],
+ "Embed the explorer": [
+  "Nhúng trình khám phá",
+  "Intégrer l’explorateur"
+ ],
+ "Try a Saturn link": [
+  "Thử liên kết Sao Thổ",
+  "Essayer un lien vers Saturne"
+ ],
+ "Distances, tonight’s sky and sizes": [
+  "Khoảng cách, bầu trời tối nay và kích thước",
+  "Distances, ciel de ce soir et tailles"
+ ],
+ "How far away are the planets right now?": [
+  "Các hành tinh hiện cách xa bao nhiêu?",
+  "À quelle distance sont les planètes actuellement ?"
+ ],
+ "Planets visible tonight": [
+  "Các hành tinh có thể thấy tối nay",
+  "Planètes visibles ce soir"
+ ],
+ "Moon phase tonight": [
+  "Pha Mặt Trăng tối nay",
+  "Phase de la Lune ce soir"
+ ],
+ "Jupiter, Saturn, Uranus and Neptune": [
+  "Sao Mộc, Sao Thổ, Sao Thiên Vương và Sao Hải Vương",
+  "Jupiter, Saturne, Uranus et Neptune"
+ ],
+ "Which planet is bigger?": [
+  "Hành tinh nào lớn hơn?",
+  "Quelle planète est la plus grande ?"
+ ],
+ "Planet sizes and distances": [
+  "Kích thước và khoảng cách hành tinh",
+  "Tailles et distances des planètes"
+ ],
+ "Frequently asked questions (9)": [
+  "Câu hỏi thường gặp (9)",
+  "Foire aux questions (9)"
+ ],
+ "What is a solar system simulator?": [
+  "Trình mô phỏng hệ Mặt Trời là gì?",
+  "Qu’est-ce qu’un simulateur du système solaire ?"
+ ],
+ "An interactive model lets you move around the Sun and planets. In this free 3D solar system you can orbit the camera, select a world, change scale and speed, follow a short tour and open first-person expeditions. The model is designed for education.": [
+  "Mô hình tương tác cho phép bạn di chuyển quanh Mặt Trời và các hành tinh. Trong Hệ Mặt Trời 3D miễn phí này, bạn có thể xoay camera, chọn một thế giới, thay đổi tỷ lệ và tốc độ, theo một chuyến tham quan ngắn và mở các chuyến thám hiểm góc nhìn thứ nhất. Mô hình được thiết kế cho giáo dục.",
+  "Un modèle interactif vous permet de vous déplacer autour du Soleil et des planètes. Dans ce système solaire 3D gratuit, vous pouvez faire orbiter la caméra, sélectionner un monde, modifier l’échelle et la vitesse, suivre une courte visite et ouvrir des expéditions à la première personne. Le modèle est conçu à des fins éducatives."
+ ],
+ "Is this Solar System Simulator free?": [
+  "Trình mô phỏng Hệ Mặt Trời này có miễn phí không?",
+  "Ce simulateur du Système solaire est-il gratuit ?"
+ ],
+ "Yes. It runs online in your browser and is free. There is no download, no sign-up, no account and no plug-in. You need a current browser with WebGL, on a desktop, phone or tablet.": [
+  "Có. Nó chạy trực tuyến trên trình duyệt và miễn phí. Không cần tải xuống, đăng ký, tài khoản hay plugin. Bạn cần trình duyệt hiện đại có WebGL trên máy tính, điện thoại hoặc máy tính bảng.",
+  "Oui. Il fonctionne en ligne dans votre navigateur et il est gratuit. Aucun téléchargement, inscription, compte ni plug-in n’est nécessaire. Il faut un navigateur récent compatible WebGL sur ordinateur, téléphone ou tablette."
+ ],
+ "Can I see planet positions on a specific date?": [
+  "Tôi có thể xem vị trí hành tinh vào một ngày cụ thể không?",
+  "Puis-je voir la position des planètes à une date précise ?"
+ ],
+ "Yes. Open Calendar and choose a UTC date or press Now. Your browser estimates the eight planets’ positions using JPL approximate orbital elements. Moons, rotation and other bodies are illustrative. The default artistic mode runs independently of the calendar.": [
+  "Có. Mở Lịch và chọn ngày UTC hoặc nhấn Bây giờ. Trình duyệt ước tính vị trí của tám hành tinh bằng các phần tử quỹ đạo gần đúng của JPL. Mặt Trăng, chuyển động quay và các thiên thể khác chỉ mang tính minh họa. Chế độ nghệ thuật mặc định hoạt động độc lập với lịch.",
+  "Oui. Ouvrez le calendrier, choisissez une date UTC ou appuyez sur Maintenant. Le navigateur estime la position des huit planètes à l’aide d’éléments orbitaux approximatifs du JPL. Les lunes, la rotation et les autres corps sont illustratifs. Le mode artistique par défaut fonctionne indépendamment du calendrier."
+ ],
+ "Is this 3D solar system to scale?": [
+  "Hệ Mặt Trời 3D này có đúng tỷ lệ không?",
+  "Ce système solaire 3D est-il à l’échelle ?"
+ ],
+ "The default view compresses distances and sizes for visibility. Choose Real distances, Real sizes or True scale in the Scale menu to compare proportions. Speed can use orbital and rotation periods.": [
+  "Chế độ xem mặc định nén khoảng cách và kích thước để dễ quan sát. Chọn Khoảng cách thật, Kích thước thật hoặc Tỷ lệ thật trong menu Tỷ lệ để so sánh tỷ lệ. Tốc độ có thể sử dụng chu kỳ quỹ đạo và chu kỳ quay.",
+  "La vue par défaut compresse les distances et les tailles pour faciliter la visibilité. Choisissez Distances réelles, Tailles réelles ou Échelle réelle dans le menu Échelle pour comparer les proportions. La vitesse peut utiliser les périodes orbitales et de rotation."
+ ],
+ "Does it work on phones and tablets?": [
+  "Nó có hoạt động trên điện thoại và máy tính bảng không?",
+  "Fonctionne-t-il sur les téléphones et les tablettes ?"
+ ],
+ "Yes. Drag with one finger to orbit, pinch to zoom and tap a planet to select it. On older devices, set Quality to Low or leave it on Auto, which lowers the detail if the frame rate drops.": [
+  "Có. Kéo bằng một ngón tay để xoay quỹ đạo, chụm để thu phóng và chạm vào hành tinh để chọn. Trên thiết bị cũ, đặt Chất lượng ở mức Thấp hoặc để Tự động; chế độ này sẽ giảm chi tiết nếu tốc độ khung hình giảm.",
+  "Oui. Faites glisser avec un doigt pour orbiter, pincez pour zoomer et touchez une planète pour la sélectionner. Sur les appareils anciens, réglez la Qualité sur Faible ou laissez-la sur Auto : le niveau de détail diminuera si la fréquence d’images baisse."
+ ],
+ "Can I explore the surface of other planets?": [
+  "Tôi có thể khám phá bề mặt các hành tinh khác không?",
+  "Puis-je explorer la surface d’autres planètes ?"
+ ],
+ "Yes. The first-person expeditions let you walk on the Moon, Mars, Venus and Mercury, sink into Jupiter's clouds, and fly through the rings of Saturn and Uranus and the storms of Neptune.": [
+  "Có. Các chuyến thám hiểm góc nhìn thứ nhất cho phép bạn đi bộ trên Mặt Trăng, Sao Hỏa, Sao Kim và Sao Thủy, lặn vào mây Sao Mộc, bay qua các vành đai Sao Thổ và Sao Thiên Vương, cũng như các cơn bão trên Sao Hải Vương.",
+  "Oui. Les expéditions à la première personne vous permettent de marcher sur la Lune, Mars, Vénus et Mercure, de plonger dans les nuages de Jupiter, et de traverser les anneaux de Saturne et d’Uranus ainsi que les tempêtes de Neptune."
+ ],
+ "Can I use it in a classroom or embed it on my website?": [
+  "Tôi có thể dùng trong lớp học hoặc nhúng vào website không?",
+  "Puis-je l’utiliser en classe ou l’intégrer à mon site ?"
+ ],
+ "Yes. Share view creates a link to your target and includes the selected instant in calendar mode. Copy embed provides an iframe for a class page or blog.": [
+  "Có. Chia sẻ góc nhìn tạo liên kết đến mục tiêu của bạn và bao gồm thời điểm đã chọn trong chế độ lịch. Sao chép mã nhúng cung cấp iframe cho trang lớp học hoặc blog.",
+  "Oui. Partager la vue crée un lien vers votre cible et inclut l’instant sélectionné en mode calendrier. Copier le code d’intégration fournit un iframe pour une page de classe ou un blog."
+ ],
+ "What does this solar system 3D simulator include?": [
+  "Trình mô phỏng hệ Mặt Trời 3D này có những gì?",
+  "Que comprend ce simulateur 3D du système solaire ?"
+ ],
+ "Explore the Sun, eight planets, many moons and dwarf planets, the asteroid belt and the Kuiper belt. Change scale, check planet positions on a date, take a tour or a voyage, or open a first-person expedition.": [
+  "Khám phá Mặt Trời, tám hành tinh, nhiều mặt trăng và hành tinh lùn, vành đai tiểu hành tinh và vành đai Kuiper. Thay đổi tỷ lệ, kiểm tra vị trí hành tinh theo ngày, tham quan hoặc thực hiện hành trình, hoặc mở chuyến thám hiểm góc nhìn thứ nhất.",
+  "Explorez le Soleil, les huit planètes, de nombreuses lunes et planètes naines, la ceinture d’astéroïdes et la ceinture de Kuiper. Modifiez l’échelle, vérifiez les positions planétaires à une date donnée, faites une visite ou un voyage, ou ouvrez une expédition à la première personne."
+ ],
+ "Is there a solar system sandbox or gravity game?": [
+  "Có sandbox hệ Mặt Trời hoặc trò chơi trọng lực không?",
+  "Existe-t-il un bac à sable du système solaire ou un jeu de gravité ?"
+ ],
+ "Yes. The free Gravity Sandbox lets you drag to launch bodies and watch planar motion under softened Newtonian gravity. Save multiple systems or tilt the view. There is no score or registration.": [
+  "Có. Gravity Sandbox miễn phí cho phép bạn kéo để phóng các thiên thể và quan sát chuyển động phẳng dưới lực hấp dẫn Newton đã làm mềm. Lưu nhiều hệ thống hoặc nghiêng góc nhìn. Không có điểm số hay đăng ký.",
+  "Oui. Le Gravity Sandbox gratuit vous permet de faire glisser pour lancer des corps et d’observer un mouvement plan sous une gravité newtonienne adoucie. Enregistrez plusieurs systèmes ou inclinez la vue. Aucun score ni inscription."
+ ],
+ "NASA Planetary Fact Sheet": [
+  "Tờ thông tin hành tinh NASA",
+  "Fiche d’information planétaire de la NASA"
+ ],
+ "JPL planet positions": [
+  "Vị trí hành tinh JPL",
+  "Positions planétaires du JPL"
+ ],
+ "Satellite radii": [
+  "Bán kính vệ tinh",
+  "Rayons des satellites"
+ ],
+ "Satellite orbits": [
+  "Quỹ đạo vệ tinh",
+  "Orbites des satellites"
+ ],
+ "Tip: click any visible object for its radius and orbital data. Press": [
+  "Mẹo: nhấp vào bất kỳ vật thể đang hiển thị nào để xem bán kính và dữ liệu quỹ đạo. Nhấn",
+  "Astuce : cliquez sur n’importe quel objet visible pour afficher son rayon et ses données orbitales. Appuyez sur"
+ ],
+ "G": [
+  "G",
+  "G"
+ ],
+ "to show or hide this guide.": [
+  "để hiện hoặc ẩn hướng dẫn này.",
+  "pour afficher ou masquer ce guide."
+ ],
+ "Explore & learn": [
+  "Khám phá & tìm hiểu",
+  "Explorer et apprendre"
+ ],
+ "Search planets and stars": [
+  "Tìm hành tinh và sao",
+  "Rechercher des planètes et des étoiles"
+ ],
+ "⌕ Search": [
+  "⌕ Tìm kiếm",
+  "⌕ Rechercher"
+ ],
+ "Camera and date": [
+  "Camera và ngày",
+  "Caméra et date"
+ ],
+ "Previous target": [
+  "Mục tiêu trước",
+  "Cible précédente"
+ ],
+ "Return to the full Solar System (O)": [
+  "Quay lại toàn bộ Hệ Mặt Trời (O)",
+  "Revenir au Système solaire complet (O)"
+ ],
+ "Overview": [
+  "Tổng quan",
+  "Vue d’ensemble"
+ ],
+ "Unfollow": [
+  "Bỏ theo dõi",
+  "Ne plus suivre"
+ ],
+ "Planet calendar": [
+  "Lịch hành tinh",
+  "Calendrier planétaire"
+ ],
+ "Close calendar": [
+  "Đóng lịch",
+  "Fermer le calendrier"
+ ],
+ "UTC": [
+  "UTC",
+  "UTC"
+ ],
+ "Date and time in UTC": [
+  "Ngày và giờ theo UTC",
+  "Date et heure UTC"
+ ],
+ "Now": [
+  "Bây giờ",
+  "Maintenant"
+ ],
+ "Move through this year": [
+  "Di chuyển trong năm nay",
+  "Parcourir cette année"
+ ],
+ "Play backward": [
+  "Phát lùi",
+  "Lire en arrière"
+ ],
+ "Pause": [
+  "Tạm dừng",
+  "Pause"
+ ],
+ "Play forward": [
+  "Phát tiến",
+  "Lire en avant"
+ ],
+ "Calendar speed": [
+  "Tốc độ lịch",
+  "Vitesse du calendrier"
+ ],
+ "1 hour/s": [
+  "1 giờ/giây",
+  "1 heure/s"
+ ],
+ "1 day/s": [
+  "1 ngày/giây",
+  "1 jour/s"
+ ],
+ "7 days/s": [
+  "7 ngày/giây",
+  "7 jours/s"
+ ],
+ "30 days/s": [
+  "30 ngày/giây",
+  "30 jours/s"
+ ],
+ "1 year/s": [
+  "1 năm/giây",
+  "1 an/s"
+ ],
+ "JPL": [
+  "JPL",
+  "JPL"
+ ],
+ "approximate orbits · Only the eight planets follow the date. Moons, rotation and other bodies are illustrative.": [
+  "quỹ đạo gần đúng · Chỉ tám hành tinh tuân theo ngày. Mặt Trăng, chuyển động quay và các thiên thể khác chỉ mang tính minh họa.",
+  "orbites approximatives · Seules les huit planètes suivent la date. Les lunes, la rotation et les autres corps sont illustratifs."
+ ],
+ "Exit calendar": [
+  "Thoát lịch",
+  "Quitter le calendrier"
+ ],
+ "Share instant": [
+  "Chia sẻ thời điểm",
+  "Partager l’instant"
+ ],
+ "Earth → Saturn · Simulated voyage": [
+  "Trái Đất → Sao Thổ · Hành trình mô phỏng",
+  "Terre → Saturne · Voyage simulé"
+ ],
+ "Exit voyage": [
+  "Thoát hành trình",
+  "Quitter le voyage"
+ ],
+ "Voyage progress": [
+  "Tiến trình hành trình",
+  "Progression du voyage"
+ ],
+ "Previous stop": [
+  "Điểm dừng trước",
+  "Arrêt précédent"
+ ],
+ "Next stop": [
+  "Điểm dừng tiếp theo",
+  "Arrêt suivant"
+ ],
+ "Playback speed": [
+  "Tốc độ phát",
+  "Vitesse de lecture"
+ ],
+ "Voice": [
+  "Giọng nói",
+  "Voix"
+ ],
+ "Open full explorer ↗": [
+  "Mở trình khám phá đầy đủ ↗",
+  "Ouvrir l’explorateur complet ↗"
+ ],
+ "Selected object details": [
+  "Chi tiết vật thể đã chọn",
+  "Détails de l’objet sélectionné"
+ ],
+ "Close object details": [
+  "Đóng chi tiết vật thể",
+  "Fermer les détails de l’objet"
+ ],
+ "Less": [
+  "Thu gọn",
+  "Moins"
+ ],
+ "Celestial object": [
+  "Thiên thể",
+  "Corps céleste"
+ ],
+ "Mean radius (km):": [
+  "Bán kính trung bình (km):",
+  "Rayon moyen (km) :"
+ ],
+ "Radius (Earth=1):": [
+  "Bán kính (Trái Đất=1):",
+  "Rayon (Terre = 1) :"
+ ],
+ "Orbital semi-major axis (AU):": [
+  "Bán trục lớn quỹ đạo (AU):",
+  "Demi-grand axe orbital (UA) :"
+ ],
+ "Orbit (visual units):": [
+  "Quỹ đạo (đơn vị hiển thị):",
+  "Orbite (unités visuelles) :"
+ ],
+ "Orbital eccentricity:": [
+  "Độ lệch tâm quỹ đạo:",
+  "Excentricité orbitale :"
+ ],
+ "Light travel comparison": [
+  "So sánh thời gian truyền ánh sáng",
+  "Comparaison du trajet de la lumière"
+ ],
+ "Sun · 1×": [
+  "Mặt Trời · 1×",
+  "Soleil · 1×"
+ ],
+ "Your browser does not support the audio element.": [
+  "Trình duyệt của bạn không hỗ trợ phần tử âm thanh.",
+  "Votre navigateur ne prend pas en charge l’élément audio."
+ ],
+ "Scene controls": [
+  "Điều khiển cảnh",
+  "Commandes de la scène"
+ ],
+ "Real speed uses orbital and rotation periods. Very fast motion is slowed for visibility.": [
+  "Tốc độ thật sử dụng chu kỳ quỹ đạo và chu kỳ quay. Chuyển động quá nhanh được làm chậm để dễ quan sát.",
+  "La vitesse réelle utilise les périodes orbitales et de rotation. Les mouvements très rapides sont ralentis pour rester visibles."
+ ],
+ "Speed": [
+  "Tốc độ",
+  "Vitesse"
+ ],
+ "Artistic": [
+  "Nghệ thuật",
+  "Artistique"
+ ],
+ "Real · 1 hour/s": [
+  "Thật · 1 giờ/giây",
+  "Réel · 1 heure/s"
+ ],
+ "Real · 1 day/s": [
+  "Thật · 1 ngày/giây",
+  "Réel · 1 jour/s"
+ ],
+ "Real · 1 week/s": [
+  "Thật · 1 tuần/giây",
+  "Réel · 1 semaine/s"
+ ],
+ "Real · 1 month/s": [
+  "Thật · 1 tháng/giây",
+  "Réel · 1 mois/s"
+ ],
+ "Real · 1 year/s": [
+  "Thật · 1 năm/giây",
+  "Réel · 1 an/s"
+ ],
+ "Real distances place planets at their true relative distances. Real sizes shrink the Sun, planets and moons to their true relative sizes. True scale combines both.": [
+  "Khoảng cách thật đặt các hành tinh ở đúng khoảng cách tương đối. Kích thước thật thu nhỏ Mặt Trời, các hành tinh và mặt trăng về kích thước tương đối thực. Tỷ lệ thật kết hợp cả hai.",
+  "Les distances réelles placent les planètes selon leurs distances relatives véritables. Les tailles réelles réduisent le Soleil, les planètes et les lunes à leurs tailles relatives véritables. L’échelle réelle combine les deux."
+ ],
+ "Scale": [
+  "Tỷ lệ",
+  "Échelle"
+ ],
+ "Real distances": [
+  "Khoảng cách thật",
+  "Distances réelles"
+ ],
+ "Real sizes": [
+  "Kích thước thật",
+  "Tailles réelles"
+ ],
+ "True scale": [
+  "Tỷ lệ thật",
+  "Échelle réelle"
+ ],
+ "Toggle interactive star identification and constellation lines (C)": [
+  "Bật/tắt nhận dạng sao tương tác và các đường chòm sao (C)",
+  "Activer/désactiver l’identification interactive des étoiles et les lignes des constellations (C)"
+ ],
+ "Star map": [
+  "Bản đồ sao",
+  "Carte du ciel"
+ ],
+ "Settings · Speed, scale and display": [
+  "Cài đặt · Tốc độ, tỷ lệ và hiển thị",
+  "Réglages · Vitesse, échelle et affichage"
+ ],
+ "Display and sky settings": [
+  "Cài đặt hiển thị và bầu trời",
+  "Réglages de l’affichage et du ciel"
+ ],
+ "Display, audio, and sky settings": [
+  "Cài đặt hiển thị, âm thanh và bầu trời",
+  "Réglages de l’affichage, du son et du ciel"
+ ],
+ "Settings": [
+  "Cài đặt",
+  "Réglages"
+ ],
+ "Display and audio settings": [
+  "Cài đặt hiển thị và âm thanh",
+  "Réglages de l’affichage et du son"
+ ],
+ "Quality": [
+  "Chất lượng",
+  "Qualité"
+ ],
+ "Auto": [
+  "Tự động",
+  "Auto"
+ ],
+ "High": [
+  "Cao",
+  "Élevée"
+ ],
+ "Balanced": [
+  "Cân bằng",
+  "Équilibrée"
+ ],
+ "Low": [
+  "Thấp",
+  "Faible"
+ ],
+ "Choose whether Star map shows nearby constellations or all 88 IAU constellations.": [
+  "Chọn xem Bản đồ sao hiển thị các chòm sao lân cận hay toàn bộ 88 chòm sao IAU.",
+  "Choisissez si la Carte du ciel affiche les constellations voisines ou les 88 constellations de l’UAI."
+ ],
+ "Constellations": [
+  "Chòm sao",
+  "Constellations"
+ ],
+ "Spotlight": [
+  "Nổi bật",
+  "Sélection"
+ ],
+ "All 88": [
+  "Cả 88",
+  "Les 88"
+ ],
+ "When Star map is on": [
+  "Khi Bản đồ sao bật",
+  "Lorsque la Carte du ciel est activée"
+ ],
+ "Orbit glow: Off": [
+  "Hào quang quỹ đạo: Tắt",
+  "Halo orbital : désactivé"
+ ],
+ "Music: Off": [
+  "Âm nhạc: Tắt",
+  "Musique : désactivée"
+ ],
+ "Switch interface language": [
+  "Đổi ngôn ngữ giao diện",
+  "Changer la langue de l’interface"
+ ],
+ "Hide all panels for an unobstructed view (H)": [
+  "Ẩn tất cả bảng để có góc nhìn không bị che (H)",
+  "Masquer tous les panneaux pour une vue dégagée (H)"
+ ],
+ "Clean": [
+  "Sạch",
+  "Épurée"
+ ],
+ "Show UI · H": [
+  "Hiện giao diện · H",
+  "Afficher l’interface · H"
+ ],
+ "Mercury 3D View: Rotate an Interactive 3D Model & Facts": [
+  "Góc nhìn Sao Thủy 3D: Xoay mô hình 3D tương tác & dữ kiện",
+  "Vue 3D de Mercure : faites pivoter un modèle 3D interactif et découvrez ses faits"
+ ],
+ "Interactive planet view": [
+  "Góc nhìn hành tinh tương tác",
+  "Vue interactive de la planète"
+ ],
+ "Explore Mercury in 3D": [
+  "Khám phá Sao Thủy trong 3D",
+  "Explorer Mercure en 3D"
+ ],
+ "Mercury is the smallest planet and the closest major planet to the Sun. Its year lasts about 88 Earth days, while its heavily cratered surface records a long history of impacts.": [
+  "Sao Thủy là hành tinh nhỏ nhất và là hành tinh lớn gần Mặt Trời nhất. Một năm của nó kéo dài khoảng 88 ngày Trái Đất, còn bề mặt đầy miệng hố ghi lại lịch sử va chạm lâu dài.",
+  "Mercure est la plus petite planète et la grande planète la plus proche du Soleil. Son année dure environ 88 jours terrestres, tandis que sa surface fortement cratérisée conserve une longue histoire d’impacts."
+ ],
+ "Year: 88 Earth days": [
+  "Năm: 88 ngày Trái Đất",
+  "Année : 88 jours terrestres"
+ ],
+ "Distance from the Sun: about 58 million km": [
+  "Khoảng cách từ Mặt Trời: khoảng 58 triệu km",
+  "Distance au Soleil : environ 58 millions de km"
+ ],
+ "Surface gravity: 3.7 m/s²": [
+  "Gia tốc trọng trường bề mặt: 3,7 m/s²",
+  "Gravité de surface : 3,7 m/s²"
+ ],
+ "Use the scene to inspect Mercury in context, then compare its small visual radius and eccentric orbit with the other planets.": [
+  "Dùng cảnh để quan sát Sao Thủy trong bối cảnh, sau đó so sánh bán kính hình ảnh nhỏ và quỹ đạo lệch tâm của nó với các hành tinh khác.",
+  "Utilisez la scène pour observer Mercure dans son contexte, puis comparez son petit rayon visuel et son orbite excentrique à ceux des autres planètes."
+ ],
+ "Mercury expedition": [
+  "Chuyến thám hiểm Sao Thủy",
+  "Expédition sur Mercure"
+ ],
+ "Walk a cratered plain under a black sky and a Sun up to three times wider.": [
+  "Đi bộ trên đồng bằng đầy miệng hố dưới bầu trời đen và Mặt Trời rộng gấp ba lần.",
+  "Marchez sur une plaine cratérisée sous un ciel noir, avec un Soleil jusqu’à trois fois plus large."
+ ],
+ "More first-person expeditions": [
+  "Thêm chuyến thám hiểm góc nhìn thứ nhất",
+  "Plus d’expéditions à la première personne"
+ ],
+ "About Mercury and FAQ": [
+  "Về Sao Thủy và FAQ",
+  "À propos de Mercure et FAQ"
+ ],
+ "About Mercury": [
+  "Về Sao Thủy",
+  "À propos de Mercure"
+ ],
+ "Mercury is the smallest of the eight planets, only slightly larger than Earth’s Moon, and the closest to the Sun at an average of about 58 million km (0.39 AU). It races around the Sun in 88 Earth days but turns slowly, so one full day–night cycle, sunrise to sunrise, lasts about 176 Earth days.": [
+  "Sao Thủy là hành tinh nhỏ nhất trong tám hành tinh, chỉ lớn hơn Mặt Trăng của Trái Đất một chút, và là hành tinh gần Mặt Trời nhất với khoảng cách trung bình khoảng 58 triệu km (0,39 AU). Nó quay quanh Mặt Trời trong 88 ngày Trái Đất nhưng tự quay chậm, nên một chu kỳ ngày–đêm hoàn chỉnh, từ bình minh đến bình minh, kéo dài khoảng 176 ngày Trái Đất.",
+  "Mercure est la plus petite des huit planètes, à peine plus grande que la Lune terrestre, et la plus proche du Soleil, à environ 58 millions de km (0,39 UA) en moyenne. Elle fait le tour du Soleil en 88 jours terrestres mais tourne lentement sur elle-même : un cycle jour–nuit complet, d’un lever de Soleil au suivant, dure environ 176 jours terrestres."
+ ],
+ "With almost no atmosphere to hold heat, its surface swings from about 430 °C in daylight to about −180 °C at night. Mercury’s iron core makes up an unusually large share of the planet; as it cooled, the whole planet shrank and its crust wrinkled into long cliffs called lobate scarps. NASA’s MESSENGER spacecraft orbited Mercury from 2011 to 2015 and found evidence of water ice in permanently shadowed craters near the poles.": [
+  "Vì gần như không có khí quyển giữ nhiệt, bề mặt dao động từ khoảng 430 °C ban ngày xuống khoảng −180 °C ban đêm. Lõi sắt chiếm phần lớn bất thường trong hành tinh; khi nguội đi, toàn bộ hành tinh co lại và lớp vỏ nhăn thành những vách dài gọi là vách gấp nếp. Tàu vũ trụ MESSENGER của NASA quay quanh Sao Thủy từ năm 2011 đến 2015 và phát hiện dấu hiệu băng nước trong các miệng hố luôn bị che bóng gần hai cực.",
+  "Avec presque aucune atmosphère pour retenir la chaleur, sa surface passe d’environ 430 °C le jour à environ −180 °C la nuit. Son noyau de fer représente une part exceptionnellement importante de la planète ; en refroidissant, la planète entière s’est contractée et sa croûte s’est plissée en longues falaises appelées escarpements lobés. La sonde MESSENGER de la NASA a orbité Mercure de 2011 à 2015 et a trouvé des indices de glace d’eau dans des cratères plongés dans l’ombre permanente près des pôles."
+ ],
+ "Open the": [
+  "Mở",
+  "Ouvrir le"
+ ],
+ "solar system simulator": [
+  "trình mô phỏng hệ Mặt Trời",
+  "simulateur du système solaire"
+ ]
+}

@@ -8,8 +8,13 @@
         pt: ['pt-BR', 'Português (Brasil)', 'Idioma', 'Fechar'],
         es: ['es', 'Español', 'Idioma', 'Cerrar']
     };
+    // Staged dictionaries are injected only by the loopback preview server.
+    // Production pages neither download the pack nor advertise partial locales.
+    const pilot = root.document?.currentScript?.hasAttribute?.('data-language-pilot') && root.LanguagePilot;
+    if (pilot) Object.assign(locales, pilot.locales);
+    const staged = lang => pilot && Object.hasOwn(pilot.locales, lang);
     const supported = value => typeof value === 'string' && Object.hasOwn(locales, value);
-    const latin = lang => lang === 'pt' || lang === 'es';
+    const latin = lang => lang === 'pt' || lang === 'es' || staged(lang);
     const dictionary = new Map();
     const formatters = [];
     const normalize = value => value.trim().replace(/\s+/g, ' ');
@@ -25,8 +30,8 @@
         if (!latin(lang) || typeof text !== 'string') return text;
         const source = normalize(text);
         if (!source) return text;
-        let result = dictionary.get(source)?.[lang === 'pt' ? 0 : 1];
-        if (result == null) {
+        let result = staged(lang) ? pilot.translate(source, lang) : dictionary.get(source)?.[lang === 'pt' ? 0 : 1];
+        if (result == null && !staged(lang)) {
             for (const format of formatters) {
                 result = format(source, lang);
                 if (result != null) break;

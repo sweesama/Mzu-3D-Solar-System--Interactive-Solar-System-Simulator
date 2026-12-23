@@ -1,0 +1,1174 @@
+{
+ "Solar": [
+  "Mặt Trời",
+  "Solaire"
+ ],
+ "Asteroid belt": [
+  "Vành đai tiểu hành tinh",
+  "Ceinture d’astéroïdes"
+ ],
+ "Asteroid Belt": [
+  "Vành đai tiểu hành tinh",
+  "Ceinture d’astéroïdes"
+ ],
+ "Kuiper Belt": [
+  "Vành đai Kuiper",
+  "Ceinture de Kuiper"
+ ],
+ "Deep Sky": [
+  "Bầu trời sâu",
+  "Ciel profond"
+ ],
+ "Deep Space": [
+  "Không gian sâu",
+  "Espace lointain"
+ ],
+ "Deep Space · Star": [
+  "Không gian sâu · Sao",
+  "Espace lointain · Étoile"
+ ],
+ "IAU Constellation": [
+  "Chòm sao theo IAU",
+  "Constellation de l’UAI"
+ ],
+ "Official IAU sky region": [
+  "Vùng trời được IAU công nhận",
+  "Région du ciel reconnue par l’UAI"
+ ],
+ "Constellation": [
+  "Chòm sao",
+  "Constellation"
+ ],
+ "Classic sky landmark pattern": [
+  "Nhóm sao quen thuộc trên bầu trời",
+  "Astérisme familier"
+ ],
+ "Galactic Core": [
+  "Lõi thiên hà",
+  "Noyau galactique"
+ ],
+ "Spiral Galaxy": [
+  "Thiên hà xoắn ốc",
+  "Galaxie spirale"
+ ],
+ "Stellar Nursery": [
+  "Vùng hình thành sao",
+  "Pouponnière d’étoiles"
+ ],
+ "Open Star Cluster": [
+  "Cụm sao mở",
+  "Amas ouvert"
+ ],
+ "Globular Star Cluster": [
+  "Cụm sao cầu",
+  "Amas globulaire"
+ ],
+ "Emission Nebula": [
+  "Tinh vân phát xạ",
+  "Nébuleuse en émission"
+ ],
+ "Satellite Galaxy": [
+  "Thiên hà vệ tinh",
+  "Galaxie satellite"
+ ],
+ "Dark Dust Cloud": [
+  "Đám mây bụi tối",
+  "Nuage de poussière sombre"
+ ],
+ "Galactic Center (Sgr A*)": [
+  "Tâm Ngân Hà (Sgr A*)",
+  "Centre galactique (Sgr A*)"
+ ],
+ "Andromeda Galaxy (M31)": [
+  "Thiên hà Tiên Nữ (M31)",
+  "Galaxie d’Andromède (M31)"
+ ],
+ "Triangulum Galaxy (M33)": [
+  "Thiên hà Tam Giác (M33)",
+  "Galaxie du Triangle (M33)"
+ ],
+ "Spiral Galaxy · 2.74M ly": [
+  "Thiên hà xoắn ốc · 2,74 triệu năm ánh sáng",
+  "Galaxie spirale · 2,74 millions d’a.l."
+ ],
+ "A nearby spiral galaxy in the Local Group. Its star-forming region NGC 604 is one of the largest known stellar nurseries in the group.": [
+  "Thiên hà xoắn ốc lân cận thuộc Nhóm Địa Phương. Vùng tạo sao NGC 604 của nó là một trong những vườn ươm sao lớn nhất từng biết trong nhóm.",
+  "Cette galaxie spirale voisine appartient au Groupe local. Sa région de formation stellaire NGC 604 est l’une des plus vastes connues du groupe."
+ ],
+ "Orion Nebula (M42)": [
+  "Tinh vân Lạp Hộ (M42)",
+  "Nébuleuse d’Orion (M42)"
+ ],
+ "Pleiades (M45)": [
+  "Cụm sao Tua Rua (M45)",
+  "Pléiades (M45)"
+ ],
+ "Carina Nebula": [
+  "Tinh vân Thuyền Để",
+  "Nébuleuse de la Carène"
+ ],
+ "Cosmic Cliffs (NGC 3324)": [
+  "Vách đá vũ trụ (NGC 3324)",
+  "Falaises cosmiques (NGC 3324)"
+ ],
+ "Pillars of Creation (M16)": [
+  "Trụ cột Sáng tạo (M16)",
+  "Piliers de la Création (M16)"
+ ],
+ "Ring Nebula (M57)": [
+  "Tinh vân Chiếc Nhẫn (M57)",
+  "Nébuleuse de la Lyre (M57)"
+ ],
+ "Planetary Nebula": [
+  "Tinh vân hành tinh",
+  "Nébuleuse planétaire"
+ ],
+ "Planetary Nebula · 2,500 ly": [
+  "Tinh vân hành tinh · 2.500 năm ánh sáng",
+  "Nébuleuse planétaire · 2 500 a.l."
+ ],
+ "Stellar Nursery · 6,500 ly": [
+  "Vùng hình thành sao · 6.500 năm ánh sáng",
+  "Pouponnière d’étoiles · 6 500 a.l."
+ ],
+ "Explore the Ring Nebula in 3D": [
+  "Khám phá tinh vân Chiếc Nhẫn trong không gian 3D",
+  "Explorer la nébuleuse de la Lyre en 3D"
+ ],
+ "A planetary nebula in Lyra. A Sun-like star shed its outer layers, leaving a hot white dwarf at the centre.": [
+  "Tinh vân hành tinh trong chòm Thiên Cầm. Một ngôi sao giống Mặt Trời đã trút bỏ các lớp ngoài, để lại một sao lùn trắng nóng ở tâm.",
+  "Dans cette nébuleuse planétaire de la Lyre, une étoile semblable au Soleil a éjecté ses couches externes. Une naine blanche très chaude subsiste au centre."
+ ],
+ "Large Magellanic Cloud": [
+  "Đám mây Magellan Lớn",
+  "Grand Nuage de Magellan"
+ ],
+ "Small Magellanic Cloud": [
+  "Đám mây Magellan Nhỏ",
+  "Petit Nuage de Magellan"
+ ],
+ "Fly into the nebula · 3D": [
+  "Bay vào tinh vân · 3D",
+  "Entrer dans la nébuleuse · 3D"
+ ],
+ "Crab Nebula (M1)": [
+  "Tinh vân Con Cua (M1)",
+  "Nébuleuse du Crabe (M1)"
+ ],
+ "Cassiopeia A (Cas A)": [
+  "Cassiopeia A (Cas A)",
+  "Cassiopée A (Cas A)"
+ ],
+ "Supernova Remnant": [
+  "Tàn dư siêu tân tinh",
+  "Rémanent de supernova"
+ ],
+ "A pulsar powers the rings and jets inside this remnant of a supernova seen in 1054.": [
+  "Một sao xung cung cấp năng lượng cho các vòng và tia vật chất bên trong tàn dư của siêu tân tinh được quan sát năm 1054.",
+  "Un pulsar alimente les anneaux et les jets de ce vestige d’une supernova observée en 1054."
+ ],
+ "Explore the Crab Nebula in 3D": [
+  "Khám phá tinh vân Con Cua trong không gian 3D",
+  "Explorer la nébuleuse du Crabe en 3D"
+ ],
+ "Explore Cassiopeia A in 3D": [
+  "Khám phá Cassiopeia A trong không gian 3D",
+  "Explorer Cassiopée A en 3D"
+ ],
+ "Explore the Orion Nebula in 3D": [
+  "Khám phá tinh vân Lạp Hộ trong không gian 3D",
+  "Explorer la nébuleuse d’Orion en 3D"
+ ],
+ "Explore the Cosmic Cliffs in 3D": [
+  "Khám phá Vách đá vũ trụ trong không gian 3D",
+  "Explorer les Falaises cosmiques en 3D"
+ ],
+ "Explore the Pillars of Creation in 3D": [
+  "Khám phá Trụ cột Sáng tạo trong không gian 3D",
+  "Explorer les Piliers de la Création en 3D"
+ ],
+ "A star-forming region inside the Eagle Nebula. The famous pillars are columns of cold gas and dust sculpted by young stars.": [
+  "Vùng hình thành sao bên trong tinh vân Đại Bàng. Các sao trẻ đã tạc nên những cột khí lạnh và bụi nổi tiếng này.",
+  "Dans cette région de formation stellaire de la nébuleuse de l’Aigle, de jeunes étoiles sculptent les célèbres colonnes de gaz froid et de poussière."
+ ],
+ "Supernova remnant · 3D": [
+  "Tàn dư siêu tân tinh · 3D",
+  "Rémanent de supernova · 3D"
+ ],
+ "The light from this stellar explosion reached Earth around 1680. Chandra X-rays reveal its shock wave and the elements in the debris.": [
+  "Ánh sáng của vụ nổ sao này đến Trái Đất vào khoảng năm 1680. Ảnh tia X của Chandra cho thấy sóng xung kích và các nguyên tố trong mảnh vỡ.",
+  "La lumière de cette explosion stellaire est arrivée sur Terre vers 1680. Les rayons X captés par Chandra révèlent l’onde de choc et les éléments présents dans les débris."
+ ],
+ "A Webb view of the Cosmic Cliffs, the eroded rim of a gas cavity in Gum 31 and the young cluster NGC 3324.": [
+  "Ảnh Webb chụp Vách đá vũ trụ ở rìa bị xói mòn của một hốc khí trong Gum 31 và cụm sao trẻ NGC 3324.",
+  "Webb montre les Falaises cosmiques, le bord érodé d’une cavité de gaz dans Gum 31, et le jeune amas NGC 3324."
+ ],
+ "Coalsack Nebula": [
+  "Tinh vân Túi Than",
+  "Nébuleuse du Sac de Charbon"
+ ],
+ "Horsehead Nebula (B33)": [
+  "Tinh vân Đầu Ngựa (B33)",
+  "Nébuleuse de la Tête de Cheval (B33)"
+ ],
+ "Butterfly Nebula (NGC 6302)": [
+  "Tinh vân Cánh Bướm (NGC 6302)",
+  "Nébuleuse du Papillon (NGC 6302)"
+ ],
+ "Westerlund 2": [
+  "Westerlund 2",
+  "Westerlund 2"
+ ],
+ "Omega Centauri": [
+  "Omega Centauri",
+  "Oméga du Centaure"
+ ],
+ "An infrared view of Barnard 33, a dark cloud in Orion. Infrared light passes through some of the dust, revealing folds that are hard to see in visible light.": [
+  "Ảnh hồng ngoại của Barnard 33, một đám mây tối trong chòm Lạp Hộ. Ánh sáng hồng ngoại xuyên qua một phần lớp bụi, hé lộ những nếp gấp khó thấy trong ánh sáng khả kiến.",
+  "Barnard 33 est un nuage sombre d’Orion. L’infrarouge traverse une partie de la poussière et révèle ici des replis peu discernables en lumière visible."
+ ],
+ "A bipolar planetary nebula in Scorpius. A dying star expelled its outer layers, shaping hot gas into two fast-moving wings.": [
+  "Tinh vân hành tinh lưỡng cực trong chòm Thiên Yết. Một ngôi sao sắp tàn phóng ra các lớp ngoài, tạo thành hai cánh khí nóng chuyển động nhanh.",
+  "Dans cette nébuleuse planétaire bipolaire du Scorpion, une étoile mourante a expulsé ses couches externes. Le gaz chaud forme deux ailes qui se déploient à grande vitesse."
+ ],
+ "A young open cluster in the star-forming region Gum 29 in Carina. Visible and near-infrared views reveal a dense group of stars behind a dusty veil.": [
+  "Cụm sao mở trẻ trong vùng tạo sao Gum 29 ở chòm Thuyền Để. Ảnh khả kiến và cận hồng ngoại cho thấy nhiều ngôi sao chen chúc sau màn bụi.",
+  "Ce jeune amas ouvert se trouve dans la région de formation stellaire Gum 29, dans la Carène. Les images en lumière visible et en proche infrarouge dévoilent un groupe dense d’étoiles derrière un voile de poussière."
+ ],
+ "A giant globular cluster in Centaurus. This wide VST view contains roughly 300,000 stars and reaches into the cluster’s faint outer regions.": [
+  "Cụm sao cầu khổng lồ trong chòm Bán Nhân Mã. Ảnh trường rộng này của VST ghi lại khoảng 300.000 ngôi sao, đến tận vùng rìa mờ của cụm.",
+  "Cet immense amas globulaire se situe dans le Centaure. Cette vue grand champ du VST montre environ 300 000 étoiles, jusque dans la faible lueur de sa périphérie."
+ ],
+ "View the high-resolution Horsehead Nebula observation": [
+  "Xem ảnh độ phân giải cao của tinh vân Đầu Ngựa",
+  "Voir la Tête de Cheval en haute résolution"
+ ],
+ "View the high-resolution Butterfly Nebula observation": [
+  "Xem ảnh độ phân giải cao của tinh vân Cánh Bướm",
+  "Voir la nébuleuse du Papillon en haute résolution"
+ ],
+ "View the high-resolution Westerlund 2 observation": [
+  "Xem ảnh độ phân giải cao của Westerlund 2",
+  "Voir Westerlund 2 en haute résolution"
+ ],
+ "View the high-resolution Omega Centauri observation": [
+  "Xem ảnh độ phân giải cao của Omega Centauri",
+  "Voir Oméga du Centaure en haute résolution"
+ ],
+ "The Queen's 'W'": [
+  "Chữ W của Tiên Hậu",
+  "Le W de Cassiopée"
+ ],
+ "Winter Hexagon": [
+  "Lục giác mùa đông",
+  "Hexagone d’hiver"
+ ],
+ "Winter Triangle": [
+  "Tam giác mùa đông",
+  "Triangle d’hiver"
+ ],
+ "Summer Triangle": [
+  "Tam giác mùa hè",
+  "Triangle d’été"
+ ],
+ "Teapot": [
+  "Ấm trà",
+  "Théière"
+ ],
+ "Pegasus Square": [
+  "Hình vuông Phi Mã",
+  "Carré de Pégase"
+ ],
+ "Southern Cross": [
+  "Nam Thập Tự",
+  "Croix du Sud"
+ ],
+ "The Garnet Star": [
+  "Sao Ngọc Hồng Lựu",
+  "Étoile Grenat"
+ ],
+ "The Ruby Star": [
+  "Sao Hồng Ngọc",
+  "Étoile Rubis"
+ ],
+ "Details": [
+  "Chi tiết",
+  "Détails"
+ ],
+ "Selected": [
+  "Đã chọn",
+  "Sélection"
+ ],
+ "Proxima": [
+  "Proxima",
+  "Proxima"
+ ],
+ "Initializing environment…": [
+  "Đang khởi tạo môi trường…",
+  "Initialisation de l’environnement…"
+ ],
+ "Igniting Sun…": [
+  "Đang thắp sáng Mặt Trời…",
+  "Allumage du Soleil…"
+ ],
+ "Loading asteroid models…": [
+  "Đang tải mô hình tiểu hành tinh…",
+  "Chargement des modèles d’astéroïdes…"
+ ],
+ "Calculating asteroid orbits…": [
+  "Đang tính quỹ đạo tiểu hành tinh…",
+  "Calcul des orbites des astéroïdes…"
+ ],
+ "asteroid belt": [
+  "vành đai tiểu hành tinh",
+  "ceinture d’astéroïdes"
+ ],
+ "Kuiper belt": [
+  "Vành đai Kuiper",
+  "Ceinture de Kuiper"
+ ],
+ "Milky Way": [
+  "Ngân Hà",
+  "Voie lactée"
+ ],
+ "Creating comets…": [
+  "Đang tạo sao chổi…",
+  "Création des comètes…"
+ ],
+ "Preparing the view…": [
+  "Đang chuẩn bị góc nhìn…",
+  "Préparation de la vue…"
+ ],
+ "Ready": [
+  "Sẵn sàng",
+  "Prêt"
+ ],
+ "Could not start the 3D explorer": [
+  "Không thể mở trình khám phá 3D",
+  "Impossible de démarrer l’explorateur 3D"
+ ],
+ "WebGL is unavailable. Check hardware acceleration in your browser.": [
+  "WebGL không khả dụng. Hãy kiểm tra chế độ tăng tốc phần cứng của trình duyệt.",
+  "WebGL est indisponible. Vérifiez l’accélération matérielle du navigateur."
+ ],
+ "The scene could not load. Check your connection and retry.": [
+  "Không thể tải cảnh. Hãy kiểm tra kết nối và thử lại.",
+  "Impossible de charger la scène. Vérifiez votre connexion et réessayez."
+ ],
+ "Still stuck? Try a hard refresh (Ctrl+F5 on Windows), or continue without 3D.": [
+  "Vẫn gặp lỗi? Hãy tải lại toàn bộ trang (Ctrl + F5 trên Windows) hoặc tiếp tục ở chế độ không có 3D.",
+  "Le problème persiste ? Forcez l’actualisation (Ctrl + F5 sous Windows) ou continuez sans 3D."
+ ],
+ "Compressed for viewing": [
+  "Thu gọn để dễ quan sát",
+  "Échelle réduite pour l’affichage"
+ ],
+ "True distances · sizes enlarged": [
+  "Khoảng cách thật · Phóng to kích thước",
+  "Distances réelles · Tailles agrandies"
+ ],
+ "True sizes · distances compressed": [
+  "Kích thước thật · Thu ngắn khoảng cách",
+  "Tailles réelles · Distances réduites"
+ ],
+ "True scale · planets are tiny dots": [
+  "Đúng tỉ lệ · Các hành tinh nhỏ như chấm",
+  "Échelle réelle · Planètes réduites à des points"
+ ],
+ "Planet calendar active": [
+  "Đã bật lịch hành tinh",
+  "Calendrier planétaire actif"
+ ],
+ "Model unavailable. Showing an illustrative shape.": [
+  "Mô hình không khả dụng. Đang dùng hình minh họa.",
+  "Modèle indisponible. Forme indicative affichée."
+ ],
+ "Some textures were unavailable. Showing a simplified view.": [
+  "Thiếu một số ảnh bề mặt. Đang hiển thị dạng đơn giản.",
+  "Certaines textures sont indisponibles. Vue simplifiée."
+ ],
+ "Main belt · Illustration": [
+  "Vành đai chính · Minh họa",
+  "Ceinture principale · Illustration"
+ ],
+ "This rock was generated for the model. Its number is local to this scene. Its size and orbit are illustrative.": [
+  "Khối đá này được tạo cho mô hình. Số hiệu chỉ dùng trong cảnh này. Kích thước và quỹ đạo có tính minh họa.",
+  "Ce rocher a été créé pour le modèle. Son numéro est propre à la scène. Sa taille et son orbite sont indicatives."
+ ],
+ "First-person lunar surface walk": [
+  "Đi bộ trên Mặt Trăng ở góc nhìn thứ nhất",
+  "Marche sur la Lune à la première personne"
+ ],
+ "Walk on Earth’s Moon": [
+  "Đi bộ trên Mặt Trăng của Trái Đất",
+  "Marcher sur la Lune"
+ ],
+ "Enter Jezero crater in first person": [
+  "Vào hố Jezero ở góc nhìn thứ nhất",
+  "Entrer dans le cratère Jezero à la première personne"
+ ],
+ "First-person Jezero crater walk": [
+  "Đi bộ trong hố Jezero ở góc nhìn thứ nhất",
+  "Marche dans Jezero à la première personne"
+ ],
+ "Volcanic plain under thick clouds": [
+  "Đồng bằng núi lửa dưới tầng mây dày",
+  "Plaine volcanique sous d’épais nuages"
+ ],
+ "Cratered plain under a huge Sun": [
+  "Đồng bằng đầy hố va chạm dưới Mặt Trời khổng lồ",
+  "Plaine criblée de cratères sous un Soleil immense"
+ ],
+ "Drop through ammonia clouds": [
+  "Băng qua mây amoniac",
+  "Plonger dans les nuages d’ammoniac"
+ ],
+ "Cruise alongside Cassini": [
+  "Bay cùng Cassini",
+  "Voler aux côtés de Cassini"
+ ],
+ "Dark rings beside Voyager 2": [
+  "Vành đai tối bên Voyager 2",
+  "Anneaux sombres près de Voyager 2"
+ ],
+ "Soar over the Great Dark Spot": [
+  "Bay qua Vết Tối Lớn",
+  "Survoler la Grande Tache sombre"
+ ],
+ "Next planet": [
+  "Hành tinh tiếp theo",
+  "Planète suivante"
+ ],
+ "Restart planet tour": [
+  "Bắt đầu lại chuyến tham quan",
+  "Recommencer la visite des planètes"
+ ],
+ "Showing all 88": [
+  "Hiện cả 88 chòm sao",
+  "Les 88 constellations sont visibles"
+ ],
+ "Focusing nearby gaze": [
+  "Tập trung vào vùng đang nhìn",
+  "Centrer sur la zone observée"
+ ],
+ "Orbit glow: On": [
+  "Đã bật quầng sáng quỹ đạo",
+  "Halo des orbites activé"
+ ],
+ "Music: On": [
+  "Đã bật nhạc",
+  "Musique activée"
+ ],
+ "Click to play music": [
+  "Nhấn để phát nhạc",
+  "Cliquer pour écouter la musique"
+ ],
+ "Star map on — hover stars or explore constellations": [
+  "Đã bật bản đồ sao — di chuột lên các sao hoặc khám phá các chòm sao",
+  "Carte du ciel active — survolez les étoiles ou explorez les constellations"
+ ],
+ "Star map off — clean Solar System sky": [
+  "Đã tắt bản đồ sao — chỉ xem bầu trời Hệ Mặt Trời",
+  "Carte du ciel masquée — vue dégagée du Système solaire"
+ ],
+ "No matching world, star, or constellation.": [
+  "Không tìm thấy thiên thể, sao hay chòm sao phù hợp.",
+  "Aucun astre ni aucune constellation ne correspond."
+ ],
+ "Suggested destinations": [
+  "Điểm đến gợi ý",
+  "Destinations suggérées"
+ ],
+ "Brightest night star · 8.6 ly": [
+  "Sao sáng nhất bầu trời đêm · 8,6 năm ánh sáng",
+  "Étoile la plus brillante de la nuit · 8,6 a.l."
+ ],
+ "Classic northern ladle": [
+  "Hình gáo quen thuộc ở phương bắc",
+  "Grande Casserole du ciel boréal"
+ ],
+ "Constellation · The Hunter": [
+  "Chòm sao · Thợ săn",
+  "Constellation · Le Chasseur"
+ ],
+ "Ringed gas giant": [
+  "Hành tinh khí khổng lồ có vành đai",
+  "Géante gazeuse à anneaux"
+ ],
+ "Largest moon of Saturn": [
+  "Vệ tinh lớn nhất của Sao Thổ",
+  "Plus grande lune de Saturne"
+ ],
+ "Spiral Galaxy · 2.54M ly": [
+  "Thiên hà xoắn ốc · 2,54 triệu năm ánh sáng",
+  "Galaxie spirale · 2,54 millions d’a.l."
+ ],
+ "Play": [
+  "Phát",
+  "Lecture"
+ ],
+ "Replay": [
+  "Phát lại",
+  "Rejouer"
+ ],
+ "Time left": [
+  "Thời gian còn lại",
+  "Temps restant"
+ ],
+ "Voice unavailable. Captions remain on.": [
+  "Không có thuyết minh. Phụ đề vẫn bật.",
+  "Voix indisponible. Les sous-titres restent actifs."
+ ],
+ "All worlds explored · Make a postcard →": [
+  "Đã khám phá mọi hành tinh · Tạo bưu thiếp →",
+  "Tous les mondes visités · Créer une carte postale →"
+ ],
+ "Switched to English": [
+  "Đã chuyển sang tiếng Anh",
+  "Passage à l’anglais"
+ ],
+ "Share sheet opened.": [
+  "Đã mở bảng chia sẻ.",
+  "Options de partage ouvertes."
+ ],
+ "View link copied.": [
+  "Đã sao chép liên kết góc nhìn.",
+  "Lien de la vue copié."
+ ],
+ "Sharing was not available.": [
+  "Không thể chia sẻ.",
+  "Partage indisponible."
+ ],
+ "The scene is still loading.": [
+  "Cảnh vẫn đang tải.",
+  "Chargement de la scène en cours."
+ ],
+ "Scene image saved.": [
+  "Đã lưu ảnh cảnh.",
+  "Image de la scène enregistrée."
+ ],
+ "This browser could not save the scene image.": [
+  "Trình duyệt này không lưu được ảnh cảnh.",
+  "Ce navigateur n’a pas pu enregistrer l’image."
+ ],
+ "Responsive embed code copied.": [
+  "Đã sao chép mã nhúng tự thích ứng.",
+  "Code d’intégration adaptatif copié."
+ ],
+ "Could not copy the embed code.": [
+  "Không thể sao chép mã nhúng.",
+  "Impossible de copier le code d’intégration."
+ ],
+ "Interactive 3D Solar System": [
+  "Hệ Mặt Trời 3D tương tác",
+  "Système solaire interactif en 3D"
+ ],
+ "Mercury is the smallest major planet and completes one orbit in about 88 Earth days.": [
+  "Sao Thủy là hành tinh nhỏ nhất trong tám hành tinh và quay quanh Mặt Trời một vòng trong khoảng 88 ngày Trái Đất.",
+  "Mercure, la plus petite des huit planètes, boucle son orbite en environ 88 jours terrestres."
+ ],
+ "Venus is close to Earth in size, but its dense atmosphere creates extreme surface temperatures.": [
+  "Sao Kim có kích thước gần bằng Trái Đất. Bầu khí quyển dày đặc khiến bề mặt cực nóng.",
+  "Vénus a presque la taille de la Terre. Son atmosphère dense porte sa surface à des températures extrêmes."
+ ],
+ "Earth is the only world currently known to have stable liquid surface oceans and life.": [
+  "Trái Đất là nơi duy nhất từng biết có sự sống và các đại dương nước lỏng ổn định trên bề mặt.",
+  "La Terre est le seul monde connu où la vie côtoie des océans d’eau liquide stables en surface."
+ ],
+ "Iron minerals in Martian soil give the cold, dusty planet its familiar red appearance.": [
+  "Khoáng vật chứa sắt trong đất tạo nên màu đỏ quen thuộc của Sao Hỏa lạnh và đầy bụi.",
+  "Les minéraux de fer du sol donnent à Mars, planète froide et poussiéreuse, sa couleur rouge familière."
+ ],
+ "Jupiter is the largest planet and has more mass than all the other planets combined.": [
+  "Sao Mộc là hành tinh lớn nhất. Khối lượng của nó vượt tổng khối lượng các hành tinh còn lại.",
+  "Jupiter est la plus grande planète. Sa masse dépasse celle de toutes les autres planètes réunies."
+ ],
+ "Saturn’s broad rings are made mostly of ice particles, with rock and dust mixed in.": [
+  "Các vành rộng của Sao Thổ chủ yếu gồm những hạt băng lẫn đá và bụi.",
+  "Les larges anneaux de Saturne se composent surtout de particules de glace mêlées de roche et de poussière."
+ ],
+ "Uranus rotates on an axis tilted roughly sideways relative to its orbit.": [
+  "Trục quay của Sao Thiên Vương gần như nằm ngang so với mặt phẳng quỹ đạo.",
+  "L’axe de rotation d’Uranus est presque couché dans le plan de son orbite."
+ ],
+ "Neptune is the farthest major planet and has exceptionally fast atmospheric winds.": [
+  "Sao Hải Vương ở xa Mặt Trời nhất trong tám hành tinh. Gió trong khí quyển ở đây thổi cực nhanh.",
+  "Neptune, la plus éloignée des huit planètes, connaît des vents d’une vitesse exceptionnelle."
+ ],
+ "Look back at the thin blue rim. Almost all the air we breathe lies close to this tiny world.": [
+  "Hãy nhìn lại viền xanh mỏng. Hầu hết không khí ta hít thở nằm sát bề mặt hành tinh nhỏ bé này.",
+  "Regardez le fin liseré bleu. Presque tout l’air que nous respirons se concentre près de la surface de ce petit monde."
+ ],
+ "Iron minerals in the dusty ground give Mars its rusty glow. Its two small moons are Phobos and Deimos.": [
+  "Khoáng vật chứa sắt trong lớp đất bụi làm Sao Hỏa ánh lên màu gỉ sắt. Hai vệ tinh nhỏ của nó là Phobos và Deimos.",
+  "Les minéraux de fer du sol poussiéreux donnent à Mars son éclat rouille. Ses deux petites lunes sont Phobos et Déimos."
+ ],
+ "The rocks here are simulated and enlarged. In the real belt, even neighbours are usually far apart.": [
+  "Các khối đá ở đây được mô phỏng và phóng to. Trong vành đai thật, ngay cả các khối gần nhau nhất cũng thường cách rất xa.",
+  "Les rochers sont simulés et agrandis. Dans la vraie ceinture, même les voisins sont généralement très éloignés."
+ ],
+ "Those alternating bands are clouds carried by fast winds in opposite directions. There is no solid surface to land on.": [
+  "Những dải xen kẽ là mây bị gió mạnh cuốn theo hai hướng ngược nhau. Ở đây không có bề mặt rắn để hạ cánh.",
+  "Ces bandes alternées sont des nuages entraînés par des vents rapides de sens opposés. Aucune surface solide ne permet de se poser."
+ ],
+ "The rings look solid from here. Up close, they resolve into countless pieces of ice orbiting independently.": [
+  "Từ đây, các vành trông như một khối liền. Nhìn gần, ta thấy vô số mảnh băng bay trên quỹ đạo riêng.",
+  "D’ici, les anneaux paraissent solides. De près, on distingue d’innombrables fragments de glace qui suivent chacun leur propre orbite."
+ ],
+ "The brightest star in Earth’s night sky — a hot blue-white star with a tiny white-dwarf companion.": [
+  "Ngôi sao sáng nhất trên bầu trời đêm của Trái Đất có màu trắng xanh, rất nóng và có bạn đồng hành là một sao lùn trắng nhỏ.",
+  "L’étoile la plus brillante de nos nuits est un astre bleu-blanc très chaud, accompagné d’une minuscule naine blanche."
+ ],
+ "The second-brightest night star and a luminous yellow-white supergiant used by spacecraft for deep-space navigation.": [
+  "Ngôi sao sáng thứ hai trên bầu trời đêm là một sao siêu khổng lồ trắng vàng dùng để định hướng tàu vũ trụ trong không gian sâu.",
+  "Deuxième étoile la plus brillante du ciel nocturne, cette supergéante jaune-blanc sert de repère aux sondes interplanétaires."
+ ],
+ "An aging orange giant swollen to 25 times the Sun’s width — a preview of what our Sun will become in 5 billion years.": [
+  "Sao khổng lồ cam già này đã phình to gấp 25 lần đường kính Mặt Trời, gợi hình ảnh Mặt Trời sau 5 tỉ năm nữa.",
+  "Avec un diamètre de 25 fois celui du Soleil, cette géante orange vieillissante évoque notre étoile dans 5 milliards d’années."
+ ],
+ "A close twin of our Sun in the nearest bright star system, forming a triple system with Toliman and Proxima Centauri.": [
+  "Ngôi sao rất giống Mặt Trời trong hệ sao sáng gần nhất. Nó hợp cùng Toliman và Proxima Centauri thành hệ ba sao.",
+  "Très semblable au Soleil, cette étoile forme avec Toliman et Proxima du Centaure le système triple lumineux le plus proche de nous."
+ ],
+ "Spinning so fast it bulges at the equator; Vega was Earth’s North Star 14,000 years ago and serves as astronomy’s magnitude-zero benchmark.": [
+  "Vega quay nhanh đến mức phình ra ở xích đạo. Từng là sao Bắc Cực 14.000 năm trước, Vega là mốc độ sáng cấp 0 trong thiên văn học.",
+  "Véga tourne si vite qu’elle se renfle à l’équateur. Étoile polaire il y a 14 000 ans, elle sert de référence pour la magnitude zéro."
+ ],
+ "What looks like one golden star to the eye is actually two giant yellow stars orbiting each other every 104 days.": [
+  "Mắt thường chỉ thấy một sao vàng, nhưng đó là hai sao khổng lồ vàng quay quanh nhau mỗi 104 ngày.",
+  "Ce point doré à l’œil nu est formé de deux géantes jaunes qui tournent l’une autour de l’autre en 104 jours."
+ ],
+ "Orion’s dazzling blue-white foot — a supergiant shining with the light of roughly 120,000 Suns.": [
+  "Ngôi sao siêu khổng lồ trắng xanh ở chân chàng thợ săn Orion sáng bằng khoảng 120.000 Mặt Trời.",
+  "Au pied d’Orion, cette supergéante bleu-blanc rayonne autant qu’environ 120 000 Soleils."
+ ],
+ "One of our closest bright stellar neighbors, accompanied by a faint white dwarf much like Sirius.": [
+  "Một trong những ngôi sao sáng gần chúng ta nhất. Giống Sirius, nó có bạn đồng hành là một sao lùn trắng mờ.",
+  "Comme Sirius, cette proche voisine lumineuse est accompagnée d’une faible naine blanche."
+ ],
+ "The flattest known star — whirling so rapidly that its equator is 56% wider than its poles.": [
+  "Ngôi sao dẹt khác thường này quay nhanh đến mức đường kính xích đạo lớn hơn đường kính qua hai cực 56%.",
+  "Cette étoile très aplatie tourne si vite que son diamètre équatorial dépasse de 56 % son diamètre polaire."
+ ],
+ "A colossal red supergiant on Orion’s shoulder. Placed at the center of our Solar System, its surface would swallow Mars and reach toward Jupiter.": [
+  "Sao siêu khổng lồ đỏ trên vai Orion. Nếu ở tâm Hệ Mặt Trời, nó sẽ nuốt trọn Sao Hỏa và vươn gần tới Sao Mộc.",
+  "Placée au centre du Système solaire, cette immense supergéante rouge de l’épaule d’Orion engloutirait Mars et s’étendrait vers Jupiter."
+ ],
+ "Just 16.7 light-years away, Altair spins once in under 9 hours — compared with the Sun’s 25 days.": [
+  "Cách ta chỉ 16,7 năm ánh sáng, Altair tự quay một vòng chưa đầy 9 giờ, trong khi Mặt Trời cần khoảng 25 ngày.",
+  "À seulement 16,7 années-lumière, Altaïr tourne sur elle-même en moins de 9 heures, contre environ 25 jours pour le Soleil."
+ ],
+ "The fiery orange eye of Taurus the Bull; NASA’s Pioneer 10 probe is heading in its direction and will pass by in about 2 million years.": [
+  "Con mắt cam rực của Kim Ngưu. Tàu Pioneer 10 của NASA đang bay về phía nó và sẽ đi ngang qua sau khoảng 2 triệu năm.",
+  "La sonde Pioneer 10 de la NASA se dirige vers cet œil orangé du Taureau. Elle devrait passer à proximité dans environ 2 millions d’années."
+ ],
+ "Two scorching blue stars orbiting so closely that mutual gravity pulls both into egg shapes.": [
+  "Hai sao xanh cực nóng quay sát nhau đến mức lực hấp dẫn kéo mỗi sao thành hình quả trứng.",
+  "Ces deux étoiles bleues brûlantes sont si proches que leur attraction mutuelle leur donne une forme d’œuf."
+ ],
+ "The red heart of Scorpius — known in ancient China as the “Great Fire” star and in Greek as the rival of Mars.": [
+  "Trái tim đỏ của chòm Thiên Yết. Người Trung Hoa cổ đại gọi nó là Đại Hỏa, còn người Hy Lạp coi nó là đối thủ của Sao Hỏa.",
+  "Les Chinois de l’Antiquité appelaient ce cœur rouge du Scorpion le Grand Feu. Les Grecs y voyaient la rivale de Mars."
+ ],
+ "An orange giant just 34 light-years away, confirmed to host a gas-giant planet more massive than Jupiter.": [
+  "Sao khổng lồ cam chỉ cách 34 năm ánh sáng, có một hành tinh khí khổng lồ nặng hơn Sao Mộc đã được xác nhận.",
+  "À seulement 34 années-lumière, cette géante orange possède une planète gazeuse plus massive que Jupiter."
+ ],
+ "A young star surrounded by an icy debris ring — famous as a lonely beacon in the autumn southern sky.": [
+  "Sao trẻ được bao quanh bởi vành mảnh vụn băng giá, nổi bật đơn độc trên bầu trời phía nam vào mùa thu.",
+  "Entourée d’un anneau de débris glacés, cette jeune étoile brille seule dans le ciel du sud en automne."
+ ],
+ "One of the most distant stars easily seen by eye: it shines from over 2,600 light-years away with the power of nearly 200,000 Suns.": [
+  "Một trong những ngôi sao xa nhất dễ thấy bằng mắt thường. Từ hơn 2.600 năm ánh sáng, nó tỏa sáng bằng gần 200.000 Mặt Trời.",
+  "À plus de 2 600 années-lumière, cette étoile parmi les plus lointaines faciles à voir à l’œil nu brille comme près de 200 000 Soleils."
+ ],
+ "The heart of Leo the Lion, sitting almost dead on the ecliptic plane where the Sun and planets travel.": [
+  "Trái tim của Sư Tử nằm gần như ngay trên đường hoàng đạo, gần đường đi biểu kiến của Mặt Trời và các hành tinh.",
+  "Le cœur du Lion se situe presque exactement sur l’écliptique, près de la trajectoire apparente du Soleil et des planètes."
+ ],
+ "Earth’s current North Star — a pulsating yellow supergiant aligned within 1° of Earth’s north rotational axis.": [
+  "Sao Bắc Cực hiện nay là một sao siêu khổng lồ vàng biến quang, cách hướng trục quay phía bắc của Trái Đất chưa tới 1°.",
+  "Notre étoile polaire actuelle est une supergéante jaune pulsante située à moins de 1° du pôle Nord céleste."
+ ],
+ "The classic “Demon Star” eclipsing binary: every 2 days 21 hours, a dimmer companion passes in front and makes it noticeably wink.": [
+  "Cặp sao che khuất nổi tiếng mang tên Sao Quỷ. Cứ 2 ngày 21 giờ, sao mờ hơn đi qua phía trước làm độ sáng giảm rõ rệt.",
+  "Dans cette binaire à éclipses surnommée l’Étoile du Démon, le compagnon plus faible passe devant l’autre tous les 2 jours et 21 heures, atténuant nettement son éclat."
+ ],
+ "The brightest gem of the Pleiades (Seven Sisters) open star cluster.": [
+  "Ngôi sao sáng nhất của cụm sao mở Tua Rua, còn gọi là Bảy Chị Em.",
+  "L’étoile la plus brillante de l’amas ouvert des Pléiades, les Sept Sœurs."
+ ],
+ "The closest star to our Solar System — a dim red dwarf hosting an Earth-sized planet (Proxima b), yet too faint to see with the unaided eye.": [
+  "Ngôi sao gần Hệ Mặt Trời nhất là một sao lùn đỏ quá mờ để thấy bằng mắt thường. Nó có hành tinh Proxima b cỡ Trái Đất.",
+  "La plus proche étoile du Système solaire est une naine rouge invisible à l’œil nu. Elle abrite une planète de taille terrestre, Proxima b."
+ ],
+ "Seven bright stars of Ursa Major forming the famous ladle — follow the two bowl stars to find Polaris.": [
+  "Bảy sao sáng của chòm Đại Hùng tạo thành chiếc gáo nổi tiếng. Nối hai sao ở mép gáo để tìm sao Bắc Cực.",
+  "Sept étoiles de la Grande Ourse dessinent une casserole. Prolongez la ligne des deux étoiles du bord pour trouver l’étoile polaire."
+ ],
+ "Five bright stars tracing a distinct W (or M) opposite the Big Dipper across the North Star.": [
+  "Năm ngôi sao sáng tạo thành chữ W hoặc M ở phía đối diện Bắc Đẩu qua sao Bắc Cực.",
+  "Cinq étoiles brillantes dessinent un W ou un M de l’autre côté de l’étoile polaire par rapport à la Grande Casserole."
+ ],
+ "Six first-magnitude winter gems: Sirius, Rigel, Aldebaran, Capella, Pollux and Procyon.": [
+  "Sáu sao sáng bậc nhất của mùa đông gồm Sirius, Rigel, Aldebaran, Capella, Pollux và Procyon.",
+  "Six étoiles d’hiver de première grandeur, Sirius, Rigel, Aldébaran, Capella, Pollux et Procyon."
+ ],
+ "An almost equilateral triangle of Sirius, Betelgeuse and Procyon.": [
+  "Sirius, Betelgeuse và Procyon tạo thành tam giác gần đều.",
+  "Sirius, Bételgeuse et Procyon forment un triangle presque équilatéral."
+ ],
+ "Formed by Vega, Altair and Deneb spanning across the bright summer Milky Way.": [
+  "Vega, Altair và Deneb tạo thành tam giác vắt ngang dải Ngân Hà rực sáng mùa hè.",
+  "Véga, Altaïr et Deneb forment ce triangle qui enjambe la Voie lactée d’été."
+ ],
+ "The unmistakable autumn landmark pointing toward the Andromeda Galaxy.": [
+  "Dấu mốc quen thuộc của bầu trời mùa thu chỉ về phía thiên hà Tiên Nữ.",
+  "Ce repère du ciel d’automne indique la direction de la galaxie d’Andromède."
+ ],
+ "Eight stars in Sagittarius shaped like a teapot — steam rising from its spout points straight into the Milky Way’s center.": [
+  "Tám sao trong chòm Nhân Mã tạo thành hình ấm trà. Làn hơi từ vòi ấm chỉ thẳng về tâm Ngân Hà.",
+  "Huit étoiles du Sagittaire dessinent une théière. La vapeur qui s’échappe du bec indique le centre de la Voie lactée."
+ ],
+ "The iconic kite-shaped cross of the southern sky that points toward the south celestial pole.": [
+  "Hình chữ thập như cánh diều trên bầu trời phía nam chỉ về phía thiên cực nam.",
+  "Cette croix en forme de cerf-volant du ciel austral indique le pôle Sud céleste."
+ ],
+ "The heart of our Milky Way, hiding a supermassive black hole of 4 million solar masses behind dense dust lanes.": [
+  "Sau những dải bụi dày đặc ở tâm Ngân Hà ẩn một lỗ đen siêu nặng có khối lượng gấp 4 triệu lần Mặt Trời.",
+  "Au cœur de la Voie lactée, d’épaisses bandes de poussière cachent un trou noir supermassif de 4 millions de masses solaires."
+ ],
+ "The farthest object visible to the unaided human eye — a trillion-star island universe 2.54 million light-years away.": [
+  "Thiên hà gồm khoảng một nghìn tỉ sao cách ta 2,54 triệu năm ánh sáng, thuộc nhóm thiên thể xa nhất có thể thấy bằng mắt thường.",
+  "À 2,54 millions d’années-lumière, cette galaxie d’environ mille milliards d’étoiles compte parmi les objets les plus lointains visibles à l’œil nu."
+ ],
+ "A glowing hydrogen cloud below Orion’s belt where hundreds of new stars and planetary systems are being born right now.": [
+  "Đám mây hiđrô phát sáng dưới thắt lưng Orion, nơi hàng trăm ngôi sao và hệ hành tinh đang hình thành.",
+  "Sous la ceinture d’Orion, des centaines d’étoiles et de systèmes planétaires naissent dans ce nuage d’hydrogène lumineux."
+ ],
+ "A glittering cluster of hot young blue stars born together about 100 million years ago — when dinosaurs walked Earth.": [
+  "Cụm sao xanh trẻ, nóng và lấp lánh này hình thành cách đây khoảng 100 triệu năm, khi khủng long còn sống trên Trái Đất.",
+  "Ces jeunes étoiles bleues et chaudes sont nées ensemble il y a environ 100 millions d’années, au temps des dinosaures."
+ ],
+ "One of the largest diffuse nebulae in our sky, home to towering dust pillars and the unstable hypergiant Eta Carinae.": [
+  "Một trong những tinh vân khuếch tán lớn nhất trên bầu trời, nơi có các cột bụi khổng lồ và sao cực siêu khổng lồ bất ổn Eta Carinae.",
+  "Cette immense nébuleuse diffuse abrite de hautes colonnes de poussière et l’hypergéante instable Êta de la Carène."
+ ],
+ "A bright satellite galaxy orbiting the Milky Way, glowing softly in the southern sky with the Tarantula Nebula inside.": [
+  "Thiên hà vệ tinh sáng của Ngân Hà tỏa sáng dịu trên bầu trời phía nam, bên trong có tinh vân Nhện Độc.",
+  "Cette galaxie satellite de la Voie lactée luit doucement dans le ciel austral. Elle abrite la nébuleuse de la Tarentule."
+ ],
+ "A dwarf galaxy containing several hundred million stars, paired with the Large Magellanic Cloud in the southern sky.": [
+  "Thiên hà lùn chứa vài trăm triệu ngôi sao, nằm gần Đám mây Magellan Lớn trên bầu trời phía nam.",
+  "Cette galaxie naine de plusieurs centaines de millions d’étoiles côtoie le Grand Nuage de Magellan dans le ciel austral."
+ ],
+ "Not an empty void, but a thick cloud of cold cosmic dust beside the Southern Cross blocking the Milky Way starlight behind it.": [
+  "Bên cạnh Nam Thập Tự, một đám mây bụi lạnh dày đặc chắn ánh sáng của các sao Ngân Hà phía sau, tạo cảm giác như một khoảng trống.",
+  "Près de la Croix du Sud, un épais nuage de poussière froide masque les étoiles de la Voie lactée et donne l’illusion du vide."
+ ],
+ "Andromeda": [
+  "Tiên Nữ",
+  "Andromède"
+ ],
+ "Aquila": [
+  "Thiên Ưng",
+  "Aigle"
+ ],
+ "Aries": [
+  "Bạch Dương",
+  "Bélier"
+ ],
+ "Auriga": [
+  "Ngự Phu",
+  "Cocher"
+ ],
+ "Boötes": [
+  "Mục Phu",
+  "Bouvier"
+ ],
+ "Canis Major": [
+  "Đại Khuyển",
+  "Grand Chien"
+ ],
+ "Carina": [
+  "Thuyền Để",
+  "Carène"
+ ],
+ "Cassiopeia": [
+  "Tiên Hậu",
+  "Cassiopée"
+ ],
+ "Centaurus": [
+  "Bán Nhân Mã",
+  "Centaure"
+ ],
+ "Cetus": [
+  "Kình Ngư",
+  "Baleine"
+ ],
+ "Cygnus": [
+  "Thiên Nga",
+  "Cygne"
+ ],
+ "Eridanus": [
+  "Ba Giang",
+  "Éridan"
+ ],
+ "Gemini": [
+  "Song Tử",
+  "Gémeaux"
+ ],
+ "Leo": [
+  "Sư Tử",
+  "Lion"
+ ],
+ "Pegasus": [
+  "Phi Mã",
+  "Pégase"
+ ],
+ "Perseus": [
+  "Anh Tiên",
+  "Persée"
+ ],
+ "Sagittarius": [
+  "Nhân Mã",
+  "Sagittaire"
+ ],
+ "Scorpius": [
+  "Thiên Yết",
+  "Scorpion"
+ ],
+ "Taurus": [
+  "Kim Ngưu",
+  "Taureau"
+ ],
+ "Ursa Major": [
+  "Đại Hùng",
+  "Grande Ourse"
+ ],
+ "Virgo": [
+  "Xử Nữ",
+  "Vierge"
+ ],
+ "Aquarius": [
+  "Bảo Bình",
+  "Verseau"
+ ],
+ "Camelopardalis": [
+  "Lộc Báo",
+  "Girafe"
+ ],
+ "Cancer": [
+  "Cự Giải",
+  "Cancer"
+ ],
+ "Canes Venatici": [
+  "Lạp Khuyển",
+  "Chiens de chasse"
+ ],
+ "Canis Minor": [
+  "Tiểu Khuyển",
+  "Petit Chien"
+ ],
+ "Capricornus": [
+  "Ma Kết",
+  "Capricorne"
+ ],
+ "Cepheus": [
+  "Tiên Vương",
+  "Céphée"
+ ],
+ "Corona Borealis": [
+  "Bắc Miện",
+  "Couronne boréale"
+ ],
+ "Crux": [
+  "Nam Thập Tự",
+  "Croix du Sud"
+ ],
+ "Draco": [
+  "Thiên Long",
+  "Dragon"
+ ],
+ "Hercules": [
+  "Vũ Tiên",
+  "Hercule"
+ ],
+ "Libra": [
+  "Thiên Bình",
+  "Balance"
+ ],
+ "Lyra": [
+  "Thiên Cầm",
+  "Lyre"
+ ],
+ "Monoceros": [
+  "Kỳ Lân",
+  "Licorne"
+ ],
+ "Ophiuchus": [
+  "Xà Phu",
+  "Ophiuchus"
+ ],
+ "Pavo": [
+  "Khổng Tước",
+  "Paon"
+ ],
+ "Phoenix": [
+  "Phượng Hoàng",
+  "Phénix"
+ ],
+ "Pisces": [
+  "Song Ngư",
+  "Poissons"
+ ],
+ "Piscis Austrinus": [
+  "Nam Ngư",
+  "Poisson austral"
+ ],
+ "Puppis": [
+  "Thuyền Vĩ",
+  "Poupe"
+ ],
+ "Triangulum Australe": [
+  "Nam Tam Giác",
+  "Triangle austral"
+ ],
+ "Ursa Minor": [
+  "Tiểu Hùng",
+  "Petite Ourse"
+ ],
+ "Vela": [
+  "Thuyền Phàm",
+  "Voiles"
+ ],
+ "Antlia": [
+  "Tức Đồng",
+  "Machine pneumatique"
+ ],
+ "Apus": [
+  "Thiên Yến",
+  "Oiseau de paradis"
+ ],
+ "Ara": [
+  "Thiên Đàn",
+  "Autel"
+ ],
+ "Caelum": [
+  "Điêu Cụ",
+  "Burin"
+ ],
+ "Chamaeleon": [
+  "Yển Diên",
+  "Caméléon"
+ ],
+ "Circinus": [
+  "Viên Quy",
+  "Compas"
+ ],
+ "Columba": [
+  "Thiên Cáp",
+  "Colombe"
+ ],
+ "Coma Berenices": [
+  "Hậu Phát",
+  "Chevelure de Bérénice"
+ ],
+ "Corona Austrina": [
+  "Nam Miện",
+  "Couronne australe"
+ ],
+ "Corvus": [
+  "Ô Nha",
+  "Corbeau"
+ ],
+ "Crater": [
+  "Cự Tước",
+  "Coupe"
+ ],
+ "Delphinus": [
+  "Hải Đồn",
+  "Dauphin"
+ ],
+ "Dorado": [
+  "Kiếm Ngư",
+  "Dorade"
+ ],
+ "Equuleus": [
+  "Tiểu Mã",
+  "Petit Cheval"
+ ],
+ "Fornax": [
+  "Thiên Lô",
+  "Fourneau"
+ ],
+ "Grus": [
+  "Thiên Hạc",
+  "Grue"
+ ],
+ "Horologium": [
+  "Thời Chung",
+  "Horloge"
+ ],
+ "Hydrus": [
+  "Thủy Xà",
+  "Hydre mâle"
+ ],
+ "Indus": [
+  "Ấn Đệ An",
+  "Indien"
+ ],
+ "Lacerta": [
+  "Hiết Hổ",
+  "Lézard"
+ ],
+ "Leo Minor": [
+  "Tiểu Sư",
+  "Petit Lion"
+ ],
+ "Lepus": [
+  "Thiên Thố",
+  "Lièvre"
+ ],
+ "Lupus": [
+  "Sài Lang",
+  "Loup"
+ ],
+ "Lynx": [
+  "Thiên Miêu",
+  "Lynx"
+ ],
+ "Mensa": [
+  "Sơn Án",
+  "Table"
+ ],
+ "Microscopium": [
+  "Hiển Vi Kính",
+  "Microscope"
+ ],
+ "Musca": [
+  "Thương Dăng",
+  "Mouche"
+ ],
+ "Norma": [
+  "Củ Xích",
+  "Règle"
+ ],
+ "Octans": [
+  "Nam Cực",
+  "Octant"
+ ],
+ "Pictor": [
+  "Hội Giá",
+  "Peintre"
+ ],
+ "Pyxis": [
+  "La Bàn",
+  "Boussole"
+ ],
+ "Reticulum": [
+  "Võng Cổ",
+  "Réticule"
+ ],
+ "Sagitta": [
+  "Thiên Tiễn",
+  "Flèche"
+ ],
+ "Sculptor": [
+  "Ngọc Phu",
+  "Sculpteur"
+ ],
+ "Scutum": [
+  "Thuẫn Bài",
+  "Écu de Sobieski"
+ ],
+ "Serpens Caput": [
+  "Đầu Rắn",
+  "Tête du Serpent"
+ ],
+ "Sextans": [
+  "Lục Phân Nghi",
+  "Sextant"
+ ],
+ "Telescopium": [
+  "Vọng Viễn Kính",
+  "Télescope"
+ ],
+ "Triangulum": [
+  "Tam Giác",
+  "Triangle"
+ ],
+ "Tucana": [
+  "Đỗ Quyên",
+  "Toucan"
+ ],
+ "Volans": [
+  "Phi Ngư",
+  "Poisson volant"
+ ],
+ "Vulpecula": [
+  "Hồ Ly",
+  "Petit Renard"
+ ],
+ "☉ Return to Sun": [
+  "☉ Trở về Mặt Trời",
+  "☉ Revenir au Soleil"
+ ],
+ "Solar center": [
+  "Tâm Mặt Trời",
+  "Centre du Soleil"
+ ],
+ "Centre": [
+  "Tâm",
+  "Centre"
+ ],
+ "The light reaching Earth today set out around the start of the Common Era.": [
+  "Ánh sáng đến Trái Đất hôm nay đã khởi hành vào khoảng đầu Công nguyên.",
+  "La lumière qui atteint la Terre aujourd’hui est partie vers le début de notre ère."
+ ],
+ "Pollux": [
+  "Pollux",
+  "Pollux"
+ ],
+ "Aldebaran": [
+  "Aldebaran",
+  "Aldébaran"
+ ],
+ "Procyon": [
+  "Procyon",
+  "Procyon"
+ ],
+ "Alpha Centauri A": [
+  "Alpha Centauri A",
+  "Alpha du Centaure A"
+ ],
+ "N/A": [
+  "Không có",
+  "N/D"
+ ],
+ "Search": [
+  "Tìm kiếm",
+  "Rechercher"
+ ],
+ "Open guide": [
+  "Mở hướng dẫn",
+  "Ouvrir le guide"
+ ],
+ "Show guide": [
+  "Hiện hướng dẫn",
+  "Afficher le guide"
+ ],
+ "Guide": [
+  "Hướng dẫn",
+  "Guide"
+ ],
+ "Unavailable. Reload to retry.": [
+  "Không khả dụng. Hãy tải lại trang để thử lại.",
+  "Indisponible. Rechargez pour réessayer."
+ ],
+ "Explore 8 worlds": [
+  "Khám phá 8 hành tinh",
+  "Explorer 8 mondes"
+ ]
+}

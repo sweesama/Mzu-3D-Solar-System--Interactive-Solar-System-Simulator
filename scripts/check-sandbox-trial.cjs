@@ -35,6 +35,9 @@ run(async (browser,baseURL) => {
         assert.equal(await count(),1);
         await action('#sandbox-trial-launch');
         assert.equal(await count(),2);
+        await action('#sandbox-keep');
+        assert.equal(await page.isVisible('#sandbox-keep'),false);
+        assert.match(await page.inputValue('#sandbox-save-name'),/150%/);
         await action('#sandbox-undo');
         assert.equal(await count(),1);
         await expectLabel('Escape');
@@ -64,6 +67,9 @@ run(async (browser,baseURL) => {
         await action('#sandbox-trial-launch');
         assert.equal(await count(),before+1);
         assert.equal(await page.getAttribute('#sandbox-pause','aria-pressed'),'true');
+        await action('#sandbox-keep');
+        assert.equal(await page.locator('#sandbox-save-list option').count(),3);
+        assert.match(await page.inputValue('#sandbox-save-name'),/100%/);
         await action('#sandbox-reset');
         assert.equal(await page.isDisabled('#sandbox-undo'),true);
         await switchLanguage(page,'zh');

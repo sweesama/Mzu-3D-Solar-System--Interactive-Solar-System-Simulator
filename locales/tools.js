@@ -6,6 +6,10 @@
     // attributes. The three pages call SiteLanguage.t for canvas and runtime
     // strings that never exist as HTML text.
     const pairs = {
+        "Sun and planet textures adapted from": ["Texturas do Sol e dos planetas adaptadas de","Texturas del Sol y los planetas adaptadas de"],
+        "Resized and recolored, with clouds added to the ocean world. Four other surfaces use generated terrain.": ["Redimensionadas e recoloridas, com nuvens no planeta oceânico. Outras quatro superfícies usam relevo gerado por computador.","Se ajustaron el tamaño y el color y se añadieron nubes al planeta oceánico. Otras cuatro superficies usan relieve generado por ordenador."],
+        "How does launch speed change an orbit?": ["Como a velocidade de lançamento muda a órbita?","¿Cómo cambia la órbita con la velocidad de lanzamiento?"],
+        "Choose Empty Sun and Try an orbit. Launch at 100% of the circular speed, then use Undo launch to return to the same starting point. At 70% the path is elliptical. At 150% the planet escapes. Dots on the preview are half a simulated second apart. Wider gaps mean faster motion. Other bodies can change these paths.": ["Escolha Apenas o Sol e Testar órbita. Lance a 100% da velocidade circular e use Desfazer lançamento para voltar ao mesmo ponto. A 70%, a órbita é elíptica. A 150%, o planeta escapa. Os pontos da prévia ficam separados por meio segundo simulado. Quanto maior a distância entre eles, maior a velocidade. Outros corpos podem alterar essas trajetórias.","Elige Solo el Sol y Probar órbita. Lanza al 100% de la velocidad circular y pulsa Deshacer lanzamiento para volver al mismo punto. Al 70%, la órbita es elíptica. Al 150%, el planeta escapa. Los puntos de la vista previa se marcan cada medio segundo simulado. Una mayor separación indica más velocidad. Otros cuerpos pueden alterar estas trayectorias."],
         'Classroom activities and worksheet': ['Atividades e ficha para a aula','Actividades y ficha para clase'],
         '3D Solar System': ['Sistema Solar 3D', 'Sistema Solar 3D'],
         'Open the 3D explorer': ['Abrir o explorador 3D', 'Abrir el explorador 3D'],

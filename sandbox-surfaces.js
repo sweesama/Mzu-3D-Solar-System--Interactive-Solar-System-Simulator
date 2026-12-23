@@ -154,7 +154,7 @@
         cache.set(name, skin);
         if (!images.has(src)) {
             const image = new Image();
-            image.src = 'textures/sandbox/' + src + '.webp';
+            image.src = 'textures/sandbox/' + src + '.webp?v=2026122322';
             images.set(src, image.decode().then(() => image, () => null));
         }
         images.get(src).then(image => { if (image) update(image); });

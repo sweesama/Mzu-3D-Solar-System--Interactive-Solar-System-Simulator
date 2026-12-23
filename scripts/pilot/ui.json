@@ -1,0 +1,204 @@
+{
+  "Sun and planet textures adapted from": ["Ảnh bề mặt Mặt Trời và các hành tinh được chỉnh sửa từ","Textures du Soleil et des planètes adaptées de"],
+  "Resized and recolored, with clouds added to the ocean world. Four other surfaces use generated terrain.": ["Ảnh đã được đổi kích thước và màu sắc. Hành tinh đại dương có thêm mây. Bốn bề mặt khác dùng địa hình do máy tính tạo.","Taille et couleurs adaptées, avec ajout de nuages sur le monde océanique. Quatre autres surfaces utilisent un relief généré par ordinateur."],
+  "Which planet completes a lap first? Compare the inner and outer trails.": [
+    "Hành tinh nào hoàn thành một vòng trước? Hãy so sánh các quỹ đạo trong và ngoài.",
+    "Quelle planète boucle son orbite en premier ? Comparez les trajectoires intérieure et extérieure."
+  ],
+  "Watch the two stars orbit their shared centre of mass. Which one travels farther?": [
+    "Quan sát hai ngôi sao quay quanh khối tâm chung. Ngôi sao nào đi xa hơn?",
+    "Observez les deux étoiles en orbite autour de leur centre de masse commun. Laquelle parcourt la plus grande distance ?"
+  ],
+  "Watch the two comets as they pass the giant planet. Which path bends more?": [
+    "Quan sát hai sao chổi lướt qua hành tinh khí khổng lồ. Quỹ đạo nào cong hơn?",
+    "Observez les deux comètes passer près de la planète géante. Quelle trajectoire se courbe le plus ?"
+  ],
+  "Change the Sun’s mass and compare the six orbits. Reset to try again.": [
+    "Thay đổi khối lượng Mặt Trời và so sánh sáu quỹ đạo. Đặt lại để thử lần nữa.",
+    "Modifiez la masse du Soleil et comparez les six orbites. Réinitialisez pour recommencer."
+  ],
+  "Drag sideways to launch a planet. Try the same distance with auto-orbit on.": [
+    "Kéo ngang để phóng một hành tinh. Thử cùng khoảng cách khi bật tự động vào quỹ đạo.",
+    "Faites glisser latéralement pour lancer une planète. Essayez à la même distance avec l’orbite automatique."
+  ],
+  "Drag to add a body. A longer drag gives it more speed.": [
+    "Kéo để thêm một thiên thể. Kéo xa hơn sẽ cho nó tốc độ lớn hơn.",
+    "Faites glisser pour ajouter un corps. Plus vous tirez loin, plus sa vitesse sera grande."
+  ],
+  "Circular speed estimate": [
+    "Ước tính tốc độ quỹ đạo tròn",
+    "Estimation de la vitesse circulaire"
+  ],
+  "Start farther from the Sun.": [
+    "Hãy bắt đầu ở vị trí xa Mặt Trời hơn.",
+    "Commencez plus loin du Soleil."
+  ],
+  "Try an orbit": [
+    "Thử quỹ đạo",
+    "Essayer une orbite"
+  ],
+  "Undo launch": [
+    "Hoàn tác phóng",
+    "Annuler le lancer"
+  ],
+  "Choose a fraction of the circular speed. Compare the paths before launching.": [
+    "Chọn một phần của tốc độ quỹ đạo tròn để so sánh các đường bay trước khi phóng.",
+    "Choisissez une fraction de la vitesse circulaire et comparez les trajectoires avant le lancement."
+  ],
+  "Cancel": [
+    "Hủy",
+    "Annuler"
+  ],
+  "Estimate": [
+    "Ước tính",
+    "Estimation"
+  ],
+  "Rocky planet": [
+    "Hành tinh đá",
+    "Planète rocheuse"
+  ],
+  "Close": [
+    "Đóng",
+    "Fermer"
+  ],
+  "MZU · GRAVITY SANDBOX": [
+    "MZU · MÔ PHỎNG TRỌNG LỰC",
+    "MZU · BAC À SABLE GRAVITATIONNEL"
+  ],
+  "Open the link to remix this creation": [
+    "Mở liên kết để tiếp tục sáng tạo",
+    "Ouvrez le lien pour remixer cette création"
+  ],
+  "Free online gravity sandbox. Click and drag to launch planets around a Sun in this 2D solar system toy. No download or sign-up. It is not a model of the real planets.": [
+    "Mô phỏng trọng lực trực tuyến miễn phí. Nhấp và kéo để phóng các hành tinh quanh một Mặt Trời trong mô hình hệ Mặt Trời 2D này. Không cần tải xuống hay đăng ký. Đây không phải mô hình của các hành tinh thật.",
+    "Bac à sable gravitationnel en ligne gratuit. Cliquez et faites glisser pour lancer des planètes autour d’un Soleil dans ce modèle 2D du système solaire. Aucun téléchargement ni inscription. Ce n’est pas un modèle des vraies planètes."
+  ],
+  "A free 2D gravity sandbox. Click and drag to launch planets around a Sun. Softened Newtonian gravity between point masses, integrated with velocity Verlet. Not a model of the real Solar System.": [
+    "Mô phỏng trọng lực 2D miễn phí. Nhấp và kéo để phóng các hành tinh quanh một Mặt Trời. Mô phỏng lực hấp dẫn Newton đã làm mềm giữa các vật điểm, được tính bằng phương pháp Verlet vận tốc. Đây không phải mô hình của Hệ Mặt Trời thật.",
+    "Bac à sable gravitationnel 2D gratuit. Cliquez et faites glisser pour lancer des planètes autour d’un Soleil. Gravité newtonienne adoucie entre masses ponctuelles, intégrée par la méthode de Verlet de vitesse. Ce n’est pas un modèle du vrai Système solaire."
+  ],
+  "The Sun and eight planets on their orbits in the 3D Solar System": [
+    "Mặt Trời và tám hành tinh trên quỹ đạo trong Hệ Mặt Trời 3D",
+    "Le Soleil et les huit planètes sur leurs orbites dans le Système solaire 3D"
+  ],
+  "Speed:": [
+    "Tốc độ:",
+    "Vitesse :"
+  ],
+  "bodies": [
+    "thiên thể",
+    "corps"
+  ],
+  "2.5D view": [
+    "Góc nhìn 2,5D",
+    "Vue 2,5D"
+  ],
+  "2D view": [
+    "Góc nhìn 2D",
+    "Vue 2D"
+  ],
+  "Gravity Sandbox | 3D Solar System": [
+    "Mô phỏng trọng lực | Hệ Mặt Trời 3D",
+    "Bac à sable gravitationnel | Système solaire 3D"
+  ],
+  "My star system": [
+    "Hệ sao của tôi",
+    "Mon système stellaire"
+  ],
+  "Near circular": [
+    "Gần tròn",
+    "Quasi circulaire"
+  ],
+  "Launch": [
+    "Phóng",
+    "Lancer"
+  ],
+  "Cancel loading music": [
+    "Hủy tải nhạc",
+    "Annuler le chargement"
+  ],
+  "Music unavailable. Tap to retry.": [
+    "Nhạc không khả dụng. Nhấn để thử lại.",
+    "Musique indisponible. Touchez pour réessayer."
+  ],
+  "Pause music": [
+    "Tạm dừng nhạc",
+    "Mettre la musique en pause"
+  ],
+  "Play music": [
+    "Phát nhạc",
+    "Écouter la musique"
+  ],
+  "Retry": [
+    "Thử lại",
+    "Réessayer"
+  ],
+  "Music": [
+    "Nhạc",
+    "Musique"
+  ],
+  "Pleiades": [
+    "Tua Rua",
+    "Pléiades"
+  ],
+  "Loading…": [
+    "Đang tải…",
+    "Chargement…"
+  ],
+  "Deep space": [
+    "Không gian sâu",
+    "Ciel profond"
+  ],
+  "Switched to English": [
+    "Đã chuyển sang tiếng Việt",
+    "Passage au français"
+  ],
+  "Sun": [
+    "Mặt Trời",
+    "Soleil"
+  ],
+  "Moon": [
+    "Mặt Trăng",
+    "Lune"
+  ],
+  "Earth": [
+    "Trái Đất",
+    "Terre"
+  ],
+  "Mercury": [
+    "Sao Thủy",
+    "Mercure"
+  ],
+  "Venus": [
+    "Sao Kim",
+    "Vénus"
+  ],
+  "Mars": [
+    "Sao Hỏa",
+    "Mars"
+  ],
+  "Jupiter": [
+    "Sao Mộc",
+    "Jupiter"
+  ],
+  "Saturn": [
+    "Sao Thổ",
+    "Saturne"
+  ],
+  "Uranus": [
+    "Sao Thiên Vương",
+    "Uranus"
+  ],
+  "Neptune": [
+    "Sao Hải Vương",
+    "Neptune"
+  ],
+  "How does launch speed change an orbit?": [
+    "Tốc độ phóng thay đổi quỹ đạo thế nào?",
+    "Comment la vitesse de lancement modifie-t-elle l’orbite ?"
+  ],
+  "Choose Empty Sun and Try an orbit. Launch at 100% of the circular speed, then use Undo launch to return to the same starting point. At 70% the path is elliptical. At 150% the planet escapes. Dots on the preview are half a simulated second apart. Wider gaps mean faster motion. Other bodies can change these paths.": [
+    "Chọn Chỉ có Mặt Trời rồi chọn Thử quỹ đạo. Phóng ở 100% tốc độ quỹ đạo tròn, sau đó hoàn tác để về cùng điểm xuất phát. Ở mức 70%, quỹ đạo có hình elip. Ở mức 150%, hành tinh thoát đi. Mỗi chấm đánh dấu nửa giây mô phỏng. Khoảng cách giữa hai chấm càng lớn thì tốc độ càng cao. Các thiên thể khác có thể làm đổi đường bay.",
+    "Choisissez Soleil seul puis Essayer une orbite. Lancez à 100 % de la vitesse circulaire et annulez le lancer pour revenir au point de départ. À 70 %, la trajectoire est elliptique. À 150 %, la planète s’échappe. Les points de la prévision sont espacés d’une demi-seconde simulée. Plus ils sont éloignés, plus le mouvement est rapide. D’autres corps peuvent modifier ces trajectoires."
+  ]
+}

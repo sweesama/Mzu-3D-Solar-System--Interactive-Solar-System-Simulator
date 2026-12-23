@@ -95,9 +95,15 @@ const words={
     outwardTitle:['Zoom out from the Solar System to the heliopause','从太阳系拉远至日球层顶','Afaste-se do Sistema Solar até a heliopausa','Aléjate del sistema solar hasta la heliopausa'],
     journeyOpen:['Open the cosmic scale journey','打开宇宙尺度之旅','Abrir a viagem pela escala cósmica','Abrir el viaje por la escala cósmica']
 };
-const t=key=>localizedText(words[key]);
-const local=value=>typeof value==='string'?value:value[SiteLanguage.read()]||value.en;
-const localizedText=values=>values[['en','zh','pt','es'].indexOf(SiteLanguage.read())]||values[0];
+const t=key=>{
+    if (key === 'open') {
+        if (SiteLanguage.read() === 'vi') return 'Vũ trụ';
+        if (SiteLanguage.read() === 'fr') return 'Ciel';
+    }
+    return localizedText(words[key]);
+};
+const local=value=>typeof value==='string'?value:value[SiteLanguage.read()]||SiteLanguage.t(value.en);
+const localizedText=values=>values[['en','zh','pt','es'].indexOf(SiteLanguage.read())]||SiteLanguage.t(values[0]);
 const element=(tag,cls,text)=>{
     const el=document.createElement(tag);
     if(cls)el.className=cls;

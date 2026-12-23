@@ -5,10 +5,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { run } = require('./browser-test-server.cjs');
+const terrain = require('./sandbox-terrain.cjs');
+const seeds = { sulfur: 629, violet: 2060, ice: 8831, comet: 421 };
 const sources = {
     sun: '2k_sun.jpg', stone: '2k_mercury.jpg', ocean: '2k_earth_daymap.jpg',
-    rust: '2k_mars.jpg', sulfur: 'moon_io.webp', violet: 'moon_ganymede.jpg',
-    ice: 'moon_europa.webp', rose: '2k_venus_atmosphere.jpg', comet: 'moon_phobos.jpg',
+    rust: '2k_mars.jpg', rose: '2k_venus_atmosphere.jpg',
     bands: '2k_jupiter.jpg', amber: '2k_saturn.jpg'
 };
 
@@ -16,6 +17,13 @@ run(async (browser, baseURL) => {
     const dir = path.join(__dirname, '..', 'textures', 'sandbox');
     fs.mkdirSync(dir, { recursive: true });
     const page = await browser.newPage();
+    for (const [name, seed] of Object.entries(seeds)) {
+        const encoded = await page.evaluate(terrain, {name,seed,width:512,height:256});
+        const data = Buffer.from(encoded,'base64');
+        fs.writeFileSync(path.join(dir, name+'.webp'),data);
+        console.log(name,data.length);
+    }
+    if (process.argv.includes('--terrain-only')) return;
     await page.goto(baseURL + '/textures/2k_saturn_ring_alpha.png');
     for (const [name, source] of Object.entries(sources)) {
         const encoded = await page.evaluate(async ({ name, source }) => {

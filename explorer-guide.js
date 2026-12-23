@@ -26,7 +26,7 @@
         today:'M4 5h16v15H4zM4 10h16M8 3v4m8-4v4m-8 7h2m4 0h2m-8 3h2',
         mine:'M5 4h14v17l-7-5-7 5Z'
     };
-    const label=key=>words[key][{en:0,zh:1,pt:2,es:3}[SiteLanguage.read()]];
+    const label=key=>words[key][{en:0,zh:1,pt:2,es:3}[SiteLanguage.read()]] ?? SiteLanguage.t(words[key][0]);
     const el=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
     let tabs,deck,scene,guide,sandboxLink;
     function select(mode,track=false) {

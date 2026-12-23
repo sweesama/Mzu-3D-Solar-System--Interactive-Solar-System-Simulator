@@ -6,7 +6,7 @@ const params=new URLSearchParams(location.search),ids=['Hyades','Pleiades'];
 const target=ids.includes(params.get('target'))?params.get('target'):'Pleiades';
 const lang=()=>SiteLanguage.read();
 const tr=(key,...values)=>{
-    const word=ClusterWords[key][['en','zh','pt','es'].indexOf(lang())];
+    const word=ClusterWords[key][['en','zh','pt','es'].indexOf(lang())] ?? SiteLanguage.t(ClusterWords[key][0]);
     return values.reduce((s,v,i)=>s.replaceAll('{'+i+'}',String(v)),word);
 };
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -85,7 +85,7 @@ function renderText(){
         button.setAttribute('aria-pressed',String(button.dataset.cluster===target));
     }
     $('title').textContent=tr(target);
-    document.title=tr(target)+' · Gaia DR3 · 3D Solar System';
+    document.title=tr(target)+' · Gaia DR3 · '+SiteLanguage.t('3D Solar System');
     $('reference-heading').textContent=tr('about');
     for(const key of ['intro','method','limits'])$('reference-'+key).textContent=tr(key);
     $('gaia-link').textContent=tr('dataLink');

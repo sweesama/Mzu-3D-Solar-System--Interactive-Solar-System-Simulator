@@ -32,7 +32,7 @@
     };
     function promptText(key) {
         const row = prompts[key] || prompts.custom;
-        return row[['en','zh','pt','es'].indexOf(SiteLanguage.read())] || row[0];
+        return row[['en','zh','pt','es'].indexOf(SiteLanguage.read())] || SiteLanguage.t(row[0]);
     }
     function observePreset() {
         observation.style.removeProperty('min-height');
@@ -101,12 +101,14 @@
     const shareCardNote = document.getElementById('sandbox-share-card-note');
     const toastEl = document.getElementById('sandbox-toast');
     const status = document.getElementById('sandbox-status');
+    const keepButton = document.getElementById('sandbox-keep');
     if (!canvas || !pauseButton || !resetButton || !trailsButton || !status || !window.GravitySandbox) return;
 
     const pageTitle = document.title;
     const copy = (en, zh) => {
         const language = SiteLanguage.read();
         if (language === 'zh') return zh;
+        if (language === 'vi' || language === 'fr') return SiteLanguage.t(en);
         if ((language === 'pt' || language === 'es') && typeof SiteLanguage.t === 'function') {
             const translated = SiteLanguage.t(en, language);
             if (translated && translated !== en) return translated;
@@ -278,12 +280,14 @@
         }
     };
     function shareCardLocale() {
-        return SHARE_CARD_COPY[SiteLanguage.read()] || SHARE_CARD_COPY.en;
+        return SHARE_CARD_COPY[SiteLanguage.read()] || Object.fromEntries(
+            Object.entries(SHARE_CARD_COPY.en).map(([key, text]) => [key, SiteLanguage.t(text)])
+        );
     }
     const kindName = value => {
         const language = SiteLanguage.read();
         return language === 'zh' ? value.zh : language === 'pt' ? BODY_KIND_LOCAL[value.label]?.[0] || value.label
-            : language === 'es' ? BODY_KIND_LOCAL[value.label]?.[1] || value.label : value.label;
+            : language === 'es' ? BODY_KIND_LOCAL[value.label]?.[1] || value.label : SiteLanguage.t(value.label);
     };
 
     const ctx = canvas.getContext('2d');
@@ -516,6 +520,8 @@
         const hudText = SiteLanguage.read() === 'zh' ? `${count} 个天体 · 太阳 ${mass}`
             : SiteLanguage.read() === 'pt' ? `${count} ${count === 1 ? 'corpo' : 'corpos'} · Sol ${mass}`
             : SiteLanguage.read() === 'es' ? `${count} ${count === 1 ? 'cuerpo' : 'cuerpos'} · Sol ${mass}`
+            : SiteLanguage.read() === 'vi' ? `${count} thiên thể · Mặt Trời ${mass}`
+            : SiteLanguage.read() === 'fr' ? `${count} corps · Soleil ${mass}`
             : `${count} ${bodyWord} · Sun ${mass}`;
         hud.textContent = hudText + ` · ${speed}×` + (perspectiveMode ? ' · 2.5D' : '');
     }
@@ -529,15 +535,17 @@
         const language = SiteLanguage.read();
         const shortNames = {
             pt: ['Inicial','Binárias','Estilingue','6 planetas','Só o Sol'],
-            es: ['Inicial','Binarias','Impulso','6 planetas','Solo Sol']
+            es: ['Inicial','Binarias','Impulso','6 planetas','Solo Sol'],
+            vi: ['Cơ bản','Sao đôi','Gia tốc','6 hành tinh','Mặt Trời'],
+            fr: ['Départ','Binaire','Fronde','6 astres','Soleil']
         }[language];
         document.querySelectorAll('[data-preset]').forEach((button,i) => {
             if (shortNames) button.dataset.compact = shortNames[i];
             else delete button.dataset.compact;
         });
-        trailsButton.textContent = ({en:'Trails',zh:'轨迹',pt:'Trajetórias',es:'Estelas'})[language];
+        trailsButton.textContent = ({en:'Trails',zh:'轨迹',pt:'Trajetórias',es:'Estelas',vi:'Quỹ đạo',fr:'Traînées'})[language];
         trailsButton.setAttribute('aria-pressed', String(trailsOn));
-        assistButton.textContent = ({en:'Auto-orbit',zh:'自动入轨',pt:'Órbita automática',es:'Órbita automática'})[language];
+        assistButton.textContent = ({en:'Auto-orbit',zh:'自动入轨',pt:'Órbita automática',es:'Órbita automática',vi:'Tự vào quỹ đạo',fr:'Orbite auto'})[language];
         assistButton.setAttribute('aria-pressed', String(autoOrbit));
         speedButton.textContent = copy('Speed: ', '速度：') + SPEEDS[speedIndex] + '×';
         speedButton.dataset.rate = SPEEDS[speedIndex] + '×';
@@ -561,6 +569,7 @@
     function replaceBodies(list) {
         checkpoints.length = 0;
         trial = null;
+        keepButton.hidden = true;
         bodies = decorate(list);
         colorIndex = bodies.length;
         accumulator = trailTick = 0;
@@ -585,6 +594,7 @@
     }
 
     function setStatus(en, zh) {
+        keepButton.hidden = true;
         statusCopy = [en, zh];
         status.textContent = copy(en, zh);
     }
@@ -650,6 +660,7 @@
     const ratios = Array.from(trialPanel.querySelectorAll('[data-ratio]'));
     const practiceLabels = {
         open: ['Try an orbit','轨道实验','Testar órbita','Probar órbita','Thử quỹ đạo','Essayer une orbite'],
+        keep: ['Save a copy','保存副本','Salvar cópia','Guardar copia','Lưu bản sao','Enregistrer une copie'],
         undo: ['Undo launch','撤销发射','Desfazer lançamento','Deshacer lanzamiento','Hoàn tác phóng','Annuler le lancer'],
         hint: ['Choose a fraction of the circular speed. Compare the paths before launching.',
             '选择圆轨道参考速度的百分比，比较不同的预测路径。',
@@ -665,6 +676,7 @@
         return practiceLabels[key][['en','zh','pt','es','vi','fr'].indexOf(SiteLanguage.read())] || practiceLabels[key][0];
     }
     function practiceControls() {
+        keepButton.textContent = practiceText('keep');
         tryButton.querySelector('span').textContent = practiceText('open');
         undoButton.querySelector('span').textContent = practiceText('undo');
         document.getElementById('sandbox-trial-hint').textContent = practiceText('hint');
@@ -1268,8 +1280,24 @@
         const count = planetCount();
         setStatus(`${spec.label} launched at ${speed} px/s (${count} orbiting).`,
             `已发射${spec.zh}，初速度 ${speed} 像素/秒。现有 ${count} 个环绕天体。`);
+        if (ratio && storageAvailable !== false) {
+            keepButton.dataset.percent = String(Math.round(ratio * 100));
+            keepButton.hidden = false;
+        }
         scheduleDraft();
     }
+
+    // Capture the current system as its own named copy. A comparison must
+    // never replace the experiment that the user started from.
+    keepButton.addEventListener('click', () => {
+        const percent = Number(keepButton.dataset.percent);
+        const name = kindName(BODY_KINDS[selectedKind]) + ' · ' + percent + '%';
+        if (saveCurrentSystem(true, name)) {
+            keepButton.hidden = true;
+            undoButton.focus({preventScroll:true});
+            sendEvent('sandbox_trial_saved', { percent });
+        }
+    });
 
     canvas.addEventListener('pointerdown', function (event) {
         if (event.button != null && event.button !== 0) return;
@@ -1379,6 +1407,7 @@
     if (sunMassSlider) {
         sunMassSlider.addEventListener('input', function () {
             const sun = sunBody();
+            keepButton.hidden = true;
             sun.m = sandbox.SUN_MASS * sunMassSlider.valueAsNumber;
             sun.radius = radiusForBody(sun);
             if (trial) setTrial(trial.ratio);
@@ -1466,7 +1495,7 @@
             option.value = record.id;
             const date = new Date(record.updatedAt);
             const language = SiteLanguage.read();
-            const locale = language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : 'en-US';
+            const locale = language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : SiteLanguage.tag();
             const dateLabel = Number.isNaN(date.getTime()) ? '' : ' · ' + date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
             option.translate = false;
             option.textContent = record.name + dateLabel;
@@ -1573,7 +1602,7 @@
         }
     }
 
-    function saveCurrentSystem(asNew) {
+    function saveCurrentSystem(asNew, suggestedName) {
         const records = readSaveRecords();
         const snapshot = encodeSystem();
         const now = Date.now();
@@ -1587,7 +1616,7 @@
         if (previous && !window.confirm(copy('Update “' + previous.name + '” with the current system?', '确定用当前星系更新“' + previous.name + '”吗？'))) return false;
         const record = {
             id: previous ? previous.id : uid(),
-            name: cleanSaveName(saveNameInput && saveNameInput.value),
+            name: cleanSaveName(suggestedName || (saveNameInput && saveNameInput.value)),
             createdAt: previous ? previous.createdAt : now,
             updatedAt: now,
             snapshot: snapshot,
@@ -1802,6 +1831,8 @@
         const language = SiteLanguage.read();
         if (!name) return copy('Viewing a shared star system · Drag to remix', '正在查看分享的星系 · 拖动即可继续创作');
         if (language === 'zh') return '正在查看“' + name + '” · 拖动即可继续创作';
+        if (language === 'vi') return 'Đang xem “' + name + '” · Kéo để tạo phiên bản mới';
+        if (language === 'fr') return 'Vue de « ' + name + ' » · Faites glisser pour modifier';
         if (language === 'pt') return 'Vendo “' + name + '” · arraste para remixar';
         if (language === 'es') return 'Viendo “' + name + '” · arrastra para remezclar';
         return 'Viewing “' + name + '” · Drag to remix';
@@ -2023,6 +2054,7 @@
     });
     document.querySelectorAll('[data-body-kind]').forEach(function (btn) {
         btn.addEventListener('click', function () {
+            keepButton.hidden = true;
             selectedKind = btn.getAttribute('data-body-kind') || 'rocky';
             if (trial) setTrial(trial.ratio);
             updateControls();
