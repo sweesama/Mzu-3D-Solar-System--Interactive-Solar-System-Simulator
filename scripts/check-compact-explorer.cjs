@@ -63,7 +63,8 @@ run(async (browser,baseURL)=>{
             const key=lang+'-'+width;
             await page.setViewportSize({width,height});
             await page.waitForTimeout(300);
-            await check('home-'+key,['#quick-search-open','#sky-hub-open','#lang-toggle','#music-button','#settings-toggle','#starmap-toggle','#panel-open','#clean-view-toggle'],true);
+            await check('home-'+key,['#quick-search-open','#sky-hub-open','#lang-toggle','#music-button','#settings-toggle','#starmap-toggle','#panel-open','#sandbox-quick','#clean-view-toggle'],true);
+            assert.equal(new URL(await page.locator('#sandbox-quick').getAttribute('href'),baseURL).pathname,'/gravity-sandbox.html');
             const on=await page.locator('#starmap-toggle').getAttribute('aria-pressed');
             if(lang==='pt'||lang==='es'){
                 assert.match(await page.innerText('#starmap-toggle'),/Mapa estelar/);

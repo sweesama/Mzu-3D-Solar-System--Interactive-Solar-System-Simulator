@@ -46,3 +46,31 @@ canvas[tabindex="0"]:focus-visible { outline:2px solid #ffd579; outline-offset:-
     .guide-tab { font-size:11px }
     .guide-destination { padding:12px 34px 12px 13px }
 }
+
+/* The simulator and sandbox share a launch row. Keep the sky unobstructed. */
+#sandbox-quick {
+    display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;
+    font:500 13px/1.3 system-ui,sans-serif;min-height:42px;padding:7px 8px;
+    color:#e4edf9;background:#152131;border:1px solid #819fc54d;border-radius:10px;text-decoration:none;
+}
+#sandbox-quick svg{color:#b5cbe5;flex:none}
+#sandbox-quick:hover,#sandbox-quick:focus-visible{border-color:#aecaff}
+@media(max-width:1024px){
+    .collapsed-bar #sandbox-quick {
+        font-weight:550;flex:1 0 auto;min-height:44px;white-space:nowrap;
+        background:#0b1019ee;color:#e6edf6;border-color:#ffffff26;
+    }
+    .collapsed-bar:has(#sandbox-quick) #panel-open {flex:1.5 0 auto}
+}
+@media(max-width:450px){
+    .collapsed-bar:has(#sandbox-quick) {gap:4px}
+    .collapsed-bar:has(#sandbox-quick) :is(#panel-open,#sandbox-quick,#starmap-toggle) {font-size:12px;padding-inline:5px}
+}
+@media(max-width:374px){
+    .collapsed-bar #sandbox-quick svg,
+    html:is([lang^="pt"],[lang^="es"]) .collapsed-bar:has(#sandbox-quick) #starmap-toggle svg {display:none}
+    .collapsed-bar:has(#sandbox-quick) {left:6px;right:6px}
+    .collapsed-bar:has(#sandbox-quick) .deep-shortcuts {margin-inline-end:-4px}
+    .collapsed-bar:has(#sandbox-quick) #starmap-toggle {gap:3px}
+    .collapsed-bar:has(#sandbox-quick) #panel-open::after {margin-left:5px}
+}

@@ -66,6 +66,22 @@ run(async (browser, baseURL) => {
 
     await page.goto('/gravity-sandbox.html?lang=en');
     await page.waitForSelector('#sandbox-hud');
+    // The first successful launch is distinct from preset selection and
+    // from repeat launches, even when the sender reopens a shared URL.
+    const launchEvents = () => page.evaluate(() => JSON.parse(localStorage.getItem('mzu-test-analytics') || '[]')
+        .filter(event=>event[1]==='sandbox_first_launch'));
+    assert.equal((await launchEvents()).length,0);
+    const box = await page.locator('#sandbox').boundingBox();
+    for (const pos of [.32,.68]) {
+        await page.mouse.move(box.x+box.width*pos,box.y+box.height*.45);
+        await page.mouse.down();
+        await page.mouse.move(box.x+box.width*pos,box.y+box.height*.57,{steps:4});
+        await page.mouse.up();
+    }
+    const [first,...extra] = await launchEvents();
+    assert.equal(first[2].body_kind,'rocky');
+    assert.equal(extra.length,0);
+    assert.deepEqual(Object.keys(first[2]).sort(),['assisted','body_kind','layout']);
     await page.click('#sandbox-share');
     await page.waitForTimeout(100);
     const afterNormalShare = await page.evaluate(() => JSON.parse(localStorage.getItem('mzu-test-analytics') || '[]'));

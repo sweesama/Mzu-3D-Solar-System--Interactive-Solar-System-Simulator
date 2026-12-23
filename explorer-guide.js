@@ -7,6 +7,8 @@
         today:['Today','今日','Hoje','Hoy'],
         mine:['My space','我的','Meu espaço','Mi espacio'],
         menu:['Explore & learn','探索与实验','Explorar','Explorar'],
+        sandbox:['Gravity sandbox','引力沙盒','Sandbox gravitacional','Sandbox gravitacional'],
+        sandboxShort:['Sandbox','沙盒','Gravidade','Gravedad'],
         categories:['Explore by category','按类别探索','Explorar por categoria','Explorar por categoría'],
         library:['Favorites and history','收藏与最近访问','Favoritos e recentes','Favoritos y recientes'],
         backup:['Back up or restore progress','备份与恢复进度','Salvar ou restaurar o progresso','Guardar o restaurar el progreso'],
@@ -26,7 +28,7 @@
     };
     const label=key=>words[key][{en:0,zh:1,pt:2,es:3}[SiteLanguage.read()]];
     const el=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
-    let tabs,deck,scene,guide;
+    let tabs,deck,scene,guide,sandboxLink;
     function select(mode,track=false) {
         guide.dataset.section=mode;
         for(const btn of tabs.children) btn.setAttribute('aria-pressed',String(btn.dataset.tab===mode));
@@ -39,7 +41,12 @@
         if(!tabs) return;
         tabs.setAttribute('aria-label',label('categories'));
         for(const node of guide.querySelectorAll('[data-guide-label]')) node.textContent=label(node.dataset.guideLabel);
-        if(compactExplorer.matches) document.getElementById('panel-open').textContent=label('menu');
+        if(compactExplorer.matches) document.getElementById('panel-open').textContent=label(sandboxLink?'guide':'menu');
+        if(sandboxLink) {
+            sandboxLink.querySelector('span').textContent=label(compactExplorer.matches?'sandboxShort':'sandbox');
+            sandboxLink.title=label('sandboxHint');
+            sandboxLink.setAttribute('aria-label',label('sandbox'));
+        }
         scene.setAttribute('aria-label',label('camera'));
     }
     function setup() {
@@ -98,7 +105,22 @@
         add('mine','passport.html#library','library');
         add('mine','gravity-sandbox.html#sandbox-saves','saves');
         add('mine','passport.html#passport-backup','backup');
+        const entries = guide.querySelector('.scale-entries');
+        if(document.body.dataset.pageKind==='home' && entries) {
+            sandboxLink=el('a','deep-launch');
+            sandboxLink.id='sandbox-quick';
+            sandboxLink.href='gravity-sandbox.html';
+            sandboxLink.translate=false;
+            sandboxLink.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8a9 9 0 1 0 9-5M4 8l1-5m-1 5 5-1"/><circle cx="20" cy="7" r="2"/></svg><span></span>';
+            sandboxLink.addEventListener('click',()=>root.SiteAnalytics?.track('sandbox_open',{
+                entry_point:compactExplorer.matches?'home_mobile':'home_panel',language:SiteLanguage.read()
+            }));
+        }
         function layout(){
+            if(sandboxLink) {
+                if(compactExplorer.matches) document.getElementById('panel-open').after(sandboxLink);
+                else entries.prepend(sandboxLink);
+            }
             for(const {link,marker,cell} of slots) {
                 if(compactExplorer.matches) cell.prepend(link);
                 else marker.after(link);

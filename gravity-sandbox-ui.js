@@ -287,17 +287,57 @@
     };
 
     const ctx = canvas.getContext('2d');
-    const starColors = ['#ffffff', '#cfe2ff', '#ffe8c2', '#ffd2a8'];
-    const stars = Array.from({ length: 140 }, function (_, i) {
-        return {
-            x: ((i * 137 + 19) % 1000) / 1000,
-            y: ((i * 73 + 41) % 1000) / 1000,
-            r: i % 11 === 0 ? 1.8 : i % 4 === 0 ? 1.3 : 0.9,
-            a: 0.14 + (i % 7) * 0.08,
-            phase: (i * 1.37) % (Math.PI * 2),
-            color: starColors[i % starColors.length]
+    // The 2D sandbox is illustrative. Cache the faint sky once per size;
+    // only a few bright points need per-frame variation.
+    const backdrop = document.createElement('canvas');
+    backdrop.width = 0;
+    const stars = [];
+    function prepareSky(width, height) {
+        const pixelScale = Math.min(window.devicePixelRatio || 1, 2, 1600 / Math.max(width, height));
+        backdrop.width = Math.ceil(width * pixelScale);
+        backdrop.height = Math.ceil(height * pixelScale);
+        const sky = backdrop.getContext('2d');
+        sky.scale(pixelScale, pixelScale);
+        sky.fillStyle = '#020307';
+        sky.fillRect(0, 0, width, height);
+        let seed = 7417;
+        const random = () => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return seed / 4294967296;
         };
-    });
+        const colors = ['#ffffff','#cfe2ff','#ffe8c2','#b8cef3'];
+        stars.length = 0;
+        const area = width * height;
+        for (let i=0; i<area/490; i++) {
+            const x=random(), y=random(), size=random();
+            const color=colors[i%colors.length];
+            if (size>.95) {
+                stars.push({ x,y, color, r:.6+random()*.78, a:.45+random()*.5, phase:random()*Math.PI*2 });
+            } else {
+                sky.fillStyle = color;
+                sky.globalAlpha = .12 + random()*.5;
+                sky.fillRect(x*width, y*height, .35+size, .35+size);
+            }
+        }
+        // A thin, interrupted band of unresolved light. No additional downloads.
+        const spread = Math.min(height,width)*.18;
+        for (let i=0; i<area/36; i++) {
+            const u=random(), x=width*u;
+            const mid=height*(.98-u*.82+.028*Math.sin(u*17));
+            const offset=spread*(random()+random()+random()-1.5);
+            if (Math.abs(offset/spread-.1*Math.sin(u*40))<.10 && random()>.20) continue;
+            const y=mid+offset;
+            const radius = i%55 ? .16+random()*.45 : spread*.28;
+            sky.globalAlpha = .04+random()*.22;
+            if (radius>1) {
+                const glow = sky.createRadialGradient(x,y,0,x,y,radius);
+                glow.addColorStop(0,'#c6d2ea23');
+                glow.addColorStop(1,'#c6d2ea00');
+                sky.fillStyle=glow;
+            } else sky.fillStyle=colors[i%colors.length];
+            sky.fillRect(x-radius, y-radius, 2*radius, 2*radius);
+        }
+    }
 
     let bodies = [];
     let currentPreset = 'demo';
@@ -342,6 +382,23 @@
     }
 
     const surfaces = window.SandboxSurfaces;
+    // Reuse the live surface cache for the palette, including the initial fallback.
+    const samples = [
+        {kind:'rocky', color:'#78b8ff', radius:32},
+        {kind:'giant', ringed:true, m:55, radius:24},
+        {kind:'comet', isComet:true, radius:9},
+        {kind:'star', isStar:true, radius:22}
+    ].map(body => ({
+        ...body, x:body.isComet ? 81 : 56, y:body.isComet ? 30 : 46,
+        context:document.querySelector('[data-body-kind="'+body.kind+'"] canvas').getContext('2d')
+    }));
+    function renderPalette() {
+        for (const body of samples) {
+            body.context.clearRect(0, 0, 112, 92);
+            const light = body.isComet ? {x:150,y:-16} : {x:-34,y:-15};
+            surfaces.draw(body.context, body, light, body.radius, 1, 0);
+        }
+    }
 
     // Visual size only. A small screen-space floor keeps the surface visible
     // when zoomed out, with a cap to keep adjacent orbits distinguishable.
@@ -468,12 +525,23 @@
         needsFrame = true;
         updateHud();
         updatePauseButton();
-        trailsButton.textContent = trailsOn ? copy('Trails: on', '轨迹：开') : copy('Trails: off', '轨迹：关');
+        const language = SiteLanguage.read();
+        const shortNames = {
+            pt: ['Inicial','Binárias','Estilingue','6 planetas','Só o Sol'],
+            es: ['Inicial','Binarias','Impulso','6 planetas','Solo Sol']
+        }[language];
+        document.querySelectorAll('[data-preset]').forEach((button,i) => {
+            if (shortNames) button.dataset.compact = shortNames[i];
+            else delete button.dataset.compact;
+        });
+        trailsButton.textContent = ({en:'Trails',zh:'轨迹',pt:'Trajetórias',es:'Estelas'})[language];
         trailsButton.setAttribute('aria-pressed', String(trailsOn));
-        assistButton.textContent = autoOrbit ? copy('Auto-orbit: on', '自动入轨：开') : copy('Auto-orbit: off', '自动入轨：关');
+        assistButton.textContent = ({en:'Auto-orbit',zh:'自动入轨',pt:'Órbita automática',es:'Órbita automática'})[language];
         assistButton.setAttribute('aria-pressed', String(autoOrbit));
         speedButton.textContent = copy('Speed: ', '速度：') + SPEEDS[speedIndex] + '×';
+        speedButton.dataset.rate = SPEEDS[speedIndex] + '×';
         if (viewButton) {
+            viewButton.dataset.dimension = perspectiveMode ? '2D' : '2.5D';
             viewButton.textContent = perspectiveMode ? copy('2D view', '2D 视角') : copy('2.5D view', '2.5D 视角');
             viewButton.setAttribute('aria-pressed', String(perspectiveMode));
             viewButton.title = perspectiveMode ? copy('Return to the flat 2D view', '恢复平面二维视角') : copy('Tilt the system view', '倾斜观察星系');
@@ -531,9 +599,10 @@
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         const width = Math.max(1, Math.round(rect.width * dpr));
         const height = Math.max(1, Math.round(rect.height * dpr));
-        if (canvas.width !== width || canvas.height !== height) {
+        if (!backdrop.width || canvas.width !== width || canvas.height !== height) {
             canvas.width = width;
             canvas.height = height;
+            prepareSky(rect.width, rect.height);
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
@@ -613,24 +682,7 @@
         const rect = canvas.getBoundingClientRect();
         const width = rect.width;
         const height = rect.height;
-        ctx.clearRect(0, 0, width, height);
-
-        // 与主页一致的纯黑深空 + 斜向柔和银河光带 + 带微星芒的一等背景星
-        ctx.fillStyle = '#020308';
-        ctx.fillRect(0, 0, width, height);
-
-        ctx.save();
-        ctx.translate(width * 0.5, height * 0.5);
-        ctx.rotate(-0.46);
-        const mw = ctx.createLinearGradient(0, -height * 0.42, 0, height * 0.42);
-        mw.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        mw.addColorStop(0.32, 'rgba(82, 96, 134, 0.055)');
-        mw.addColorStop(0.5, 'rgba(135, 146, 178, 0.105)');
-        mw.addColorStop(0.68, 'rgba(82, 96, 134, 0.05)');
-        mw.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = mw;
-        ctx.fillRect(-width, -height * 0.45, width * 2, height * 0.9);
-        ctx.restore();
+        ctx.drawImage(backdrop, 0, 0, width, height);
 
         for (let i = 0; i < stars.length; i++) {
             const star = stars[i];
@@ -1074,6 +1126,12 @@
         bodies.push(body);
         colorIndex += 1;
         launchedTotal += 1;
+        if (launchedTotal === 1) {
+            window.SiteAnalytics?.trackOnce?.('sandbox-first-launch', 'sandbox_first_launch', {
+                body_kind: selectedKind, layout: matchMedia('(max-width:900px)').matches ? 'compact' : 'wide',
+                assisted: autoOrbit || useCircular
+            });
+        }
         updateHud();
         if (launchedTotal === 1 || launchedTotal === 3 || launchedTotal === 10) {
             sendEvent('sandbox_planet_launch', { milestone: launchedTotal, body_kind: selectedKind, active_planets: planetCount() });
@@ -1122,6 +1180,8 @@
         if (drag && drag.id === event.pointerId) { drag = null; observePreset(); }
     });
     canvas.addEventListener('wheel', function (event) {
+        // Page zoom and normal scrolling remain available at the view limits.
+        if (event.ctrlKey || event.metaKey || (event.deltaY>0 ? viewRadius>=760 : viewRadius<=150)) return;
         event.preventDefault();
         const factor = event.deltaY > 0 ? 1.12 : 0.89;
         viewRadius = Math.max(150, Math.min(760, viewRadius * factor));
@@ -1355,7 +1415,11 @@
         const records = readSaveRecords();
         renderSaveList(records);
         const legacy = legacySave();
-        if (saveButton) saveButton.textContent = selectedSaveId ? copy('Update system', '更新星系') : copy('Save system', '保存星系');
+        if (saveButton) {
+            const label = selectedSaveId ? copy('Update system', '更新星系') : copy('Save system', '保存星系');
+            saveButton.title = label;
+            saveButton.querySelector('span').textContent = label;
+        }
         if (loadButton) loadButton.hidden = !legacy;
         if (storageAvailable === false) {
             setSaveNote('Browser storage is unavailable. Use Share system or Export to keep your work.', '浏览器本机存储不可用，请使用“分享星系”或“导出”保留作品。');
@@ -1827,6 +1891,7 @@
         needsFrame = false;
         if (perspectiveMode && threeView && !threeCanvas.hidden) updateThreeView();
         else draw();
+        if (lastMapRevision !== surfaces.revision) renderPalette();
         lastMapRevision = surfaces.revision;
         lastGalaxyState = threeView?.dataLoaded;
     }
@@ -1858,6 +1923,12 @@
     for (const event of ['pointerdown','pointermove','pointerleave','pointerup','pointercancel']) {
         canvas.addEventListener(event, () => { needsFrame = true; });
     }
+    const library = document.getElementById('sandbox-saves');
+    document.querySelector('.sandbox-library').addEventListener('click', () => {
+        library.open = true;
+    });
+    // Layout changes (including translated text) can resize a paused scene.
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
     window.addEventListener('resize', resize);
     window.addEventListener('pagehide', writeDraft);
     document.addEventListener('visibilitychange', () => {
