@@ -28,6 +28,7 @@ run(async (browser,baseURL) => {
         assert.equal(await count(),1);
         await action('#sandbox-try');
         await expectLabel('Near circular');
+        assert.match(await page.textContent('#sandbox-observation'), /half a simulated second/);
         await action('[data-ratio="0.7"]');
         await expectLabel('Elliptical');
         await action('[data-ratio="1.5"]');
@@ -46,6 +47,7 @@ run(async (browser,baseURL) => {
         await expectLabel('Near circular');
         await page.keyboard.press('Escape');
         assert.equal(await page.isVisible('#sandbox-trial'),false);
+        assert.doesNotMatch(await page.textContent('#sandbox-observation'), /half a simulated second/);
         assert.equal(await page.isDisabled('#sandbox-undo'),true);
         await action('[data-preset="binary"]');
         const before = await count();

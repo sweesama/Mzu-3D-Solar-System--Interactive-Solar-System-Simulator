@@ -37,7 +37,7 @@
     function observePreset() {
         observation.style.removeProperty('min-height');
         observation.removeAttribute('data-drag');
-        observation.textContent = promptText(currentPreset);
+        observation.textContent = trial ? practiceText('markers') : promptText(currentPreset);
     }
     // Keep the estimate outside the canvas so thumbs never cover the reading.
     function observeLaunch() {
@@ -528,7 +528,6 @@
 
     function updateControls() {
         practiceControls();
-        if (!drag) observePreset();
         needsFrame = true;
         updateHud();
         updatePauseButton();
@@ -660,6 +659,14 @@
     const ratios = Array.from(trialPanel.querySelectorAll('[data-ratio]'));
     const practiceLabels = {
         open: ['Try an orbit','轨道实验','Testar órbita','Probar órbita','Thử quỹ đạo','Essayer une orbite'],
+        markers: [
+            'Each dot marks half a simulated second. Where does the planet move fastest?',
+            '每隔半个模拟秒标一个点。观察点的间距，行星在哪里飞得最快？',
+            'Os pontos marcam intervalos de meio segundo simulado. Onde o planeta se move mais rápido?',
+            'Los puntos marcan intervalos de medio segundo simulado. ¿Dónde va más rápido el planeta?',
+            'Các chấm cách nhau nửa giây mô phỏng. Hành tinh bay nhanh nhất ở đâu?',
+            'Un point marque chaque demi-seconde simulée. Où la planète va-t-elle le plus vite ?'
+        ],
         keep: ['Save a copy','保存副本','Salvar cópia','Guardar copia','Lưu bản sao','Enregistrer une copie'],
         undo: ['Undo launch','撤销发射','Desfazer lançamento','Deshacer lanzamiento','Hoàn tác phóng','Annuler le lancer'],
         hint: ['Choose a fraction of the circular speed. Compare the paths before launching.',
@@ -676,6 +683,7 @@
         return practiceLabels[key][['en','zh','pt','es','vi','fr'].indexOf(SiteLanguage.read())] || practiceLabels[key][0];
     }
     function practiceControls() {
+        if (!drag) observePreset();
         keepButton.textContent = practiceText('keep');
         tryButton.querySelector('span').textContent = practiceText('open');
         undoButton.querySelector('span').textContent = practiceText('undo');
