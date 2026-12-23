@@ -213,3 +213,44 @@ html[lang^="zh"] .lang-en { display: none; }
   .sandbox-save-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sandbox-save-actions .sandbox-pill { width: 100%; }
 }
+
+/* The first screen is for the simulation. Saving and sharing follow it. */
+.sandbox-page .sandbox-hero { margin-bottom:14px }
+.sandbox-page .sandbox-hero-copy {max-width:800px}
+.sandbox-page .sandbox-top-row {margin-bottom:8px}
+.sandbox-share-group {margin:14px 0 10px;padding-top:13px;border-top:1px solid #ffffff1c}
+.sandbox-presets .sandbox-pill,.sandbox-toolbar button,.sandbox-share-group button{font-weight:500}
+#sandbox-observation {
+    display:flex;align-items:center;gap:10px;min-height:32px;
+    font:400 14px/1.45 system-ui,sans-serif;color:#c8d8ed;margin:0 0 10px;
+}
+#sandbox-observation::before {
+    content:"";display:block;flex:none;width:12px;height:12px;
+    border:1px solid #ecc487;border-radius:50%;background:radial-gradient(#ecc487 20%,transparent 26%);
+}
+#sandbox-observation[data-drag] {color:#ffe0a5;font-variant-numeric:tabular-nums}
+#sandbox-status {overflow-wrap:anywhere}
+.sandbox-page .sandbox-saves {margin-bottom:0}
+@media(max-width:900px){
+    .sandbox-page .sandbox-hero .lead {font-size:14px;line-height:1.5}
+    .sandbox-page .sandbox-hero {margin-block:12px}
+    .sandbox-page .sandbox-hero-copy .eyebrow {display:none}
+    .sandbox-page .sandbox-toolbar {gap:6px}
+    #sandbox-observation {min-height:38px;font-size:13px;line-height:1.36}
+}
+@media(max-width:640px){
+    .sandbox-page .sandbox-share-group {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .sandbox-share-group .sandbox-pill{min-height:42px;padding-inline:4px}
+    .sandbox-page .sandbox-toolbar:not(.sandbox-bottom-bar) {margin-bottom:8px}
+    .sandbox-page .sandbox-slider{flex:1;justify-content:space-between;min-height:33px}
+    .sandbox-page .sandbox-slider input[type="range"]{width:48%}
+    .sandbox-page .sandbox-hero-copy h1{font-size:25px}
+    .sandbox-page .sandbox-wrap{padding:8px;border-radius:14px}
+    .sandbox-page .sandbox-group-label{font-size:10px}
+    .sandbox-page .sandbox-presets,.sandbox-page .sandbox-spawn-group{gap:4px}
+    .sandbox-page .sandbox-spawn-group{grid-template-columns:repeat(4,minmax(0,auto))}
+    .sandbox-page .sandbox-spawn-group span.sandbox-group-label{display:none}
+    .sandbox-page .sandbox-presets .sandbox-pill,.sandbox-page .sandbox-spawn-group .sandbox-pill{
+        font-size:clamp(11px,3.2vw,13px);line-height:1.2;min-width:0;padding:4px 2px;overflow-wrap:anywhere
+    }
+}

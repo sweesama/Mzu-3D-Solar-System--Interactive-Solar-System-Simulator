@@ -1180,15 +1180,92 @@ body.embed-mode #clean-view-exit { display: none !important; }
 @keyframes music-rotate{to{transform:rotate(360deg)}}
 @keyframes music-wave{to{transform:scaleY(.42)}}
 .popover-toggles .control-btn:only-child{grid-column:1/-1}
-@media(min-width:1025px){#scene-controls{max-width:calc(100vw - 454px)}}
-@media(max-width:580px),(min-width:1025px) and (max-width:1350px){
-    #music-button{width:42px;padding-inline:0}
-    #music-button span{display:none}
+/* The two labelled destinations and the icon tools share one baseline. */
+#scene-controls {
+    --tool-surface:rgba(10,14,21,.94);
+    --tool-rule:#e1eaff26;
+    gap:2px;flex-wrap:nowrap;align-items:center;
+    z-index:1250;border-radius:14px;
 }
-@media(max-width:450px){
-    #scene-controls{gap:5px}
-    #settings-toggle{font-size:0;min-width:42px;padding:0}
-    #settings-toggle::before{content:'⚙';font-size:19px}
+#scene-controls>.control-btn,#scene-controls #settings-toggle,#scene-controls>#sky-hub-guide {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    box-sizing:border-box;min-height:42px;min-width:42px;margin:0;width:auto;
+    padding:0 12px;white-space:nowrap;color:#e6edf6;
+    font:500 14px/1.2 system-ui,"Microsoft YaHei",sans-serif;
+    background:none;border:1px solid transparent;border-radius:9px;box-shadow:none;
+}
+#scene-controls>#sky-hub-guide::after{display:none}
+#scene-controls #music-button,#scene-controls #settings-toggle,#scene-controls #clean-view-toggle {
+    width:42px;padding:0;color:#c7d0de;
+}
+#music-button>span,#settings-name,#clean-name {
+    position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
+}
+:is(#settings-toggle,#starmap-toggle,#clean-view-toggle) svg {
+    width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;
+    stroke-linejoin:round;stroke-linecap:round;flex:none;
+}
+#starmap-toggle svg{width:19px;height:19px}
+#scene-controls>#sky-hub-guide svg{color:inherit}
+#scene-controls :is(.control-btn,#settings-toggle,#sky-hub-guide):hover {
+    background:#ffffff10;color:white;
+}
+#scene-controls #music-button[aria-pressed=true],#scene-controls #settings-toggle[aria-expanded=true],
+#scene-controls #starmap-toggle[aria-pressed=true],.collapsed-bar #starmap-toggle[aria-pressed=true] {
+    color:#ffda96;background:#ffcf791a;box-shadow:none;border-color:#ffcf793d;
+}
+#scene-controls #music-button[data-state=error]{color:#ffae98}
+#settings-toggle{position:relative}
+#scene-controls:has(:is(#scale-select,#time-select) option:checked:not([value=artistic])) #settings-toggle::after {
+    content:"";position:absolute;right:5px;top:6px;width:6px;height:6px;background:#ffda96;border-radius:50%;
+}
+#settings-popover {
+    box-sizing:border-box;width:min(318px,calc(100vw - 20px));padding:4px 16px 14px;
+    border-color:#c9d7ec33;background:#0d131dfc;border-radius:14px;
+    max-height:calc(100dvh - 88px);overflow-y:auto;overscroll-behavior:contain;
+}
+#settings-popover .quality-control {
+    box-sizing:border-box;margin:0;padding:12px 0;background:none;border:0;border-bottom:1px solid #c9d7ec21;
+    border-radius:0;grid-template-columns:minmax(0,1fr) auto;gap:6px;min-height:68px;
+    white-space:normal;font-size:13px;line-height:1.25;
+}
+#settings-popover .quality-control select{font-size:13px;width:clamp(138px,48vw,180px);padding:6px 4px;max-width:100%}
+#settings-popover .quality-control small{font-size:12px;line-height:1.32;color:#aab7c9;white-space:normal}
+#settings-popover .popover-toggles{margin-top:12px}
+@media(min-width:1025px){
+    #scene-controls {
+        max-width:calc(100vw - 454px);padding:4px;background:var(--tool-surface);
+        border:1px solid var(--tool-rule);box-shadow:0 4px 18px #0006;backdrop-filter:blur(16px)
+    }
+    #scene-controls #lang-toggle{font-size:13px;padding:0 9px}
+    #scene-controls #starmap-toggle{margin-right:10px;position:relative}
+    #scene-controls #starmap-toggle::after{
+        content:"";position:absolute;right:-7px;top:10px;height:20px;border-right:1px solid var(--tool-rule)
+    }
+    #scene-controls #settings-popover{right:-86px;top:calc(100% + 12px)}
+    #view-nav:not([hidden]){
+        background:#0a0e15ed;backdrop-filter:blur(12px);border:1px solid #e1eaff26;
+        border-radius:12px;padding:3px;align-items:center;gap:2px
+    }
+    #view-nav:not([hidden]) button{border:0;background:transparent;color:#d5dfed;min-height:36px;font-weight:500;border-radius:8px}
+    #view-nav:not([hidden]) #focus-overview{color:#f4f6fb}
+    #view-nav:not([hidden]) button:hover{background:#ffffff16;color:white}
+    #view-nav:not([hidden]) #focus-release{color:#b9c6d8}
+    #experience-panel {background:rgba(9,13,21,.94);border-color:#cad6eb30;box-shadow:0 12px 42px #0007}
+    #experience-panel .eyebrow{font-size:11px;letter-spacing:.09em;color:#ecd199;font-weight:600}
+    .mission-links>*,.primary-actions button,#experience-panel .expedition-tile strong{font-size:13px;font-weight:550}
+    .mission-links>*{color:#d7e2f1}
+    .expedition-tile{background:#ffffff05;border-color:#cad6eb24;color:#edf1f7}
+    .expedition-tile>span:last-child{color:#b0bece}
+    .expedition-tile:hover{background:#ffffff0d;border-color:#cad6eb55}
+}
+@media(max-width:1024px){
+    #scene-controls{gap:3px;padding:1px 2px;background:var(--tool-surface);border:1px solid var(--tool-rule);border-radius:12px}
+    #scene-controls #lang-toggle{padding:0 7px;font-size:13px;min-width:48px}
+    .collapsed-bar #starmap-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    .collapsed-bar #clean-view-toggle{flex:0 0 44px;display:grid;place-items:center;padding:0}
+    .collapsed-bar #starmap-toggle,.collapsed-bar #clean-view-toggle{font-weight:550;background:#0b1019ee;color:#e6edf6}
+    .collapsed-bar .deep-shortcuts{height:46px;align-items:center}
 }
 @media(max-width:380px){
     .deep-shortcuts #sky-hub-open{width:42px;justify-content:center}

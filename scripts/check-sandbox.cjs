@@ -68,6 +68,13 @@ async function exerciseNormalSandbox(browser, baseURL) {
   assert.equal(hudCount(await page.textContent('#sandbox-hud')), 4, 'starter preset');
   assert.equal(await page.locator('#sandbox-view').getAttribute('aria-pressed'), 'false');
   assert.equal(await page.locator('#sandbox-tilt').inputValue(), '0.72');
+  assert.equal(await page.locator('[data-preset]').count(),5,'one control per experiment');
+  const estimates=await page.evaluate(()=>{
+    const sim=window.GravitySandbox, v=sim.circularSpeed(100);
+    return [[0,v],[0,-v],[v,0],[v*.6,v*.8],[0,v*1.7]].map(([x,y])=>sim.nearCircular(100,0,x,y,sim.SUN_MASS));
+  });
+  assert.deepEqual(estimates,[true,true,false,false,false]);
+  const questions=new Set();
 
   // Every starter preset has a deterministic body count.
   for (const [preset, count] of [['demo', 4], ['binary', 5], ['slingshot', 5], ['harmonic', 7], ['empty', 1]]) {
@@ -77,7 +84,12 @@ async function exerciseNormalSandbox(browser, baseURL) {
       return Number(text.match(/^(\d+)/)?.[1]) === expected;
     }, count);
     assert.equal(hudCount(await page.textContent('#sandbox-hud')), count, preset + ' preset');
+    const question=await page.innerText('#sandbox-observation');
+    assert(question.length>10);
+    if(preset==='slingshot')assert.match(question,/comets/);
+    questions.add(question);
   }
+  assert.equal(questions.size,5);
   await page.click('[data-preset="demo"]');
 
   // Controls should update the real running model, while a drag adds a body.
@@ -95,6 +107,7 @@ async function exerciseNormalSandbox(browser, baseURL) {
   await page.mouse.move(box.x + box.width * 0.78, box.y + box.height * 0.5);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.64, box.y + box.height * 0.42, { steps: 3 });
+  assert.match(await page.innerText('#sandbox-observation'),/Circular speed estimate/);
   await page.mouse.up();
   await page.waitForFunction(() => /^5\s/.test(document.querySelector('#sandbox-hud')?.textContent || ''));
   assert.equal(hudCount(await page.textContent('#sandbox-hud')), 5, 'drag launches a body');

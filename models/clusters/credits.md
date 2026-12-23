@@ -9,13 +9,13 @@ clusters, not an artist-created star field.
 The membership lists and cluster centres come from Emily L. Hunt and Sabine
 Reffert, *Improving the open cluster census. II. An all-sky cluster catalogue
 with Gaia DR3*, A&A 673, A114 (2023),
-[doi:10.1051/0004-6361/202346285](https://doi.org/10.1051/0004-6361/202346285),
+DOI `10.1051/0004-6361/202346285`,
 [arXiv:2303.13424](https://arxiv.org/abs/2303.13424). The machine-readable
 tables are the corrected `J/A+A/673/A114/clusters` and
 `J/A+A/673/A114/members` tables served by
 [CDS VizieR](https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=J%2FA%2BA%2F673%2FA114).
 The VizieR dataset DOI is
-[10.26093/cds/vizier/bc-n1/lbbe](https://doi.org/10.26093/cds/vizier/bc-n1/lbbe).
+`10.26093/cds/vizier/bc-n1/lbbe`.
 
 The builder selects a star only when all of the following are true:
 

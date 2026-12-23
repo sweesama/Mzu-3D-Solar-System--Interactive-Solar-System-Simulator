@@ -16,6 +16,7 @@ const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const outputDir = path.join(root, 'textures', 'deep-sky');
 const targets = [
+    ['AndromedaWide', 'textures/observations/heic1112f.jpg', 552, .61],
     ['GalacticCenter', 'textures/observations/opo0928e.jpg', 480],
     ['AndromedaGalaxy', 'textures/observations/heic1502a.jpg', 480],
     ['TriangulumGalaxy', 'textures/observations/eso1424a.jpg', 480],

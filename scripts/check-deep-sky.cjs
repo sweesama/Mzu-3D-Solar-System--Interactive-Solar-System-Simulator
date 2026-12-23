@@ -256,7 +256,8 @@ run(async (browser, baseURL) => {
         mark(`featured observation ${id}`);
         await page.locator('#deep-sky .deep-link').filter({ hasText: 'Image credits' }).click();
         await page.waitForSelector('#deep-sky .deep-source .deep-link');
-        assert.equal(await page.locator('.deep-source .deep-credit a').filter({hasText:'Cover image'}).count(),4);
+        assert.equal(await page.locator('.deep-source .deep-credit a').filter({hasText:'Cover image'}).count(),5);
+        assert.equal(await page.locator('.deep-credit a[href="https://esahubble.org/images/heic1112f/"]').count(),1);
         const name = await page.evaluate(targetId => {
             const item = window.SkyCatalog.findSkyTarget(targetId);
             return item.en.replace(/\s*\([^)]*\)$/, '');

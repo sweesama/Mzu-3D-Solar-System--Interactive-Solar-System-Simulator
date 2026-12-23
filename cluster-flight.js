@@ -12,6 +12,40 @@ const tr=(key,...values)=>{
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const rail=$('progress'),play=$('play');
 let data,renderer,selected=-1,drag,frame,last=0,thrust=0,flight='idle';
+// Camera motion is measured in seconds, independent of OS key repeat.
+// Multiple physical keys can control one direction, including the arrows.
+const held=new Set();
+const movementKeys=new Set(['w','s','a','d','q','e','arrowup','arrowdown','arrowleft','arrowright']);
+let yawRate=0,pitchRate=0,keyThrust=0;
+function updateAxes(){
+    const down=(key,arrow)=>Number(held.has(key)||held.has(arrow));
+    keyThrust=down('w','arrowup')-down('s','arrowdown');
+    yawRate=(down('a','arrowleft')-down('d','arrowright'))*1.7;
+    pitchRate=(down('q')-down('e'))*1.4;
+}
+function stopMoving(){
+    held.clear();
+    yawRate=pitchRate=keyThrust=thrust=last=0;
+}
+function move(dt){
+    const distance=(thrust||keyThrust)*dt*.00072;
+    const turn=yawRate*dt/1000,tilt=pitchRate*dt/1000;
+    // Use the midpoint heading when turning and moving at the same time.
+    camera.yaw+=turn/2;
+    camera.pitch=clamp(camera.pitch+tilt/2,-1.48,1.48);
+    if(distance)forward(distance);
+    camera.yaw+=turn/2;
+    camera.pitch=clamp(camera.pitch+tilt/2,-1.48,1.48);
+}
+function changeKey(key,pressed){
+    const now=performance.now();
+    if(flight==='free'&&last)move(clamp(now-last,0,100));
+    last=now;
+    if(pressed)held.add(key);
+    else held.delete(key);
+    updateAxes();
+    free();
+}
 let progress=clamp((Number(params.get('at'))||0)/100,0,1);
 let formatter;
 const format=value=>formatter.format(value);
@@ -95,7 +129,7 @@ function updateRail(){
 }
 function seek(value){
     if(!data)return;
-    thrust=0;
+    stopMoving();
     playback('idle');
     progress=clamp(value,0,1);
     camera=pose(progress);
@@ -162,7 +196,7 @@ function requestDraw(){
 }
 function pause(){
     if(flight==='running')playback('paused');
-    thrust=0;
+    stopMoving();
     drag=null;
     last=0;
 }
@@ -175,16 +209,16 @@ function draw(now){
     frame=null;
     if(document.hidden||dialog.open||body.dataset.state!=='ready')return;
     const dt=last?clamp(now-last,0,100):0;
-    last=now;
+    last=Math.max(now,last);
     if(flight==='running'){
         progress=Math.min(progress+dt/21500,1);
         camera=pose(progress);
         if(progress===1)playback('idle');
         updateRail();
-    }else if(thrust)forward(thrust*dt*.00072);
+    }else if(flight==='free')move(dt);
     renderer.draw({camera,selectedIndex:selected});
     drawMap();
-    if(flight==='running'||thrust)requestDraw();
+    if(flight==='running'||thrust||keyThrust||yawRate||pitchRate)requestDraw();
     else last=0;
 }
 function toggle(){
@@ -192,7 +226,7 @@ function toggle(){
     if(flight==='running'){pause();return}
     if(progress>=1)seek(0);
     clearSelection();
-    thrust=0;
+    stopMoving();
     playback('running');
     last=performance.now();
     FlightLinks.once('interact');
@@ -269,16 +303,14 @@ window.addEventListener('keydown',event=>{
     if(!data||dialog.open||event.altKey||event.ctrlKey||event.metaKey||(event.target!==canvas&&event.target!==body))return;
     const key=event.key.toLowerCase();
     if(key===' '){event.preventDefault();if(!event.repeat)toggle();return}
-    if(key==='w'||key==='arrowup')thrust=1;
-    else if(key==='s'||key==='arrowdown')thrust=-1;
-    else if(key==='a'||key==='arrowleft')camera.yaw+=.085;
-    else if(key==='d'||key==='arrowright')camera.yaw-=.085;
-    else if(key==='q'||key==='e')camera.pitch=clamp(camera.pitch+(key==='q'?.07:-.07),-1.48,1.48);
-    else return;
+    if(!movementKeys.has(key))return;
     event.preventDefault();
-    free();
+    if(!event.repeat&&!held.has(key))changeKey(key,true);
 });
-window.addEventListener('keyup',e=>{if(['w','s','arrowup','arrowdown'].includes(e.key.toLowerCase()))thrust=0});
+window.addEventListener('keyup',e=>{
+    const key=e.key.toLowerCase();
+    if(held.has(key))changeKey(key,false);
+});
 window.addEventListener('resize',requestDraw);
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{

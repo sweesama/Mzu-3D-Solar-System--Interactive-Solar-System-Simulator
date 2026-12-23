@@ -1303,19 +1303,21 @@ function setupGuideLayout() {
     const close = document.getElementById('panel-close');
     const starMap = document.getElementById('starmap-toggle');
     const clean = document.getElementById('clean-view-toggle');
-    const selectors = document.querySelectorAll('.time-control');
+    const hub = document.getElementById('sky-hub-guide');
+    const entries = panel.querySelector('.scale-entries');
+    settings.prepend(...document.querySelectorAll('.time-control'));
     const actions = panel.querySelector('.primary-actions');
     let desktopGuide = true;
 
-    // Use the same controls in the sheet and the desktop toolbar.
+    // Keep the main destinations visible while the guide is closed.
     function arrange() {
         if (compactExplorer.matches) {
             desktopGuide = !panel.hidden;
-            settings.prepend(...selectors);
+            if (entries) entries.prepend(hub);
             bar.append(starMap, clean);
             panel.querySelector('.expeditions').after(actions);
         } else {
-            controls.prepend(...selectors, starMap);
+            controls.prepend(hub, starMap);
             controls.append(clean);
             panel.querySelector('.experience-copy').after(actions);
         }
@@ -1479,9 +1481,7 @@ function updateStarMapUi() {
     const zh = isZh();
     if (btn) {
         btn.setAttribute('aria-pressed', String(on));
-        btn.textContent = on
-            ? (zh ? '✦ 星图：开' : '✦ Star map: On')
-            : (zh ? '✦ 星图：关' : '✦ Star map: Off');
+        btn.querySelector('span').textContent = zh ? '星图' : 'Star map';
     }
     if (status && select) {
         if (!on) {
@@ -1535,8 +1535,8 @@ function applyInterfaceLanguage(lang, manual) {
     setTxt('label-scale', 'Scale', '比例');
     setTxt('label-quality', 'Quality', '画质');
     setTxt('label-skylines', 'Constellations', '星座连线');
-    setTxt('settings-toggle', '⚙ Settings', '⚙ 设置');
-    setTxt('clean-view-toggle', 'Clean', '纯净');
+    setTxt('settings-name', 'Settings', '设置');
+    setTxt('clean-name', 'Clean', '纯净');
     setTxt('clean-view-exit', 'Show UI · H', '显示界面 · H');
     setTxt('nav-label-sky', 'Look into deep space', '仰望周围深空');
 
@@ -1837,6 +1837,15 @@ function setupToolbarAndShortcuts() {
         settingsBtn.addEventListener('click', e => {
             e.stopPropagation();
             setSettingsOpen(settingsPopover.hidden);
+            if (!settingsPopover.hidden) trackExperienceEvent('solar_settings_open', { layout:compactExplorer.matches?'compact':'wide' });
+        });
+        for (const [id,eventName] of [['time-select','solar_speed_change'],['scale-select','solar_scale_change']]) {
+            document.getElementById(id).addEventListener('change', event => {
+                trackExperienceEvent(eventName,{ mode:event.target.value, layout:compactExplorer.matches?'compact':'wide' });
+            });
+        }
+        document.addEventListener('focusin', e => {
+            if (!settingsPopover.hidden && !settingsWrap.contains(e.target)) setSettingsOpen(false);
         });
         document.addEventListener('pointerdown', e => {
             if (!settingsPopover.hidden && settingsWrap && !settingsWrap.contains(e.target)) {
@@ -1851,7 +1860,7 @@ function setupToolbarAndShortcuts() {
     document.addEventListener('keydown', event => {
         if (event.defaultPrevented || window.SolarJourney?.active()) return;
         if (event.key === 'Escape') {
-            if (settingsPopover && !settingsPopover.hidden) { setSettingsOpen(false); return; }
+            if (settingsPopover && !settingsPopover.hidden) { setSettingsOpen(false); settingsBtn.focus(); return; }
             if (document.body.classList.contains('clean-view-mode')) { setCleanView(false); return; }
             if (compactExplorer.matches && !document.getElementById('experience-panel').hidden) {
                 setGuideVisible(false);

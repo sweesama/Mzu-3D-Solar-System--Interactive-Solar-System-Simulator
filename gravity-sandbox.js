@@ -51,6 +51,17 @@
         return Math.sqrt(G * (centralMass == null ? SUN_MASS : centralMass) / distance);
     }
 
+    // Instantaneous, primary-relative estimate for launch previews. An orbit
+    // near circular requires low radial velocity as well as the right speed.
+    function nearCircular(dx, dy, vx, vy, mass) {
+        const r = Math.hypot(dx,dy);
+        if (!(r > 0) || !(mass > 0)) return false;
+        const scale = r * circularSpeed(r,mass);
+        const radial = (dx*vx + dy*vy) / scale;
+        const tangent = (dx*vy - dy*vx) / scale;
+        return Math.hypot(tangent*tangent - 1, tangent*radial) < .14;
+    }
+
     // Sun plus three light planets on approximate circles. Planet-planet pulls
     // and the Sun's own motion mean the paths are not exact circles.
     function createDemo() {
@@ -81,6 +92,7 @@
         accelerations: accelerations,
         step: step,
         circularSpeed: circularSpeed,
+        nearCircular: nearCircular,
         createDemo: createDemo
     });
 }(typeof globalThis !== 'undefined' ? globalThis : this));

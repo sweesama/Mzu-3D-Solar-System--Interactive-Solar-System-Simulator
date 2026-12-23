@@ -12,6 +12,10 @@ async function verify(browser, baseURL) {
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     if (!['http:','https:'].includes(url.protocol) || url.origin === baseURL) return route.continue();
+    // The optional audio metadata warm-up is covered by check-music.cjs.
+    // Block it here even on fast networks, without allowing remote scripts.
+    if (route.request().resourceType()==='media' &&
+        url.href==='https://archive.org/download/MoonlightSonata_755/Beethoven-MoonlightSonata.mp3') return route.abort();
     failures.push('Remote request: '+url.origin);
     return route.abort();
   });
@@ -73,7 +77,10 @@ async function verify(browser, baseURL) {
     SkyEphemeris.motion('Mars',SkyEphemeris.julianDate(new Date('2026-11-11T00:00:00Z'))).distKm,'Mars',true)));
   assert.match((await sources()).at(-1), /search/);
   await page.tap('#settings-toggle');
+  assert(await page.isVisible('#settings-popover #time-select'));
   await page.selectOption('#scale-select','true');
+  assert.deepEqual(await page.evaluate(() => localEvents.filter(e=>['solar_scale_change','solar_settings_open'].includes(e[1]))
+    .map(e=>[e[1],e[2].layout,e[2].mode||''])),[['solar_settings_open','compact',''],['solar_scale_change','compact','true']]);
   await page.tap('#settings-toggle');
   await page.waitForFunction(() => !isTransitioningCamera);
   const dateTest = await page.evaluate(() => {
@@ -130,6 +137,14 @@ async function verify(browser, baseURL) {
   await page.setViewportSize({width:1366,height:768});
   await switchLanguage(page);
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  assert(await page.isHidden('#time-select'));
+  await page.click('#settings-toggle');
+  await page.selectOption('#time-select','7');
+  assert.deepEqual(await page.evaluate(()=>localEvents.filter(e=>e[1]==='solar_speed_change')
+    .map(e=>[e[2].layout,e[2].mode])),[['wide','7']]);
+  await page.selectOption('#time-select','artistic');
+  await page.keyboard.press('Escape');
+  assert(await page.isHidden('#time-select'));
   await page.locator('#faq-title').click();
   assert.equal(await page.locator('.faq-item').count(),9);
   await page.locator('.faq-item summary').nth(2).click();

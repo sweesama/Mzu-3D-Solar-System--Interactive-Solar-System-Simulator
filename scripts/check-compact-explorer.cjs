@@ -31,6 +31,14 @@ run(async (browser,baseURL)=>{
                 const nodes=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
                 const range=document.createRange();
                 while(nodes.nextNode()){
+                    const label=nodes.currentNode.parentElement;
+                    if(label.matches('#music-button>span,#settings-name,#clean-name')&&getComputedStyle(label).clipPath==='inset(50%)'){
+                        const icon=element.querySelector('svg')?.getBoundingClientRect();
+                        if(!label.textContent.trim()||!icon||icon.width<14||icon.height<14||
+                            icon.left<r.left||icon.right>r.right||icon.top<r.top||icon.bottom>r.bottom)
+                            errors.push(selector+' missing icon or accessible label');
+                        continue;
+                    }
                     range.selectNodeContents(nodes.currentNode);
                     for(const box of range.getClientRects()){
                         if(!box.width||!box.height)continue;
@@ -58,7 +66,7 @@ run(async (browser,baseURL)=>{
             await check('home-'+key,['#quick-search-open','#sky-hub-open','#lang-toggle','#music-button','#settings-toggle','#starmap-toggle','#panel-open','#clean-view-toggle'],true);
             const on=await page.locator('#starmap-toggle').getAttribute('aria-pressed');
             if(lang==='pt'||lang==='es'){
-                assert.match(await page.innerText('#starmap-toggle'),/Abrir mapa/);
+                assert.match(await page.innerText('#starmap-toggle'),/Mapa estelar/);
                 assert.equal(on,'false');
             }
             await page.tap('#sky-hub-open');

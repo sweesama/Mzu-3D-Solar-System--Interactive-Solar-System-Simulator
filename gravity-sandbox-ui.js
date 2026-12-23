@@ -1,6 +1,60 @@
 (function () {
     if (typeof document === 'undefined') return;
 
+    const observation = document.getElementById('sandbox-observation');
+    const prompts = {
+        demo: ['Which planet completes a lap first? Compare the inner and outer trails.',
+            '哪颗行星先转完一圈？对比最内侧和最外侧的轨迹。',
+            'Qual planeta completa uma volta primeiro? Compare as órbitas interna e externa.',
+            '¿Qué planeta completa antes una vuelta? Compara las órbitas interior y exterior.'],
+        binary: ['Watch the two stars orbit their shared centre of mass. Which one travels farther?',
+            '两颗恒星绕共同质心运动。哪一颗绕行的范围更大？',
+            'As estrelas orbitam um centro de massa comum. Qual percorre a órbita maior?',
+            'Las estrellas giran en torno a un centro de masa común. ¿Cuál recorre la órbita mayor?'],
+        slingshot: ['Watch the two comets as they pass the giant planet. Which path bends more?',
+            '看两颗彗星掠过巨行星，哪一条轨迹弯曲得更明显？',
+            'Observe os dois cometas ao passarem pelo planeta gigante. Qual trajetória se curva mais?',
+            'Observa los dos cometas al pasar junto al planeta gigante. ¿Qué trayectoria se curva más?'],
+        harmonic: ['Change the Sun’s mass and compare the six orbits. Reset to try again.',
+            '调整太阳质量，比较六条轨道的变化。按重置可以重新实验。',
+            'Altere a massa do Sol e compare as seis órbitas. Reinicie para tentar de novo.',
+            'Cambia la masa del Sol y compara las seis órbitas. Reinicia para repetir.'],
+        empty: ['Drag sideways to launch a planet. Try the same distance with auto-orbit on.',
+            '沿切线方向拖动，松手发射。再打开自动入轨，在相同距离试一次。',
+            'Arraste na direção tangencial. Repita à mesma distância com a órbita automática.',
+            'Arrastra en dirección tangencial. Repite a la misma distancia con la órbita automática.'],
+        custom: ['Drag to add a body. A longer drag gives it more speed.',
+            '拖动发射新的天体。自由发射时，拖得越远，初速度越大。',
+            'Arraste para lançar outro corpo. Quanto mais longe arrastar, maior será a velocidade.',
+            'Arrastra para lanzar otro cuerpo. Cuanto más lejos arrastres, mayor será la velocidad.'],
+        reference: ['Circular speed estimate','估算圆轨道速度','Velocidade circular estimada','Velocidad circular estimada'],
+        near: ['Start farther from the Sun.','请从离太阳远一点的位置开始。','Comece mais longe do Sol.','Empieza más lejos del Sol.']
+    };
+    function promptText(key) {
+        const row = prompts[key] || prompts.custom;
+        return row[['en','zh','pt','es'].indexOf(SiteLanguage.read())] || row[0];
+    }
+    function observePreset() {
+        observation.style.removeProperty('min-height');
+        observation.removeAttribute('data-drag');
+        observation.textContent = promptText(currentPreset);
+    }
+    // Keep the estimate outside the canvas so thumbs never cover the reading.
+    function observeLaunch() {
+        if (!drag) return;
+        const sun = sunBody();
+        const r = Math.hypot(drag.x - sun.x, drag.y - sun.y);
+        const circular = sandbox.circularSpeed(Math.max(1,r), sun.m);
+        const speed = drag.useCircular ? circular : Math.hypot(drag.px-drag.x, drag.py-drag.y);
+        if (!observation.hasAttribute('data-drag')) {
+            // Keep the launch point under the finger when a multi-line question is replaced.
+            observation.style.minHeight = observation.getBoundingClientRect().height + 'px';
+            observation.setAttribute('data-drag','');
+        }
+        observation.textContent = r < MIN_SUN_DISTANCE ? promptText('near') :
+            Math.round(speed) + ' px/s   ·   ' + promptText('reference') + ' ≈ ' + Math.round(circular) + ' px/s';
+    }
+
     const canvas = document.getElementById('sandbox');
     const threeCanvas = document.getElementById('sandbox-3d');
     const pauseButton = document.getElementById('sandbox-pause');
@@ -410,6 +464,7 @@
     }
 
     function updateControls() {
+        if (!drag) observePreset();
         needsFrame = true;
         updateHud();
         updatePauseButton();
@@ -518,7 +573,8 @@
         const r0 = Math.hypot(origin.x - sun0.x, origin.y - sun0.y);
         const rv = Math.hypot(vx - sun0.vx, vy - sun0.vy);
         const energy = 0.5 * rv * rv - (sandbox.G * sun0.m) / Math.max(1, r0);
-        const vCirc = sandbox.circularSpeed(Math.max(1, r0), sun0.m);
+        const nearCircular = sandbox.nearCircular(origin.x - sun0.x, origin.y - sun0.y,
+            vx - sun0.vx, vy - sun0.vy, sun0.m);
 
         const pts = [{ x: origin.x - sun0.x, y: origin.y - sun0.y }];
         let plunges = false;
@@ -533,7 +589,7 @@
         let kind = 'elliptical';
         if (plunges) kind = 'plunge';
         else if (energy >= 0) kind = 'escape';
-        else if (Math.abs(rv - vCirc) / vCirc < 0.14) kind = 'circular';
+        else if (nearCircular) kind = 'circular';
         return { pts: pts, kind: kind, speed: rv };
     }
 
@@ -1041,6 +1097,7 @@
         const point = eventToWorld(event);
         const useCircular = autoOrbit || event.shiftKey;
         drag = { id: event.pointerId, x: point.x, y: point.y, px: point.x, py: point.y, useCircular: useCircular };
+        observeLaunch();
     });
     canvas.addEventListener('pointermove', function (event) {
         const point = eventToWorld(event);
@@ -1048,6 +1105,7 @@
         if (!drag || drag.id !== event.pointerId) return;
         drag.px = point.x;
         drag.py = point.y;
+        observeLaunch();
     });
     canvas.addEventListener('pointerleave', function () { hoverWorld = null; });
     function endDrag(event) {
@@ -1056,11 +1114,12 @@
         const release = { x: drag.px, y: drag.py };
         const useCircular = drag.useCircular || (Math.hypot(release.x - origin.x, release.y - origin.y) < 3 && autoOrbit);
         drag = null;
+        observePreset();
         launch(origin, release, useCircular);
     }
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', function (event) {
-        if (drag && drag.id === event.pointerId) drag = null;
+        if (drag && drag.id === event.pointerId) { drag = null; observePreset(); }
     });
     canvas.addEventListener('wheel', function (event) {
         event.preventDefault();

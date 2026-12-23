@@ -102,7 +102,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="article.css?v=20261220">
-    <link rel="stylesheet" href="sandbox.css?v=20261221">
+    <link rel="stylesheet" href="sandbox.css?v=2026122305">
     <script src="analytics.js?v=2026122103"></script>
     <link rel="stylesheet" href="site-language.css">
     <link rel="stylesheet" href="orbit-progress.css">
@@ -124,9 +124,6 @@
                 <h1 data-zh="引力沙盒">Gravity Sandbox</h1>
                 <p class="lead"><span data-zh="按住并拖动，松手发射天体。试试双星系统，或分享你搭建的星系。想看八大行星？打开">Launch planets with a drag, try binary stars, and share your own system. To explore the eight planets, open the</span> <a href="./" data-zh="三维太阳系">Solar System Simulator</a><span data-zh="。">.</span></p>
             </div>
-            <div class="sandbox-hero-actions">
-                <a class="cta" href="./" data-zh="打开三维太阳系">Open the Solar System Simulator</a>
-            </div>
         </section>
 
         <section class="sandbox-wrap sandbox-stage-wide" aria-label="Interactive gravity sandbox" data-zh-label="互动引力沙盒">
@@ -139,12 +136,47 @@
                     <button type="button" class="sandbox-pill" data-preset="harmonic" data-zh="六行星环">6 planets</button>
                     <button type="button" class="sandbox-pill" data-preset="empty" data-zh="仅太阳">Empty Sun</button>
                 </div>
-                <div class="sandbox-share-group">
-                    <button id="sandbox-share" type="button" class="sandbox-pill sandbox-share-btn" data-zh="分享星系">Share system</button>
-                    <button id="sandbox-share-card-open" type="button" class="sandbox-pill" data-zh="制作分享卡片">Make share card</button>
-                    <button id="sandbox-snapshot" type="button" class="sandbox-pill" data-zh="保存图片">Save image</button>
-                    <button id="sandbox-save" type="button" class="sandbox-pill" data-zh="保存星系">Save system</button>
+            </div>
+            <div class="sandbox-toolbar">
+                <div class="sandbox-spawn-group" role="group" aria-label="Body to launch" data-zh-label="发射天体类型">
+                    <span class="sandbox-group-label" data-zh="发射">Launch</span>
+                    <button type="button" class="sandbox-pill active" data-body-kind="rocky" data-zh="岩石行星">Rocky</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="giant" data-zh="气态巨行星">Gas giant</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="comet" data-zh="彗星">Comet</button>
+                    <button type="button" class="sandbox-pill" data-body-kind="star" data-zh="伴星">Companion star</button>
                 </div>
+                <label class="sandbox-slider" for="sandbox-sun-mass">
+                    <span><span data-zh="太阳质量">Sun mass</span> <strong id="sandbox-sun-mass-val">1.0×</strong></span>
+                    <input id="sandbox-sun-mass" type="range" min="0.25" max="3" step="0.025" value="1">
+                </label>
+            </div>
+            <p id="sandbox-observation" translate="no"></p>
+            <div class="sandbox-canvas-shell">
+                <canvas id="sandbox" width="1120" height="630" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun." data-zh-label="引力沙盒。按住并拖动，松手向太阳周围发射天体。"></canvas>
+                <canvas id="sandbox-3d" aria-label="Optional 2.5D gravity sandbox view" data-zh-label="可选的 2.5D 引力沙盒视角" hidden></canvas>
+                <div id="sandbox-hud" class="sandbox-hud" aria-hidden="true">4 bodies · Sun 1.0× · 1×</div>
+                <div id="sandbox-shared-banner" class="sandbox-shared-banner" hidden>
+                    <span id="sandbox-shared-label" data-zh="正在查看分享的星系 · 拖动即可继续创作">Viewing a shared star system · Drag to remix</span>
+                    <button id="sandbox-shared-remix" type="button" class="sandbox-pill" data-zh="继续编辑">Continue editing</button>
+                </div>
+            </div>
+            <div class="sandbox-toolbar sandbox-bottom-bar">
+                <button id="sandbox-pause" type="button">Pause</button>
+                <button id="sandbox-speed" type="button" title="Cycle simulation speed" data-zh-title="切换模拟速度">Speed: 1×</button>
+                <button id="sandbox-assist" type="button" aria-pressed="false" title="Launch at the estimated circular speed around the Sun" data-zh-title="按估算的绕日圆轨道速度发射">Auto-orbit: off</button>
+                <button id="sandbox-trails" type="button" aria-pressed="true">Trails: on</button>
+                <button id="sandbox-zoom-out" type="button" aria-label="Zoom out" data-zh-label="缩小">−</button>
+                <button id="sandbox-zoom-in" type="button" aria-label="Zoom in" data-zh-label="放大">+</button>
+                <label id="sandbox-tilt-control" class="sandbox-tilt-control" for="sandbox-tilt"><span data-zh="倾角">Tilt</span><input id="sandbox-tilt" type="range" min="0.55" max="0.9" step="0.01" value="0.72" aria-label="2.5D tilt" data-zh-label="2.5D 倾角"></label>
+                <button id="sandbox-view" type="button" class="sandbox-view-toggle" aria-pressed="false" title="Tilt the system view" data-zh-title="倾斜观察星系" data-zh="2.5D 视角">2.5D view</button>
+                <button id="sandbox-reset" type="button" data-zh="重置">Reset</button>
+            </div>
+            <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to preview an orbit and launch a planet.</p>
+            <div class="sandbox-share-group">
+                <button id="sandbox-share" type="button" class="sandbox-pill sandbox-share-btn" data-zh="分享星系">Share system</button>
+                <button id="sandbox-share-card-open" type="button" class="sandbox-pill" data-zh="制作分享卡片">Make share card</button>
+                <button id="sandbox-snapshot" type="button" class="sandbox-pill" data-zh="保存图片">Save image</button>
+                <button id="sandbox-save" type="button" class="sandbox-pill" data-zh="保存星系">Save system</button>
             </div>
             <details id="sandbox-saves" class="sandbox-saves">
                 <summary data-zh="我的星系">My systems</summary>
@@ -201,40 +233,6 @@
                 </div>
                 <p id="sandbox-share-card-note" class="sandbox-save-note" role="status"></p>
             </section>
-            <div class="sandbox-toolbar">
-                <div class="sandbox-spawn-group" role="group" aria-label="Body to launch" data-zh-label="发射天体类型">
-                    <span class="sandbox-group-label" data-zh="发射">Launch</span>
-                    <button type="button" class="sandbox-pill active" data-body-kind="rocky" data-zh="岩石行星">Rocky</button>
-                    <button type="button" class="sandbox-pill" data-body-kind="giant" data-zh="气态巨行星">Gas giant</button>
-                    <button type="button" class="sandbox-pill" data-body-kind="comet" data-zh="彗星">Comet</button>
-                    <button type="button" class="sandbox-pill" data-body-kind="star" data-zh="伴星">Companion star</button>
-                </div>
-                <label class="sandbox-slider" for="sandbox-sun-mass">
-                    <span><span data-zh="太阳质量">Sun mass</span> <strong id="sandbox-sun-mass-val">1.0×</strong></span>
-                    <input id="sandbox-sun-mass" type="range" min="0.25" max="3" step="0.025" value="1">
-                </label>
-            </div>
-            <div class="sandbox-canvas-shell">
-                <canvas id="sandbox" width="1120" height="630" aria-label="Gravity sandbox. Click and drag to launch a planet around the Sun." data-zh-label="引力沙盒。按住并拖动，松手向太阳周围发射天体。"></canvas>
-                <canvas id="sandbox-3d" aria-label="Optional 2.5D gravity sandbox view" data-zh-label="可选的 2.5D 引力沙盒视角" hidden></canvas>
-                <div id="sandbox-hud" class="sandbox-hud" aria-hidden="true">4 bodies · Sun 1.0× · 1×</div>
-                <div id="sandbox-shared-banner" class="sandbox-shared-banner" hidden>
-                    <span id="sandbox-shared-label" data-zh="正在查看分享的星系 · 拖动即可继续创作">Viewing a shared star system · Drag to remix</span>
-                    <button id="sandbox-shared-remix" type="button" class="sandbox-pill" data-zh="继续编辑">Continue editing</button>
-                </div>
-            </div>
-            <div class="sandbox-toolbar sandbox-bottom-bar">
-                <button id="sandbox-pause" type="button">Pause</button>
-                <button id="sandbox-speed" type="button" title="Cycle simulation speed" data-zh-title="切换模拟速度">Speed: 1×</button>
-                <button id="sandbox-assist" type="button" aria-pressed="false" title="Launch at the estimated circular speed around the Sun" data-zh-title="按估算的绕日圆轨道速度发射">Auto-orbit: off</button>
-                <button id="sandbox-trails" type="button" aria-pressed="true">Trails: on</button>
-                <button id="sandbox-zoom-out" type="button" aria-label="Zoom out" data-zh-label="缩小">−</button>
-                <button id="sandbox-zoom-in" type="button" aria-label="Zoom in" data-zh-label="放大">+</button>
-                <label id="sandbox-tilt-control" class="sandbox-tilt-control" for="sandbox-tilt"><span data-zh="倾角">Tilt</span><input id="sandbox-tilt" type="range" min="0.55" max="0.9" step="0.01" value="0.72" aria-label="2.5D tilt" data-zh-label="2.5D 倾角"></label>
-                <button id="sandbox-view" type="button" class="sandbox-view-toggle" aria-pressed="false" title="Tilt the system view" data-zh-title="倾斜观察星系" data-zh="2.5D 视角">2.5D view</button>
-                <button id="sandbox-reset" type="button" data-zh="重置">Reset</button>
-            </div>
-            <p id="sandbox-status" class="sandbox-status" role="status" aria-live="polite">Drag on the canvas to preview an orbit and launch a planet.</p>
         </section>
 
         <section class="sandbox-section" aria-labelledby="how-to-play-title">
@@ -321,10 +319,10 @@
     </footer>
     <script src="site-language.js?v=2026122103"></script>
     <script src="locales/tools.js?v=2026122104"></script>
-    <script src="gravity-sandbox.js"></script>
+    <script src="gravity-sandbox.js?v=2026122305"></script>
     <script src="gravity-sandbox-state.js"></script>
     <script src="sandbox-surfaces.js"></script>
     <script src="orbit-progress.js?v=2026122102"></script>
-    <script src="gravity-sandbox-ui.js?v=2026122102"></script>
+    <script src="gravity-sandbox-ui.js?v=2026122305"></script>
 </body>
 </html>

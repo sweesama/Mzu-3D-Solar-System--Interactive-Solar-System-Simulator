@@ -44,6 +44,7 @@ const codes={
 // Nursery cards feature source plates from the tours. The catalog
 // also retains the older narrow-band observations of those same regions.
 const coverSources={
+    AndromedaGalaxy:['https://esahubble.org/images/heic1112f/','ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)'],
     OrionNebula:['https://esahubble.org/images/heic0601a/','NASA, ESA, M. Robberto (STScI/ESA) & the Hubble Space Telescope Orion Treasury Project Team'],
     CosmicCliffs:['https://esawebb.org/images/weic2205a/','NASA, ESA, CSA, STScI'],
     PillarsOfCreation:['https://esawebb.org/images/weic2218d/','NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI)'],
@@ -87,9 +88,9 @@ const words={
     localRange:['Five galaxies in 3D','五个星系 · 三维地图','Cinco galáxias em 3D','Cinco galaxias en 3D'],
     localOpen:['Open Local Group map','打开本星系群地图','Abrir o mapa do Grupo Local','Abrir el mapa del Grupo Local'],
     localExplore:['Explore in the Local Group','在本星系群中探索','Explorar no Grupo Local','Explorar en el Grupo Local'],
-    journeyRange:['Continuous cosmic scale','连续宇宙尺度','Escala cósmica contínua','Escala cósmica continua'],
-    journeyTitle:['Earth → Andromeda','地球 → 仙女座','Terra → Andrômeda','Tierra → Andrómeda'],
-    journeySubtitle:['Eight stops from our planet to a galaxy','从我们的星球到一个星系 · 八个节点','Oito paradas do nosso planeta a uma galáxia','Ocho paradas desde nuestro planeta hasta una galaxia'],
+    journeyRange:['Cosmic scale · 8 stops','尺度之旅 · 八站','Escala cósmica · 8 paradas','Escala cósmica · 8 paradas'],
+    journeyTitle:['Earth to Andromeda','从地球到仙女座星系','Da Terra a Andrômeda','De la Tierra a Andrómeda'],
+    journeySubtitle:['Start journey','启程','Iniciar viagem','Iniciar viaje'],
     outward:['Zoom out to space','拉远看宇宙','Ver o Universo','Ver el universo'],
     outwardTitle:['Zoom out from the Solar System to the heliopause','从太阳系拉远至日球层顶','Afaste-se do Sistema Solar até a heliopausa','Aléjate del sistema solar hasta la heliopausa'],
     journeyOpen:['Open the cosmic scale journey','打开宇宙尺度之旅','Abrir a viagem pela escala cósmica','Abrir el viaje por la escala cósmica']
@@ -220,50 +221,26 @@ function journeyCard(){
         element('strong','',t('journeyTitle')),
         element('span','',t('journeySubtitle'))
     );
-    link.append(copy,element('span','deep-journey-arrow','↗'));
+    link.append(copy);
     bindJourney(link,'gallery');
     return link;
 }
-function nearbyCard() {
-    const link=element('a','deep-nearby-card');
-    link.href=nearbyHref();
-    link.setAttribute('aria-label',t('nearbyOpen'));
-    const copy=element('span','deep-nearby-copy');
-    copy.append(
-        element('span','deep-nearby-kicker',t('nearbyRange')),
-        element('strong','',t('nearbyTitle')),
-        element('span','',t('nearbySubtitle'))
-    );
-    link.append(copy,element('span','deep-nearby-arrow','↗'));
-    link.addEventListener('click',()=>trackExperienceEvent('nearby_stars_open',{source:'deep-sky-gallery'}));
-    return link;
-}
-function galaxyCard() {
-    const link=element('a','deep-galaxy-card');
-    link.href=galaxyHref();
-    link.setAttribute('aria-label',t('galaxyOpen'));
-    const copy=element('span','deep-galaxy-copy');
-    copy.append(
-        element('span','deep-galaxy-kicker',t('galaxyRange')),
-        element('strong','',t('galaxyTitle')),
-        element('span','',t('galaxySubtitle'))
-    );
-    link.append(copy,element('span','deep-galaxy-arrow','↗'));
-    link.addEventListener('click',()=>trackExperienceEvent('galaxy_map_open',{source:'deep-sky-gallery'}));
-    return link;
-}
-function localGroupCard() {
-    const link=element('a','deep-local-card deep-local-group-card');
-    link.href=localGroupHref();
-    link.setAttribute('aria-label',t('localOpen'));
-    const copy=element('span','deep-local-copy');
-    copy.append(
-        element('span','deep-local-kicker',t('localRange')),
-        element('strong','',t('localTitle')),
-        element('span','',t('localSubtitle'))
-    );
-    link.append(copy,element('span','deep-local-arrow','↗'));
-    link.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'deep-sky-gallery'}));
+// Small line drawings distinguish the three map scales without colour coding.
+const routeSymbols={
+    nearby:'<path d="M5 20l10-9 12 11 10-15M15 11l6 21 6-10"/><circle cx="5" cy="20" r="2"/><circle cx="15" cy="11" r="3"/><circle cx="27" cy="22" r="2.3"/><circle cx="37" cy="7" r="1.5"/><circle cx="21" cy="32" r="1.5"/>',
+    galaxy:'<path d="M35 7C20-1-2 19 7 29c5 6 22 0 21-9-.6-5-7-5-10-1M7 35c15 8 37-12 28-22-5-6-22 0-21 9 .6 5 7 5 10 1"/><circle cx="21" cy="21" r="2" fill="currentColor"/>',
+    local:'<g transform="rotate(-28 21 21)"><ellipse cx="14" cy="13" rx="9" ry="5"/><ellipse cx="14" cy="13" rx="4" ry="2"/><ellipse cx="29" cy="29" rx="7.5" ry="4"/><ellipse cx="29" cy="29" rx="3" ry="1.5"/><circle cx="9" cy="29" r="2"/><circle cx="32" cy="13" r="2.5"/></g>'
+};
+function mapCard(id,href,eventName){
+    const link=element('a','deep-route deep-'+id+'-card'+(id==='local'?' deep-local-group-card':''));
+    link.href=href;
+    link.setAttribute('aria-label',t(id+'Open'));
+    link.innerHTML='<svg viewBox="0 0 42 42" aria-hidden="true">'+routeSymbols[id]+'</svg>';
+    const copy=element('span','deep-route-copy');
+    copy.append(element('strong','',t(id+'Title')),element('small','',t(id+'Subtitle')));
+    link.title=t(id+'Range');
+    link.append(copy);
+    link.addEventListener('click',()=>trackExperienceEvent(eventName,{source:'deep-sky-gallery'}));
     return link;
 }
 function cloudFlightCard(cloud){
@@ -407,7 +384,8 @@ function galleryPage(){
         features.appendChild(card);
     }
     const routes=element('div','deep-space-routes');
-    routes.append(nearbyCard(),galaxyCard(),localGroupCard());
+    routes.append(mapCard('nearby',nearbyHref(),'nearby_stars_open'),
+        mapCard('galaxy',galaxyHref(),'galaxy_map_open'),mapCard('local',localGroupHref(),'local_group_open'));
     const [cloudHeading,cloudCards]=cloudFlightSection();
     // The telescope tour uses the complete observation, with no inferred
     // depth. Keep these entries separate from the 3D model links.
@@ -433,7 +411,7 @@ function galleryPage(){
     const atlas=element('a','deep-atlas');
     atlas.href='deep-space.html?lang='+SiteLanguage.read();
     atlas.append(element('span','',localizedText(['Beyond the Solar System','飞出太阳系','Além do Sistema Solar','Más allá del sistema solar'])),
-        element('span','',localizedText(['7 stops','七站路线','7 paradas','7 paradas'])+'  →'));
+        element('span','',localizedText(['7 stops','七站路线','7 paradas','7 paradas'])));
     contents.append(journey,routes,atlas,clusters,stars,cloudHeading,cloudCards,debris,remnants,models,features,heading,tours);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
@@ -544,6 +522,7 @@ function renderGallery(){
     gallery.dataset.lang=SiteLanguage.read();
     $('deep-close').setAttribute('aria-label',OBSERVATION_LABELS[SiteLanguage.read()].close);
     $('deep-map').textContent=t('map');
+    $('deep-map').setAttribute('aria-label',t('map'));
     $('deep-back').setAttribute('aria-label',t('back'));
     if(restore){
         const scroll=$('deep-content').scrollTop;
