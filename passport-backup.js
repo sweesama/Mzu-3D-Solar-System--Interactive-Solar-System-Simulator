@@ -99,13 +99,14 @@
 
     const language = () => {
         const value = root.SiteLanguage?.read?.() || root.document?.documentElement?.lang || 'en';
+        if (root.SiteLanguage?.extended?.(value)) return value;
         return String(value).toLowerCase().startsWith('zh') ? 'zh'
             : String(value).toLowerCase().startsWith('pt') ? 'pt'
                 : String(value).toLowerCase().startsWith('es') ? 'es' : 'en';
     };
     const text = (key, vars = {}) => Object.keys(vars).reduce(
         (value, name) => value.replaceAll('{' + name + '}', String(vars[name])),
-        strings[language()][key] || strings.en[key] || key
+        strings[language()]?.[key] || root.SiteLanguage?.t?.(strings.en[key]) || strings.en[key] || key
     );
     const storage = () => {
         try { return root.localStorage; } catch { return null; }

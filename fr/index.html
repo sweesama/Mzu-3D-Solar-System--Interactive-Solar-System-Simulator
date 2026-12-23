@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="fr" data-edition="fr">
+<head>
+    <meta charset="utf-8">
+    <base href="/">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Simulateur du Système solaire en 3D interactive</title>
+    <meta name="description" content="Explorez le Soleil et les huit planètes en 3D. Changez d’échelle, choisissez une date et testez la gravité dans votre navigateur, gratuitement et sans inscription.">
+    <meta name="author" content="3D Solar System">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#05070d">
+    <link rel="canonical" href="https://www.3dsolarsystem.net/fr/">
+    <link rel="alternate" hreflang="en" href="https://www.3dsolarsystem.net/">
+    <link rel="alternate" hreflang="zh-CN" href="https://www.3dsolarsystem.net/zh-cn/">
+    <link rel="alternate" hreflang="pt-BR" href="https://www.3dsolarsystem.net/pt-br/">
+    <link rel="alternate" hreflang="es" href="https://www.3dsolarsystem.net/es/">
+    <link rel="alternate" hreflang="vi" href="https://www.3dsolarsystem.net/vi/">
+    <link rel="alternate" hreflang="fr" href="https://www.3dsolarsystem.net/fr/">
+    <link rel="alternate" hreflang="x-default" href="https://www.3dsolarsystem.net/">
+
+    <meta property="og:title" content="Simulateur du Système solaire en 3D interactive">
+    <meta property="og:description" content="Explorez le Soleil et les huit planètes en 3D. Changez d’échelle, choisissez une date et testez la gravité dans votre navigateur, gratuitement et sans inscription.">
+    <meta property="og:image" content="https://www.3dsolarsystem.net/og/home.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Le Soleil et les huit planètes sur leurs orbites">
+    <meta property="og:url" content="https://www.3dsolarsystem.net/fr/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="3D Solar System">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Simulateur du Système solaire en 3D interactive">
+    <meta name="twitter:description" content="Explorez le Soleil et les huit planètes en 3D. Changez d’échelle, choisissez une date et testez la gravité dans votre navigateur, gratuitement et sans inscription.">
+    <meta name="twitter:image" content="https://www.3dsolarsystem.net/og/home.jpg">
+    <meta name="twitter:image:alt" content="Le Soleil et les huit planètes sur leurs orbites">
+
+    <script id="app-structured-data" type="application/ld+json">
+    {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Simulateur du Système solaire en 3D interactive",
+  "headline": "Simulateur du Système solaire en 3D interactive",
+  "description": "Explorez le Soleil et les huit planètes en 3D. Changez d’échelle, choisissez une date et testez la gravité dans votre navigateur, gratuitement et sans inscription.",
+  "url": "https://www.3dsolarsystem.net/fr/",
+  "image": "https://www.3dsolarsystem.net/og/home.jpg",
+  "screenshot": "https://www.3dsolarsystem.net/og/home.jpg",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Navigateur compatible WebGL",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "creator": {
+    "@type": "Organization",
+    "name": "3D Solar System"
+  },
+  "inLanguage": "fr"
+}
+    </script>
+
+    <script id="faq-structured-data" type="application/ld+json">
+    {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Qu’est-ce qu’un simulateur du système solaire ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Un modèle interactif vous permet de vous déplacer autour du Soleil et des planètes. Dans ce système solaire 3D gratuit, vous pouvez faire orbiter la caméra, sélectionner un monde, modifier l’échelle et la vitesse, suivre une courte visite et ouvrir des expéditions à la première personne. Le modèle est conçu à des fins éducatives."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Ce simulateur du Système solaire est-il gratuit ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Oui. Il fonctionne en ligne dans votre navigateur et il est gratuit. Aucun téléchargement, inscription, compte ni plug-in n’est nécessaire. Il faut un navigateur récent compatible WebGL sur ordinateur, téléphone ou tablette."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Puis-je voir la position des planètes à une date précise ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Oui. Ouvrez le calendrier, choisissez une date UTC ou appuyez sur Maintenant. Le navigateur estime la position des huit planètes à l’aide d’éléments orbitaux approximatifs du JPL. Les lunes, la rotation et les autres corps sont illustratifs. Le mode artistique par défaut fonctionne indépendamment du calendrier."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Ce système solaire 3D est-il à l’échelle ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "La vue par défaut compresse les distances et les tailles pour faciliter la visibilité. Choisissez Distances réelles, Tailles réelles ou Échelle réelle dans le menu Échelle pour comparer les proportions. La vitesse peut utiliser les périodes orbitales et de rotation."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Fonctionne-t-il sur les téléphones et les tablettes ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Oui. Faites glisser avec un doigt pour orbiter, pincez pour zoomer et touchez une planète pour la sélectionner. Sur les appareils anciens, réglez la Qualité sur Faible ou laissez-la sur Auto : le niveau de détail diminuera si la fréquence d’images baisse."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Puis-je explorer la surface d’autres planètes ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Oui. Les expéditions à la première personne vous permettent de marcher sur la Lune, Mars, Vénus et Mercure, de plonger dans les nuages de Jupiter, et de traverser les anneaux de Saturne et d’Uranus ainsi que les tempêtes de Neptune."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Puis-je l’utiliser en classe ou l’intégrer à mon site ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Oui. Partager la vue crée un lien vers votre cible et inclut l’instant sélectionné en mode calendrier. Copier le code d’intégration fournit un iframe pour une page de classe ou un blog."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Que comprend ce simulateur 3D du système solaire ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Explorez le Soleil, les huit planètes, de nombreuses lunes et planètes naines, la ceinture d’astéroïdes et la ceinture de Kuiper. Modifiez l’échelle, vérifiez les positions planétaires à une date donnée, faites une visite ou un voyage, ou ouvrez une expédition à la première personne."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Existe-t-il un bac à sable du système solaire ou un jeu de gravité ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Oui. Le Gravity Sandbox gratuit vous permet de faire glisser pour lancer des corps et d’observer un mouvement plan sous une gravité newtonienne adoucie. Enregistrez plusieurs systèmes ou inclinez la vue. Aucun score ni inscription."
+      }
+    }
+  ],
+  "inLanguage": "fr"
+}
+    </script>
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon_io/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=2026122305">
+    <link rel="stylesheet" href="/explorer-tools.css?v=2026122101">
+    <link rel="stylesheet" href="/deep-sky.css?v=2026122305">
+
+    <script src="/analytics.js?v=2026122103"></script>
+    <link rel="stylesheet" href="/site-language.css">
+    <link rel="stylesheet" href="/explorer-library.css?v=2026122102">
+    <link rel="stylesheet" href="/explorer-guide.css?v=2026122321">
+</head>
+<body data-page-kind="home">
+    <div id="loading-screen" role="status" aria-live="polite">
+        <div id="loading-title" data-zh="三维太阳系" data-en="3D Solar System">Système solaire 3D</div>
+        <div id="loading-progress-container" aria-hidden="true">
+            <div id="loading-progress-bar"></div>
+        </div>
+        <div id="loading-text" data-zh="正在准备太阳系…" data-en="Preparing the Solar System…">Préparation du Système solaire…</div>
+        <div id="loading-actions">
+            <p id="loading-help" data-zh="加载时间较长？可以刷新（Windows 按 Ctrl+F5），或打开无需 WebGL 的页面。" data-en="Still waiting? Try reloading (Ctrl+F5 on Windows) or open a page that works without WebGL.">Toujours en attente ? Rechargez la page (Ctrl+F5 sous Windows) ou ouvrez une page compatible sans WebGL.</p>
+            <a id="loading-retry" href="/fr/" class="action-button action-primary" data-zh="重新加载" data-en="Retry">Réessayer</a>
+            <a id="loading-sandbox" href="gravity-sandbox.html" class="action-button" data-zh="打开二维引力沙盒" data-en="Open 2D sandbox">Ouvrir le bac à sable 2D</a>
+            <a id="loading-guide" href="space-explorer-guide.html" data-zh="阅读探索指南" data-en="Read the guide">Lire le guide</a>
+        </div>
+    </div>
+
+    <aside id="experience-panel" aria-label="Guide du Système solaire" data-zh-label="太阳系探索指南" data-en-label="Solar System guide">
+        <div class="guide-head">
+            <div class="cosmos-search" id="cosmos-search">
+                <div class="cosmos-search-field">
+                    <span class="cosmos-search-icon" aria-hidden="true">⌕</span>
+                    <input id="cosmos-search-input" type="search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="Search planets, moons and stars" aria-label="Rechercher le Système solaire, des étoiles et des constellations" data-zh-label="搜索太阳系天体、恒星和星座" data-en-label="Search Solar System, stars, and constellations" aria-controls="cosmos-search-results" aria-expanded="false">
+                    <kbd id="cosmos-search-kbd" class="search-kbd" aria-hidden="true">/</kbd>
+                    <button id="cosmos-search-clear" class="cosmos-search-clear" type="button" aria-label="Effacer la recherche" data-zh-label="清空搜索" data-en-label="Clear search" hidden>×</button>
+                </div>
+                <div id="cosmos-search-results" class="cosmos-search-results" role="listbox" aria-label="Résultats de recherche" data-zh-label="搜索结果" data-en-label="Search matches" hidden></div>
+            </div>
+            <button id="panel-close" class="icon-button" type="button" aria-label="Masquer le guide" title="Masquer le guide" data-zh-label="收起指南" data-en-label="Hide guide" data-zh-title="收起指南" data-en-title="Hide guide">×</button>
+        </div>
+
+        <!-- PAGE-CONTENT:START -->
+        <section class="experience-copy">
+            <p class="eyebrow" data-zh="免费 · 在线 · 无需注册" data-en="Free · online · no sign-up">Gratuit · en ligne · sans inscription</p>
+            <h1 data-zh="探索三维太阳系" data-en="Solar System Simulator: Interactive 3D Model">Simulateur du Système solaire : modèle 3D interactif</h1>
+            <p id="explorer-intro" data-zh="拖动旋转，滚轮或双指缩放。点选天体，了解它的大小、轨道和探索路线。" data-en="Drag to rotate, scroll or pinch to zoom. Select a world to see its size, orbit and destinations.">Faites glisser pour faire pivoter, faites défiler ou pincez pour zoomer. Sélectionnez un astre pour voir sa taille, son orbite et ses destinations.</p>
+            <p class="model-note" data-zh="默认压缩比例与时间。打开行星日历可查看指定日期的位置。" data-en="Scale and time are compressed by default. Open Calendar for planet positions by date.">Par défaut, l’échelle et le temps sont compressés. Ouvrez le calendrier pour voir les positions planétaires selon la date.</p>
+        </section>
+        <!-- PAGE-CONTENT:END -->
+
+        <nav class="mission-links" aria-label="Explorer davantage" data-zh-label="更多探索" data-en-label="Explore more">
+            <button id="calendar-open" type="button" aria-controls="calendar" aria-expanded="false" data-zh="行星日历" data-en="Calendar">Calendrier</button>
+            <button id="journey-open" type="button" data-zh="星际旅行" data-en="Voyage">Voyage</button>
+            <a href="experiments.html" data-zh="科学实验" data-en="Science lab">Laboratoire scientifique</a>
+            <a href="passport.html"><span data-zh="探索护照" data-en="Passport">Passeport</span><small id="passport-count" hidden></small></a>
+        </nav>
+        <button type="button" class="deep-launch" id="sky-hub-guide" translate="no" aria-haspopup="dialog" aria-controls="deep-sky"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-36 12 12)"/><circle cx="12" cy="12" r="7"/><path d="M4 2v5M1.5 4.5h5"/></svg><span>Deep space</span></button>
+        <a id="resume-discovery" href="passport.html" hidden></a>
+
+        <div class="primary-actions" aria-label="Actions de l’explorateur" data-zh-label="探索操作" data-en-label="Explorer actions">
+            <button id="tour-button" class="action-button action-primary" type="button" data-zh="开始行星导览" data-en="Start planet tour">Commencer la visite des planètes</button>
+            <button id="share-button" class="action-button" type="button" data-zh="分享视角" data-en="Share view">Partager la vue</button>
+            <button id="snapshot-button" class="action-button" type="button" data-zh="保存截图" data-en="Save image">Enregistrer l’image</button>
+            <button id="embed-button" class="action-button" type="button" data-zh="复制嵌入" data-en="Copy embed">Copier le code d’intégration</button>
+        </div>
+
+        <div id="tour-card" class="tour-card" hidden aria-live="polite" aria-atomic="true">
+            <p id="tour-progress" class="eyebrow"></p>
+            <h2 id="tour-title"></h2>
+            <p id="tour-fact"></p>
+        </div>
+
+        <!-- EXPEDITIONS:START -->
+        <section class="expeditions" aria-labelledby="expeditions-title">
+            <h2 id="expeditions-title" class="nav-label" data-zh="第一人称探索" data-en="First-person expeditions">Expéditions à la première personne</h2>
+            <p class="expeditions-intro" data-zh="漫步岩石地表，潜入云层，或飞越光环与风暴。" data-en="Walk on rocky worlds, dive into clouds or fly through rings and storms.">Marchez sur des mondes rocheux, plongez dans les nuages ou traversez les anneaux et les tempêtes.</p>
+            <div class="expedition-tiles">
+                <a class="expedition-tile" href="moon.html"><strong data-zh="漫步月球" data-en="Walk on the Moon">Marcher sur la Lune</strong><span data-zh="地表行走" data-en="Surface walk">Marche à la surface</span></a>
+                <a class="expedition-tile" href="mars-expedition.html"><strong data-zh="漫步火星" data-en="Walk on Mars">Marcher sur Mars</strong><span data-zh="地表行走" data-en="Surface walk">Marche à la surface</span></a>
+                <a class="expedition-tile" href="venus-expedition.html"><strong data-zh="漫步金星" data-en="Walk on Venus">Marcher sur Vénus</strong><span data-zh="地表行走" data-en="Surface walk">Marche à la surface</span></a>
+                <a class="expedition-tile" href="mercury-expedition.html"><strong data-zh="漫步水星" data-en="Walk on Mercury">Marcher sur Mercure</strong><span data-zh="地表行走" data-en="Surface walk">Marche à la surface</span></a>
+                <a class="expedition-tile" href="jupiter-expedition.html"><strong data-zh="潜入木星云层" data-en="Descend into Jupiter">Descendre dans Jupiter</strong><span data-zh="大气下降" data-en="Cloud descent">Descente dans les nuages</span></a>
+                <a class="expedition-tile" href="saturn-expedition.html"><strong data-zh="穿越土星光环" data-en="Fly Saturn’s rings">Survoler les anneaux de Saturne</strong><span data-zh="光环巡航" data-en="Ring cruise">Croisière dans les anneaux</span></a>
+                <a class="expedition-tile" href="uranus-expedition.html"><strong data-zh="飞越天王星暗环" data-en="Fly Uranus’s rings">Survoler les anneaux d’Uranus</strong><span data-zh="暗环飞行" data-en="Dark-ring flight">Vol dans les anneaux sombres</span></a>
+                <a class="expedition-tile" href="neptune-expedition.html"><strong data-zh="飞入海王星风暴" data-en="Fly Neptune’s storms">Survoler les tempêtes de Neptune</strong><span data-zh="风暴层飞行" data-en="Storm flight">Vol dans la tempête</span></a>
+            </div>
+        </section>
+        <!-- EXPEDITIONS:END -->
+
+        <nav class="mission-links beyond-links" aria-label="Plus de façons d’explorer" data-zh-label="更多探索方式" data-en-label="More ways to explore">
+            <a href="today.html" data-zh="今日星空" data-en="Today’s sky">Ciel du jour</a>
+            <a href="passport.html#daily" data-zh="每日任务" data-en="Daily mission">Mission du jour</a>
+            <a href="cosmic-journey.html" data-zh="宇宙尺度之旅" data-en="Cosmic journey">Voyage cosmique</a>
+            <a href="what-if.html" data-zh="假如太阳消失？" data-en="What if the Sun disappeared?">Et si le Soleil disparaissait ?</a>
+        </nav>
+
+        <nav class="planet-navigation" aria-label="Explorer une planète" data-zh-label="选择行星" data-en-label="Explore a planet">
+            <span class="nav-label" data-zh="选择行星" data-en="Explore a planet">Explorer une planète</span>
+            <div class="planet-links">
+                <a href="/fr/mercury.html" data-focus="Mercury">Mercure</a>
+                <a href="/fr/venus.html" data-focus="Venus">Vénus</a>
+                <a href="/fr/earth.html" data-focus="Earth">Terre</a>
+                <a href="/fr/mars.html" data-focus="Mars">Mars</a>
+                <a href="/fr/jupiter.html" data-focus="Jupiter">Jupiter</a>
+                <a href="/fr/saturn.html" data-focus="Saturn">Saturne</a>
+                <a href="/fr/uranus.html" data-focus="Uranus">Uranus</a>
+                <a href="/fr/neptune.html" data-focus="Neptune">Neptune</a>
+            </div>
+            <span id="nav-label-sky" class="nav-label sandbox-nav-label" data-zh="仰望周围深空" data-en="Look into deep space">Observer l’espace profond</span>
+            <div class="planet-links sky-links" role="group" aria-label="Étoiles et constellations à la une" data-zh-label="精选恒星与星座" data-en-label="Featured stars and constellations">
+                <button type="button" class="sky-chip" data-sky-focus="ProximaCentauri" data-zh="比邻星" data-en="Proxima Centauri">Proxima Centauri</button>
+                <button type="button" class="sky-chip" data-sky-focus="Sirius" data-zh="天狼星" data-en="Sirius">Sirius</button>
+                <button type="button" class="sky-chip" data-sky-focus="Betelgeuse" data-zh="参宿四" data-en="Betelgeuse">Bételgeuse</button>
+                <button type="button" class="sky-chip" data-sky-focus="BigDipper" data-zh="北斗七星" data-en="Big Dipper">Grande Ourse</button>
+                <button type="button" class="sky-chip" data-sky-focus="Ori" data-zh="猎户座" data-en="Orion">Orion</button>
+                <button type="button" class="sky-chip" data-sky-focus="Polaris" data-zh="北极星" data-en="Polaris">Polaris</button>
+                <button type="button" class="sky-chip" data-sky-focus="GalacticCenter" data-zh="银河系中心" data-en="Galactic Center">Centre galactique</button>
+                <button type="button" class="sky-chip" data-sky-focus="AndromedaGalaxy" data-zh="仙女座星系（M31）" data-en="Andromeda (M31)">Andromède (M31)</button>
+                <button type="button" class="sky-chip" data-sky-focus="TriangulumGalaxy" data-zh="三角座星系（M33）" data-en="Triangulum (M33)">Triangle (M33)</button>
+                <button type="button" class="sky-chip" data-sky-focus="PillarsOfCreation" data-zh="创生之柱（M16）" data-en="Pillars of Creation (M16)">Piliers de la Création (M16)</button>
+                <button type="button" class="sky-chip" data-sky-focus="RingNebula" data-zh="环状星云（M57）" data-en="Ring Nebula (M57)">Nébuleuse de la Lyre (M57)</button>
+            </div>
+            <span class="nav-label sandbox-nav-label" data-zh="更多在线体验" data-en="Also in the browser">Également dans le navigateur</span>
+            <div class="planet-links">
+                <a href="gravity-sandbox.html" data-zh="引力沙盒" data-en="Gravity sandbox">Bac à sable gravitationnel</a>
+                <a href="distance/" data-zh="当前距离" data-en="Distances now">Distances actuelles</a>
+                <a href="visible-tonight/" data-zh="当地观星" data-en="Planets by city">Planètes par ville</a>
+                <a href="moon-phase/" data-zh="月相" data-en="Moon phase">Phase de la Lune</a>
+                <a href="gas-giants/" data-zh="巨行星" data-en="Gas giants">Géantes gazeuses</a>
+                <a href="size-comparison/" data-zh="大小对比" data-en="Size comparison">Comparaison des tailles</a>
+                <a href="/fr/classroom.html" data-zh="课堂活动" data-en="Classroom activities">Activités en classe</a>
+            </div>
+        </nav>
+
+        <!-- PLANET-ARTICLE:START -->
+        <section class="planet-article" aria-label="Guide et FAQ du simulateur" data-zh-label="模拟器指南与常见问题" data-en-label="Simulator guide and FAQ">
+            <details class="panel-accordion">
+                <summary class="panel-accordion-summary"><span data-zh="模拟器与操作说明" data-en="About this simulator &amp; controls">À propos du simulateur et des commandes</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <div class="panel-accordion-body">
+                    <h2 id="online-title" data-zh="在线免费使用，无需下载" data-en="Free online, with no download">Gratuit en ligne, sans téléchargement</h2>
+                    <p data-zh="在支持 WebGL 的电脑、手机或平板浏览器中，就可以探索三维太阳系，无需下载或注册。" data-en="This free interactive 3D solar system runs in a WebGL browser on a desktop, phone or tablet, with no download and no sign-up.">Ce système solaire 3D interactif et gratuit fonctionne dans un navigateur WebGL sur ordinateur, téléphone ou tablette, sans téléchargement ni inscription.</p>
+                    <h2 id="features-title" data-zh="从哪里开始探索" data-en="Where to start">Par où commencer</h2>
+                    <ul>
+                        <li data-zh="点选行星、卫星或矮行星，查看半径和轨道信息。小行星带中的编号岩石由模型生成。" data-en="Select a planet, moon or dwarf planet for its radius and orbit. Numbered rocks in the main belt are simulated.">Sélectionnez une planète, une lune ou une planète naine pour voir son rayon et son orbite. Les astéroïdes numérotés de la ceinture principale sont simulés.</li>
+                        <li data-zh="比例菜单可以切换真实距离和大小。速度菜单可以按真实周期加速演示。小屏设备请打开设置。" data-en="Use Scale to compare real distances and sizes. Speed lets you accelerate orbital motion. On smaller screens, both menus are in Settings.">Utilisez Échelle pour comparer les distances et les tailles réelles. Vitesse accélère le mouvement orbital. Sur les petits écrans, les deux menus se trouvent dans Réglages.</li>
+                        <li data-zh="行星日历支持公元 1 至 3000 年的世界时日期。用滑块在一年中移动，或正放、倒放时间。行星位置为日心近似值，不能用于精密观测。" data-en="Calendar accepts UTC dates from year 1 to 3000. Scrub within a year or play time forward and backward. Heliocentric planet positions are approximate and intended for education.">Le calendrier accepte les dates UTC des années 1 à 3000. Parcourez une année ou faites avancer et reculer le temps. Les positions héliocentriques sont approximatives et destinées à l’enseignement.</li>
+                        <li data-zh="星际旅行带你从地球飞往土星。航程按出发时各站的直线间距估算，小行星带站是模拟位置。剩余时间按播放速度计算。" data-en="Take a voyage from Earth to Saturn. Route length sums straight-line distances at departure, including a simulated belt stop. Time left is playback time.">Voyagez de la Terre à Saturne. La longueur de l’itinéraire additionne les distances en ligne droite au départ, avec une escale simulée dans la ceinture. Le temps restant correspond à la durée de lecture.</li>
+                        <li><a href="gravity-sandbox.html" data-zh="引力沙盒" data-en="Gravity Sandbox">Bac à sable gravitationnel</a> · <a href="experiments.html" data-zh="科学实验" data-en="Science lab">Laboratoire scientifique</a> · <a href="passport.html" data-zh="探索护照与明信片" data-en="Passport and postcards">Passeport et cartes postales</a></li>
+                    </ul>
+                    <h2 data-zh="操作与分享" data-en="Controls and sharing">Commandes et partage</h2>
+                    <p data-zh="拖动旋转视角，滚轮或双指缩放。按 G 开关指南，按 H 切换纯净模式，按 O 返回全景。在选中天体后可以回到上一个目标，或停止跟随。" data-en="Drag to orbit, scroll or pinch to zoom. Press G for the guide, H for a clean view or O for the overview. After selecting an object, go back to the previous target or stop following it.">Faites glisser pour orbiter, faites défiler ou pincez pour zoomer. Appuyez sur G pour le guide, H pour une vue épurée ou O pour l’aperçu. Après avoir sélectionné un objet, revenez à la cible précédente ou arrêtez de le suivre.</p>
+                    <p><a href="space-explorer-guide.html" data-zh="阅读完整指南" data-en="Read the full guide">Lire le guide complet</a> · <a href="embed.html" data-zh="嵌入网页" data-en="Embed the explorer">Intégrer l’explorateur</a> · <a href="/fr/?focus=Saturn" data-zh="试试土星链接" data-en="Try a Saturn link">Essayer un lien vers Saturne</a></p>
+                    <h2 id="sky-pages-title" data-zh="距离、今夜星空与天体大小" data-en="Distances, tonight’s sky and sizes">Distances, ciel de ce soir et tailles</h2>
+                    <ul>
+                        <li><a href="distance/" data-zh="现在各行星离地球有多远？" data-en="How far away are the planets right now?">À quelle distance sont les planètes actuellement ?</a></li>
+                        <li><a href="visible-tonight/" data-zh="今夜可见的行星" data-en="Planets visible tonight">Planètes visibles ce soir</a></li>
+                        <li><a href="moon-phase/" data-zh="今夜月相" data-en="Moon phase tonight">Phase de la Lune ce soir</a></li>
+                        <li><a href="gas-giants/" data-zh="木星、土星、天王星和海王星" data-en="Jupiter, Saturn, Uranus and Neptune">Jupiter, Saturne, Uranus et Neptune</a></li>
+                        <li><a href="size-comparison/" data-zh="哪颗行星更大？" data-en="Which planet is bigger?">Quelle planète est la plus grande ?</a> · <a href="planet-sizes-and-distances.html" data-zh="大小和距离表" data-en="Planet sizes and distances">Tailles et distances des planètes</a></li>
+                    </ul>
+                </div>
+            </details>
+            <details class="panel-accordion">
+                <summary class="panel-accordion-summary"><span id="faq-title" data-zh="常见问题（9）" data-en="Frequently asked questions (9)">Foire aux questions (9)</span><span class="accordion-caret" aria-hidden="true">▾</span></summary>
+                <div class="panel-accordion-body faq-list">
+                    <details class="faq-item"><summary><h3 data-zh="什么是太阳系模拟器？" data-en="What is a solar system simulator?">Qu’est-ce qu’un simulateur du système solaire ?</h3></summary><p data-zh="你可以在三维模型中围绕太阳和行星移动镜头，选中一颗星球，改变比例和速度，或进入第一人称探索路线。模型用于教学与体验。" data-en="An interactive model lets you move around the Sun and planets. In this free 3D solar system you can orbit the camera, select a world, change scale and speed, follow a short tour and open first-person expeditions. The model is designed for education.">Un modèle interactif vous permet de vous déplacer autour du Soleil et des planètes. Dans ce système solaire 3D gratuit, vous pouvez faire orbiter la caméra, sélectionner un monde, modifier l’échelle et la vitesse, suivre une courte visite et ouvrir des expéditions à la première personne. Le modèle est conçu à des fins éducatives.</p></details>
+                    <details class="faq-item"><summary><h3 data-zh="使用太阳系模拟器需要付费吗？" data-en="Is this Solar System Simulator free?">Ce simulateur du Système solaire est-il gratuit ?</h3></summary><p data-zh="免费使用。电脑、手机和平板上的现代浏览器只需支持 WebGL，无需下载客户端、注册或安装插件。" data-en="Yes. It runs online in your browser and is free. There is no download, no sign-up, no account and no plug-in. You need a current browser with WebGL, on a desktop, phone or tablet.">Oui. Il fonctionne en ligne dans votre navigateur et il est gratuit. Aucun téléchargement, inscription, compte ni plug-in n’est nécessaire. Il faut un navigateur récent compatible WebGL sur ordinateur, téléphone ou tablette.</p></details>
+                    <details class="faq-item"><summary><h3 data-zh="可以查看某一天的行星位置吗？" data-en="Can I see planet positions on a specific date?">Puis-je voir la position des planètes à une date précise ?</h3></summary><p data-zh="可以。打开行星日历，选择世界时日期或点“此刻”。八大行星的位置由浏览器根据 JPL 近似轨道根数计算。卫星、天体自转和其他天体是示意。默认演示模式不跟随真实日期。" data-en="Yes. Open Calendar and choose a UTC date or press Now. Your browser estimates the eight planets’ positions using JPL approximate orbital elements. Moons, rotation and other bodies are illustrative. The default artistic mode runs independently of the calendar.">Oui. Ouvrez le calendrier, choisissez une date UTC ou appuyez sur Maintenant. Le navigateur estime la position des huit planètes à l’aide d’éléments orbitaux approximatifs du JPL. Les lunes, la rotation et les autres corps sont illustratifs. Le mode artistique par défaut fonctionne indépendamment du calendrier.</p></details>
+                    <details class="faq-item"><summary><h3 data-zh="三维太阳系使用真实比例吗？" data-en="Is this 3D solar system to scale?">Ce système solaire 3D est-il à l’échelle ?</h3></summary><p data-zh="默认会压缩尺寸和距离，使行星更容易看清。在比例菜单中可以选择真实距离、真实大小或完全真实比例。速度菜单可根据真实公转与自转周期加速演示。" data-en="The default view compresses distances and sizes for visibility. Choose Real distances, Real sizes or True scale in the Scale menu to compare proportions. Speed can use orbital and rotation periods.">La vue par défaut compresse les distances et les tailles pour faciliter la visibilité. Choisissez Distances réelles, Tailles réelles ou Échelle réelle dans le menu Échelle pour comparer les proportions. La vitesse peut utiliser les périodes orbitales et de rotation.</p></details>
+                    <details class="faq-item"><summary><h3 data-zh="能用手机和平板操作吗？" data-en="Does it work on phones and tablets?">Fonctionne-t-il sur les téléphones et les tablettes ?</h3></summary><p data-zh="用一根手指拖动来旋转视角，双指缩放，轻点行星即可选中。旧设备可选择低画质，或使用会根据运行情况调整的自动画质。" data-en="Yes. Drag with one finger to orbit, pinch to zoom and tap a planet to select it. On older devices, set Quality to Low or leave it on Auto, which lowers the detail if the frame rate drops.">Oui. Faites glisser avec un doigt pour orbiter, pincez pour zoomer et touchez une planète pour la sélectionner. Sur les appareils anciens, réglez la Qualité sur Faible ou laissez-la sur Auto : le niveau de détail diminuera si la fréquence d’images baisse.</p></details>
+                    <details class="faq-item"><summary><h3 data-zh="能探索其他星球的表面吗？" data-en="Can I explore the surface of other planets?">Puis-je explorer la surface d’autres planètes ?</h3></summary><p data-zh="可以在月球、火星、金星和水星上漫步，下潜到木星云层，飞过土星环、天王星环或海王星的风暴。" data-en="Yes. The first-person expeditions let you walk on the Moon, Mars, Venus and Mercury, sink into Jupiter's clouds, and fly through the rings of Saturn and Uranus and the storms of Neptune.">Oui. Les expéditions à la première personne vous permettent de marcher sur la Lune, Mars, Vénus et Mercure, de plonger dans les nuages de Jupiter, et de traverser les anneaux de Saturne et d’Uranus ainsi que les tempêtes de Neptune.</p></details>
+                    <details class="faq-item"><summary><h3 data-zh="可以在课堂上使用，或嵌入我的网站吗？" data-en="Can I use it in a classroom or embed it on my website?">Puis-je l’utiliser en classe ou l’intégrer à mon site ?</h3></summary><p data-zh="可以。分享视角会生成指向当前目标的链接，日历模式下还会保留当前时刻。复制嵌入会生成可用于课堂网站或博客的 iframe 代码。" data-en="Yes. Share view creates a link to your target and includes the selected instant in calendar mode. Copy embed provides an iframe for a class page or blog.">Oui. Partager la vue crée un lien vers votre cible et inclut l’instant sélectionné en mode calendrier. Copier le code d’intégration fournit un iframe pour une page de classe ou un blog.</p></details>
+                    <details class="faq-item"><summary><h3 data-zh="三维模拟器里都有什么？" data-en="What does this solar system 3D simulator include?">Que comprend ce simulateur 3D du système solaire ?</h3></summary><p data-zh="你可以探索太阳、八大行星、多颗卫星和矮行星，观察小行星带与柯伊伯带，切换比例，查看指定时刻的行星位置，参加导览和旅行，或进入第一人称探索。" data-en="Explore the Sun, eight planets, many moons and dwarf planets, the asteroid belt and the Kuiper belt. Change scale, check planet positions on a date, take a tour or a voyage, or open a first-person expedition.">Explorez le Soleil, les huit planètes, de nombreuses lunes et planètes naines, la ceinture d’astéroïdes et la ceinture de Kuiper. Modifiez l’échelle, vérifiez les positions planétaires à une date donnée, faites une visite ou un voyage, ou ouvrez une expédition à la première personne.</p></details>
+                    <details class="faq-item"><summary><h3 data-zh="有没有能自己摆放星球的引力沙盒？" data-en="Is there a solar system sandbox or gravity game?">Existe-t-il un bac à sable du système solaire ou un jeu de gravité ?</h3></summary><p data-zh="有。引力沙盒是一个独立的免费页面。拖动发射天体，观察软化牛顿引力作用下的平面运动。你还能保存多个系统，或倾斜视角观察。没有积分，也不需要注册。" data-en="Yes. The free Gravity Sandbox lets you drag to launch bodies and watch planar motion under softened Newtonian gravity. Save multiple systems or tilt the view. There is no score or registration.">Oui. Le Gravity Sandbox gratuit vous permet de faire glisser pour lancer des corps et d’observer un mouvement plan sous une gravité newtonienne adoucie. Enregistrez plusieurs systèmes ou inclinez la vue. Aucun score ni inscription.</p></details>
+                </div>
+            </details>
+            <p class="planet-sources"><a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" rel="noopener" target="_blank" data-zh="NASA 行星数据" data-en="NASA Planetary Fact Sheet">Fiche d’information planétaire de la NASA</a> · <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" rel="noopener" target="_blank" data-zh="JPL 行星位置" data-en="JPL planet positions">Positions planétaires du JPL</a> · <a href="https://ssd.jpl.nasa.gov/sats/phys_par/" rel="noopener" target="_blank" data-zh="卫星半径" data-en="Satellite radii">Rayons des satellites</a> · <a href="https://ssd.jpl.nasa.gov/sats/elem/" rel="noopener" target="_blank" data-zh="卫星轨道" data-en="Satellite orbits">Orbites des satellites</a></p>
+        </section>
+        <!-- PLANET-ARTICLE:END -->
+
+        <p class="gesture-hint"><span data-zh="点选天体查看半径和轨道数据。按" data-en="Tip: click any visible object for its radius and orbital data. Press">Astuce : cliquez sur n’importe quel objet visible pour afficher son rayon et ses données orbitales. Appuyez sur</span> <kbd>G</kbd> <span data-zh="显示或隐藏指南。" data-en="to show or hide this guide.">pour afficher ou masquer ce guide.</span></p>
+    </aside>
+
+    <div class="collapsed-bar">
+        <button id="panel-open" class="panel-open-button" type="button" aria-controls="experience-panel" aria-expanded="true" hidden>Explore &amp; learn</button>
+        <div class="deep-shortcuts">
+            <button id="quick-search-open" class="panel-open-button quick-search-btn" type="button" aria-label="Rechercher des planètes et des étoiles" data-zh-label="搜索行星与恒星" data-en-label="Search planets and stars" aria-controls="cosmos-search-input" hidden>⌕ Rechercher <kbd>/</kbd></button>
+            <button type="button" class="deep-launch panel-open-button" id="sky-hub-open" translate="no" aria-haspopup="dialog" aria-controls="deep-sky"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-36 12 12)"/><circle cx="12" cy="12" r="7"/><path d="M4 2v5M1.5 4.5h5"/></svg><span>Deep space</span></button>
+        </div>
+    </div>
+
+    <dialog id="deep-sky" aria-labelledby="deep-title" translate="no">
+        <div class="deep-top">
+            <button type="button" id="deep-back" hidden>←</button>
+            <h2 id="deep-title">Deep space</h2>
+            <button type="button" id="deep-map"></button>
+            <button type="button" id="deep-close" aria-label="Close" autofocus>×</button>
+        </div>
+        <div id="deep-content"></div>
+    </dialog>
+    <nav id="view-nav" aria-label="Caméra et date" data-zh-label="视角与日期" data-en-label="Camera and date" hidden>
+        <button id="focus-back" type="button" title="Cible précédente" data-zh-title="上一个目标" data-en-title="Previous target" aria-label="Cible précédente" data-zh-label="上一个目标" data-en-label="Previous target" hidden>←</button>
+            <button id="focus-overview" type="button" data-zh="太阳系全景" title="Revenir au Système solaire complet (O)" data-zh-title="返回太阳系全景（O）" data-en-title="Return to the full Solar System (O)" data-en="Overview">Vue d’ensemble</button>
+        <button id="focus-release" type="button" data-zh="停止跟随" hidden data-en="Unfollow">Ne plus suivre</button>
+        <button id="calendar-status" type="button" aria-controls="calendar" aria-expanded="false" hidden></button>
+    </nav>
+    <section id="calendar" class="mission-sheet" aria-labelledby="calendar-title" hidden>
+        <div class="mission-head">
+            <h2 id="calendar-title" data-zh="行星日历" data-en="Planet calendar">Calendrier planétaire</h2>
+            <button id="calendar-close" class="icon-button" type="button" aria-label="Fermer le calendrier" data-zh-label="关闭行星日历" data-en-label="Close calendar">×</button>
+        </div>
+        <div class="calendar-date">
+            <label for="calendar-input">UTC</label>
+            <input type="datetime-local" id="calendar-input" step="1" min="0001-01-01T00:00:00" max="3000-12-31T23:59:59" aria-label="Date et heure UTC" data-zh-label="世界时日期与时间" data-en-label="Date and time in UTC">
+            <button type="button" id="calendar-now" data-zh="此刻" data-en="Now">Maintenant</button>
+        </div>
+        <input type="range" id="calendar-scrub" aria-label="Parcourir cette année" data-zh-label="拖动浏览这一年" data-en-label="Move through this year" min="0" max="364" value="0">
+        <div class="calendar-play">
+            <button type="button" id="calendar-reverse" aria-label="Lire en arrière" data-zh-label="倒放" data-en-label="Play backward" title="Lire en arrière" data-zh-title="倒放" data-en-title="Play backward">◀</button>
+            <button type="button" id="calendar-pause" aria-label="Pause" data-zh-label="暂停" data-en-label="Pause" title="Pause" data-zh-title="暂停" data-en-title="Pause">Ⅱ</button>
+            <button type="button" id="calendar-forward" aria-label="Lire en avant" data-zh-label="正放" data-en-label="Play forward" title="Lire en avant" data-zh-title="正放" data-en-title="Play forward">▶</button>
+            <select id="calendar-rate" aria-label="Vitesse du calendrier" data-zh-label="日历播放速度" data-en-label="Calendar speed">
+                <option value="0.041666666666666664" data-zh="1 小时/秒" data-en="1 hour/s">1 heure/s</option>
+                <option value="1" data-zh="1 天/秒" data-en="1 day/s">1 jour/s</option>
+                <option value="7" selected data-zh="7 天/秒" data-en="7 days/s">7 jours/s</option>
+                <option value="30" data-zh="30 天/秒" data-en="30 days/s">30 jours/s</option>
+                <option value="365.25" data-zh="1 年/秒" data-en="1 year/s">1 an/s</option>
+            </select>
+        </div>
+        <p id="calendar-caption"><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" target="_blank" rel="noopener">JPL</a> <span data-zh="近似轨道 · 仅八大行星的位置随日期变化。卫星、自转及其他天体均为示意。" data-en="approximate orbits · Only the eight planets follow the date. Moons, rotation and other bodies are illustrative.">orbites approximatives · Seules les huit planètes suivent la date. Les lunes, la rotation et les autres corps sont illustratifs.</span></p>
+        <div class="calendar-footer">
+            <button type="button" id="calendar-off" data-zh="返回演示模式" data-en="Exit calendar">Quitter le calendrier</button>
+            <button type="button" id="calendar-share" data-zh="分享这一刻" data-en="Share instant">Partager l’instant</button>
+        </div>
+    </section>
+
+    <section id="journey" aria-labelledby="journey-title" hidden>
+        <header class="journey-header">
+            <span id="journey-route" data-zh="地球 → 土星 · 模拟旅行" data-en="Earth → Saturn · Simulated voyage">Terre → Saturne · Voyage simulé</span>
+            <button type="button" id="journey-exit" data-zh="退出旅程" data-en="Exit voyage">Quitter le voyage</button>
+        </header>
+        <article class="journey-caption">
+            <p id="journey-step"></p>
+            <h2 id="journey-title"></h2>
+            <p id="journey-text"></p>
+        </article>
+        <footer class="journey-deck">
+            <div class="journey-stats"><span id="journey-distance"></span><span id="journey-eta"></span></div>
+            <input type="range" min="0" max="1000" step="1" value="0" id="journey-progress" aria-label="Progression du voyage" data-zh-label="旅程进度" data-en-label="Voyage progress">
+            <div class="journey-controls">
+                <button type="button" id="journey-prev" aria-label="Arrêt précédent" data-zh-label="上一站" data-en-label="Previous stop">|◀</button>
+                <button type="button" id="journey-play"></button>
+                <button type="button" id="journey-next" aria-label="Arrêt suivant" data-zh-label="下一站" data-en-label="Next stop">▶|</button>
+                <select id="journey-speed" aria-label="Vitesse de lecture" data-zh-label="播放速度" data-en-label="Playback speed">
+                    <option value="0.5">0.5×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="2">2×</option>
+                    <option value="4">4×</option>
+                </select>
+        <button type="button" id="journey-voice" aria-pressed="false" data-zh="旁白" data-en="Voice">Voix</button>
+            </div>
+        </footer>
+    </section>
+
+    <div id="sky-hover-chip" class="sky-hover-chip" hidden aria-hidden="true"></div>
+    <div id="sky-constellation-label" class="sky-constellation-label" aria-hidden="true"></div>
+
+    <a id="embed-badge" href="/fr/" target="_blank" rel="noopener" data-zh="打开完整太阳系 ↗" data-en="Open full explorer ↗">Ouvrir l’explorateur complet ↗</a>
+    <div id="action-toast" role="status" aria-live="polite"></div>
+
+    <section id="info-panel" aria-label="Détails de l’objet sélectionné" data-zh-label="所选天体资料" data-en-label="Selected object details">
+        <div class="info-heading">
+            <button class="close-button" type="button" aria-label="Fermer les détails de l’objet" data-zh-label="关闭天体资料" data-en-label="Close object details">×</button>
+            <button id="info-toggle" type="button" aria-expanded="true" aria-controls="info-solar-fields info-sky-fields" data-zh="收起" data-en="Less">Moins</button>
+            <p id="info-badge" class="info-badge" hidden></p>
+            <h2 tabindex="-1" id="info-title" data-zh="所选天体" data-en="Celestial object">Corps céleste</h2>
+        </div>
+        <div id="info-solar-fields">
+            <p id="simulation-note" hidden></p>
+            <p id="info-earth-distance" class="info-light-solar" hidden></p>
+            <p id="info-radius-metric" data-zh="平均半径（千米）：" data-en="Mean radius (km): ">Rayon moyen (km) : </p>
+            <p id="info-radius-relative" data-zh="相对半径（地球=1）：" data-en="Radius (Earth=1): ">Rayon (Terre = 1) : </p>
+            <p id="info-orbit-au" data-zh="轨道半长轴（AU）：" data-en="Orbital semi-major axis (AU): ">Demi-grand axe orbital (UA) : </p>
+            <p id="info-orbit-scene" data-zh="轨道（视觉单位）：" data-en="Orbit (visual units): ">Orbite (unités visuelles) : </p>
+            <p id="info-eccentricity" data-zh="轨道偏心率：" data-en="Orbital eccentricity: ">Excentricité orbitale : </p>
+            <p id="info-light-solar" class="info-light-solar" hidden></p>
+            <div class="related-lab" translate="no" hidden>
+                <button type="button" id="save-favorite" hidden></button>
+                <a id="related-experiment"></a>
+            </div>
+            <div id="info-solar-actions" class="info-solar-actions" hidden></div>
+        </div>
+        <div id="info-sky-fields" hidden>
+            <p id="info-sky-subtitle" class="info-sky-subtitle"></p>
+            <div id="info-light-capsule" class="light-capsule" hidden>
+                <div class="light-capsule-head">
+                    <span id="info-sky-distance" class="light-distance"></span>
+                    <span id="info-sky-travel" class="light-travel"></span>
+                </div>
+                <p id="info-sky-era" class="light-era"></p>
+                <div id="info-scale-ladder" class="scale-ladder" aria-label="Comparaison du trajet de la lumière" data-zh-label="光行时间对比" data-en-label="Light travel comparison"></div>
+            </div>
+            <div id="info-star-compare" class="star-compare" hidden>
+                <div class="star-compare-visual">
+                    <div class="star-disc-col">
+                        <span id="compare-sun-disc" class="star-disc sun-disc"></span>
+                        <small id="compare-sun-label" data-zh="太阳 · 1×" data-en="Sun · 1×">Soleil · 1×</small>
+                    </div>
+                    <div class="star-disc-col">
+                        <span id="compare-star-disc" class="star-disc"></span>
+                        <small id="compare-star-label"></small>
+                    </div>
+                </div>
+                <p id="compare-star-meta" class="star-compare-meta"></p>
+            </div>
+            <p id="info-sky-story" class="info-sky-story" hidden></p>
+            <div id="info-sky-actions" class="info-sky-actions"></div>
+        </div>
+        <p id="info-asset-note" role="status" hidden></p>
+    </section>
+
+    <audio id="background-music" loop preload="none" playsinline crossorigin="anonymous">
+        <source src="https://archive.org/download/MoonlightSonata_755/Beethoven-MoonlightSonata.mp3" type="audio/mpeg">
+        <span data-zh="你的浏览器不支持音频播放。" data-en="Your browser does not support the audio element.">Votre navigateur ne prend pas en charge l’élément audio.</span>
+    </audio>
+
+    <div id="scene-controls" aria-label="Commandes de la scène" data-zh-label="场景控制" data-en-label="Scene controls">
+        <label class="quality-control time-control" for="time-select" title="La vitesse réelle utilise les périodes orbitales et de rotation. Les mouvements très rapides sont ralentis pour rester visibles." data-zh-title="真实速度采用天体的公转和自转周期。为方便观察，过快的运动会减速显示。" data-en-title="Real speed uses orbital and rotation periods. Very fast motion is slowed for visibility.">
+            <span id="label-speed" data-zh="速度" data-en="Speed">Vitesse</span>
+            <select id="time-select" aria-describedby="time-status">
+                <option value="artistic" data-zh="艺术演示" data-en="Artistic">Artistique</option>
+                <option value="0.0416667" data-zh="真实 · 1 小时/秒" data-en="Real · 1 hour/s">Réel · 1 heure/s</option>
+                <option value="1" data-zh="真实 · 1 天/秒" data-en="Real · 1 day/s">Réel · 1 jour/s</option>
+                <option value="7" data-zh="真实 · 1 周/秒" data-en="Real · 1 week/s">Réel · 1 semaine/s</option>
+                <option value="30.4375" data-zh="真实 · 1 月/秒" data-en="Real · 1 month/s">Réel · 1 mois/s</option>
+                <option value="365.25" data-zh="真实 · 1 年/秒" data-en="Real · 1 year/s">Réel · 1 an/s</option>
+            </select>
+            <small id="time-status" aria-live="polite"></small>
+        </label>
+        <label class="quality-control time-control" for="scale-select" title="Les distances réelles placent les planètes selon leurs distances relatives véritables. Les tailles réelles réduisent le Soleil, les planètes et les lunes à leurs tailles relatives véritables. L’échelle réelle combine les deux." data-zh-title="可分别按真实比例显示距离或大小，或同时启用两种比例。" data-en-title="Real distances place planets at their true relative distances. Real sizes shrink the Sun, planets and moons to their true relative sizes. True scale combines both.">
+            <span id="label-scale" data-zh="比例" data-en="Scale">Échelle</span>
+            <select id="scale-select" aria-describedby="scale-status">
+                <option value="artistic" data-zh="艺术比例" data-en="Artistic">Artistique</option>
+                <option value="distance" data-zh="真实距离" data-en="Real distances">Distances réelles</option>
+                <option value="size" data-zh="真实大小" data-en="Real sizes">Tailles réelles</option>
+                <option value="true" data-zh="完全真实比例" data-en="True scale">Échelle réelle</option>
+            </select>
+            <small id="scale-status" aria-live="polite"></small>
+        </label>
+        <button id="starmap-toggle" class="control-btn starmap-btn" type="button" aria-pressed="false" title="Activer/désactiver l’identification interactive des étoiles et les lignes des constellations (C)" data-zh-title="切换恒星识别和星座连线（C）" data-en-title="Toggle interactive star identification and constellation lines (C)" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 5 11 9-8M10 17l9 2"/><circle cx="5" cy="6" r="2"/><circle cx="10" cy="17" r="2"/><circle cx="19" cy="9" r="2"/><circle cx="19" cy="19" r="1"/></svg><span data-zh="星图" data-en="Star map">Carte du ciel</span></button>
+        <button id="music-button" class="control-btn compact-btn" type="button" data-state="off" aria-pressed="false" aria-label="Play music" translate="no">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <g class="music-note"><path d="M9 17.5V6l11-2.5V15M9 9.6l11-2.5"/><ellipse cx="6" cy="17.5" rx="3" ry="2.4"/><ellipse cx="17" cy="15" rx="3" ry="2.4"/></g>
+                <path class="music-wait" d="M20 12a8 8 0 1 1-8-8"/>
+                <g class="music-levels"><path d="M4 10v4"/><path d="M9 4v16"/><path d="M15 7v10"/><path d="M20 9v6"/></g>
+                <path class="music-retry" d="M4 5v6h6M4 11a8 8 0 1 1 1.2 5.2"/>
+            </svg>
+            <span>Music: Off</span>
+        </button>
+        <div class="settings-menu-wrap" id="settings-menu-wrap">
+            <button id="settings-toggle" class="control-btn compact-btn" type="button" aria-expanded="false" aria-controls="settings-popover" title="Réglages · Vitesse, échelle et affichage" data-zh-title="设置 · 速度、比例与显示" data-en-title="Settings · Speed, scale and display"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 4.3 10.3 2h3.4l.7 2.3 2.1.9 2.1-1.1 2.4 2.4-1.1 2.1.9 2.1 2.2.6v3.4l-2.2.6-.9 2.1 1.1 2.1-2.4 2.4-2.1-1.1-2.1.9-.7 2.3h-3.4l-.7-2.3-2.1-.9-2.1 1.1L3 19.5l1.1-2.1-.9-2.1-2.2-.6v-3.4l2.2-.6.9-2.1L3 6.5l2.4-2.4 2.1 1.1Z" transform="translate(1.2 .3) scale(.9)"/><circle cx="12" cy="12" r="3.4"/></svg><span id="settings-name" data-zh="设置" data-en="Settings">Réglages</span></button>
+            <div id="settings-popover" class="settings-popover" role="region" aria-label="Réglages de l’affichage et du ciel" data-zh-label="显示与星空设置" data-en-label="Display and sky settings" hidden>
+                <label class="quality-control popover-row" for="quality-select">
+                    <span id="label-quality" data-zh="画质" data-en="Quality">Qualité</span>
+                    <select id="quality-select" aria-describedby="quality-status">
+                        <option value="auto" data-zh="自动" data-en="Auto">Auto</option>
+                        <option value="high" data-zh="高" data-en="High">Élevée</option>
+                        <option value="balanced" data-zh="均衡" data-en="Balanced">Équilibrée</option>
+                        <option value="low" data-zh="低" data-en="Low">Faible</option>
+                    </select>
+                    <small id="quality-status" aria-live="polite"></small>
+                </label>
+                <label class="quality-control popover-row" for="constellation-select" title="Choisissez si la Carte du ciel affiche les constellations voisines ou les 88 constellations de l’UAI." data-zh-title="选择显示视线附近的星座，或全部 88 个星座。" data-en-title="Choose whether Star map shows nearby constellations or all 88 IAU constellations.">
+                    <span id="label-skylines" data-zh="星座连线" data-en="Constellations">Constellations</span>
+                    <select id="constellation-select" aria-describedby="constellation-status">
+                        <option value="focus" data-zh="视线聚光灯" data-en="Spotlight">Sélection</option>
+                        <option value="all" data-zh="全天 88 星座" data-en="All 88">Les 88</option>
+                    </select>
+                    <small id="constellation-status" aria-live="polite" data-zh="开启星图后生效" data-en="When Star map is on">Lorsque la Carte du ciel est activée</small>
+                </label>
+                <div class="popover-toggles">
+                    <button id="orbit-glow-button" class="control-btn" type="button" data-zh="轨道发光：关" data-en="Orbit glow: Off">Halo orbital : désactivé</button>
+                </div>
+            </div>
+        </div>
+        <button id="lang-toggle" class="control-btn compact-btn lang-btn" type="button" aria-label="Switch interface language">FR</button>
+        <button id="clean-view-toggle" class="control-btn compact-btn" type="button" aria-pressed="false" title="Masquer tous les panneaux pour une vue dégagée (H)" data-zh-title="隐藏所有面板（H）" data-en-title="Hide all panels for an unobstructed view (H)" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><span id="clean-name" data-zh="纯净" data-en="Clean">Épurée</span></button>
+    </div>
+    <button id="clean-view-exit" class="clean-view-exit" type="button" hidden data-zh="显示界面 · H" data-en="Show UI · H">Afficher l’interface · H</button>
+
+    <noscript>
+        <div class="noscript-message"><span data-zh="这个互动演示需要 JavaScript 和 WebGL。" data-en="This interactive visualization requires JavaScript and WebGL.">Cette visualisation interactive nécessite JavaScript et WebGL.</span> <a href="space-explorer-guide.html" data-zh="阅读无三维场景的指南" data-en="Read the guide without 3D">Lire le guide sans 3D</a></div>
+    </noscript>
+
+    <script src="/site-language.js?v=2026122321"></script>
+    <script src="/locales/vi-fr.js?v=2026122312"></script>
+    <script src="/locales/vi-fr-explorer.js?v=2026122312"></script>
+    <script src="/locales/explorer.js?v=2026122305"></script>
+    <script src="/explorer-library.js?v=2026122321"></script>
+    <script src="/explorer-guide.js?v=2026122311"></script>
+    <script src="/explorer-start.js?v=2026122321"></script>
+    <script src="/vendor/three.min.js"></script>
+    <script src="/vendor/OrbitControls.js"></script>
+    <script src="/vendor/Lensflare.js"></script>
+    <script src="/vendor/tween.umd.js"></script>
+    <script src="/quality-policy.js?v=2026122210"></script>
+    <script src="/sky-catalog.js?v=2026122215"></script>
+    <script src="/sky-galaxy.js?v=2026122120"></script>
+    <script src="/sky-ephemeris.js?v=20261220"></script>
+    <script src="/main.js?v=2026122222"></script>
+    <script src="/experience.js?v=2026122321"></script>
+    <script src="/passport-state.js?v=20261220"></script>
+    <script src="/explorer-tools.js?v=2026122104"></script>
+    <script src="/deep-sky.js?v=2026122321"></script>
+    <script src="/solar-journey.js"></script>
+</body>
+</html>

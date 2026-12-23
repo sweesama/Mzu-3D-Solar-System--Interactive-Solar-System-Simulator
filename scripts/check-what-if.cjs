@@ -65,7 +65,7 @@ run(async (browser,baseURL) => {
     await p.click('#play');
     await p.waitForFunction(()=>OrbitProgress.snapshot().whatifs===1);
     assert.ok(await p.evaluate(()=>OrbitProgress.snapshot().whatifIds.includes('sun')));
-    for(const [language,width] of [['pt',320],['es',375],['en',768],['zh',1380]]) {
+    for(const [language,width] of [['pt',320],['es',375],['vi',320],['fr',320],['en',768],['zh',1380]]) {
         await p.setViewportSize({width,height:850});
         await switchLanguage(p,language);
         for(const [key,v] of [['moons',550000],['jupiter',120],['mass',300],['sun',365]]){
@@ -130,6 +130,6 @@ run(async (browser,baseURL) => {
     assert.equal(await p.evaluate(()=>OrbitProgress.snapshot().whatifs),4);
     assert.deepEqual(await p.evaluate(()=>OrbitProgress.snapshot().whatifIds),['sun','moons','jupiter','mass']);
     assert.deepEqual(errors,[]);
-    console.log('Passed four scenarios, timeline, four languages, share round-trip, PNG, fallback and invalid input checks');
+    console.log('Passed four scenarios, timeline, six languages, share round-trip, PNG, fallback and invalid input checks');
     await ctx.close();
 });

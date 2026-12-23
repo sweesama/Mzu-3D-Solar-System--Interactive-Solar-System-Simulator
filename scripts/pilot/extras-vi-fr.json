@@ -1,0 +1,2202 @@
+{
+ "Supernova remnant  ·  About 11,000 light-years away": [
+  "Tàn dư siêu tân tinh · Cách khoảng 11.000 năm ánh sáng",
+  "Rémanent de supernova · À environ 11 000 années-lumière"
+ ],
+ "Chandra and Hubble composite": [
+  "Ảnh tổng hợp Chandra và Hubble",
+  "Composite de Chandra et Hubble"
+ ],
+ "Image": [
+  "Ảnh",
+  "Image"
+ ],
+ "3D reconstruction  ·  X-rays and visible light": [
+  "Tái dựng 3D · Tia X và ánh sáng khả kiến",
+  "Reconstitution 3D · Rayons X et lumière visible"
+ ],
+ "Shell": [
+  "Vỏ",
+  "Enveloppe"
+ ],
+ "Interior": [
+  "Bên trong",
+  "Intérieur"
+ ],
+ "Plumes": [
+  "Chùm vật chất",
+  "Panaches"
+ ],
+ "The remains of a massive star": [
+  "Tàn dư của một sao khối lượng lớn",
+  "Les restes d’une étoile massive"
+ ],
+ "The light of this explosion reached Earth about 350 years ago. Trace the ragged edge of the expanding debris.": [
+  "Ánh sáng vụ nổ đến Trái Đất khoảng 350 năm trước. Lần theo rìa lởm chởm của mảnh vỡ đang lan rộng.",
+  "La lumière de cette explosion a atteint la Terre il y a environ 350 ans. Suivez le bord déchiqueté des débris en expansion."
+ ],
+ "A shock wave sweeps outward": [
+  "Sóng xung kích lan ra ngoài",
+  "Une onde de choc se propage"
+ ],
+ "The thin blue arcs at the edge trace the outer shock. Turn the shell to see how the brighter knots overlap.": [
+  "Các cung lam mảnh ở rìa đánh dấu sóng xung kích ngoài. Xoay lớp vỏ để thấy các nút sáng chồng lên nhau.",
+  "Les fins arcs bleus du bord tracent le choc externe. Tournez l’enveloppe pour voir comment les nœuds brillants se superposent."
+ ],
+ "Between the filaments": [
+  "Giữa các sợi",
+  "Entre les filaments"
+ ],
+ "From inside the shell, look back at the tangled debris. Its depth is estimated from a model of the explosion.": [
+  "Từ trong lớp vỏ, nhìn lại các mảnh vỡ đan xen. Độ sâu được ước tính từ mô hình vụ nổ.",
+  "Depuis l’intérieur de l’enveloppe, regardez les débris enchevêtrés. Leur profondeur est estimée à partir d’un modèle de l’explosion."
+ ],
+ "Debris beyond the shell": [
+  "Mảnh vỡ ngoài lớp vỏ",
+  "Débris au-delà de l’enveloppe"
+ ],
+ "Two plumes rich in silicon extend beyond opposite sides of the shell. The explosion sent material farther in some directions.": [
+  "Hai chùm giàu silic vươn ra hai phía đối diện lớp vỏ. Vụ nổ đẩy vật chất đi xa hơn theo một số hướng.",
+  "Deux panaches riches en silicium dépassent de part et d’autre de l’enveloppe. L’explosion a projeté la matière plus loin dans certaines directions."
+ ],
+ "Through the expanding shell": [
+  "Xuyên qua lớp vỏ đang giãn nở",
+  "À travers l’enveloppe en expansion"
+ ],
+ "Cross the shell and turn toward an outlying plume. Drag to take control.": [
+  "Bay xuyên vỏ rồi quay về phía chùm vật chất bên ngoài. Kéo để tự điều khiển.",
+  "Traversez l’enveloppe et tournez-vous vers un panache extérieur. Faites glisser pour prendre les commandes."
+ ],
+ "The 3D model uses observations from Chandra, Spitzer and ground-based telescopes. Doppler shifts help place debris along our line of sight.": [
+  "Mô hình 3D dùng quan sát của Chandra, Spitzer và kính thiên văn mặt đất. Dịch chuyển Doppler giúp xác định vị trí mảnh vỡ dọc đường ngắm.",
+  "Le modèle 3D utilise des observations de Chandra, Spitzer et de télescopes au sol. Les décalages Doppler aident à situer les débris sur la ligne de visée."
+ ],
+ "The overview uses colour-coded X-rays and optical light. We fit this image to a simplified model. Depth, fine structure and other angles are illustrative.": [
+  "Ảnh toàn cảnh kết hợp tia X mã hóa màu và ánh sáng khả kiến. Ảnh được ghép vào mô hình giản lược. Độ sâu, cấu trúc nhỏ và các góc khác chỉ để minh họa.",
+  "La vue d’ensemble combine des rayons X codés en couleurs et de la lumière visible. Nous ajustons cette image à un modèle simplifié. La profondeur, les structures fines et les autres angles sont illustratifs."
+ ],
+ "3D view unavailable. Try the image.": [
+  "Không có chế độ 3D. Hãy xem ảnh.",
+  "Vue 3D indisponible. Essayez l’image."
+ ],
+ "Classroom navigation": [
+  "Điều hướng lớp học",
+  "Navigation de la classe"
+ ],
+ "Projector mode": [
+  "Chế độ máy chiếu",
+  "Mode projection"
+ ],
+ "Print worksheet": [
+  "In phiếu học tập",
+  "Imprimer la fiche"
+ ],
+ "CLASSROOM ACTIVITIES · 45 MINUTES": [
+  "HOẠT ĐỘNG TRÊN LỚP · 45 PHÚT",
+  "ACTIVITÉS EN CLASSE · 45 MINUTES"
+ ],
+ "Teach a hands-on Solar System lesson in 3D": [
+  "Dạy học qua thực hành với Hệ Mặt Trời 3D",
+  "Enseigner le Système solaire en manipulant un modèle 3D"
+ ],
+ "Three short lessons connect prediction, observation and explanation. Students use the browser experiments, then answer questions with evidence.": [
+  "Ba bài học ngắn kết hợp dự đoán, quan sát và giải thích. Học sinh làm thí nghiệm trong trình duyệt rồi dùng kết quả để trả lời câu hỏi.",
+  "Trois courtes séances associent prévision, observation et explication. Les élèves réalisent les expériences dans le navigateur puis justifient leurs réponses à l’aide des résultats."
+ ],
+ "Designed for": [
+  "Dành cho",
+  "Public"
+ ],
+ "Small groups or whole-class projection": [
+  "Làm việc nhóm nhỏ hoặc chiếu cho cả lớp",
+  "Petits groupes ou projection devant toute la classe"
+ ],
+ "No login. No student location collected.": [
+  "Không cần đăng nhập. Không thu thập vị trí của học sinh.",
+  "Aucune connexion requise. La position des élèves n’est pas collectée."
+ ],
+ "Before class": [
+  "Trước giờ học",
+  "Avant le cours"
+ ],
+ "Open each experiment link and check that the animation plays.": [
+  "Mở từng liên kết thí nghiệm và kiểm tra xem mô phỏng có chạy không.",
+  "Ouvrez chaque expérience et vérifiez que l’animation démarre."
+ ],
+ "Lesson rhythm": [
+  "Tiến trình bài học",
+  "Déroulement"
+ ],
+ "Ask for a prediction, run the experiment, then explain the difference.": [
+  "Mời học sinh dự đoán, làm thí nghiệm rồi giải thích sự khác biệt.",
+  "Demandez une prévision, lancez l’expérience puis expliquez les écarts."
+ ],
+ "Model boundary": [
+  "Giới hạn mô hình",
+  "Limites du modèle"
+ ],
+ "These are visual teaching models, not precision forecasts.": [
+  "Các mô hình trực quan dùng để dạy học, không dùng để dự báo chính xác.",
+  "Ces modèles visuels servent à enseigner. Ils ne permettent pas de prévisions précises."
+ ],
+ "THREE SHORT LESSONS": [
+  "BA BÀI HỌC NGẮN",
+  "TROIS COURTES SÉANCES"
+ ],
+ "Start with a question": [
+  "Bắt đầu bằng một câu hỏi",
+  "Commencer par une question"
+ ],
+ "GRAVITY · MOTION": [
+  "TRỌNG LỰC · CHUYỂN ĐỘNG",
+  "GRAVITÉ · MOUVEMENT"
+ ],
+ "LIGHT · DISTANCE": [
+  "ÁNH SÁNG · KHOẢNG CÁCH",
+  "LUMIÈRE · DISTANCE"
+ ],
+ "AXIS · DAYLIGHT": [
+  "TRỤC QUAY · ÁNH SÁNG BAN NGÀY",
+  "AXE · DURÉE DU JOUR"
+ ],
+ "10–15 MIN": [
+  "10–15 PHÚT",
+  "10 À 15 MIN"
+ ],
+ "15 MIN": [
+  "15 PHÚT",
+  "15 MIN"
+ ],
+ "Where can the same jump go higher?": [
+  "Với cùng một cú nhảy, ở đâu bạn sẽ lên cao hơn?",
+  "À impulsion égale, où saute-t-on le plus haut ?"
+ ],
+ "How old is the sunlight we see?": [
+  "Ánh sáng Mặt Trời ta nhìn thấy đã đi được bao lâu?",
+  "Depuis combien de temps voyage la lumière du Soleil que nous voyons ?"
+ ],
+ "Are seasons caused by distance or tilt?": [
+  "Các mùa do khoảng cách hay độ nghiêng trục gây ra?",
+  "Les saisons dépendent-elles de la distance ou de l’inclinaison ?"
+ ],
+ "Try it": [
+  "Thử làm",
+  "Expérimenter"
+ ],
+ "Open the gravity experiment →": [
+  "Mở thí nghiệm trọng lực →",
+  "Ouvrir l’expérience sur la gravité →"
+ ],
+ "Open the light-speed experiment →": [
+  "Mở thí nghiệm tốc độ ánh sáng →",
+  "Tester la vitesse de la lumière →"
+ ],
+ "Open the seasons experiment →": [
+  "Mở thí nghiệm các mùa →",
+  "Explorer les saisons →"
+ ],
+ "Extension: eclipse experiment →": [
+  "Mở rộng với thí nghiệm nhật thực và nguyệt thực →",
+  "Pour aller plus loin, étudier les éclipses →"
+ ],
+ "Teacher reveal": [
+  "Lời giải cho giáo viên",
+  "Corrigé pour l’enseignant"
+ ],
+ "STUDENT WORKSHEET": [
+  "PHIẾU HỌC TẬP",
+  "FICHE ÉLÈVE"
+ ],
+ "Predict · record · explain": [
+  "Dự đoán · Ghi lại · Giải thích",
+  "Prévoir · Noter · Expliquer"
+ ],
+ "Show teacher hints": [
+  "Hiện gợi ý của giáo viên",
+  "Afficher les indices"
+ ],
+ "Science notes and model limits": [
+  "Chú giải khoa học và giới hạn của mô hình",
+  "Repères scientifiques et limites du modèle"
+ ],
+ "NASA seasons": [
+  "NASA về các mùa",
+  "Les saisons selon la NASA"
+ ],
+ "Back to the science lab": [
+  "Trở lại phòng thí nghiệm",
+  "Retour au laboratoire"
+ ],
+ "Enable JavaScript for projector and print controls.": [
+  "Bật JavaScript để sử dụng máy chiếu và chức năng in.",
+  "Activez JavaScript pour la projection et l’impression."
+ ],
+ "Scale warning": [
+  "Lưu ý về tỉ lệ",
+  "Attention à l’échelle"
+ ],
+ "Read the picture carefully": [
+  "Đọc kĩ hình minh họa",
+  "Bien lire le schéma"
+ ],
+ "The classroom animation enlarges bodies and compresses distances so the system fits on screen. It is a teaching diagram, not a physical scale drawing. Use the displayed values or the sizes-and-distances table for real numbers; do not measure the screen with a ruler.": [
+  "Mô phỏng phóng to các thiên thể và thu ngắn khoảng cách để vừa màn hình. Đây là sơ đồ dạy học với nhiều tỉ lệ. Hãy đọc số liệu hiển thị hoặc bảng kích thước và khoảng cách, đừng dùng thước đo trên màn hình.",
+  "L’animation agrandit les astres et réduit les distances pour tenir à l’écran. Le schéma pédagogique utilise plusieurs échelles. Pour les valeurs réelles, consultez les chiffres affichés ou le tableau des tailles et distances. Évitez de mesurer l’écran à la règle."
+ ],
+ "View real sizes & distances →": [
+  "Xem kích thước và khoảng cách thực →",
+  "Voir les tailles et distances réelles →"
+ ],
+ "Extension: from the Solar System into deep space →": [
+  "Mở rộng từ Hệ Mặt Trời ra không gian sâu →",
+  "Aller plus loin, du Système solaire au ciel profond →"
+ ],
+ "Why can’t you measure the real distance with a ruler on this animation? Name one correct source for a real value.": [
+  "Vì sao không thể dùng thước đo khoảng cách thật trên mô phỏng? Hãy nêu một nguồn cho số liệu thật.",
+  "Pourquoi une règle ne donne-t-elle pas la distance réelle sur cette animation ? Indiquez une source fiable pour cette valeur."
+ ],
+ "Bodies are enlarged and distances are compressed for visibility; the picture is not one physical scale. Use the displayed values or the sizes-and-distances table, not the screen as a ruler.": [
+  "Các thiên thể được phóng to, còn khoảng cách được thu ngắn cho dễ nhìn. Tỉ lệ không đồng nhất. Hãy dùng số liệu hiển thị hoặc bảng kích thước và khoảng cách.",
+  "Les corps sont agrandis et les distances réduites pour faciliter la lecture. Les échelles diffèrent. Utilisez les valeurs affichées ou le tableau des tailles et distances."
+ ],
+ "Hint: bodies are enlarged and distances are compressed for visibility. Use the displayed values or the sizes-and-distances table; do not treat the picture as a scale drawing.": [
+  "Gợi ý — Các thiên thể được phóng to và khoảng cách được thu ngắn. Hãy dùng số liệu hiển thị hoặc bảng kích thước và khoảng cách vì hình không theo một tỉ lệ chung.",
+  "Indice — Les corps sont agrandis et les distances réduites. Consultez les valeurs affichées ou le tableau des tailles et distances, car le dessin n’a pas d’échelle unique."
+ ],
+ "Use Earth as the reference, then choose the Moon and Mars to compare how gravity changes height and time in the air.": [
+  "Lấy Trái Đất làm mốc rồi chọn Mặt Trăng và Sao Hỏa để so sánh ảnh hưởng của trọng lực đến độ cao và thời gian trên không.",
+  "Prenez la Terre comme référence, puis choisissez la Lune et Mars pour comparer les effets de la gravité sur la hauteur et la durée du saut."
+ ],
+ "Connect the strength of gravity to an observed motion.": [
+  "Liên hệ cường độ trọng lực với chuyển động quan sát được.",
+  "Relier l’intensité de la gravité au mouvement observé."
+ ],
+ "With the same launch speed, which gives the highest jump: Earth, the Moon or Mars, and why?": [
+  "Cùng vận tốc ban đầu, bạn sẽ nhảy cao nhất trên Trái Đất, Mặt Trăng hay Sao Hỏa? Vì sao?",
+  "À vitesse initiale égale, saute-t-on le plus haut sur Terre, sur la Lune ou sur Mars ? Pourquoi ?"
+ ],
+ "Open the lab, use Earth as the reference, then choose the Moon and Mars and record height and flight time.": [
+  "Mở phòng thí nghiệm, lấy Trái Đất làm mốc rồi chọn Mặt Trăng và Sao Hỏa. Ghi độ cao và thời gian bay.",
+  "Au laboratoire, prenez la Terre comme référence, puis choisissez la Lune et Mars. Relevez la hauteur et la durée du saut."
+ ],
+ "Which real-world factors are omitted? How would they change the result?": [
+  "Mô hình bỏ qua những yếu tố thực tế nào? Chúng sẽ thay đổi kết quả ra sao?",
+  "Quels facteurs réels ont été négligés ? Comment modifieraient-ils le résultat ?"
+ ],
+ "At the same launch speed, weaker gravity gives a higher peak and longer flight. Air resistance and body posture are not included in this model.": [
+  "Với cùng vận tốc ban đầu, trọng lực yếu hơn cho cú nhảy cao hơn và lâu hơn. Mô hình bỏ qua lực cản không khí và tư thế cơ thể.",
+  "À vitesse initiale égale, une gravité plus faible rend le saut plus haut et plus long. Le modèle néglige la résistance de l’air et la posture."
+ ],
+ "Send a light pulse from the Sun and watch distance become travel time.": [
+  "Gửi một xung ánh sáng từ Mặt Trời và xem quãng đường tương ứng với thời gian truyền thế nào.",
+  "Envoyez une impulsion lumineuse depuis le Soleil et observez comment la distance détermine la durée du trajet."
+ ],
+ "Explain that light has a finite speed, so distance means looking into the past.": [
+  "Giải thích vì sao tốc độ ánh sáng hữu hạn khiến ta nhìn thấy quá khứ khi quan sát vật ở xa.",
+  "Expliquer pourquoi la vitesse finie de la lumière nous fait voir le passé des objets lointains."
+ ],
+ "Which receives sunlight last: Earth, Jupiter or Neptune?": [
+  "Trái Đất, Sao Mộc hay Sao Hải Vương nhận ánh sáng Mặt Trời sau cùng?",
+  "Qui reçoit la lumière du Soleil en dernier, la Terre, Jupiter ou Neptune ?"
+ ],
+ "Select each planet, start the pulse and record the displayed time.": [
+  "Chọn lần lượt từng hành tinh, phát xung và ghi thời gian hiển thị.",
+  "Sélectionnez chaque planète, émettez l’impulsion et notez le temps affiché."
+ ],
+ "Why are bodies enlarged in the animation? Does that change the light-travel time?": [
+  "Vì sao các thiên thể được phóng to? Việc này có thay đổi thời gian truyền ánh sáng không?",
+  "Pourquoi agrandir les astres dans l’animation ? Cela change-t-il le temps de trajet de la lumière ?"
+ ],
+ "In this simplified model, Neptune has the longest path and the largest delay. Enlarged bodies improve visibility and do not change the distance calculation.": [
+  "Trong mô hình đơn giản này, đường tới Sao Hải Vương dài nhất nên độ trễ lớn nhất. Phóng to thiên thể giúp dễ nhìn mà không thay đổi phép tính khoảng cách.",
+  "Dans ce modèle simplifié, Neptune est la plus éloignée et reçoit la lumière en dernier. Agrandir les astres améliore leur visibilité sans changer le calcul des distances."
+ ],
+ "Set the axial tilt to zero, then compare daylight in both hemispheres with the real tilt.": [
+  "Đặt độ nghiêng trục bằng 0 rồi so sánh độ dài ban ngày ở hai bán cầu với trường hợp độ nghiêng thực.",
+  "Réglez l’inclinaison de l’axe sur zéro puis comparez la durée du jour dans les deux hémisphères avec celle obtenue à l’inclinaison réelle."
+ ],
+ "Use daylight length and solar angle to explain seasons.": [
+  "Dùng độ dài ban ngày và góc chiếu của ánh nắng để giải thích các mùa.",
+  "Expliquer les saisons à partir de la durée du jour et de l’angle des rayons solaires."
+ ],
+ "If the axis had no tilt, would there still be seasons?": [
+  "Nếu trục không nghiêng, liệu có còn các mùa không?",
+  "Y aurait-il encore des saisons sans inclinaison de l’axe ?"
+ ],
+ "Observe 23.44°, then set 0° and compare daylight at one latitude.": [
+  "Quan sát ở 23,44° rồi đặt 0°. So sánh độ dài ban ngày tại cùng một vĩ độ.",
+  "Observez à 23,44°, puis réglez sur 0°. Comparez la durée du jour à une même latitude."
+ ],
+ "Why are the seasons opposite in the two hemispheres? Which factors are omitted?": [
+  "Vì sao hai bán cầu có các mùa trái ngược nhau? Mô hình bỏ qua yếu tố nào?",
+  "Pourquoi les saisons sont-elles inversées entre les hémisphères ? Quels facteurs ont été négligés ?"
+ ],
+ "Axial tilt changes the angle of sunlight and the length of daylight. It drives the seasons in this lesson. The model omits atmospheric refraction and complex terrain.": [
+  "Độ nghiêng trục thay đổi góc chiếu và độ dài ban ngày, tạo nên các mùa trong bài học này. Mô hình bỏ qua khúc xạ khí quyển và địa hình phức tạp.",
+  "L’inclinaison de l’axe modifie l’angle des rayons solaires et la durée du jour. Elle explique les saisons dans cette expérience. Le modèle néglige la réfraction atmosphérique et le relief complexe."
+ ],
+ "Name: ____________________　Group: ____________________　Date: ____________________": [
+  "Họ tên ____________________　Nhóm ____________________　Ngày ____________________",
+  "Nom ____________________　Groupe ____________________　Date ____________________"
+ ],
+ "Predict which world gives the highest jump and write two pieces of evidence from the lab.": [
+  "Dự đoán nơi bạn nhảy cao nhất và ghi hai bằng chứng từ thí nghiệm.",
+  "Prévoyez où vous sauterez le plus haut et relevez deux éléments de preuve dans l’expérience."
+ ],
+ "Record the difference between sunlight reaching Earth and Neptune, and explain why.": [
+  "Ghi chênh lệch thời gian ánh sáng Mặt Trời tới Trái Đất và Sao Hải Vương rồi giải thích.",
+  "Notez et expliquez l’écart entre les temps de trajet de la lumière du Soleil vers la Terre et Neptune."
+ ],
+ "In one sentence, explain how axial tilt changes daylight.": [
+  "Giải thích trong một câu độ nghiêng trục làm thay đổi ánh sáng ban ngày thế nào.",
+  "Expliquez en une phrase l’effet de l’inclinaison de l’axe sur la durée du jour."
+ ],
+ "Hint: compare gravity, peak height and flight time at the same launch speed.": [
+  "Gợi ý — So sánh trọng lực, độ cao tối đa và thời gian bay với cùng vận tốc ban đầu.",
+  "Indice — Comparez gravité, hauteur maximale et temps de vol à vitesse initiale égale."
+ ],
+ "Hint: a longer path means a longer travel time for light.": [
+  "Gợi ý — Ánh sáng càng đi xa thì càng mất nhiều thời gian.",
+  "Indice — Plus le trajet de la lumière est long, plus il prend de temps."
+ ],
+ "Hint: compare daylight length and solar angle at 23.44° and 0°.": [
+  "Gợi ý — So sánh độ dài ban ngày và góc chiếu ở 23,44° và 0°.",
+  "Indice — Comparez la durée du jour et l’angle des rayons à 23,44° et à 0°."
+ ],
+ "Use the print button with hints hidden to print a blank worksheet.": [
+  "Ẩn gợi ý rồi nhấn nút in để có phiếu học tập trống.",
+  "Masquez les indices puis utilisez le bouton d’impression pour obtenir une fiche vierge."
+ ],
+ "Hide teacher hints": [
+  "Ẩn gợi ý của giáo viên",
+  "Masquer les indices"
+ ],
+ "When would Earth feel the Sun disappear?": [
+  "Nếu Mặt Trời biến mất, khi nào Trái Đất cảm nhận được?",
+  "Quand la Terre ressentirait-elle la disparition du Soleil ?"
+ ],
+ "Page navigation": [
+  "Điều hướng trang",
+  "Navigation dans la page"
+ ],
+ "Cosmic route": [
+  "Lộ trình vũ trụ",
+  "Itinéraire cosmique"
+ ],
+ "Journey progress": [
+  "Tiến trình chuyến đi",
+  "Progression du voyage"
+ ],
+ "BEYOND THE SOLAR SYSTEM": [
+  "VƯỢT RA NGOÀI HỆ MẶT TRỜI",
+  "AU-DELÀ DU SYSTÈME SOLAIRE"
+ ],
+ "Cosmic scale journey": [
+  "Hành trình qua các thang vũ trụ",
+  "Voyage à travers les échelles du cosmos"
+ ],
+ "Pull back from our blue planet and feel the distances change. This guided scale model crosses the Solar System, the space between stars, and the neighbourhood of galaxies.": [
+  "Lùi xa hành tinh xanh để cảm nhận khoảng cách thay đổi. Hành trình đưa bạn qua Hệ Mặt Trời, không gian giữa các sao và các thiên hà lân cận.",
+  "Éloignez-vous de notre planète bleue pour saisir les changements d’échelle. Ce voyage guidé traverse le Système solaire, l’espace interstellaire et les galaxies voisines."
+ ],
+ "THE ROUTE": [
+  "LỘ TRÌNH",
+  "ITINÉRAIRE"
+ ],
+ "Eight distances": [
+  "Tám khoảng cách",
+  "Huit distances"
+ ],
+ "A logarithmic view": [
+  "Góc nhìn theo thang logarit",
+  "Une vue logarithmique"
+ ],
+ "Each step changes the field of view. Between stops the scale changes by a constant factor per unit of travel.": [
+  "Mỗi chặng thay đổi trường nhìn. Giữa hai điểm dừng, tỉ lệ thay đổi theo một hệ số cố định với mỗi đơn vị di chuyển.",
+  "Le champ de vision change à chaque étape. Entre deux arrêts, chaque unité de déplacement multiplie l’échelle par un facteur constant."
+ ],
+ "READ THE DISTANCE": [
+  "ĐỌC KHOẢNG CÁCH",
+  "LIRE LES DISTANCES"
+ ],
+ "From a world to a galaxy": [
+  "Từ hành tinh tới thiên hà",
+  "D’une planète à une galaxie"
+ ],
+ "Approx. distance from Earth": [
+  "Khoảng cách gần đúng tới Trái Đất",
+  "Distance approx. de la Terre"
+ ],
+ "Approx. distance from Sun": [
+  "Khoảng cách gần đúng tới Mặt Trời",
+  "Distance approx. du Soleil"
+ ],
+ "Previous": [
+  "Trước",
+  "Précédent"
+ ],
+ "Play journey": [
+  "Bắt đầu hành trình",
+  "Lancer le voyage"
+ ],
+ "Journey complete": [
+  "Đã hoàn thành hành trình",
+  "Voyage terminé"
+ ],
+ "Current stop": [
+  "Điểm dừng hiện tại",
+  "Étape actuelle"
+ ],
+ "WHY THESE STOPS": [
+  "VÌ SAO CHỌN CÁC ĐIỂM NÀY",
+  "POURQUOI CES ÉTAPES"
+ ],
+ "A scale you can hold in your head": [
+  "Hình dung quy mô vũ trụ",
+  "Se représenter les distances"
+ ],
+ "The ruler shows distances projected onto your screen. The figures below the map give the approximate distance to the selected object and the time its light takes to travel that far.": [
+  "Thước đo biểu thị khoảng cách chiếu lên màn hình. Dưới bản đồ là khoảng cách ước tính tới thiên thể đã chọn và thời gian ánh sáng đi hết quãng đường đó.",
+  "La règle mesure les distances projetées à l’écran. Sous la carte figurent la distance approximative de l’astre choisi et le temps que met sa lumière à la parcourir."
+ ],
+ "Sources": [
+  "Nguồn",
+  "Sources"
+ ],
+ "NASA Solar System": [
+  "NASA về Hệ Mặt Trời",
+  "Système solaire · NASA"
+ ],
+ "NASA Voyager facts": [
+  "NASA về Voyager",
+  "Voyager · NASA"
+ ],
+ "NASA Andromeda Galaxy": [
+  "NASA về thiên hà Tiên Nữ",
+  "Galaxie d’Andromède · NASA"
+ ],
+ "Distances are rounded teaching values. The route is a visual scale model, not a navigational ephemeris.": [
+  "Khoảng cách được làm tròn để giảng dạy. Mô hình trực quan này không cung cấp lịch thiên văn để định hướng.",
+  "Distances arrondies à des fins pédagogiques. Ce parcours illustre les échelles et ne fournit pas d’éphémérides de navigation."
+ ],
+ "Interactive cosmic scale map": [
+  "Bản đồ tương tác các thang vũ trụ",
+  "Carte interactive des échelles du cosmos"
+ ],
+ "Our home": [
+  "Ngôi nhà của chúng ta",
+  "Notre planète"
+ ],
+ "384,400 km": [
+  "384.400 km",
+  "384 400 km"
+ ],
+ "1 AU · 149.6 million km": [
+  "1 AU · 149,6 triệu km",
+  "1 UA · 149,6 millions de km"
+ ],
+ "≈30.1 AU · 4.50 billion km": [
+  "≈30,1 AU · 4,50 tỉ km",
+  "≈30,1 UA · 4,50 milliards de km"
+ ],
+ "≈120 AU · 18.0 billion km": [
+  "≈120 AU · 18,0 tỉ km",
+  "≈120 UA · 18,0 milliards de km"
+ ],
+ "4.246 light-years": [
+  "4,246 năm ánh sáng",
+  "4,246 années-lumière"
+ ],
+ "26,670 light-years": [
+  "26.670 năm ánh sáng",
+  "26 670 années-lumière"
+ ],
+ "2.54 million light-years": [
+  "2,54 triệu năm ánh sáng",
+  "2,54 millions d’années-lumière"
+ ],
+ "1.28 seconds": [
+  "1,28 giây",
+  "1,28 seconde"
+ ],
+ "8 min 20 sec": [
+  "8 phút 20 giây",
+  "8 min 20 s"
+ ],
+ "4 h 10 min": [
+  "4 giờ 10 phút",
+  "4 h 10 min"
+ ],
+ "16 h 40 min": [
+  "16 giờ 40 phút",
+  "16 h 40 min"
+ ],
+ "4.246 years": [
+  "4,246 năm",
+  "4,246 ans"
+ ],
+ "26,670 years": [
+  "26.670 năm",
+  "26 670 ans"
+ ],
+ "2.54 million years": [
+  "2,54 triệu năm",
+  "2,54 millions d’années"
+ ],
+ "Earth is our starting point. The blue rim is a thin layer of atmosphere.": [
+  "Trái Đất là điểm khởi đầu. Viền xanh là lớp khí quyển mỏng.",
+  "La Terre est notre point de départ. Le liseré bleu est une mince couche d’atmosphère."
+ ],
+ "A radio signal takes about 2.6 seconds to reach the Moon and return.": [
+  "Tín hiệu vô tuyến mất khoảng 2,6 giây để tới Mặt Trăng rồi quay lại.",
+  "Un signal radio met environ 2,6 secondes pour faire l’aller-retour jusqu’à la Lune."
+ ],
+ "Sunlight takes a little over eight minutes to reach Earth.": [
+  "Ánh sáng Mặt Trời mất hơn tám phút để đến Trái Đất.",
+  "La lumière du Soleil met un peu plus de huit minutes pour atteindre la Terre."
+ ],
+ "The farthest major planet. A message there takes more than four hours one way.": [
+  "Hành tinh xa nhất. Thông điệp một chiều tới đó mất hơn bốn giờ.",
+  "Vers la planète la plus éloignée, un message met plus de quatre heures à l’aller."
+ ],
+ "Voyager 1 crossed this boundary in 2012, leaving the Sun’s particle bubble.": [
+  "Voyager 1 vượt ranh giới này năm 2012, ra khỏi bong bóng hạt do Mặt Trời tạo ra.",
+  "Voyager 1 a franchi cette limite en 2012, quittant la bulle de particules du Soleil."
+ ],
+ "The nearest star beyond the Sun appears as it was just over four years ago.": [
+  "Ta thấy ngôi sao gần nhất ngoài Mặt Trời như cách đây hơn bốn năm.",
+  "Nous voyons l’étoile la plus proche après le Soleil telle qu’elle était il y a un peu plus de quatre ans."
+ ],
+ "The centre of our galaxy, hidden behind dust and about 26,670 light-years away.": [
+  "Tâm Ngân Hà khuất sau bụi, cách ta khoảng 26.670 năm ánh sáng.",
+  "Le centre de notre galaxie se cache derrière la poussière, à environ 26 670 années-lumière."
+ ],
+ "The nearest large galaxy. Its light shows Andromeda as it was 2.54 million years ago.": [
+  "Thiên hà lớn gần nhất. Ánh sáng cho ta thấy thiên hà Tiên Nữ cách đây 2,54 triệu năm.",
+  "Sa lumière nous montre Andromède, la grande galaxie la plus proche, telle qu’elle était il y a 2,54 millions d’années."
+ ],
+ "Route stop": [
+  "Điểm dừng",
+  "Étape du voyage"
+ ],
+ "Light from this stop": [
+  "Ánh sáng từ đây",
+  "Lumière de cette étape"
+ ],
+ "You reached the edge of the route.": [
+  "Bạn đã đến cuối hành trình.",
+  "Vous avez atteint la fin du parcours."
+ ],
+ "View in nearby-star map": [
+  "Xem trên bản đồ sao lân cận",
+  "Voir sur la carte des étoiles proches"
+ ],
+ "Open the Milky Way map · Galactic Center": [
+  "Mở bản đồ Ngân Hà · Tâm thiên hà",
+  "Ouvrir la carte de la Voie lactée · Centre galactique"
+ ],
+ "Jump on other worlds": [
+  "Nhảy trên các thiên thể",
+  "Sauter sur d’autres mondes"
+ ],
+ "Planet volumes": [
+  "Thể tích hành tinh",
+  "Volume des planètes"
+ ],
+ "A vanishing Sun": [
+  "Mặt Trời biến mất",
+  "Disparition du Soleil"
+ ],
+ "Changing the Sun’s mass": [
+  "Thay đổi khối lượng Mặt Trời",
+  "Modifier la masse du Soleil"
+ ],
+ "What if?": [
+  "Nếu như…",
+  "Et si…"
+ ],
+ "My collection": [
+  "Bộ sưu tập",
+  "Ma collection"
+ ],
+ "Favorites": [
+  "Yêu thích",
+  "Favoris"
+ ],
+ "Recently viewed": [
+  "Đã xem gần đây",
+  "Consultés récemment"
+ ],
+ "Clear history": [
+  "Xóa lịch sử",
+  "Effacer l’historique"
+ ],
+ "Save to favorites": [
+  "Thêm vào yêu thích",
+  "Ajouter aux favoris"
+ ],
+ "Remove from favorites": [
+  "Bỏ khỏi yêu thích",
+  "Retirer des favoris"
+ ],
+ "Storage unavailable. Saved on this page only.": [
+  "Không thể lưu trên thiết bị. Dữ liệu chỉ được giữ trong trang này.",
+  "Stockage indisponible. Les données restent sur cette page uniquement."
+ ],
+ "Use the bookmark on a planet or experiment to save it here.": [
+  "Dùng dấu trang trên hành tinh hoặc thí nghiệm để lưu vào đây.",
+  "Utilisez le signet d’une planète ou d’une expérience pour l’ajouter ici."
+ ],
+ "Planets and experiments you open will appear here.": [
+  "Các hành tinh và thí nghiệm bạn mở sẽ xuất hiện ở đây.",
+  "Les planètes et expériences consultées apparaîtront ici."
+ ],
+ "Explore the lab →": [
+  "Khám phá phòng thí nghiệm →",
+  "Explorer le laboratoire →"
+ ],
+ "Open my collection": [
+  "Mở bộ sưu tập",
+  "Ouvrir ma collection"
+ ],
+ "Seven stops": [
+  "Bảy điểm dừng",
+  "Sept étapes"
+ ],
+ "Link copied": [
+  "Đã sao chép liên kết",
+  "Lien copié"
+ ],
+ "Share this stop": [
+  "Chia sẻ điểm dừng",
+  "Partager cette étape"
+ ],
+ "Share route": [
+  "Chia sẻ lộ trình",
+  "Partager le parcours"
+ ],
+ "3D flights": [
+  "Chuyến bay 3D",
+  "Vols en 3D"
+ ],
+ "Fly inside E0102": [
+  "Bay vào E0102",
+  "Voler dans E0102"
+ ],
+ "Beijing": [
+  "Bắc Kinh",
+  "Pékin"
+ ],
+ "Tokyo": [
+  "Tokyo",
+  "Tokyo"
+ ],
+ "Seoul": [
+  "Seoul",
+  "Séoul"
+ ],
+ "New Delhi": [
+  "New Delhi",
+  "New Delhi"
+ ],
+ "Ho Chi Minh City": [
+  "Thành phố Hồ Chí Minh",
+  "Hô Chi Minh-Ville"
+ ],
+ "Manila": [
+  "Manila",
+  "Manille"
+ ],
+ "Singapore": [
+  "Singapore",
+  "Singapour"
+ ],
+ "Taipei": [
+  "Đài Bắc",
+  "Taipei"
+ ],
+ "Dubai": [
+  "Dubai",
+  "Dubaï"
+ ],
+ "London": [
+  "Luân Đôn",
+  "Londres"
+ ],
+ "Moscow": [
+  "Moskva",
+  "Moscou"
+ ],
+ "Mexico City": [
+  "Thành phố México",
+  "Mexico"
+ ],
+ "Cape Town": [
+  "Cape Town",
+  "Le Cap"
+ ],
+ "Cairo": [
+  "Cairo",
+  "Le Caire"
+ ],
+ "Plan a viewing window": [
+  "Lên kế hoạch quan sát",
+  "Préparer une observation"
+ ],
+ "Check the city and local date. The starting city is an example based on your time zone when available. No GPS is used.": [
+  "Kiểm tra thành phố và ngày địa phương. Nếu có thể, thành phố gợi ý ban đầu dựa trên múi giờ của bạn. Không dùng GPS.",
+  "Vérifiez la ville et la date locale. Si possible, la ville proposée au départ est un exemple choisi selon votre fuseau horaire. Aucun GPS n’est utilisé."
+ ],
+ "City": [
+  "Thành phố",
+  "Ville"
+ ],
+ "Filter cities": [
+  "Lọc thành phố",
+  "Filtrer les villes"
+ ],
+ "Local date": [
+  "Ngày địa phương",
+  "Date locale"
+ ],
+ "Sun below −6°": [
+  "Mặt Trời dưới −6°",
+  "Soleil sous −6°"
+ ],
+ "Suggested time": [
+  "Giờ gợi ý",
+  "Heure conseillée"
+ ],
+ "Peak altitude": [
+  "Độ cao cực đại",
+  "Hauteur maximale"
+ ],
+ "Direction": [
+  "Hướng",
+  "Direction"
+ ],
+ "No night window with the Sun 6° below the horizon.": [
+  "Không có khoảng thời gian nào Mặt Trời ở dưới đường chân trời ít nhất 6°.",
+  "Le Soleil ne descend pas à 6° sous l’horizon cette nuit."
+ ],
+ "Choose a valid local date from 1900 through 2100.": [
+  "Chọn ngày địa phương hợp lệ từ năm 1900 đến năm 2100.",
+  "Choisissez une date locale valide entre 1900 et 2100."
+ ],
+ "This is an approximate planning aid. It uses a simple horizon and twilight model, ignores terrain, clouds, haze, light pollution and atmospheric refraction, and does not request your location.": [
+  "Công cụ này chỉ giúp lên kế hoạch sơ bộ. Mô hình chân trời và chạng vạng đơn giản bỏ qua địa hình, mây, sương mù, ô nhiễm ánh sáng và khúc xạ khí quyển. Trang không yêu cầu vị trí của bạn.",
+  "Cette aide donne des estimations. Le modèle simplifié d’horizon et de crépuscule néglige le relief, les nuages, la brume, la pollution lumineuse et la réfraction atmosphérique. Votre position n’est pas demandée."
+ ],
+ "Calculation references": [
+  "Tài liệu tính toán",
+  "Références des calculs"
+ ],
+ "Worth a look": [
+  "Đáng quan sát",
+  "À observer"
+ ],
+ "Below 10° in the dark window": [
+  "Dưới 10° khi trời tối",
+  "Sous 10° dans l’obscurité"
+ ],
+ "Too close to the Sun": [
+  "Quá gần Mặt Trời",
+  "Trop près du Soleil"
+ ],
+ "Use a custom place": [
+  "Tự nhập địa điểm",
+  "Définir un autre lieu"
+ ],
+ "Enter coordinates and an IANA time zone. These values stay in this browser and are not added to a link.": [
+  "Nhập tọa độ và múi giờ IANA. Các giá trị này chỉ lưu trong trình duyệt và không được thêm vào liên kết.",
+  "Indiquez les coordonnées et un fuseau horaire IANA. Ces valeurs restent dans ce navigateur et ne figurent pas dans les liens."
+ ],
+ "Place name": [
+  "Tên địa điểm",
+  "Nom du lieu"
+ ],
+ "Latitude": [
+  "Vĩ độ",
+  "Latitude"
+ ],
+ "Longitude": [
+  "Kinh độ",
+  "Longitude"
+ ],
+ "IANA time zone": [
+  "Múi giờ IANA",
+  "Fuseau horaire IANA"
+ ],
+ "Use this place": [
+  "Dùng địa điểm này",
+  "Utiliser ce lieu"
+ ],
+ "Enter a name, valid latitude and longitude, and a valid IANA time zone.": [
+  "Nhập tên, vĩ độ, kinh độ và múi giờ IANA hợp lệ.",
+  "Saisissez un nom, une latitude, une longitude et un fuseau horaire IANA valides."
+ ],
+ "Below the horizon": [
+  "Dưới đường chân trời",
+  "Sous l’horizon"
+ ],
+ "No matching city. Try a different spelling or enter a custom place.": [
+  "Không tìm thấy thành phố. Hãy thử cách viết khác hoặc tự nhập địa điểm.",
+  "Aucune ville trouvée. Essayez une autre orthographe ou indiquez votre propre lieu."
+ ],
+ "N NE E SE S SW W NW": [
+  "B ĐB Đ ĐN N TN T TB",
+  "N NE E SE S SO O NO"
+ ],
+ "Open 3D model": [
+  "Mở mô hình 3D",
+  "Ouvrir le modèle 3D"
+ ],
+ "From noon to noon, in 15-minute steps. We show the highest point sampled with the Sun at least 6° down. For a suggested time, the planet must be at least 10° up and 15° from the Sun. (+1) means the following day.": [
+  "Tính mỗi 15 phút từ trưa đến trưa hôm sau. Điểm cao nhất được lấy khi Mặt Trời ở dưới đường chân trời ít nhất 6°. Giờ gợi ý yêu cầu hành tinh cao ít nhất 10° và cách Mặt Trời ít nhất 15°. (+1) là ngày hôm sau.",
+  "Calcul toutes les 15 minutes de midi à midi. La hauteur maximale est relevée lorsque le Soleil est au moins à 6° sous l’horizon. À l’heure conseillée, la planète doit être à au moins 10° de hauteur et à 15° du Soleil. (+1) indique le lendemain."
+ ],
+ "JPL approximate planetary positions": [
+  "Vị trí gần đúng của các hành tinh theo JPL",
+  "Positions approximatives des planètes (JPL)"
+ ],
+ "Altitude and azimuth (USNO)": [
+  "Độ cao và góc phương vị (USNO)",
+  "Hauteur et azimut (USNO)"
+ ],
+ "e.g. Asia/Shanghai": [
+  "Ví dụ Asia/Shanghai",
+  "P. ex. Asia/Shanghai"
+ ],
+ "Barnard's Star": [
+  "Sao Barnard",
+  "Étoile de Barnard"
+ ],
+ "Luyten's Star": [
+  "Sao Luyten",
+  "Étoile de Luyten"
+ ],
+ "Kapteyn's Star": [
+  "Sao Kapteyn",
+  "Étoile de Kapteyn"
+ ],
+ "Van Maanen's Star": [
+  "Sao Van Maanen",
+  "Étoile de van Maanen"
+ ],
+ "Altair": [
+  "Altair",
+  "Altaïr"
+ ],
+ "Vega": [
+  "Vega",
+  "Véga"
+ ],
+ "About the Milky Way map": [
+  "Giới thiệu bản đồ Ngân Hà",
+  "À propos de la carte de la Voie lactée"
+ ],
+ "Opening the Milky Way…": [
+  "Đang mở Ngân Hà…",
+  "Ouverture de la Voie lactée…"
+ ],
+ "Reload": [
+  "Tải lại",
+  "Recharger"
+ ],
+ "Find a star": [
+  "Tìm sao",
+  "Chercher une étoile"
+ ],
+ "Name or catalogue number": [
+  "Tên hoặc số danh mục",
+  "Nom ou numéro de catalogue"
+ ],
+ "No matching stars": [
+  "Không tìm thấy sao phù hợp",
+  "Aucune étoile trouvée"
+ ],
+ "Distance from {0}": [
+  "Khoảng cách từ {0}",
+  "Distance depuis {0}"
+ ],
+ "Radius around the Sun": [
+  "Bán kính quanh Mặt Trời",
+  "Rayon autour du Soleil"
+ ],
+ "{0} markers": [
+  "{0} mốc",
+  "{0} repères"
+ ],
+ "Galactic plane · Rings every {0}": [
+  "Mặt phẳng thiên hà · Mỗi vòng cách {0}",
+  "Plan galactique · Anneaux tous les {0}"
+ ],
+ "Drag to rotate · Select a star": [
+  "Kéo để xoay · Chọn một sao",
+  "Faites glisser pour tourner · Choisissez une étoile"
+ ],
+ "Frame the route": [
+  "Xem toàn tuyến",
+  "Cadrer le trajet"
+ ],
+ "Show distance rings": [
+  "Hiện vòng khoảng cách",
+  "Afficher les anneaux de distance"
+ ],
+ "Previous star": [
+  "Sao trước",
+  "Étoile précédente"
+ ],
+ "Next star": [
+  "Sao tiếp",
+  "Étoile suivante"
+ ],
+ "Reset to Sun": [
+  "Về Mặt Trời",
+  "Retour au Soleil"
+ ],
+ "From {0}": [
+  "Từ {0}",
+  "Depuis {0}"
+ ],
+ "Current position": [
+  "Vị trí hiện tại",
+  "Position actuelle"
+ ],
+ "You have arrived": [
+  "Đã đến nơi",
+  "Vous êtes arrivé"
+ ],
+ "{0} from the Sun · Choose another star": [
+  "Cách Mặt Trời {0} · Chọn sao khác",
+  "À {0} du Soleil · Choisissez une autre étoile"
+ ],
+ "Select your next star": [
+  "Chọn sao tiếp theo",
+  "Choisissez la prochaine étoile"
+ ],
+ "Fly to Sun": [
+  "Bay đến Mặt Trời",
+  "Voler vers le Soleil"
+ ],
+ "{0} left · simulated flight": [
+  "Còn {0} · Chuyến bay mô phỏng",
+  "Encore {0} · Vol simulé"
+ ],
+ "Light takes about {0} years": [
+  "Ánh sáng mất khoảng {0} năm",
+  "La lumière met environ {0} ans"
+ ],
+ "Light takes about {0} days": [
+  "Ánh sáng mất khoảng {0} ngày",
+  "La lumière met environ {0} jours"
+ ],
+ "Trace a journey": [
+  "Vạch lộ trình",
+  "Tracer un voyage"
+ ],
+ "Select a star or its name, then fly there. After arrival, select a new destination to measure the distance between two stars. Drag or use the arrow keys to rotate. Pinch, scroll or use + and − to zoom.": [
+  "Chọn ngôi sao hoặc tên sao rồi bay đến đó. Khi đến nơi, chọn đích mới để đo khoảng cách giữa hai sao. Kéo hoặc dùng phím mũi tên để xoay. Chụm ngón tay, cuộn hoặc dùng + và − để thu phóng.",
+  "Sélectionnez une étoile ou son nom et volez vers elle. À l’arrivée, choisissez une nouvelle destination pour mesurer la distance entre deux étoiles. Faites glisser ou utilisez les flèches pour tourner. Pincez, faites défiler ou utilisez + et − pour zoomer."
+ ],
+ "Reading the rings": [
+  "Cách đọc các vòng",
+  "Lire les anneaux"
+ ],
+ "The range is measured from the Sun. Rings lie in a plane through the Sun parallel to the Milky Way’s disc. Dotted lines show height above or below it. The gold line measures the full distance through space.": [
+  "Khoảng cách được đo từ Mặt Trời. Các vòng nằm trên mặt phẳng qua Mặt Trời song song với đĩa Ngân Hà. Đường chấm cho biết độ cao phía trên hay dưới mặt phẳng. Đường vàng đo toàn bộ khoảng cách trong không gian.",
+  "La portée est mesurée depuis le Soleil. Les anneaux se trouvent dans un plan passant par le Soleil, parallèle au disque de la Voie lactée. Les pointillés indiquent la hauteur au-dessus ou au-dessous du plan. La ligne dorée mesure la distance totale dans l’espace."
+ ],
+ "What is simulated": [
+  "Những phần được mô phỏng",
+  "Éléments simulés"
+ ],
+ "Positions use catalogue directions and distances. Sizes are enlarged and colours suggest spectral types. Flights compress time. The faint background shows sky directions from Earth, with no distances assigned. Positions are fixed and do not track stellar motion.": [
+  "Vị trí dựa trên hướng và khoảng cách trong danh mục. Kích thước được phóng đại, màu sắc gợi ý loại quang phổ. Thời gian bay được rút ngắn. Nền mờ biểu thị hướng nhìn từ Trái Đất, không gán khoảng cách. Vị trí cố định, không theo dõi chuyển động sao.",
+  "Les positions utilisent les directions et distances du catalogue. Les tailles sont amplifiées et les couleurs suggèrent les types spectraux. Les vols accélèrent le temps. Le fond discret montre des directions vues de la Terre sans leur attribuer de distances. Les positions sont fixes et ne suivent pas le mouvement des étoiles."
+ ],
+ "Catalogue and sources": [
+  "Danh mục và nguồn",
+  "Catalogue et sources"
+ ],
+ "The map shows selected neighbours. Some multiple systems share one marker, including Alpha Centauri A and B. Proxima Centauri has its own marker. Close separations are approximate.": [
+  "Bản đồ hiển thị một số sao lân cận. Một số hệ nhiều sao dùng chung một mốc, gồm Alpha Centauri A và B. Proxima Centauri có mốc riêng. Khoảng cách nhỏ chỉ là ước tính.",
+  "La carte présente une sélection d’étoiles voisines. Certains systèmes multiples, dont Alpha Centauri A et B, partagent un repère. Proxima Centauri a le sien. Les faibles séparations sont approximatives."
+ ],
+ "Could not load the star catalogue. Reload to try again.": [
+  "Không tải được danh mục sao. Hãy tải lại để thử lần nữa.",
+  "Impossible de charger le catalogue d’étoiles. Rechargez la page pour réessayer."
+ ],
+ "Data and interpretation": [
+  "Dữ liệu và diễn giải",
+  "Données et interprétation"
+ ],
+ "Opening the observation…": [
+  "Đang mở ảnh quan sát…",
+  "Ouverture de l’observation…"
+ ],
+ "Image unavailable. Try again.": [
+  "Không thể xem ảnh. Hãy thử lại.",
+  "Image indisponible. Réessayez."
+ ],
+ "Telescope observations": [
+  "Quan sát qua kính thiên văn",
+  "Observations au télescope"
+ ],
+ "Orbit around the centre": [
+  "Xoay quanh tâm",
+  "Tourner autour du centre"
+ ],
+ "Centre locked · Drag to change your viewing angle": [
+  "Đã khóa tâm · Kéo để đổi góc nhìn",
+  "Centre verrouillé · Faites glisser pour changer d’angle"
+ ],
+ "Drag to explore · Scroll or pinch to zoom": [
+  "Kéo để khám phá · Cuộn hoặc chụm để thu phóng",
+  "Glissez pour explorer · Défilez ou pincez pour zoomer"
+ ],
+ "3D simulation · Depth inferred": [
+  "Mô phỏng 3D · Độ sâu suy đoán",
+  "Simulation 3D · Profondeur estimée"
+ ],
+ "The colours come from processed telescope images. The cavities, folds and distances along the line of sight are illustrative. The flight does not measure the distance between objects.": [
+  "Màu sắc lấy từ ảnh kính thiên văn đã xử lý. Các hốc, nếp gấp và khoảng cách theo đường ngắm chỉ để minh họa. Chuyến bay không đo khoảng cách giữa các vật thể.",
+  "Les couleurs proviennent d’images traitées de télescopes. Les cavités, plis et distances le long de la ligne de visée sont illustratifs. Le vol ne mesure pas les distances entre objets."
+ ],
+ "Slide to compare the same field": [
+  "Trượt để so sánh cùng một vùng trời",
+  "Glissez pour comparer le même champ"
+ ],
+ "The two fields are aligned using common stars. Drag the divider to compare. The source links open the original fields, including any area outside this view.": [
+  "Hai ảnh được căn theo các sao chung. Kéo vạch phân cách để so sánh. Liên kết nguồn mở ảnh gốc, kể cả vùng ngoài khung hình này.",
+  "Les deux champs sont alignés sur des étoiles communes. Faites glisser le séparateur pour comparer. Les liens sources ouvrent les champs d’origine, y compris les zones hors cadre."
+ ],
+ "Image mode · 3D unavailable": [
+  "Chế độ ảnh · Không có 3D",
+  "Mode image · 3D indisponible"
+ ],
+ "1–4 select a view. Arrow keys move. + and − zoom. Esc resets.": [
+  "Chọn góc nhìn bằng 1–4. Di chuyển bằng phím mũi tên. Thu phóng bằng + và −. Nhấn Esc để đặt lại.",
+  "1 à 4 pour choisir une vue. Flèches pour se déplacer. + et − pour zoomer. Échap pour réinitialiser."
+ ],
+ "Orion  ·  About 1,344 light-years away": [
+  "Lạp Hộ · Cách khoảng 1.344 năm ánh sáng",
+  "Orion · À environ 1 344 années-lumière"
+ ],
+ "← Hubble mosaic   /   VISTA · Near-IR →": [
+  "← Ảnh ghép Hubble / VISTA · Hồng ngoại gần →",
+  "← Mosaïque Hubble / VISTA · Proche infrarouge →"
+ ],
+ "Hubble (435–850 nm) + ground-based images": [
+  "Hubble (435–850 nm) + ảnh từ mặt đất",
+  "Hubble (435–850 nm) et images au sol"
+ ],
+ "Near-infrared · VISTA · Z, J, Ks": [
+  "Hồng ngoại gần · VISTA · Z, J, Ks",
+  "Proche infrarouge · VISTA · Z, J, Ks"
+ ],
+ "Trapezium": [
+  "Cụm sao Hình Thang",
+  "Trapèze"
+ ],
+ "Dust": [
+  "Bụi",
+  "Poussière"
+ ],
+ "Where stars are born": [
+  "Nơi các vì sao ra đời",
+  "La naissance des étoiles"
+ ],
+ "Look for the bright centre under the dark lane. Compare the visible and infrared views to find stars behind the dust.": [
+  "Tìm tâm sáng dưới dải tối. So sánh ảnh ánh sáng khả kiến và hồng ngoại để tìm các sao sau lớp bụi.",
+  "Repérez le centre lumineux sous la bande sombre. Comparez les vues en lumière visible et infrarouge pour trouver les étoiles derrière la poussière."
+ ],
+ "Four stars carve a cavity": [
+  "Bốn ngôi sao khoét một hốc",
+  "Quatre étoiles creusent une cavité"
+ ],
+ "Ultraviolet light from the brightest stars of the Trapezium powers the glow and shapes the surrounding cloud.": [
+  "Tia tử ngoại từ những sao sáng nhất của cụm Hình Thang khiến khí phát sáng và định hình đám mây xung quanh.",
+  "Le rayonnement ultraviolet des étoiles les plus brillantes du Trapèze fait luire et façonne le nuage environnant."
+ ],
+ "Behind the dark lane": [
+  "Sau dải tối",
+  "Derrière la bande sombre"
+ ],
+ "Dust blocks visible light more strongly than near-infrared light. Try moving the comparison line across the dark edge.": [
+  "Bụi cản ánh sáng khả kiến mạnh hơn hồng ngoại gần. Thử kéo vạch so sánh qua mép tối.",
+  "La poussière bloque davantage la lumière visible que le proche infrarouge. Faites passer le séparateur sur le bord sombre."
+ ],
+ "A neighbouring nebula": [
+  "Tinh vân lân cận",
+  "Une nébuleuse voisine"
+ ],
+ "A single massive star illuminates this smaller patch of glowing gas, separated from M42 by a band of dust.": [
+  "Một sao lớn duy nhất chiếu sáng vùng khí nhỏ hơn này, ngăn cách với M42 bởi dải bụi.",
+  "Une seule étoile massive éclaire cette petite région de gaz lumineux, séparée de M42 par une bande de poussière."
+ ],
+ "Carina  ·  About 7,600 light-years away": [
+  "Thuyền Để · Cách khoảng 7.600 năm ánh sáng",
+  "Carène · À environ 7 600 années-lumière"
+ ],
+ "← Six filters   /   Molecular hydrogen →": [
+  "← Sáu bộ lọc / Hydro phân tử →",
+  "← Six filtres / Hydrogène moléculaire →"
+ ],
+ "Jets · H₂": [
+  "Luồng phụt · H₂",
+  "Jets · H₂"
+ ],
+ "Webb · NIRCam · Six-filter composite": [
+  "Webb · NIRCam · Ảnh tổng hợp sáu bộ lọc",
+  "Webb · NIRCam · Composite à six filtres"
+ ],
+ "Webb · NIRCam · 4.7 µm H₂ in red, 4.44 µm in green, 1.87 µm in blue": [
+  "Webb · NIRCam · H₂ 4,7 µm màu đỏ, 4,44 µm màu lục, 1,87 µm màu lam",
+  "Webb · NIRCam · H₂ à 4,7 µm en rouge, 4,44 µm en vert, 1,87 µm en bleu"
+ ],
+ "Pillar": [
+  "Cột",
+  "Pilier"
+ ],
+ "Outflows": [
+  "Dòng khí thoát",
+  "Éjections"
+ ],
+ "The edge of a gas cavity": [
+  "Rìa hốc khí",
+  "Le bord d’une cavité de gaz"
+ ],
+ "This small part of the Carina complex lies near NGC 3324. Light and winds from hot stars above the frame sculpt the cloud.": [
+  "Vùng nhỏ này của phức hợp Thuyền Để nằm gần NGC 3324. Ánh sáng và gió từ các sao nóng phía trên khung ảnh tạo hình đám mây.",
+  "Cette petite partie du complexe de la Carène est proche de NGC 3324. La lumière et les vents d’étoiles chaudes au-dessus du cadre sculptent le nuage."
+ ],
+ "A pillar resists erosion": [
+  "Cột khí chống xói mòn",
+  "Un pilier résiste à l’érosion"
+ ],
+ "Dense pockets of dust and gas erode more slowly than the cloud around them. Follow the pillar up to its rounded tip.": [
+  "Các túi bụi và khí dày đặc bị bào mòn chậm hơn đám mây xung quanh. Lần theo cột lên đến đỉnh tròn.",
+  "Les poches denses de poussière et de gaz s’érodent plus lentement que le nuage environnant. Remontez le pilier jusqu’à sa pointe arrondie."
+ ],
+ "Light along the ridge": [
+  "Ánh sáng dọc sống mây",
+  "Lumière sur la crête"
+ ],
+ "Wisps of hot gas and dust stream away from the illuminated wall. They resemble steam rising above a ridge.": [
+  "Các dải khí nóng và bụi trôi khỏi bức tường sáng, tựa hơi nước bốc lên trên sống núi.",
+  "Des filaments de gaz chaud et de poussière s’éloignent de la paroi éclairée, comme de la vapeur qui s’élève au-dessus d’une crête."
+ ],
+ "Jets from young stars": [
+  "Luồng phụt từ sao trẻ",
+  "Jets de jeunes étoiles"
+ ],
+ "In the H₂ view, red traces excited molecular hydrogen. Some knots mark gas swept up by outflows from forming stars.": [
+  "Trong ảnh H₂, màu đỏ biểu thị hydro phân tử bị kích thích. Một số nút khí đánh dấu vật chất bị dòng khí từ các sao đang hình thành cuốn đi.",
+  "Dans la vue H₂, le rouge indique l’hydrogène moléculaire excité. Certains nœuds signalent du gaz entraîné par les éjections d’étoiles en formation."
+ ],
+ "Dark nebula": [
+  "Tinh vân tối",
+  "Nébuleuse obscure"
+ ],
+ "Infrared light reveals folds in the dust. Follow the bright rim from the muzzle across the crest.": [
+  "Ảnh hồng ngoại cho thấy các nếp bụi. Lần theo viền sáng từ mõm qua đỉnh đầu.",
+  "L’infrarouge révèle les plis de la poussière. Suivez le bord lumineux du museau à la crête."
+ ],
+ "Illuminated crest": [
+  "Đỉnh sáng",
+  "Crête éclairée"
+ ],
+ "The muzzle": [
+  "Mõm ngựa",
+  "Le museau"
+ ],
+ "Dust folds": [
+  "Nếp bụi",
+  "Plis de poussière"
+ ],
+ "Webb frames just the top of the Horsehead. Look for the thin blue edge below the bright star.": [
+  "Webb chỉ chụp phần trên của Đầu Ngựa. Tìm viền lam mỏng bên dưới ngôi sao sáng.",
+  "Webb ne cadre que le sommet de la Tête de Cheval. Cherchez le fin liseré bleu sous l’étoile brillante."
+ ],
+ "Blue rim": [
+  "Viền lam",
+  "Liseré bleu"
+ ],
+ "Star and spikes": [
+  "Sao và tia nhiễu xạ",
+  "Étoile et aigrettes"
+ ],
+ "Background spiral": [
+  "Thiên hà xoắn ốc phía sau",
+  "Spirale en arrière-plan"
+ ],
+ "Open cluster": [
+  "Cụm sao mở",
+  "Amas ouvert"
+ ],
+ "Find the young stars just right of centre. This region combines visible and near-infrared light, revealing stars behind the dust.": [
+  "Tìm các sao trẻ ngay bên phải tâm. Ảnh kết hợp ánh sáng khả kiến và hồng ngoại gần, hé lộ các sao sau lớp bụi.",
+  "Repérez les jeunes étoiles juste à droite du centre. La lumière visible et le proche infrarouge révèlent ensemble les étoiles derrière la poussière."
+ ],
+ "Young stars": [
+  "Sao trẻ",
+  "Jeunes étoiles"
+ ],
+ "Dust pillars": [
+  "Cột bụi",
+  "Piliers de poussière"
+ ],
+ "Glowing gas": [
+  "Khí phát sáng",
+  "Gaz lumineux"
+ ],
+ "This ground-based view spans over ten times the width of the Hubble image. The cluster lies in the small bright cloud near the middle.": [
+  "Ảnh từ mặt đất này rộng hơn mười lần ảnh Hubble. Cụm sao nằm trong đám mây sáng nhỏ gần giữa ảnh.",
+  "Cette vue prise au sol fait plus de dix fois la largeur de l’image de Hubble. L’amas se trouve dans le petit nuage lumineux près du centre."
+ ],
+ "Sweeping arc": [
+  "Cung lớn",
+  "Grand arc"
+ ],
+ "Star field": [
+  "Trường sao",
+  "Champ d’étoiles"
+ ],
+ "Planetary nebula": [
+  "Tinh vân hành tinh",
+  "Nébuleuse planétaire"
+ ],
+ "A dark belt of dust hides the central star. Gas expelled on either side forms the two wings.": [
+  "Dải bụi tối che khuất sao trung tâm. Khí phun ra hai phía tạo thành đôi cánh.",
+  "Une bande de poussière sombre masque l’étoile centrale. Le gaz expulsé de part et d’autre forme les deux ailes."
+ ],
+ "Dust belt": [
+  "Dải bụi",
+  "Bande de poussière"
+ ],
+ "Upper wing": [
+  "Cánh trên",
+  "Aile supérieure"
+ ],
+ "Outer filaments": [
+  "Sợi ngoài",
+  "Filaments externes"
+ ],
+ "Different filters and framing highlight wisps of gas along the wings. Colour differences alone do not show motion.": [
+  "Các bộ lọc và khung hình khác nhau làm nổi bật các dải khí dọc đôi cánh. Chỉ khác biệt về màu chưa đủ để thấy chuyển động.",
+  "Des filtres et cadrages différents font ressortir les filaments de gaz le long des ailes. Les différences de couleur seules ne révèlent aucun mouvement."
+ ],
+ "Dark waist": [
+  "Eo tối",
+  "Taille sombre"
+ ],
+ "Curved ridge": [
+  "Sống cong",
+  "Crête incurvée"
+ ],
+ "Blue filaments": [
+  "Sợi lam",
+  "Filaments bleus"
+ ],
+ "Globular cluster": [
+  "Cụm sao cầu",
+  "Amas globulaire"
+ ],
+ "This wide field contains about 300,000 stars. Compare the crowded centre with the sparse outskirts, then switch to Hubble for a closer look.": [
+  "Trường rộng này chứa khoảng 300.000 sao. So sánh tâm đông đúc với vùng rìa thưa thớt rồi chuyển sang Hubble để xem gần hơn.",
+  "Ce grand champ contient environ 300 000 étoiles. Comparez le centre dense aux marges clairsemées, puis passez à Hubble pour voir de plus près."
+ ],
+ "Dense centre": [
+  "Tâm dày đặc",
+  "Centre dense"
+ ],
+ "Outer halo": [
+  "Quầng ngoài",
+  "Halo externe"
+ ],
+ "Outskirts": [
+  "Vùng rìa",
+  "Périphérie"
+ ],
+ "Hubble resolves individual stars in the crowded core. Look for blue and orange points among them.": [
+  "Hubble phân tách từng ngôi sao trong lõi dày đặc. Tìm các điểm lam và cam giữa chúng.",
+  "Hubble distingue les étoiles une à une dans le cœur dense. Cherchez les points bleus et orange."
+ ],
+ "Core stars": [
+  "Sao ở lõi",
+  "Étoiles du cœur"
+ ],
+ "Orange stars": [
+  "Sao màu cam",
+  "Étoiles orange"
+ ],
+ "Contrasting colours": [
+  "Màu tương phản",
+  "Couleurs contrastées"
+ ],
+ "A leap in low gravity": [
+  "Bật nhảy trong trọng lực yếu",
+  "Un saut en faible pesanteur"
+ ],
+ "Race a ray of light": [
+  "Đua với tia sáng",
+  "Faire la course avec la lumière"
+ ],
+ "Change the Sun’s pull": [
+  "Thay đổi lực hút của Mặt Trời",
+  "Modifier l’attraction du Soleil"
+ ],
+ "Line up an eclipse": [
+  "Sắp thẳng hàng để tạo nhật thực",
+  "Créer un alignement pour une éclipse"
+ ],
+ "A year on a tilted axis": [
+  "Một năm trên trục nghiêng",
+  "Un an sur un axe incliné"
+ ],
+ "Which world fits inside?": [
+  "Thiên thể nào lọt vào trong?",
+  "Quel astre tient dans l’autre ?"
+ ],
+ "Visit a date in the sky": [
+  "Quan sát bầu trời theo ngày",
+  "Voir le ciel à une date précise"
+ ],
+ "Beyond the Milky Way": [
+  "Bên ngoài Ngân Hà",
+  "Au-delà de la Voie lactée"
+ ],
+ "Design a planetary system": [
+  "Thiết kế hệ hành tinh",
+  "Concevoir un système planétaire"
+ ],
+ "What if the Sun vanished?": [
+  "Nếu Mặt Trời biến mất thì sao?",
+  "Et si le Soleil disparaissait ?"
+ ],
+ "Give Earth two moons": [
+  "Thêm mặt trăng thứ hai cho Trái Đất",
+  "Donner deux lunes à la Terre"
+ ],
+ "Replace Jupiter with a star": [
+  "Thay Sao Mộc bằng một ngôi sao",
+  "Remplacer Jupiter par une étoile"
+ ],
+ "Change the Sun’s mass": [
+  "Thay đổi khối lượng Mặt Trời",
+  "Modifier la masse du Soleil"
+ ],
+ "Crater country · Moon": [
+  "Miền hố va chạm · Mặt Trăng",
+  "Terre de cratères · Lune"
+ ],
+ "Layers of Mars": [
+  "Các lớp của Sao Hỏa",
+  "Les couches de Mars"
+ ],
+ "Below the clouds · Venus": [
+  "Dưới tầng mây · Sao Kim",
+  "Sous les nuages · Vénus"
+ ],
+ "Mercury at the terminator": [
+  "Ranh giới sáng tối trên Sao Thủy",
+  "Au terminateur de Mercure"
+ ],
+ "Dive into Jupiter": [
+  "Lặn vào Sao Mộc",
+  "Plonger dans Jupiter"
+ ],
+ "Inside Saturn’s rings": [
+  "Bên trong vành đai Sao Thổ",
+  "Dans les anneaux de Saturne"
+ ],
+ "The tilted rings of Uranus": [
+  "Vành đai nghiêng của Sao Thiên Vương",
+  "Les anneaux inclinés d’Uranus"
+ ],
+ "Storm flight · Neptune": [
+  "Bay vào bão · Sao Hải Vương",
+  "Vol dans la tempête · Neptune"
+ ],
+ "Follow the amber markers to a stop and open a field note. You can revisit a discovery.": [
+  "Đi theo các mốc màu hổ phách đến một điểm dừng và mở ghi chép thực địa. Bạn có thể xem lại khám phá cũ.",
+  "Suivez les repères ambrés jusqu’à une étape et ouvrez une note de terrain. Vous pouvez revoir une découverte."
+ ],
+ "Choose an eclipse or opposition in the calendar and open its date in the 3D explorer.": [
+  "Chọn một lần thực hoặc xung đối trên lịch và mở ngày đó trong trình khám phá 3D.",
+  "Choisissez une éclipse ou une opposition dans le calendrier et ouvrez cette date dans l’explorateur 3D."
+ ],
+ "Start with a preset or launch a planet. Save the system in a local slot.": [
+  "Bắt đầu từ mẫu có sẵn hoặc phóng một hành tinh. Lưu hệ vào một ô trên thiết bị.",
+  "Partez d’un modèle ou lancez une planète. Enregistrez le système dans un emplacement local."
+ ],
+ "Travel to the Andromeda Galaxy. Play the route or move through the stops yourself.": [
+  "Bay đến thiên hà Tiên Nữ. Phát hành trình hoặc tự di chuyển qua các điểm dừng.",
+  "Voyagez vers la galaxie d’Andromède. Lancez le parcours ou passez vous-même d’une étape à l’autre."
+ ],
+ "Start a jump and compare how long the same push keeps you off the ground.": [
+  "Bắt đầu nhảy và so sánh thời gian lơ lửng khi bật với cùng một lực.",
+  "Sautez et comparez la durée du saut pour une même impulsion."
+ ],
+ "Start the light pulse and watch the clock count the trip from the Sun.": [
+  "Phát xung ánh sáng và theo dõi thời gian di chuyển từ Mặt Trời trên đồng hồ.",
+  "Lancez l’impulsion lumineuse et suivez le temps de trajet depuis le Soleil."
+ ],
+ "Run the solar mass experiment and watch how gravity changes the orbit.": [
+  "Chạy thí nghiệm khối lượng Mặt Trời và xem trọng lực làm thay đổi quỹ đạo.",
+  "Lancez l’expérience sur la masse solaire et observez l’effet de la gravité sur l’orbite."
+ ],
+ "Use the alignment button in the eclipse lab. Watch the shadow move into place.": [
+  "Dùng nút căn chỉnh trong thí nghiệm nhật thực. Quan sát bóng dịch chuyển vào vị trí.",
+  "Utilisez le bouton d’alignement du laboratoire des éclipses et suivez le déplacement de l’ombre."
+ ],
+ "Start the seasons experiment and follow the sunlight as Earth circles the Sun.": [
+  "Chạy thí nghiệm các mùa và theo dõi ánh nắng khi Trái Đất quay quanh Mặt Trời.",
+  "Lancez l’expérience des saisons et suivez l’ensoleillement pendant que la Terre tourne autour du Soleil."
+ ],
+ "Swap the two worlds in the volume lab and compare their diameter and volume ratios.": [
+  "Đổi chỗ hai thiên thể trong thí nghiệm thể tích và so sánh tỉ số đường kính và thể tích.",
+  "Inversez les deux astres dans le laboratoire des volumes et comparez les rapports de diamètre et de volume."
+ ],
+ "Play the experiment from start to finish and compare the changed path with the original orbit.": [
+  "Chạy thí nghiệm từ đầu đến cuối và so sánh đường đi mới với quỹ đạo ban đầu.",
+  "Lancez l’expérience jusqu’à la fin et comparez la nouvelle trajectoire à l’orbite initiale."
+ ],
+ "Daily mission complete · Passport": [
+  "Đã xong nhiệm vụ hôm nay · Hộ chiếu",
+  "Mission du jour terminée · Passeport"
+ ],
+ "LOCAL BACKUP": [
+  "SAO LƯU CỤC BỘ",
+  "SAUVEGARDE LOCALE"
+ ],
+ "Keep a copy of your passport": [
+  "Giữ một bản sao hộ chiếu",
+  "Conserver une copie du passeport"
+ ],
+ "Export your discoveries, daily missions and saved favorites as a small JSON file. Recent browsing history stays on this device.": [
+  "Xuất các khám phá, nhiệm vụ hằng ngày và mục yêu thích thành tệp JSON nhỏ. Lịch sử duyệt gần đây vẫn nằm trên thiết bị này.",
+  "Exportez vos découvertes, missions quotidiennes et favoris dans un petit fichier JSON. L’historique récent reste sur cet appareil."
+ ],
+ "Download backup": [
+  "Tải bản sao lưu",
+  "Télécharger la sauvegarde"
+ ],
+ "Choose a JSON backup": [
+  "Chọn bản sao lưu JSON",
+  "Choisir une sauvegarde JSON"
+ ],
+ "Review import": [
+  "Xem trước khi nhập",
+  "Vérifier l’importation"
+ ],
+ "Merge this backup": [
+  "Hợp nhất bản sao lưu",
+  "Fusionner cette sauvegarde"
+ ],
+ "Choose a JSON backup to preview it.": [
+  "Chọn bản sao lưu JSON để xem trước.",
+  "Choisissez une sauvegarde JSON pour en voir le contenu."
+ ],
+ "Backup downloaded.": [
+  "Đã tải bản sao lưu.",
+  "Sauvegarde téléchargée."
+ ],
+ "This file is too large. Choose a passport backup under 256 KB.": [
+  "Tệp quá lớn. Chọn bản sao lưu hộ chiếu dưới 256 KB.",
+  "Ce fichier est trop volumineux. Choisissez une sauvegarde de passeport de moins de 256 Ko."
+ ],
+ "That file is not a valid 3D Solar System passport backup.": [
+  "Tệp này không phải là bản sao lưu hộ chiếu Hệ Mặt Trời 3D hợp lệ.",
+  "Ce fichier n’est pas une sauvegarde valide du passeport du Système solaire 3D."
+ ],
+ "{expeditions} expedition groups, {discoveries} discoveries, {days} mission days, {activities} activities and {favorites} favorites will be added. Existing progress is kept.": [
+  "Sẽ thêm {expeditions} nhóm thám hiểm, {discoveries} khám phá, {days} ngày nhiệm vụ, {activities} hoạt động và {favorites} mục yêu thích. Tiến trình hiện tại được giữ lại.",
+  "Ajout prévu de {expeditions} groupes d’expéditions, {discoveries} découvertes, {days} jours de mission, {activities} activités et {favorites} favoris. Votre progression est conservée."
+ ],
+ "There is nothing new to add. Your local passport is already at least as complete.": [
+  "Không có gì mới để thêm. Hộ chiếu trên thiết bị đã có đủ dữ liệu này.",
+  "Rien à ajouter. Votre passeport local contient déjà ces données."
+ ],
+ "Merge this backup into the passport on this device?": [
+  "Hợp nhất bản sao lưu này vào hộ chiếu trên thiết bị?",
+  "Fusionner cette sauvegarde avec le passeport de cet appareil ?"
+ ],
+ "Backup merged. Refreshing your passport…": [
+  "Đã hợp nhất. Đang làm mới hộ chiếu…",
+  "Fusion terminée. Actualisation du passeport…"
+ ],
+ "Unable to save the backup or merge progress. Check browser storage and try again.": [
+  "Không thể lưu bản sao hoặc hợp nhất tiến trình. Hãy kiểm tra bộ nhớ trình duyệt và thử lại.",
+  "Impossible d’enregistrer la sauvegarde ou de fusionner la progression. Vérifiez le stockage du navigateur et réessayez."
+ ],
+ "Keep the file on your device or move it to another browser. Save Gravity Sandbox projects separately.": [
+  "Giữ tệp trên thiết bị hoặc chuyển sang trình duyệt khác. Lưu riêng các dự án trong hộp cát hấp dẫn.",
+  "Gardez le fichier sur votre appareil ou transférez-le dans un autre navigateur. Enregistrez séparément vos projets de simulation gravitationnelle."
+ ],
+ "{count} items": [
+  "{count} mục",
+  "{count} éléments"
+ ],
+ "Watch Earth leave its orbit.": [
+  "Xem Trái Đất rời quỹ đạo.",
+  "Observez la Terre quitter son orbite."
+ ],
+ "Compare two equal-mass moons.": [
+  "So sánh hai mặt trăng cùng khối lượng.",
+  "Comparez deux lunes de même masse."
+ ],
+ "See the Sun move too.": [
+  "Xem cả Mặt Trời di chuyển.",
+  "Observez aussi le mouvement du Soleil."
+ ],
+ "Find the escape-speed threshold.": [
+  "Tìm ngưỡng vận tốc thoát.",
+  "Trouvez le seuil de vitesse de libération."
+ ],
+ "First landing": [
+  "Lần hạ cánh đầu tiên",
+  "Premier atterrissage"
+ ],
+ "Find a landmark": [
+  "Tìm một địa danh",
+  "Découvrir un site"
+ ],
+ "Field scout": [
+  "Trinh sát thực địa",
+  "Éclaireur"
+ ],
+ "Finish one expedition": [
+  "Hoàn thành một chuyến thám hiểm",
+  "Terminer une expédition"
+ ],
+ "Cartographer": [
+  "Nhà lập bản đồ",
+  "Cartographe"
+ ],
+ "Find all 40 landmarks": [
+  "Tìm đủ 40 địa danh",
+  "Découvrir les 40 sites"
+ ],
+ "Lab crew": [
+  "Đội thí nghiệm",
+  "Équipe du labo"
+ ],
+ "Run all six experiments": [
+  "Chạy cả sáu thí nghiệm",
+  "Réaliser les six expériences"
+ ],
+ "Orbit artist": [
+  "Nghệ sĩ quỹ đạo",
+  "Artiste des orbites"
+ ],
+ "Save a sandbox system": [
+  "Lưu một hệ trong hộp cát",
+  "Enregistrer un système dans le bac à sable"
+ ],
+ "Signal sent": [
+  "Đã gửi tín hiệu",
+  "Signal envoyé"
+ ],
+ "Share or copy a sandbox link": [
+  "Chia sẻ hoặc sao chép liên kết hộp cát",
+  "Partager ou copier un lien du bac à sable"
+ ],
+ "Skywatcher": [
+  "Người ngắm sao",
+  "Observateur du ciel"
+ ],
+ "Open a calendar event in 3D": [
+  "Mở một sự kiện trên lịch ở chế độ 3D",
+  "Ouvrir un événement du calendrier en 3D"
+ ],
+ "Intergalactic": [
+  "Liên thiên hà",
+  "Intergalactique"
+ ],
+ "Reach Andromeda": [
+  "Đến thiên hà Tiên Nữ",
+  "Atteindre Andromède"
+ ],
+ "Regular visitor": [
+  "Khách quen",
+  "Visiteur régulier"
+ ],
+ "Finish three daily missions": [
+  "Hoàn thành ba nhiệm vụ hằng ngày",
+  "Terminer trois missions quotidiennes"
+ ],
+ "What If explorer": [
+  "Khám phá giả định",
+  "Explorateur « Et si… »"
+ ],
+ "Complete all four What If experiments": [
+  "Hoàn thành cả bốn thí nghiệm giả định",
+  "Terminer les quatre expériences « Et si… »"
+ ],
+ "Badges": [
+  "Huy hiệu",
+  "Insignes"
+ ],
+ "DAILY MISSION": [
+  "NHIỆM VỤ HẰNG NGÀY",
+  "MISSION DU JOUR"
+ ],
+ "✓ Complete · Revisit": [
+  "✓ Đã xong · Xem lại",
+  "✓ Terminée · Revoir"
+ ],
+ "Start mission →": [
+  "Bắt đầu nhiệm vụ →",
+  "Lancer la mission →"
+ ],
+ "Day streak": [
+  "Chuỗi ngày",
+  "Jours d’affilée"
+ ],
+ "Complete": [
+  "Đã xong",
+  "Terminé"
+ ],
+ "Incomplete": [
+  "Chưa xong",
+  "Inachevé"
+ ],
+ "Progress lasts for this tab only.": [
+  "Tiến trình chỉ được giữ trong thẻ này.",
+  "Progression conservée dans cet onglet uniquement."
+ ],
+ "Progress cannot be saved.": [
+  "Không thể lưu tiến trình.",
+  "Impossible d’enregistrer la progression."
+ ],
+ "Four orbital challenges": [
+  "Bốn thử thách quỹ đạo",
+  "Quatre défis orbitaux"
+ ],
+ "Play a simulation from start to finish to add it to your passport.": [
+  "Chạy mô phỏng từ đầu đến cuối để ghi vào hộ chiếu.",
+  "Lancez une simulation jusqu’à la fin pour l’ajouter à votre passeport."
+ ],
+ "Try this experiment": [
+  "Thử thí nghiệm này",
+  "Essayer cette expérience"
+ ],
+ "✓ Complete": [
+  "✓ Đã xong",
+  "✓ Terminé"
+ ],
+ "Not run yet": [
+  "Chưa chạy",
+  "À essayer"
+ ],
+ "✓ Earned": [
+  "✓ Đã nhận",
+  "✓ Obtenu"
+ ],
+ "Walk the near side under a black sky.": [
+  "Đi bộ trên nửa gần dưới bầu trời đen.",
+  "Parcourez la face visible sous un ciel noir."
+ ],
+ "Follow dust, strata, and a red horizon.": [
+  "Theo dấu bụi, địa tầng và chân trời đỏ.",
+  "Suivez la poussière, les strates et l’horizon rouge."
+ ],
+ "Look through a warm, imagined cloud deck.": [
+  "Nhìn qua tầng mây ấm áp được hình dung lại.",
+  "Traversez une couche nuageuse chaude et imaginaire."
+ ],
+ "Trace long shadows across a cratered world.": [
+  "Theo những bóng dài trên bề mặt đầy hố va chạm.",
+  "Suivez les longues ombres sur un monde criblé de cratères."
+ ],
+ "Descend into a storm of layered cloud.": [
+  "Hạ xuống giữa cơn bão với nhiều tầng mây.",
+  "Descendez dans une tempête aux multiples couches de nuages."
+ ],
+ "Drift beside the rings and their quiet ice.": [
+  "Trôi bên những vành đai băng tĩnh lặng.",
+  "Dérivez le long des anneaux de glace silencieux."
+ ],
+ "Meet a pale world tilted on its side.": [
+  "Gặp một hành tinh màu nhạt nằm nghiêng.",
+  "Découvrez un monde pâle couché sur le côté."
+ ],
+ "Fly into a blue atmosphere in motion.": [
+  "Bay vào bầu khí quyển xanh đầy biến động.",
+  "Plongez dans une atmosphère bleue en mouvement."
+ ],
+ "Ready to launch": [
+  "Sẵn sàng khởi hành",
+  "Prêt au départ"
+ ],
+ "{count} / 8 complete": [
+  "Hoàn tất {count} / 8",
+  "{count} / 8 terminés"
+ ],
+ "All worlds complete": [
+  "Đã hoàn tất mọi hành tinh và vệ tinh",
+  "Tous les mondes explorés"
+ ],
+ "Saved on this device": [
+  "Đã lưu trên thiết bị",
+  "Enregistré sur cet appareil"
+ ],
+ "Local storage is unavailable": [
+  "Không thể lưu trên thiết bị",
+  "Stockage local indisponible"
+ ],
+ "Your log is waiting for its first signal. Start with the Moon, then return here to collect your trail.": [
+  "Nhật ký đang chờ tín hiệu đầu tiên. Hãy bắt đầu với Mặt Trăng rồi trở về đây để xem hành trình của bạn.",
+  "Votre journal attend son premier signal. Commencez par la Lune, puis revenez ici pour suivre votre parcours."
+ ],
+ "{world} is waiting for you. You have {count} of 5 discoveries logged here.": [
+  "{world} đang chờ bạn. Bạn đã ghi nhận {count} trong 5 khám phá tại đây.",
+  "{world} vous attend. Vous avez enregistré {count} découvertes sur 5."
+ ],
+ "{world} is complete. Revisit the landscape, or choose another world from the archive.": [
+  "Đã khám phá xong {world}. Thăm lại hoặc chọn một thiên thể khác trong kho lưu trữ.",
+  "Exploration terminée pour {world}. Revisitez le paysage ou choisissez un autre monde dans les archives."
+ ],
+ "Continue on {world}": [
+  "Tiếp tục · {world}",
+  "Continuer · {world}"
+ ],
+ "Revisit {world}": [
+  "Thăm lại {world}",
+  "Revoir · {world}"
+ ],
+ "Open expedition": [
+  "Mở chuyến thám hiểm",
+  "Ouvrir l’expédition"
+ ],
+ "Make postcard": [
+  "Tạo bưu thiếp",
+  "Créer une carte postale"
+ ],
+ "5 discoveries to unlock": [
+  "Còn 5 khám phá",
+  "5 découvertes à débloquer"
+ ],
+ "{count} / 5 discoveries": [
+  "{count} / 5 khám phá",
+  "{count} / 5 découvertes"
+ ],
+ "COMPLETE": [
+  "HOÀN TẤT",
+  "TERMINÉ"
+ ],
+ "{world} is complete. Your commemorative postcard is ready.": [
+  "Đã khám phá xong {world}. Bưu thiếp lưu niệm đã sẵn sàng.",
+  "Exploration terminée pour {world}. Votre carte postale souvenir est prête."
+ ],
+ "Complete {remaining} more {landmarkWord} in {world} to unlock this postcard.": [
+  "Thêm {remaining} {landmarkWord} tại {world} để mở khóa bưu thiếp.",
+  "Encore {remaining} {landmarkWord} pour débloquer la carte de {world}."
+ ],
+ "discovery": [
+  "khám phá",
+  "découverte"
+ ],
+ "discoveries": [
+  "khám phá",
+  "découvertes"
+ ],
+ "Passport link copied. Your local progress stays on this device.": [
+  "Đã sao chép liên kết hộ chiếu. Tiến trình của bạn vẫn ở trên thiết bị này.",
+  "Lien du passeport copié. Votre progression reste sur cet appareil."
+ ],
+ "Copy is unavailable here. You can still download or share the postcard image.": [
+  "Không thể sao chép ở đây. Bạn vẫn có thể tải hoặc chia sẻ ảnh bưu thiếp.",
+  "Copie indisponible ici. Vous pouvez télécharger ou partager l’image de la carte."
+ ],
+ "Postcard shared.": [
+  "Đã chia sẻ bưu thiếp.",
+  "Carte postale partagée."
+ ],
+ "Postcard link shared. Use Download PNG to keep the image.": [
+  "Đã chia sẻ liên kết bưu thiếp. Chọn Tải PNG để lưu ảnh.",
+  "Lien de la carte partagé. Utilisez Télécharger le PNG pour conserver l’image."
+ ],
+ "Explore {world} and collect a postcard.": [
+  "Khám phá {world} và sưu tầm bưu thiếp.",
+  "Explorez ce monde et collectionnez sa carte postale ({world})."
+ ],
+ "File sharing is not available here, so the postcard was downloaded instead.": [
+  "Không thể chia sẻ tệp tại đây nên bưu thiếp đã được tải xuống.",
+  "Partage de fichiers indisponible ici. La carte postale a été téléchargée."
+ ],
+ "Sharing was cancelled.": [
+  "Đã hủy chia sẻ.",
+  "Partage annulé."
+ ],
+ "{count} / 5 DISCOVERIES": [
+  "{count} / 5 KHÁM PHÁ",
+  "{count} / 5 DÉCOUVERTES"
+ ],
+ "EXPEDITION COMPLETE": [
+  "HOÀN TẤT THÁM HIỂM",
+  "EXPÉDITION TERMINÉE"
+ ],
+ "FIELD NOTE IN PROGRESS": [
+  "ĐANG GHI CHÉP",
+  "NOTE DE TERRAIN EN COURS"
+ ],
+ "PRINTED {date}": [
+  "IN NGÀY {date}",
+  "IMPRIMÉ LE {date}"
+ ],
+ "Commemorative {world} expedition postcard": [
+  "Bưu thiếp kỷ niệm chuyến thám hiểm {world}",
+  "Carte postale souvenir de l’expédition · {world}"
+ ],
+ "Eagle Nebula · About 6,500 light-years away": [
+  "Tinh vân Đại Bàng · Cách khoảng 6.500 năm ánh sáng",
+  "Nébuleuse de l’Aigle · À environ 6 500 années-lumière"
+ ],
+ "NIRCam · Near-infrared": [
+  "NIRCam · Hồng ngoại gần",
+  "NIRCam · Proche infrarouge"
+ ],
+ "MIRI · Mid-infrared": [
+  "MIRI · Hồng ngoại trung",
+  "MIRI · Infrarouge moyen"
+ ],
+ "Middle": [
+  "Giữa",
+  "Milieu"
+ ],
+ "Three pillars, four clouds": [
+  "Ba cột, bốn đám mây",
+  "Trois piliers, quatre nuages"
+ ],
+ "Two clouds line up to form the left pillar. Rotate the model to see the gap between them.": [
+  "Hai đám mây thẳng hàng tạo thành cột bên trái. Xoay mô hình để thấy khoảng trống giữa chúng.",
+  "Deux nuages alignés forment le pilier de gauche. Tournez le modèle pour voir l’espace entre eux."
+ ],
+ "A tip turned towards us": [
+  "Đỉnh hướng về chúng ta",
+  "Une pointe tournée vers nous"
+ ],
+ "MUSE spectra suggest that this tip faces us, with the tall cloud behind the star cluster NGC 6611.": [
+  "Phổ MUSE cho thấy đỉnh này có thể hướng về chúng ta, còn đám mây cao ở sau cụm sao NGC 6611.",
+  "Les spectres de MUSE suggèrent que cette pointe nous fait face et que le grand nuage se trouve derrière l’amas NGC 6611."
+ ],
+ "A young star’s outflow": [
+  "Dòng khí từ một sao trẻ",
+  "L’éjection d’une jeune étoile"
+ ],
+ "Near the tip, astronomers detected signs of gas flowing from a young star.": [
+  "Gần đỉnh, các nhà thiên văn phát hiện dấu hiệu khí thoát ra từ một sao trẻ.",
+  "Près de la pointe, les astronomes ont détecté des signes de gaz expulsé par une jeune étoile."
+ ],
+ "Worn away by starlight": [
+  "Bị ánh sao bào mòn",
+  "Érosion par la lumière stellaire"
+ ],
+ "Ultraviolet light and winds from hot stars erode the exposed gas and dust.": [
+  "Tia tử ngoại và gió từ các sao nóng bào mòn phần khí và bụi lộ ra.",
+  "Les ultraviolets et les vents des étoiles chaudes érodent le gaz et la poussière exposés."
+ ],
+ "Webb images": [
+  "Ảnh Webb",
+  "Images de Webb"
+ ],
+ "Orbit in 3D": [
+  "Xoay trong 3D",
+  "Tourner en 3D"
+ ],
+ "3D unavailable. Tap again to retry.": [
+  "Không có 3D. Chạm để thử lại.",
+  "3D indisponible. Touchez à nouveau pour réessayer."
+ ],
+ "3D · Scientific reconstruction": [
+  "3D · Tái dựng khoa học",
+  "3D · Reconstitution scientifique"
+ ],
+ "About the 3D model": [
+  "Về mô hình 3D",
+  "À propos du modèle 3D"
+ ],
+ "Adapted from the STScI model with its print base removed. Depths are approximate. Gas, lighting and background stars are simulated.": [
+  "Chuyển thể từ mô hình STScI đã bỏ đế in. Độ sâu chỉ gần đúng. Khí, ánh sáng và sao nền được mô phỏng.",
+  "Adapté du modèle du STScI sans son socle d’impression. Les profondeurs sont approximatives. Le gaz, l’éclairage et les étoiles de fond sont simulés."
+ ],
+ "The near-infrared view reveals young stars. In mid-infrared light the dust stands out. Both images map infrared wavelengths to visible colours and share the same crop, aligned using stars.": [
+  "Hồng ngoại gần hé lộ các sao trẻ. Hồng ngoại trung làm nổi bật bụi. Cả hai ảnh ánh xạ bước sóng hồng ngoại sang màu nhìn thấy, cắt cùng khung và căn theo các sao.",
+  "Le proche infrarouge révèle les jeunes étoiles et l’infrarouge moyen fait ressortir la poussière. Les deux images associent des couleurs visibles aux longueurs d’onde infrarouges et partagent le même cadrage, aligné sur les étoiles."
+ ],
+ "Guided flight": [
+  "Bay có hướng dẫn",
+  "Vol guidé"
+ ],
+ "Lyra · About 2,500 light-years away": [
+  "Thiên Cầm · Cách khoảng 2.500 năm ánh sáng",
+  "Lyre · À environ 2 500 années-lumière"
+ ],
+ "Ring": [
+  "Vành",
+  "Anneau"
+ ],
+ "Halo": [
+  "Quầng",
+  "Halo"
+ ],
+ "A star sheds its outer layers": [
+  "Một sao trút bỏ các lớp ngoài",
+  "Une étoile perd ses couches externes"
+ ],
+ "We see the bright ring nearly face-on. Turn it sideways to see gas extending past both poles.": [
+  "Chúng ta nhìn vành sáng gần như chính diện. Xoay ngang để thấy khí vươn ra ngoài hai cực.",
+  "Nous voyons l’anneau lumineux presque de face. Tournez-le de profil pour voir le gaz qui dépasse des deux pôles."
+ ],
+ "A hot white dwarf at the centre": [
+  "Sao lùn trắng nóng ở tâm",
+  "Une naine blanche chaude au centre"
+ ],
+ "The exposed core of the former star remains at the centre. Its ultraviolet light makes the surrounding gas glow.": [
+  "Lõi lộ ra của ngôi sao cũ vẫn ở tâm. Tia tử ngoại của nó làm khí xung quanh phát sáng.",
+  "Le cœur mis à nu de l’ancienne étoile reste au centre. Son rayonnement ultraviolet fait briller le gaz environnant."
+ ],
+ "Filaments in a dense ring": [
+  "Các sợi trong vành dày đặc",
+  "Filaments dans un anneau dense"
+ ],
+ "NIRCam resolves fine filaments in the main shell. From our viewpoint, the thick ring looks roughly elliptical.": [
+  "NIRCam phân giải các sợi mảnh trong lớp vỏ chính. Từ góc nhìn của chúng ta, vành dày có dạng gần elip.",
+  "NIRCam distingue de fins filaments dans l’enveloppe principale. Vu d’ici, l’anneau épais semble à peu près elliptique."
+ ],
+ "Faint arcs beyond the ring": [
+  "Cung mờ ngoài vành",
+  "Arcs ténus au-delà de l’anneau"
+ ],
+ "Mid-infrared light reveals dusty arcs beyond the ring. The arcs trace material shed by the star.": [
+  "Hồng ngoại trung hé lộ những cung bụi ngoài vành, ghi dấu vật chất do sao phóng ra.",
+  "L’infrarouge moyen révèle des arcs poussiéreux au-delà de l’anneau. Ils dessinent la matière éjectée par l’étoile."
+ ],
+ "3D · Interpretive model": [
+  "3D · Mô hình diễn giải",
+  "3D · Modèle interprétatif"
+ ],
+ "Built from Hubble studies of the main shell and Webb details. The white dwarf, dense elliptical ring, low-density inner ellipsoid and polar extensions are an interpretive model; individual knots and depths are not measured.": [
+  "Dựa trên nghiên cứu lớp vỏ chính bằng Hubble và chi tiết từ Webb. Sao lùn trắng, vành elip dày đặc, khối elipxoit loãng bên trong và phần kéo dài ở hai cực là mô hình diễn giải. Độ sâu và từng nút chưa được đo.",
+  "Ce modèle interprète les études de l’enveloppe principale par Hubble et les détails de Webb. Il représente la naine blanche, l’anneau elliptique dense, l’ellipsoïde interne peu dense et les extensions polaires. Les nœuds individuels et les profondeurs ne sont pas mesurés."
+ ],
+ "NIRCam reveals filaments in the inner ring. MIRI reveals dust and concentric features beyond the main ring. Both images translate invisible infrared filters into visible colours, not natural naked-eye colours.": [
+  "NIRCam cho thấy các sợi ở vành trong. MIRI cho thấy bụi và cấu trúc đồng tâm ngoài vành chính. Cả hai ảnh gán màu nhìn thấy cho các dải hồng ngoại vô hình. Màu sắc khác với khi nhìn bằng mắt thường.",
+  "NIRCam révèle les filaments de l’anneau interne. MIRI révèle la poussière et les structures concentriques au-delà de l’anneau principal. Les deux images attribuent des couleurs visibles aux bandes infrarouges invisibles. Ces couleurs diffèrent de celles perçues à l’œil nu."
+ ],
+ "Opening the scale map…": [
+  "Đang mở bản đồ tỉ lệ…",
+  "Ouverture de la carte des échelles…"
+ ],
+ "Distances to scale · Small bodies enlarged": [
+  "Khoảng cách đúng tỉ lệ · Phóng đại thiên thể nhỏ",
+  "Distances à l’échelle · Petits corps agrandis"
+ ],
+ "Scale journey": [
+  "Hành trình qua các tỉ lệ",
+  "Voyage à travers les échelles"
+ ],
+ "Open continuous scale journey": [
+  "Mở hành trình liên tục qua các tỉ lệ",
+  "Ouvrir le voyage continu à travers les échelles"
+ ],
+ "EXPEDITION": [
+  "THÁM HIỂM",
+  "EXPÉDITION"
+ ],
+ "SPACE PASSPORT": [
+  "HỘ CHIẾU VŨ TRỤ",
+  "PASSEPORT SPATIAL"
+ ],
+ "FIELD NOTES": [
+  "GHI CHÉP THỰC ĐỊA",
+  "NOTES DE TERRAIN"
+ ],
+ "Each dot marks half a simulated second. Where does the planet move fastest?": [
+  "Mỗi chấm ứng với nửa giây mô phỏng. Hành tinh chuyển động nhanh nhất ở đâu?",
+  "Chaque point marque une demi-seconde simulée. Où la planète se déplace-t-elle le plus vite ?"
+ ],
+ "Save a copy": [
+  "Lưu bản sao",
+  "Enregistrer une copie"
+ ],
+ "↑ Rise": [
+  "↑ Lên",
+  "↑ Monter"
+ ],
+ "↓ Descend": [
+  "↓ Xuống",
+  "↓ Descendre"
+ ],
+ "m to target level": [
+  "m đến độ cao mục tiêu",
+  "m jusqu’au niveau cible"
+ ],
+ "7 STOPS   /   3D FIELD GUIDE": [
+  "7 ĐIỂM DỪNG / CẨM NANG 3D",
+  "7 ÉTAPES / GUIDE DE TERRAIN 3D"
+ ],
+ "Follow the trail from nearby stars to another galaxy. Start at any stop, drag to look around and use the flight controls to move inside.": [
+  "Đi từ những sao lân cận đến một thiên hà khác. Bắt đầu tại bất kỳ điểm dừng nào, kéo để nhìn quanh rồi dùng các nút điều khiển bay để đi vào trong.",
+  "Des étoiles proches à une autre galaxie, partez de l’étape de votre choix. Faites glisser pour regarder autour de vous et utilisez les commandes de vol pour explorer l’intérieur."
+ ],
+ "Gaia · estimated positions": [
+  "Gaia · vị trí ước tính",
+  "Gaia · positions estimées"
+ ],
+ "Fly through the cluster. Which stars shift most against the background?": [
+  "Bay qua cụm sao. Những sao nào dịch chuyển nhiều nhất so với nền trời?",
+  "Traversez l’amas. Quelles étoiles se décalent le plus par rapport au fond du ciel ?"
+ ],
+ "Turn sideways to separate stars that overlap from Earth.": [
+  "Xoay sang bên để phân biệt những sao chồng lên nhau khi nhìn từ Trái Đất.",
+  "Tournez-vous pour séparer les étoiles qui se superposent depuis la Terre."
+ ],
+ "Dust maps and spectroscopy": [
+  "Bản đồ bụi và quang phổ học",
+  "Cartes de poussière et spectroscopie"
+ ],
+ "Cross a dust filament and watch how the extinction reading changes.": [
+  "Băng qua một dải bụi và theo dõi chỉ số suy giảm ánh sáng thay đổi.",
+  "Traversez un filament de poussière et observez les variations de l’extinction."
+ ],
+ "Compare the densest dust with the bright gas in the telescope image.": [
+  "So sánh vùng bụi dày nhất với khí sáng trong ảnh kính thiên văn.",
+  "Comparez la poussière la plus dense au gaz lumineux de l’image du télescope."
+ ],
+ "Trace the two lobes of a shell reconstructed from spectra.": [
+  "Lần theo hai thùy của lớp vỏ được tái dựng từ dữ liệu quang phổ.",
+  "Suivez les deux lobes d’une enveloppe reconstituée à partir de spectres."
+ ],
+ "3D surfaces and velocity data": [
+  "Bề mặt 3D và dữ liệu vận tốc",
+  "Surfaces 3D et données de vitesse"
+ ],
+ "Cut through a model of stellar debris and inspect the exposed surfaces.": [
+  "Cắt qua mô hình mảnh vỡ sao và quan sát các bề mặt lộ ra.",
+  "Coupez le modèle de débris stellaires et examinez les surfaces révélées."
+ ],
+ "In the Small Magellanic Cloud, follow filaments of glowing oxygen.": [
+  "Lần theo các sợi oxy phát sáng trong Đám Mây Magellan Nhỏ.",
+  "Suivez les filaments d’oxygène lumineux dans le Petit Nuage de Magellan."
+ ],
+ "How to read the models": [
+  "Cách đọc mô hình",
+  "Comprendre les modèles"
+ ],
+ "Each stop has its own scale. Star sizes are exaggerated for visibility. Distances inferred from parallax have uncertainties. Dust maps measure how light is blocked. Turning gas velocities into depth takes assumptions about expansion. The colors and flight speeds are illustrative.": [
+  "Mỗi điểm dừng có tỉ lệ riêng. Các sao được phóng to để dễ nhìn. Khoảng cách suy từ thị sai có sai số. Bản đồ bụi đo mức cản sáng. Việc suy ra độ sâu từ vận tốc khí cần giả định về sự giãn nở. Màu sắc và tốc độ bay chỉ để minh họa.",
+  "Chaque étape a sa propre échelle. Les étoiles sont agrandies pour rester visibles. Les distances déduites de la parallaxe comportent des incertitudes. Les cartes de poussière mesurent l’atténuation de la lumière. Déduire la profondeur des vitesses du gaz exige des hypothèses sur l’expansion. Les couleurs et vitesses de vol sont illustratives."
+ ],
+ "For reference, Earth’s mean distance from the Sun is about 149.6 million km and Earth’s diameter is about 12,742 km.": [
+  "Để tham khảo, khoảng cách trung bình từ Trái Đất đến Mặt Trời là khoảng 149,6 triệu km và đường kính Trái Đất khoảng 12.742 km.",
+  "À titre de repère, la Terre se trouve en moyenne à environ 149,6 millions de km du Soleil et son diamètre est d’environ 12 742 km."
+ ],
+ "Solar System Classroom Activities | 3D Interactive Lessons": [
+  "Hệ Mặt Trời trong lớp học | Bài học 3D tương tác",
+  "Le Système solaire en classe | Activités interactives en 3D"
+ ],
+ "million km": [
+  "triệu km",
+  "millions de km"
+ ],
+ "Copied": [
+  "Đã sao chép",
+  "Copié"
+ ],
+ "Code selected. Copy manually.": [
+  "Đã chọn mã. Hãy sao chép thủ công.",
+  "Code sélectionné. Copiez-le manuellement."
+ ],
+ "Interactive solar system by": [
+  "Hệ Mặt Trời tương tác của",
+  "Système solaire interactif par"
+ ],
+ "Explore the planets in 3D (3D Solar System)": [
+  "Khám phá các hành tinh trong 3D (Hệ Mặt Trời 3D)",
+  "Explorer les planètes en 3D (Système solaire 3D)"
+ ],
+ "Worksheet": [
+  "Phiếu học tập",
+  "Fiche d’activité"
+ ],
+ "The classroom animation enlarges bodies and compresses distances so the system fits on screen. This teaching view prioritizes visibility. Read real numbers from the page or the sizes-and-distances table. Screen lengths have no measurement value.": [
+  "Mô hình lớp học phóng to các thiên thể và nén khoảng cách để toàn hệ vừa màn hình, giúp dễ quan sát. Hãy đọc số liệu thực trên trang hoặc trong bảng kích thước và khoảng cách. Không dùng chiều dài trên màn hình để đo.",
+  "L’animation agrandit les astres et réduit les distances pour que tout le système reste visible. Consultez les valeurs sur la page ou dans le tableau des tailles et distances. Les longueurs à l’écran ne servent pas à mesurer."
+ ],
+ "Goal": [
+  "Mục tiêu",
+  "Objectif"
+ ],
+ "Predict": [
+  "Dự đoán",
+  "Prévoir"
+ ],
+ "Discuss": [
+  "Thảo luận",
+  "Discuter"
+ ],
+ "Bodies are enlarged and distances are compressed for visibility. This teaching view prioritizes clear observation. Use the displayed values or the sizes-and-distances table. Screen lengths have no measurement value.": [
+  "Các thiên thể được phóng to và khoảng cách được nén để dễ quan sát. Dùng các giá trị hiển thị hoặc bảng kích thước và khoảng cách. Không dùng chiều dài trên màn hình để đo.",
+  "Les astres sont agrandis et les distances réduites pour faciliter l’observation. Utilisez les valeurs affichées ou le tableau des tailles et distances. Les longueurs à l’écran ne servent pas à mesurer."
+ ],
+ "What do screen lengths represent in this animation? Name one correct source for a real distance.": [
+  "Trong mô phỏng này, chiều dài trên màn hình thể hiện điều gì? Hãy nêu một nguồn cho biết khoảng cách thực.",
+  "Que représentent les longueurs à l’écran dans cette animation ? Citez une source fiable pour connaître une distance réelle."
+ ],
+ "Hint: bodies are enlarged and distances are compressed for visibility. Use the displayed values or the sizes-and-distances table. Use the picture for observation.": [
+  "Gợi ý — Các thiên thể được phóng to và khoảng cách được nén để dễ quan sát. Hãy dùng giá trị hiển thị hoặc bảng kích thước và khoảng cách. Hình ảnh chỉ dùng để quan sát.",
+  "Indice — Les astres sont agrandis et les distances réduites pour la lisibilité. Utilisez les valeurs affichées ou le tableau des tailles et distances. L’image sert à observer."
+ ],
+ "Teacher setup": [
+  "Chuẩn bị cho giáo viên",
+  "Préparation pour l’enseignant"
+ ],
+ "Each step is compressed so that a human lifetime can hold the Solar System, the Milky Way and the next galaxy in one readable route.": [
+  "Mỗi chặng được rút ngắn để bạn có thể đi qua Hệ Mặt Trời, Ngân Hà và thiên hà kế bên trong một đời người.",
+  "Chaque étape est raccourcie pour parcourir le Système solaire, la Voie lactée et la galaxie voisine en moins d’une vie humaine."
+ ],
+ "The first few stops use astronomical units. Once the route leaves the Sun, light-years become the useful language. The map is logarithmic, while every number in the readout is the published distance scale.": [
+  "Các điểm dừng đầu tiên dùng đơn vị thiên văn. Khi rời Mặt Trời, năm ánh sáng thuận tiện hơn. Bản đồ dùng thang logarit, còn số liệu hiển thị là khoảng cách đã công bố.",
+  "Les premières étapes utilisent l’unité astronomique. L’année-lumière devient plus pratique en s’éloignant du Soleil. La carte est logarithmique et les valeurs affichées reprennent les distances publiées."
+ ],
+ "Next": [
+  "Tiếp",
+  "Suivant"
+ ],
+ "Use today": [
+  "Dùng ngày hôm nay",
+  "Aujourd’hui"
+ ],
+ "Local sky controls": [
+  "Điều khiển bầu trời địa phương",
+  "Réglages du ciel local"
+ ],
+ "My place": [
+  "Địa điểm của tôi",
+  "Mon lieu"
+ ],
+ "Chandra and Hubble image of the Cassiopeia A": [
+  "Ảnh Cassiopeia A từ Chandra và Hubble",
+  "Cassiopeia A vue par Chandra et Hubble"
+ ],
+ "Chandra X-ray image of the Crab Nebula": [
+  "Ảnh tia X của Tinh vân Con Cua từ Chandra",
+  "Nébuleuse du Crabe vue en rayons X par Chandra"
+ ],
+ "First planet": [
+  "Hành tinh thứ nhất",
+  "Première planète"
+ ],
+ "Second planet": [
+  "Hành tinh thứ hai",
+  "Deuxième planète"
+ ],
+ "4 bodies · 2D view": [
+  "4 thiên thể · Góc nhìn 2D",
+  "4 corps · Vue 2D"
+ ]
+}

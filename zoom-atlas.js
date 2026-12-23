@@ -2,7 +2,7 @@
 // stays in heliocentric Galactic coordinates, using double-precision AU.
 import {solarSnapshot,LY_AU as LY,AU_KM} from './zoom-orbits.js?v=2026122207';
 import {images,sphere,star} from './zoom-surfaces.js?v=2026122207';
-import {t} from './zoom-words.js?v=2026122215';
+import {t} from './zoom-words.js?v=2026122321';
 const $=id=>document.getElementById(id);
 export const clamp=(a,l=0,h=1)=>Math.min(h,Math.max(l,a));
 const tween=(a,b,x)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)};
@@ -362,7 +362,7 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
                 ctx.globalAlpha=opacity;
                 star(ctx,...p,size,s.tint);
                 if(opacity>.4&&(hero||s.mag<2.3||s.ly<10)){
-                    const name=s[SiteLanguage.read()]||s.en;
+                    const name=s[SiteLanguage.read()]||SiteLanguage.t(s.en);
                     const action=catalog===guideStars?'nearby:'+s.id:null;
                     mark(name,p,size,chosen?0:isNearest?1:5,action,hero?'#ffdb8e':'#c7dafa');
                 }

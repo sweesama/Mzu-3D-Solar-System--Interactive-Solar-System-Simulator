@@ -3,8 +3,7 @@ import {fieldPosition} from './group-fields.js?v=2026122216';
 import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026122216';
 
 const $=id=>document.getElementById(id);
-const languages=['en','zh','pt','es'];
-const t=(id,n)=>words[id][languages.indexOf(SiteLanguage.read())].replace('{0}',()=>n);
+const t=(id,n)=>SiteLanguage.phrase(words[id]).replace('{0}',()=>n);
 const params=new URLSearchParams(location.search);
 const original=params.get('target');
 let target=Object.hasOwn(paths,original)?original:'AndromedaGalaxy';
@@ -283,7 +282,7 @@ function caption(){
         if(target==='pair')query.set('pair','1');
         if(reversed)query.set('reverse','1');
         oxygen.href='nebula-flight.html?'+query;
-        oxygen.textContent=['Fly inside E0102','飞入 E0102 遗迹','Voe por E0102','Vuela por E0102'][languages.indexOf(SiteLanguage.read())]+' ↗';
+        oxygen.textContent=SiteLanguage.phrase(['Fly inside E0102','飞入 E0102 遗迹','Voe por E0102','Vuela por E0102'])+' ↗';
     }
     $('credit').textContent=p[3]+' ↗';$('credit').href=source(p);
     $('onward').lastElementChild.textContent=t('continueTo',t(paths[next][reverse?0:1]));

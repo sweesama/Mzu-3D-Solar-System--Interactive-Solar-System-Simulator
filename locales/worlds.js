@@ -722,6 +722,7 @@
 
     function translate(text, lang) {
         if (typeof text !== 'string' || lang === 'en') return text;
+        if (lang === 'vi' || lang === 'fr') return root.SiteLanguage.t(text, lang);
         const pair = pairs[text];
         if (pair) return pair[lang === 'es' ? 1 : 0];
         // Outer-world bundles and any future copy can still use the complete
@@ -750,7 +751,7 @@
     root.WorldLocales = Object.freeze({
         create: (source, world, lang) => clone(source, lang),
         install: (dictionary, discoveryStrings, world) => {
-            for (const lang of ['pt', 'es']) {
+            for (const lang of ['pt', 'es', 'vi', 'fr']) {
                 dictionary[lang] = clone(dictionary.en, lang);
                 discoveryStrings[lang] = clone(discoveryStrings.en || {}, lang);
             }

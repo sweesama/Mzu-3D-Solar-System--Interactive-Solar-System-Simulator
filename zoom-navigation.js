@@ -47,7 +47,7 @@ window.ZoomNavigation=(()=>{
     });
     function update(from,stop,focus){
         const lang=SiteLanguage.read();
-        const [label,title]=labels[lang]||labels.en;
+        const [label,title]=labels[lang]||labels.en.map(s=>SiteLanguage.t(s));
         const a=document.getElementById('zoom-journey');
         const query=new URLSearchParams({view:'zoom',lang,from,focus});
         // Use a framing that fits the selected object between the guide stops.
@@ -60,5 +60,5 @@ window.ZoomNavigation=(()=>{
         a.querySelector('span').textContent=label;
         a.setAttribute('aria-label',title);a.title=title;
     }
-    return Object.freeze({fromZoom,backHref,update,label:()=>labels[SiteLanguage.read()][0]});
+    return Object.freeze({fromZoom,backHref,update,label:()=>labels[SiteLanguage.read()]?.[0]||SiteLanguage.t(labels.en[0])});
 })();

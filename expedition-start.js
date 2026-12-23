@@ -14,10 +14,19 @@
     label.after(options);
     const zh = initialLanguage === 'zh';
     const heading = overlay.querySelector('.eyebrow');
-    const prefix = { en: 'EXPEDITION', zh: '探索', pt: 'EXPEDIÇÃO', es: 'EXPEDICIÓN' };
-    if (heading) heading.textContent = heading.textContent.replace('EXPEDITION', prefix[initialLanguage]);
-    if (initialLanguage === 'pt' || initialLanguage === 'es') {
-        for (const el of overlay.querySelectorAll('[data-i18n],.lang-en')) el.textContent = SiteLanguage.t(el.textContent);
+    const prefix = { en: 'EXPEDITION', zh: '探索', pt: 'EXPEDIÇÃO', es: 'EXPEDICIÓN', vi:'THÁM HIỂM', fr:'EXPÉDITION' };
+    const title = heading?.textContent;
+    function updateOverlay(language) {
+        if (heading) heading.textContent = title.replace('EXPEDITION', prefix[language]);
+        const messages = ['Retry', 'Open 2D sandbox'];
+        options.querySelectorAll('.lang-en').forEach((el,index) => {
+            el.textContent = SiteLanguage.t(messages[index],language);
+        });
+    }
+    updateOverlay(initialLanguage);
+    window.addEventListener('site-language-change', event => updateOverlay(event.detail));
+    if (['pt','es','vi','fr'].includes(initialLanguage)) {
+        for (const el of overlay.querySelectorAll('[data-i18n]')) el.textContent = SiteLanguage.t(el.textContent);
     }
     if (zh) {
         document.documentElement.lang = 'zh-CN';

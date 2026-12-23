@@ -62,7 +62,7 @@
         const lang = root.SiteLanguage?.read() || 'en';
         const notice = doc.createElement('a');
         const strings = {en:'Daily mission complete · Passport',zh:'今日任务完成 · 查看护照',pt:'Missão cumprida · Passaporte',es:'Misión cumplida · Pasaporte'};
-        notice.textContent = '✓  ' + strings[lang] + ' →';
+        notice.textContent = '✓  ' + (strings[lang] || root.SiteLanguage.t(strings.en,lang)) + ' →';
         notice.href = 'passport.html?lang='+lang+'#daily';
         notice.className = 'daily-award';
         notice.setAttribute('aria-live','polite');

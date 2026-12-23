@@ -703,6 +703,7 @@
     root.ArticleLocale = Object.freeze({ t: function (en, cn) {
         var lang = root.SiteLanguage && root.SiteLanguage.read ? root.SiteLanguage.read() : 'en';
         if (lang === 'zh') return cn || en;
+        if (lang === 'vi' || lang === 'fr') return root.SiteLanguage.t(en,lang);
         if (lang === 'pt' || lang === 'es') return dynamicTranslation(en, lang) || en;
         return en;
     }, translate: dynamicTranslation });

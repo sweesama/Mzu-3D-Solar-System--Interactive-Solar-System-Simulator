@@ -104,7 +104,7 @@ body[data-view=galaxy] main>:not(header){display:none!important}
   #mw-dock nav{flex:auto}
   #mw-dock nav button{flex:auto;padding:0 6px}
   .mw-action{flex:auto;gap:4px;padding:0 11px}
-  :lang(en) #mw-dock nav,:lang(pt) #mw-dock nav,:lang(es) #mw-dock nav{flex-basis:100%}
+  :lang(en) #mw-dock nav,:lang(pt) #mw-dock nav,:lang(es) #mw-dock nav,:lang(vi) #mw-dock nav,:lang(fr) #mw-dock nav{flex-basis:100%}
   #milky .heading .mw-tag{font-size:10px;letter-spacing:.035em}
   #mw-bands{width:calc(100% - 2 * var(--edge))}
   #mw-bands button{flex:auto;padding-inline:2px}

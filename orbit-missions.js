@@ -77,7 +77,7 @@
             event:'today.html#events', voyage:'cosmic-journey.html', sandbox:'gravity-sandbox.html', whatif:'what-if.html#'+id};
         const title = titles[progress.task];
         const body = instructions[type==='lab'?id:type];
-        return {title:title[index],body:body[index],
+        return {title:root.SiteLanguage?.phrase?.(title,language) || title[index],body:root.SiteLanguage?.phrase?.(body,language) || body[index],
             href:paths[type],done:progress.done,type,id};
     }
     root.OrbitMissions = Object.freeze({get});

@@ -78,18 +78,23 @@ run(async (browser, baseURL) => {
     assert.equal(await page.inputValue('#event-year'),'2027');
     assert.doesNotMatch(await page.innerText('body'),/eclipse|opposition|solar system|calendar|moon phase|mission|January|February/i);
     assert.match(await page.innerText('#event-list'),/NASA 月食目录/);
-    for (const lang of ['zh','en','es','pt']) {
+    for (const lang of ['zh','en','es','pt','vi','fr']) {
         if(lang!=='zh') await switchLanguage(page,lang);
-        assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.event-card')].every(card=>{
-            const [date,body,links] = [...card.children].map(c=>c.getBoundingClientRect());
-            return body.top>=Math.max(date.bottom,links.bottom)-1 && date.width>100;
-        })),lang+' event date must have room above the description');
+        for (const width of [390,320]) {
+            await page.setViewportSize({width,height:844});
+            assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.event-card')].every(card=>{
+                const [date,body,links] = [...card.children].map(c=>c.getBoundingClientRect());
+                return body.top>=Math.max(date.bottom,links.bottom)-1 && date.width>100 &&
+                    links.left>=date.right && links.right<=innerWidth && card.scrollWidth<=card.clientWidth+1;
+            })),lang+' event date must have room above the description at '+width);
+        }
+        await page.setViewportSize({width:390,height:844});
     }
     await switchLanguage(page,'zh');
     await page.locator('#events').evaluate(el=>el.scrollIntoView());
     await page.screenshot({ path:path.join(__dirname,'..','.playwright-mcp','overnight-calendar.jpg'),quality:89 });
     await page.screenshot({ path: path.join(__dirname, '..', '.playwright-mcp', 'today-mobile.png'), fullPage: true });
     assert.deepEqual(errors, []);
-    console.log('Passed today snapshot, planet tracker, Moon phase, event filters, date navigation and PT/ES/EN mobile switching');
+    console.log('Passed today snapshot, planet tracker, Moon phase, event filters, date navigation and six-language mobile switching');
     await context.close();
 });

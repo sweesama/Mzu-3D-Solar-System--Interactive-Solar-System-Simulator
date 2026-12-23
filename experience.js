@@ -885,7 +885,7 @@ function fillSkyObjectInfo(item) {
     skyFields.hidden = false;
 
     const zh = isZh();
-    const language = ['zh', 'pt', 'es'].includes(window.UI_LANG) ? window.UI_LANG : 'en';
+    const language = ['zh', 'pt', 'es', 'vi', 'fr'].includes(window.UI_LANG) ? window.UI_LANG : 'en';
     const badge = document.getElementById('info-badge');
     const kindLabelsEn = {
         star: 'Deep Space · Star',
@@ -1380,9 +1380,11 @@ async function shareCurrentView() {
     const lang = SiteLanguage.read();
     const localName = window.CURRENT_FOCUS ? SiteLanguage.t(displayName.replace(/^Asteroid (\d+)$/, 'Simulated asteroid $1')) : SiteLanguage.t('Solar System');
     const shareData = {
-        title: lang === 'pt' || lang === 'es' ? localName + ' — ' + SiteLanguage.t('3D Solar System') : isZh() ? `${displayName} — 三维太阳系` : `${displayName} — 3D Solar System`,
+        title: lang === 'pt' || lang === 'es' || SiteLanguage.extended(lang) ? localName + ' — ' + SiteLanguage.t('3D Solar System') : isZh() ? `${displayName} — 三维太阳系` : `${displayName} — 3D Solar System`,
         text: lang === 'pt' ? 'Explore ' + localName + ' no Sistema Solar 3D.' :
             lang === 'es' ? 'Explora ' + localName + ' en el sistema solar 3D.' :
+            lang === 'vi' ? 'Khám phá ' + localName + ' trong Hệ Mặt Trời 3D.' :
+            lang === 'fr' ? 'Explorez le Système solaire en 3D · ' + localName :
             isZh() ? `在三维太阳系中探索${displayName}。` : `Explore ${displayName} in this interactive 3D Solar System visualization.`,
         url: buildCurrentViewUrl().toString()
     };

@@ -13,13 +13,12 @@ const nebulae={
     HorseheadNebula:'observatory',ButterflyNebula:'observatory',
     Westerlund2:'observatory',OmegaCentauri:'observatory'
 };
-const locales=['en','zh','pt','es'];
 const groupTargets=new Set(['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair','m31m33']);
 const incomingParams=new URLSearchParams(location.search);
 const incomingGroupTarget=groupTargets.has(incomingParams.get('groupTarget'))
     ?incomingParams.get('groupTarget'):'';
 const incomingGroupReverse=incomingParams.get('groupReverse')==='1';
-const t=(key,value)=>(words[key]||window.NearbyWords[key])[locales.indexOf(SiteLanguage.read())].replace('{0}',()=>String(value));
+const t=(key,value)=>SiteLanguage.phrase(words[key]||window.NearbyWords[key]).replace('{0}',()=>String(value));
 const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
 const lerp=(a,b,k)=>a+(b-a)*k;
 const ease=t=>t*t*(3-2*t);
@@ -75,7 +74,7 @@ const icon=id=>'<svg><use href="#'+id+'"/></svg>';
 const tool=(id,label,symbol)=>'<button id="mw-'+id+'" class="round glass" data-mw-label="'+label+'">'+icon(symbol)+'</button>';
 const text=key=>'<span data-mw-t="'+key+'"></span>';
 const buttons=(keys,attr)=>keys.map(key=>'<button '+attr+'="'+key+'" data-mw-t="'+key+'"></button>').join('');
-const spotName=spot=>({
+const spotName=spot=>SiteLanguage.phrase(({
     OrionNebula:['Orion Nebula','猎户座大星云','Nebulosa de Órion','Nebulosa de Orión'],
     CrabNebula:['Crab Nebula','蟹状星云','Nebulosa do Caranguejo','Nebulosa del Cangrejo'],
     CosmicCliffs:['Cosmic Cliffs','宇宙悬崖','Penhascos Cósmicos','Acantilados Cósmicos'],
@@ -86,7 +85,7 @@ const spotName=spot=>({
     ButterflyNebula:['Butterfly Nebula','蝴蝶星云','Nebulosa da Borboleta','Nebulosa de la Mariposa'],
     Westerlund2:['Westerlund 2','韦斯特卢德 2 星团','Westerlund 2','Westerlund 2'],
     OmegaCentauri:['Omega Centauri','半人马座 ω 星团','Ômega Centauri','Omega Centauri']
-})[spot.id][locales.indexOf(SiteLanguage.read())];
+})[spot.id]);
 
 // Preserve the full accessible names on phones where the visible labels
 // use Messier numbers to keep all six markers clear of the controls.
@@ -339,7 +338,7 @@ export function createGalaxy(root,address){
         $('mw-title').textContent=t(photo?'centerName':'title');
         $('mw-bands').hidden=!photo;
         const atlas=$('mw-atlas');
-        atlas.textContent=['3D flights','三维飞行','Voos 3D','Vuelos 3D'][locales.indexOf(SiteLanguage.read())]+' ↗';
+        atlas.textContent=SiteLanguage.phrase(['3D flights','三维飞行','Voos 3D','Vuelos 3D'])+' ↗';
         atlas.hidden=stop!=='sun'&&stop!=='overview';
         atlas.href='deep-space.html?'+new URLSearchParams({from:'galaxy',lang:SiteLanguage.read(),stop:active?.id||stop})+
             (active?.id==='OrionNebula'?'#Orion':'');

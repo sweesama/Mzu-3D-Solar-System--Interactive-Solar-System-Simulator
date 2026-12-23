@@ -21,16 +21,19 @@
         { date: '2028-07-22', type: 'eclipse', key: 'Total solar eclipse', detail: 'NASA catalog · total eclipse', source: 'NASA' },
         { date: '2028-12-31', type: 'eclipse', key: 'Total lunar eclipse', detail: 'NASA catalog · total eclipse', source: 'NASA' }
     ];
+    // Four-language rows are intentionally ordered as en / zh / pt / es. The
+    // central language helper uses the English slot as the safe fallback for
+    // Vietnamese and French until their static page bundle supplies a match.
     var PLANET_TRANSLATIONS = {
-        Mercury: ['水星', 'Mercúrio', 'Mercurio'], Venus: ['金星', 'Vênus', 'Venus'], Earth: ['地球', 'Terra', 'Tierra'],
-        Mars: ['火星', 'Marte', 'Marte'], Jupiter: ['木星', 'Júpiter', 'Júpiter'], Saturn: ['土星', 'Saturno', 'Saturno'],
-        Uranus: ['天王星', 'Urano', 'Urano'], Neptune: ['海王星', 'Netuno', 'Neptuno'], Sun: ['太阳', 'Sol', 'Sol'], Moon: ['月球', 'Lua', 'Luna']
+        Mercury: ['Mercury', '水星', 'Mercúrio', 'Mercurio'], Venus: ['Venus', '金星', 'Vênus', 'Venus'], Earth: ['Earth', '地球', 'Terra', 'Tierra'],
+        Mars: ['Mars', '火星', 'Marte', 'Marte'], Jupiter: ['Jupiter', '木星', 'Júpiter', 'Júpiter'], Saturn: ['Saturn', '土星', 'Saturno', 'Saturno'],
+        Uranus: ['Uranus', '天王星', 'Urano', 'Urano'], Neptune: ['Neptune', '海王星', 'Netuno', 'Neptuno'], Sun: ['Sun', '太阳', 'Sol', 'Sol'], Moon: ['Moon', '月球', 'Lua', 'Luna']
     };
     var PHASE_TRANSLATIONS = {
-        'New Moon': ['新月', 'Lua nova', 'Luna nueva'], 'Waxing Crescent': ['蛾眉月', 'Lua crescente', 'Luna creciente'],
-        'First Quarter': ['上弦月', 'Quarto crescente', 'Cuarto creciente'], 'Waxing Gibbous': ['盈凸月', 'Lua gibosa crescente', 'Gibosa creciente'],
-        'Full Moon': ['满月', 'Lua cheia', 'Luna llena'], 'Waning Gibbous': ['亏凸月', 'Lua gibosa minguante', 'Gibosa menguante'],
-        'Last Quarter': ['下弦月', 'Quarto minguante', 'Cuarto menguante'], 'Waning Crescent': ['残月', 'Lua minguante', 'Luna menguante']
+        'New Moon': ['New Moon', '新月', 'Lua nova', 'Luna nueva'], 'Waxing Crescent': ['Waxing Crescent', '蛾眉月', 'Lua crescente', 'Luna creciente'],
+        'First Quarter': ['First Quarter', '上弦月', 'Quarto crescente', 'Cuarto creciente'], 'Waxing Gibbous': ['Waxing Gibbous', '盈凸月', 'Lua gibosa crescente', 'Gibosa crescente'],
+        'Full Moon': ['Full Moon', '满月', 'Lua cheia', 'Luna llena'], 'Waning Gibbous': ['Waning Gibbous', '亏凸月', 'Lua gibosa minguante', 'Gibosa menguante'],
+        'Last Quarter': ['Last Quarter', '下弦月', 'Quarto minguante', 'Cuarto menguante'], 'Waning Crescent': ['Waning Crescent', '残月', 'Lua minguante', 'Luna menguante']
     };
     var missionTimer;
     var language = 'en';
@@ -43,10 +46,15 @@
     var MAX_ISO = '2099-12-31';
     var $ = function (id) { return document.getElementById(id); };
     var T = function (key) { return root.TodayLocale && root.TodayLocale.t ? root.TodayLocale.t(key, language) : key; };
-    function langIndex() { return language === 'zh' ? 0 : language === 'pt' ? 1 : language === 'es' ? 2 : -1; }
-    function planetName(name) { var row = PLANET_TRANSLATIONS[name]; return row && langIndex() >= 0 ? row[langIndex()] : name; }
-    function phaseName(name) { var row = PHASE_TRANSLATIONS[name]; return row && langIndex() >= 0 ? row[langIndex()] : name; }
-    function localeTag() { return language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es' : 'en-GB'; }
+    function phrase(row) {
+        if (!row) return '';
+        if (root.SiteLanguage && typeof root.SiteLanguage.phrase === 'function') return root.SiteLanguage.phrase(row, language);
+        var index = { en: 0, zh: 1, pt: 2, es: 3 }[language];
+        return row[index == null ? 0 : index] || row[0];
+    }
+    function planetName(name) { return phrase(PLANET_TRANSLATIONS[name]) || name; }
+    function phaseName(name) { return phrase(PHASE_TRANSLATIONS[name]) || name; }
+    function localeTag() { return language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'vi' ? 'vi-VN' : language === 'fr' ? 'fr-FR' : language === 'es' ? 'es' : 'en-GB'; }
     function number(value, digits) { return new Intl.NumberFormat(localeTag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value); }
     function dateFromIso(value) { return new Date(value + 'T12:00:00Z'); }
     function isoFromDate(value) { return value.toISOString().slice(0, 10); }
@@ -69,9 +77,9 @@
     function formatMoment(moment) { return new Intl.DateTimeFormat(localeTag(), { timeZone: 'UTC', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(moment) + ' UTC'; }
     function formatKm(km) {
         if (km < 1000000) return number(Math.round(km), 0) + ' ' + (language === 'zh' ? '千米' : 'km');
-        return number(km / 1000000, km > 100000000 ? 1 : 2) + ' ' + (language === 'zh' ? '百万千米' : language === 'es' ? 'millones de km' : language === 'pt' ? 'milhões de km' : 'million km');
+        return number(km / 1000000, km > 100000000 ? 1 : 2) + ' ' + (language === 'zh' ? '百万千米' : language === 'es' ? 'millones de km' : language === 'pt' ? 'milhões de km' : language === 'vi' ? 'triệu km' : language === 'fr' ? (km < 2000000 ? 'million de km' : 'millions de km') : 'million km');
     }
-    function formatAU(km) { return number(km / eph.AU_KM, km / eph.AU_KM < 10 ? 3 : 2) + (language === 'pt' || language === 'es' ? ' UA' : ' AU'); }
+    function formatAU(km) { return number(km / eph.AU_KM, km / eph.AU_KM < 10 ? 3 : 2) + (language === 'pt' || language === 'es' || language === 'fr' ? ' UA' : ' AU'); }
     function formatSignedKms(value) { return number(Math.abs(value), Math.abs(value) >= 10 ? 1 : 2) + ' km/s'; }
     function dayLabel(iso) { return formatDate(iso, { weekday: 'short' }); }
     function eventDate(iso) { return formatDate(iso, { weekday: 'short', month: 'short', day: 'numeric' }); }
@@ -106,13 +114,13 @@
     }
     function allEvents() { if (!oppositionCache) oppositionCache = buildOppositions(); return events.concat(oppositionCache).sort(function (a, b) { return a.date.localeCompare(b.date); }); }
     function updateStatic() {
-        root.document.documentElement.lang = language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language;
+        root.document.documentElement.lang = root.SiteLanguage.tag();
         root.document.querySelectorAll('[data-i18n]').forEach(function (node) { node.textContent = T(node.dataset.i18n); });
         root.document.title = T('Today’s Solar System') + ' | ' + T('3D Solar System');
         $('language-button').title = T('Switch language') || 'Switch language';
         root.document.querySelector('.event-filters').setAttribute('aria-label',T('Event filters'));
-        if ($('date-previous')) $('date-previous').setAttribute('aria-label', language === 'zh' ? '前一天' : language === 'pt' ? 'Dia anterior' : language === 'es' ? 'Día anterior' : 'Previous day');
-        if ($('date-next')) $('date-next').setAttribute('aria-label', language === 'zh' ? '后一天' : language === 'pt' ? 'Próximo dia' : language === 'es' ? 'Día siguiente' : 'Next day');
+        if ($('date-previous')) $('date-previous').setAttribute('aria-label', language === 'zh' ? '前一天' : language === 'pt' ? 'Dia anterior' : language === 'es' ? 'Día anterior' : language === 'vi' ? 'Ngày trước' : language === 'fr' ? 'Jour précédent' : 'Previous day');
+        if ($('date-next')) $('date-next').setAttribute('aria-label', language === 'zh' ? '后一天' : language === 'pt' ? 'Próximo dia' : language === 'es' ? 'Día siguiente' : language === 'vi' ? 'Ngày sau' : language === 'fr' ? 'Jour suivant' : 'Next day');
     }
     function selectedEvent(date) { return allEvents().filter(function (event) { return event.date >= date; })[0] || null; }
     function renderSnapshot(jd, iso) {
@@ -192,7 +200,18 @@
         missionTimer = setTimeout(renderMission, Math.max(100,tomorrow-Date.now()));
     }
     function eventTitle(event) { return event.type === 'opposition' ? planetName(event.object) + (language === 'zh' ? '' : ' ') + T('at opposition') : T(event.key); }
-    function eventDetail(event) { return event.type === 'opposition' ? (language === 'zh' ? 'JPL 近似元素计算 · 距角接近 180°' : language === 'pt' ? 'Calculado com elementos aproximados da JPL · elongação perto de 180°' : language === 'es' ? 'Calculado con elementos aproximados de JPL · elongación cercana a 180°' : event.detail) : (language === 'zh' ? (event.key.includes('solar') ? 'NASA 日食目录' : 'NASA 月食目录') : language === 'pt' ? 'Catálogo da NASA · ' + T(event.key).toLowerCase() : language === 'es' ? 'Catálogo de NASA · ' + T(event.key).toLowerCase() : event.detail); }
+    function eventDetail(event) {
+        if (event.type === 'opposition') {
+            return phrase([event.detail, 'JPL 近似元素计算 · 距角接近 180°',
+                'Calculado com elementos aproximados da JPL · elongação perto de 180°',
+                'Calculado con elementos aproximados de JPL · elongación cercana a 180°',
+                'Tính từ các phần tử quỹ đạo gần đúng của JPL · góc ly giác gần 180°',
+                'Calcul à partir des éléments approchés du JPL · élongation proche de 180°']);
+        }
+        if (language === 'zh') return event.key.includes('solar') ? 'NASA 日食目录' : 'NASA 月食目录';
+        const catalog = {pt:'Catálogo da NASA', es:'Catálogo de NASA', vi:'Danh mục NASA', fr:'Catalogue de la NASA'};
+        return catalog[language] ? catalog[language] + ' · ' + T(event.key).toLocaleLowerCase(language) : event.detail;
+    }
     function renderEvents() {
         var year = $('event-year').value, list = allEvents().filter(function (event) { return event.date.slice(0, 4) === year && (selectedFilter === 'all' || event.type === selectedFilter); });
         $('event-count').textContent = number(list.length, 0) + ' ' + T('events') || '';

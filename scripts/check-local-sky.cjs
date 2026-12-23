@@ -77,6 +77,12 @@ run(async (browser,baseURL)=>{
     await switchLanguage(page,'pt');
     assert.match(await page.textContent('#local-sky-title'),/observa/i);
     assert.match(await page.locator('#local-sky-city option:checked').textContent(),/Sydney/);
+    await switchLanguage(page,'vi');
+    assert.match(await page.textContent('#local-sky-title'),/quan sát/);
+    assert.match(await page.locator('#local-sky-city option:checked').textContent(),/Sydney/);
+    await switchLanguage(page,'fr');
+    assert.match(await page.textContent('#local-sky-title'),/observation/i);
+    assert.equal(await page.locator('#local-sky-results .local-sky-card').count(),5);
     await switchLanguage(page,'es');
     assert.match(await page.textContent('#local-sky-title'),/observación/i);
     assert.ok(await page.locator('#local-sky-results .local-sky-card a').first().getAttribute('href'));

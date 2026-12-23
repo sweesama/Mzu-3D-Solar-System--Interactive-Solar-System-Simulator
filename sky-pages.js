@@ -74,7 +74,9 @@
         return window.SiteLanguage && window.SiteLanguage.read ? window.SiteLanguage.read() : (zh() ? 'zh' : 'en');
     }
 
-    function latin() { return language() === 'pt' || language() === 'es'; }
+    function extended() { return language() === 'vi' || language() === 'fr'; }
+    function localized(vi, fr) { return language() === 'vi' ? vi : fr; }
+    function latin() { return language() === 'pt' || language() === 'es' || extended(); }
 
     function tr(en, cn) {
         if (window.ArticleLocale && window.ArticleLocale.t && latin()) return window.ArticleLocale.t(en, cn);
@@ -94,11 +96,16 @@
     // The ephemeris returns pre-rounded English display strings. Preserve
     // significant trailing zeroes and change only digit separators.
     function localNumbers(value) {
+        if (language() === 'fr') return String(value).replace(/,/g,' ').replace(/\./g,',');
         return latin() ? String(value).replace(/[.,]/g, mark => mark === '.' ? ',' : '.') : value;
     }
 
     function valueOf(value) {
         if ((!zh() && !latin()) || value == null) return value;
+        if (extended()) return localNumbers(value)
+            .replace(/ million miles/g,localized(' triệu dặm',' millions de miles'))
+            .replace(/ million km/g,localized(' triệu km',' millions de km'))
+            .replace(/ AU/g,localized(' AU',' UA')).replace(/ miles/g,localized(' dặm',' miles'));
         if (latin()) {
             return localNumbers(value).replace(/ million miles/g, language() === 'es' ? ' millones de millas' : ' milhões de milhas')
                 .replace(/ million km/g, language() === 'es' ? ' millones de km' : ' milhões de km')
@@ -118,6 +125,9 @@
 
     function errorOf(sky, name) {
         var text = sky.errorPhrase(name);
+        if (extended()) return localNumbers(text)
+            .replace('a few kilometres', localized('vài kilômét','quelques kilomètres'))
+            .replace('about ',localized('khoảng ','environ ')).replace('million km',localized('triệu km','millions de km'));
         if (latin()) return localNumbers(text).replace('a few kilometres', language() === 'es' ? 'unos kilómetros' : 'alguns quilômetros')
             .replace('about ', language() === 'es' ? 'aprox. ' : 'cerca de ').replace('million km', language() === 'es' ? 'millones de km' : 'milhões de km');
         if (!zh()) return text;
@@ -160,6 +170,7 @@
         dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23'
     });
     function latinLocale() {
+        if (extended()) return language();
         return language() === 'es' ? 'es-ES' : 'pt-BR';
     }
     function formatLatinDate(date, seconds, timeZone) {
@@ -187,6 +198,9 @@
     }
 
     function clockLine(sky, date) {
+        if (extended()) return localized('Trình duyệt tính cho thời điểm ','Calcul dans le navigateur pour le ') + formatUtcSeconds(date)
+            + localized('. Giờ trên thiết bị là ','. Votre appareil indique le ') + localClock(sky,date)
+            + localized('. Nếu đồng hồ sai, kết quả cũng lệch tương ứng.','. Toute erreur de l’horloge décale les résultats d’autant.');
         if (latin()) {
             var es = language() === 'es';
             return (es ? 'Actualizado en tu navegador para ' : 'Atualizado no navegador para ') + formatUtcSeconds(date)
@@ -212,6 +226,25 @@
     function skyDetail(info) {
         var hours = localNumbers(info.hours.toFixed(1).replace(/\.0$/, ''));
         var place = 'The hour figure treats the sky as turning 15° per hour and ignores your latitude and the tilt of the ecliptic, so the real clock time depends on where you are.';
+        if (extended()) {
+            const angle = info.sep.toFixed(0) + '°';
+            if (info.sep < GLARE_DEG) return localized(
+                'Chỉ cách Mặt Trời ' + angle + ', trong ngưỡng chói ' + GLARE_DEG + '° của trang. Đây là quy tắc ước tính cho mắt thường, không phải phép tính cấp sao.',
+                'À seulement ' + angle + ' du Soleil, dans la limite d’éblouissement de ' + GLARE_DEG + '° retenue ici. C’est un repère à l’œil nu. La magnitude n’est pas calculée.');
+            const evening = info.sky === 'evening';
+            const guidance = info.sep > 90 ? (evening
+                ? localized('Đã mọc khi Mặt Trời lặn. ', 'Déjà au-dessus de l’horizon au coucher du Soleil. ')
+                : localized('Vẫn trên bầu trời lúc bình minh. ', 'Encore visible à l’aube. ')) : (evening
+                ? localized('Nhìn về phía tây sau hoàng hôn. ', 'Regardez vers l’ouest après le coucher du Soleil. ')
+                : localized('Nhìn về phía đông trước bình minh. ', 'Regardez vers l’est avant le lever du Soleil. '));
+            return guidance + (evening ? localized(
+                'Hành tinh cách Mặt Trời ' + angle + ' về phía đông và lặn sau Mặt Trời khoảng ' + hours + ' giờ.',
+                'À ' + angle + ' à l’est du Soleil, la planète se couche environ ' + hours + ' h après lui.') : localized(
+                'Hành tinh cách Mặt Trời ' + angle + ' về phía tây và mọc trước Mặt Trời khoảng ' + hours + ' giờ.',
+                'À ' + angle + ' à l’ouest du Soleil, la planète se lève environ ' + hours + ' h avant lui.'))
+                + localized(' Ước tính dựa trên tốc độ quay 15° mỗi giờ của bầu trời, bỏ qua vĩ độ và độ nghiêng hoàng đạo. Thời gian thực tế tùy địa điểm.',
+                    ' L’estimation suppose une rotation du ciel de 15° par heure et néglige la latitude et l’inclinaison de l’écliptique. L’heure réelle dépend du lieu.');
+        }
         if (latin()) {
             var es = language() === 'es';
             var suffix = es ? 'La cifra de horas supone que el cielo gira 15° por hora e ignora tu latitud y la inclinación de la eclíptica, por lo que la hora real depende del lugar de observación.' : 'A estimativa de horas considera o céu girando 15° por hora e ignora sua latitude e a inclinação da eclíptica, portanto o horário real depende do local.';
@@ -420,12 +453,12 @@
         var days = Math.floor(age);
         var hours = Math.round((age - days) * 24);
         if (hours === 24) { days += 1; hours = 0; }
-        var ageLabel = zh() ? days + ' 天 ' + hours + ' 小时（新月以来）' : latin() ? (language() === 'es' ? days + ' d ' + hours + ' h desde la luna nueva' : days + ' d ' + hours + ' h desde a lua nova') : days + 'd ' + hours + 'h since new moon';
+        var ageLabel = zh() ? days + ' 天 ' + hours + ' 小时（新月以来）' : extended() ? localized(days + ' ngày ' + hours + ' giờ kể từ trăng mới',days + ' j ' + hours + ' h depuis la nouvelle lune') : latin() ? (language() === 'es' ? days + ' d ' + hours + ' h desde la luna nueva' : days + ' d ' + hours + ' h desde a lua nova') : days + 'd ' + hours + 'h since new moon';
         if (state.elong >= 350) {
             var hoursUntil = Math.round((360 - state.elong) / 12.1908 * 24);
             ageLabel = zh()
                 ? (hoursUntil <= 1 ? '一小时内新月' : '约 ' + hoursUntil + ' 小时后新月')
-                : latin() ? (language() === 'es' ? (hoursUntil <= 1 ? 'Luna nueva en una hora' : 'Luna nueva en unas ' + hoursUntil + ' h') : (hoursUntil <= 1 ? 'Lua nova em uma hora' : 'Lua nova em cerca de ' + hoursUntil + ' h'))
+                : extended() ? (hoursUntil <= 1 ? localized('Trăng mới trong vòng một giờ','Nouvelle lune dans moins d’une heure') : localized('Trăng mới sau khoảng ' + hoursUntil + ' giờ','Nouvelle lune dans environ ' + hoursUntil + ' h')) : latin() ? (language() === 'es' ? (hoursUntil <= 1 ? 'Luna nueva en una hora' : 'Luna nueva en unas ' + hoursUntil + ' h') : (hoursUntil <= 1 ? 'Lua nova em uma hora' : 'Lua nova em cerca de ' + hoursUntil + ' h'))
                 : (hoursUntil <= 1 ? 'New moon within the hour' : 'New moon in about ' + hoursUntil + ' h');
         }
         clock.textContent = clockLine(sky, now);
@@ -435,7 +468,10 @@
             caption.textContent = zh()
                 ? phaseOf(state.name) + '，受光 ' + (state.illum * 100).toFixed(1) + '%。'
                     + (state.waxing ? '盈月：这幅北半球视角图中右侧受光。' : '亏月：这幅北半球视角图中左侧受光。')
-                : latin() ? phaseOf(state.name) + ', ' + localNumbers((state.illum * 100).toFixed(1)) + '% ' + (language() === 'es' ? 'iluminada. ' : 'iluminada. ') + (state.waxing ? (language() === 'es' ? 'Creciente: el lado derecho está iluminado en este dibujo del hemisferio norte.' : 'Crescente: o lado direito está iluminado neste desenho do hemisfério norte.') : (language() === 'es' ? 'Menguante: el lado izquierdo está iluminado en este dibujo del hemisferio norte.' : 'Minguante: o lado esquerdo está iluminado neste desenho do hemisfério norte.'))
+                : extended() ? phaseOf(state.name) + ' · ' + localNumbers((state.illum * 100).toFixed(1)) + localized('% được chiếu sáng. ',' % éclairés. ')
+                    + (state.waxing ? localized('Trăng lớn dần, bên phải sáng khi nhìn từ Bắc bán cầu.', 'Lune croissante, côté droit éclairé dans cette vue de l’hémisphère nord.')
+                        : localized('Trăng khuyết dần, bên trái sáng khi nhìn từ Bắc bán cầu.', 'Lune décroissante, côté gauche éclairé dans cette vue de l’hémisphère nord.'))
+                 : latin() ? phaseOf(state.name) + ', ' + localNumbers((state.illum * 100).toFixed(1)) + '% ' + (language() === 'es' ? 'iluminada. ' : 'iluminada. ') + (state.waxing ? (language() === 'es' ? 'Creciente: el lado derecho está iluminado en este dibujo del hemisferio norte.' : 'Crescente: o lado direito está iluminado neste desenho do hemisfério norte.') : (language() === 'es' ? 'Menguante: el lado izquierdo está iluminado en este dibujo del hemisferio norte.' : 'Minguante: o lado esquerdo está iluminado neste desenho do hemisfério norte.'))
                 : state.name + ', ' + (state.illum * 100).toFixed(1) + '% lit. '
                     + (state.waxing ? 'Waxing: the right side is lit in this northern-hemisphere drawing.' : 'Waning: the left side is lit in this northern-hemisphere drawing.');
         }
@@ -444,7 +480,7 @@
         addFact(facts, tr('Age', '月龄'), ageLabel);
         addFact(facts, tr('Distance', '距离'), valueOf(sky.formatKm(state.distKm, 'Moon', zh())) + ' (' + valueOf(sky.formatAU(state.distKm)) + ')');
         addFact(facts, tr('Light-time', '光行时'), valueOf(sky.formatLight(move.lightSeconds)));
-        addFact(facts, tr('Motion', '运动状态'), (move.approaching ? tr('Approaching', '正在接近') : tr('Receding', '正在远离')) + (zh() ? '，速度 ' : latin() ? (language() === 'es' ? ', velocidad ' : ', velocidade ') : ' at ') + valueOf(sky.formatSpeed(move.kms)));
+        addFact(facts, tr('Motion', '运动状态'), (move.approaching ? tr('Approaching', '正在接近') : tr('Receding', '正在远离')) + (zh() ? '，速度 ' : extended() ? localized(', tốc độ ', ', vitesse ') : latin() ? (language() === 'es' ? ', velocidad ' : ', velocidade ') : ' at ') + valueOf(sky.formatSpeed(move.kms)));
         clear(cal);
         sky.upcomingPhases(jd, 4).forEach(function (event) {
             var row = document.createElement('tr');
@@ -489,7 +525,7 @@
         if (a.name === b.name) {
             readout.textContent = zh()
                 ? nameOf(a.name) + '与自身比较。请选择两颗不同的行星。'
-                : latin() ? (language() === 'es' ? nameOf(a.name) + ' comparado consigo mismo. Elige dos planetas diferentes.' : nameOf(a.name) + ' comparado consigo mesmo. Escolha dois planetas diferentes.')
+                : extended() ? localized('Bạn đã chọn ' + nameOf(a.name) + ' hai lần. Hãy chọn hai hành tinh khác nhau.', nameOf(a.name) + ' a été sélectionnée deux fois. Choisissez deux planètes différentes.') : latin() ? (language() === 'es' ? nameOf(a.name) + ' comparado consigo mismo. Elige dos planetas diferentes.' : nameOf(a.name) + ' comparado consigo mesmo. Escolha dois planetas diferentes.')
                 : a.name + ' compared with itself. Pick two different planets.';
             return;
         }
@@ -498,7 +534,9 @@
         var ratio = bigger.km / smaller.km;
         readout.textContent = zh()
             ? nameOf(bigger.name) + '的宽度是' + nameOf(smaller.name) + '的 ' + ratio.toFixed(2) + ' 倍（赤道直径）。圆形按此比例绘制，不包含光环。'
-            : latin() ? (language() === 'es' ? nameOf(bigger.name) + ' es ' + localNumbers(ratio.toFixed(2)) + ' veces más ancho que ' + nameOf(smaller.name) + ' (diámetro ecuatorial). Los círculos usan esa proporción y no incluyen anillos.' : nameOf(bigger.name) + ' é ' + localNumbers(ratio.toFixed(2)) + ' vezes mais largo que ' + nameOf(smaller.name) + ' (diâmetro equatorial). Os círculos usam essa proporção e não incluem anéis.')
+            : extended() ? localized('Đường kính xích đạo của ' + nameOf(bigger.name) + ' gấp ' + localNumbers(ratio.toFixed(2)) + ' lần đường kính của ' + nameOf(smaller.name) + '. Các hình tròn dùng tỉ lệ này và bỏ qua vành đai.',
+                'Rapport des diamètres équatoriaux (' + nameOf(bigger.name) + ' / ' + nameOf(smaller.name) + ') = ' + localNumbers(ratio.toFixed(2)) + '. Les disques respectent ce rapport, sans les anneaux.')
+             : latin() ? (language() === 'es' ? nameOf(bigger.name) + ' es ' + localNumbers(ratio.toFixed(2)) + ' veces más ancho que ' + nameOf(smaller.name) + ' (diámetro ecuatorial). Los círculos usan esa proporción y no incluyen anillos.' : nameOf(bigger.name) + ' é ' + localNumbers(ratio.toFixed(2)) + ' vezes mais largo que ' + nameOf(smaller.name) + ' (diâmetro equatorial). Os círculos usam essa proporção e não incluem anéis.')
             : bigger.name + ' is ' + ratio.toFixed(2) + '× wider than ' + smaller.name
                 + ' (equatorial diameter). The circles use that ratio and leave out rings.';
     }
@@ -536,7 +574,7 @@
 
     function formatUtcSeconds(date) {
         if (zh()) return date.toISOString().slice(0,19).replace('T', ' ') + ' UTC';
-        var text = new Intl.DateTimeFormat(language() === 'es' ? 'es-ES' : language() === 'pt' ? 'pt-BR' : 'en-GB', {
+        var text = new Intl.DateTimeFormat(language() === 'es' ? 'es-ES' : language() === 'pt' ? 'pt-BR' : extended() ? language() : 'en-GB', {
             timeZone: 'UTC',
             year: 'numeric',
             month: 'short',
@@ -575,7 +613,7 @@
         }
         clock.textContent = zh()
             ? '浏览器已更新至 ' + formatUtcSeconds(now) + '。设备本地时间为 ' + localZh.format(now) + '。如果设备时钟不准，数据也会按相同幅度偏移。'
-            : latin() ? (language() === 'es' ? 'Actualizado en tu navegador para ' + formatUtcSeconds(now) + '. Tu dispositivo indica ' + localClock(sky, now) + '. Si ese reloj está equivocado, estas cifras tienen el mismo error.' : 'Atualizado no navegador para ' + formatUtcSeconds(now) + '. Seu dispositivo marca ' + localClock(sky, now) + '. Se esse relógio estiver errado, estes valores terão o mesmo erro.')
+            : extended() ? clockLine(sky,now) : latin() ? (language() === 'es' ? 'Actualizado en tu navegador para ' + formatUtcSeconds(now) + '. Tu dispositivo indica ' + localClock(sky, now) + '. Si ese reloj está equivocado, estas cifras tienen el mismo error.' : 'Atualizado no navegador para ' + formatUtcSeconds(now) + '. Seu dispositivo marca ' + localClock(sky, now) + '. Se esse relógio estiver errado, estes valores terão o mesmo erro.')
             : 'Updated in your browser for ' + formatUtcSeconds(now)
                 + '. Your device reads ' + sky.formatLocal(now)
                 + '. If that clock is wrong, these figures are wrong by the same amount.';
@@ -589,7 +627,7 @@
         clear(slot);
         slot.appendChild(document.createTextNode(zh()
             ? '同一浏览器模型在 ' + utc(sky,now) + ' 的结果：'
-            : latin() ? (language() === 'es' ? 'Resultado del mismo modelo del navegador a las ' : 'Resultado do mesmo modelo no navegador às ') + utc(sky,now) + ': '
+            : extended() ? localized('Kết quả từ cùng mô hình lúc ', 'Résultat du même modèle dans le navigateur le ') + utc(sky,now) + ' · ' : latin() ? (language() === 'es' ? 'Resultado del mismo modelo del navegador a las ' : 'Resultado do mesmo modelo no navegador às ') + utc(sky,now) + ': '
             : 'From the same in-browser model, at ' + sky.formatUtc(now) + ': '));
         ['Jupiter', 'Saturn', 'Uranus', 'Neptune'].forEach(function (name, index) {
             if (index) slot.appendChild(document.createTextNode('; '));

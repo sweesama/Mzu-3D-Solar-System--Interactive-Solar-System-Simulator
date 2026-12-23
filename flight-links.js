@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const order=['Hyades','Pleiades','Orion','Rosette','Homunculus','G292','E0102'];
 const names={"Hyades":["Hyades","毕星团","Híades","Híades"],"Pleiades":["Pleiades","昴星团","Plêiades","Pléyades"],"Orion":["Orion molecular clouds","猎户座分子云","Nuvens moleculares de Órion","Nubes moleculares de Orión"],"Rosette":["Rosette molecular cloud","玫瑰分子云","Nuvem molecular da Roseta","Nube molecular de la Roseta"],"Homunculus":["Homunculus Nebula","小人星云","Nebulosa do Homúnculo","Nebulosa del Homúnculo"],"G292":["G292","G292","G292","G292"],"E0102":["E0102","E0102","E0102","E0102"]};
 const lang=()=>SiteLanguage.read();
-const local=words=>words[['en','zh','pt','es'].indexOf(lang())]||words[0];
+const local=words=>SiteLanguage.phrase(words,lang());
 const params=new URLSearchParams(location.search);
 const origin=params.get('from');
 const source=['atlas','gallery','group','galaxy','next'].includes(origin)?origin:'direct';

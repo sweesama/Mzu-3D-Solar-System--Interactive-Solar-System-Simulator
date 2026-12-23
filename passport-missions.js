@@ -16,7 +16,7 @@
     }
     function render(language, archive) {
         const index = {en:0, zh:1, pt:2, es:3}[language];
-        const t = (...words) => words[index];
+        const t = (...words) => root.SiteLanguage.phrase(words, language);
         const data = progress.snapshot();
         const mission = root.OrbitMissions.get(language, data);
         const has = key => Number(data.activities.includes(key));
@@ -80,7 +80,7 @@
         try { root.localStorage.setItem(BADGE_BASELINE_KEY, JSON.stringify([...earnedBadgeIds])); } catch { /* optional */ }
         const unlocked = medals.filter(([, ,value,goal])=>value>=goal).length;
         const label = t('Badges','徽章','Insígnias','Insignias')+' · '+unlocked+' / '+medals.length;
-        const date = (day,options) => new Intl.DateTimeFormat(['en','zh-CN','pt-BR','es'][index],
+        const date = (day,options) => new Intl.DateTimeFormat(['en','zh-CN','pt-BR','es'][index] || language,
             {...options,timeZone:'UTC'}).format(new Date(day * 86400000));
         daily.replaceChildren();
         const content = element(daily,'div');

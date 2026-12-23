@@ -112,4 +112,4 @@ const words={
         'Elige una parada o arrastra la barra. Mantén las flechas para volar o usa WASD y Q/E para moverte y las teclas de dirección para mirar. El punto indica tu posición en la vista superior.'
     ]
 };
-export const translate=(key,lang)=>words[key][['en','zh','pt','es'].indexOf(lang)];
+export const translate=(key,lang)=>SiteLanguage.phrase(words[key],lang);

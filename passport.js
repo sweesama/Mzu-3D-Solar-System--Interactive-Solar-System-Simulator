@@ -159,11 +159,11 @@
 
     const $ = id => document.getElementById(id);
     const worldName = expedition => language === 'zh' ? expedition.zh
-        : language === 'pt' ? expedition.pt : language === 'es' ? expedition.es : expedition.en;
+        : language === 'pt' ? expedition.pt : language === 'es' ? expedition.es : root.SiteLanguage.t(expedition.en,language);
     const tagline = expedition => language === 'zh' ? expedition.taglineZh
-        : language === 'pt' ? expedition.taglinePt : language === 'es' ? expedition.taglineEs : expedition.taglineEn;
+        : language === 'pt' ? expedition.taglinePt : language === 'es' ? expedition.taglineEs : root.SiteLanguage.t(expedition.taglineEn,language);
     const format = (value, variables = {}) => {
-        let result = (copy[language] && copy[language][value]) || copy.en[value] || value;
+        let result = (copy[language] && copy[language][value]) || root.SiteLanguage.t(copy.en[value] || value,language);
         Object.keys(variables).forEach(key => { result = result.replaceAll(`{${key}}`, String(variables[key])); });
         return result;
     };
@@ -242,7 +242,7 @@
             const top = makeElement('div', 'card-top');
             top.append(makeElement('span', 'planet-badge', expedition.icon));
             const heading = makeElement('div');
-            heading.append(makeElement('p', 'expedition-index', language === 'zh' ? '探索 00' + (index + 1) : language === 'pt' ? 'EXPEDIÇÃO 00' + (index + 1) : language === 'es' ? 'EXPEDICIÓN 00' + (index + 1) : 'EXPEDITION 00' + (index + 1)));
+            heading.append(makeElement('p', 'expedition-index', language === 'zh' ? '探索 00' + (index + 1) : language === 'pt' ? 'EXPEDIÇÃO 00' + (index + 1) : language === 'es' ? 'EXPEDICIÓN 00' + (index + 1) : root.SiteLanguage.t('EXPEDITION',language) + ' 00' + (index + 1)));
             const title = makeElement('h3', null, worldName(expedition));
             title.id = `expedition-title-${expedition.slug}`;
             heading.append(title);
@@ -369,7 +369,7 @@
         const zh = language === 'zh';
         context.fillStyle = '#ffffffe6';
         context.font = '600 23px ui-monospace, Consolas, monospace';
-        context.fillText(zh ? 'MZU   /   太空探索护照' : language === 'pt' ? 'MZU   /   PASSAPORTE ESPACIAL' : language === 'es' ? 'MZU   /   PASAPORTE ESPACIAL' : 'MZU   /   SPACE PASSPORT', 68, 87);
+        context.fillText(zh ? 'MZU   /   太空探索护照' : language === 'pt' ? 'MZU   /   PASSAPORTE ESPACIAL' : language === 'es' ? 'MZU   /   PASAPORTE ESPACIAL' : 'MZU   /   ' + root.SiteLanguage.t('SPACE PASSPORT', language), 68, 87);
         context.strokeStyle = highlight + '80';
         context.lineWidth = 1;
         context.beginPath();
@@ -382,7 +382,7 @@
         context.font = '600 23px ui-monospace, Consolas, monospace';
         context.fillStyle = '#ffffffdf';
         const ordinal = String(expeditions.indexOf(expedition)+1).padStart(2,'0');
-        context.fillText((zh ? '探索手记   /   ' + worldName(expedition).toUpperCase() : language === 'pt' ? 'NOTAS DE CAMPO' : language === 'es' ? 'NOTAS DE CAMPO' : 'FIELD NOTES') + '    № ' + ordinal,70,369);
+        context.fillText((zh ? '探索手记   /   ' + worldName(expedition).toUpperCase() : language === 'pt' ? 'NOTAS DE CAMPO' : language === 'es' ? 'NOTAS DE CAMPO' : root.SiteLanguage.t('FIELD NOTES',language)) + '    № ' + ordinal,70,369);
 
         context.save();
         context.translate(70,478);
@@ -405,7 +405,7 @@
         context.font = '500 23px ui-monospace, Consolas, monospace';
         context.fillStyle = '#ffffffde';
         context.fillText(format('postcardDiscoveries', { count }).toUpperCase(), 236, 683);
-        const date = new Intl.DateTimeFormat(zh ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : 'en-US', { year:'numeric', month:'short', day:'numeric' }).format(new Date());
+        const date = new Intl.DateTimeFormat(zh ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : root.SiteLanguage.tag(), { year:'numeric', month:'short', day:'numeric' }).format(new Date());
         context.textAlign = 'right';
         context.fillText(format('postcardDate', { date }).toUpperCase(),1132,683);
         context.textAlign = 'left';
@@ -493,7 +493,7 @@
         } catch (error) { setText('postcard-note', format('copyFailed')); }
     }
     function render(nextLanguage) {
-        language = ['en', 'zh', 'pt', 'es'].includes(nextLanguage) ? nextLanguage : 'en';
+        language = ['en', 'zh', 'pt', 'es', 'vi', 'fr'].includes(nextLanguage) ? nextLanguage : 'en';
         document.title = format('title');
         refresh();
         track('passport_language_view', { lang: language });

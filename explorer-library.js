@@ -47,8 +47,7 @@
     const ids=Object.freeze(Object.keys(catalogue));
     const key='mzu-favorites-v1', recentKey='mzu-recent-v1';
     const local=new Map();
-    const lang=()=>({en:0,zh:1,pt:2,es:3})[root.SiteLanguage?.read()] || 0;
-    const text=id=>(copy[id] || catalogue[id])[lang()];
+    const text=id=>root.SiteLanguage.phrase(copy[id] || catalogue[id]);
     const $=id=>document.getElementById(id);
     const known=id=>typeof id==='string' && Object.hasOwn(catalogue,id);
     let current;

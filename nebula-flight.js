@@ -1,6 +1,6 @@
 import {createRenderer,loadVolume} from './flight-volume.js?v=2026122219';
 import {pathFor,poseAt,axes,locator,extinction,orbit} from './cloud-path.js?v=2026122219';
-import {translate} from './flight-words.js?v=2026122219';
+import {translate} from './flight-words.js?v=2026122321';
 
 const $=id=>document.getElementById(id);
 const space=$('space'),rail=$('progress'),play=$('play'),dialog=$('reference');

@@ -75,7 +75,6 @@
         events: ["个事件", "eventos", "eventos"],
         "Switch language": ["切换语言", "Mudar idioma", "Cambiar idioma"]
     };
-    var langIndex = function (lang) { return lang === 'zh' ? 0 : lang === 'pt' ? 1 : lang === 'es' ? 2 : -1; };
     var english = {
         todayLead: "Set a date and see the approximate geometry of the Solar System, the Moon’s phase, and the next sky events. Everything is calculated in your browser.",
         missionCopy: "A new activity appears at local midnight. Your passport tracks your progress on this device.",
@@ -89,12 +88,22 @@
         "from the Sun": "from the Sun"
     };
     Object.keys(STRINGS).forEach(function (key) { if (!english[key]) english[key] = key; });
+    function fourLanguageRow(key) {
+        var row = STRINGS[key] || [];
+        return [english[key] || key, row[0], row[1], row[2]];
+    }
+    function phrase(key, lang) {
+        var row = fourLanguageRow(key);
+        if (root.SiteLanguage && typeof root.SiteLanguage.phrase === 'function') {
+            return root.SiteLanguage.phrase(row, lang || (root.SiteLanguage.read ? root.SiteLanguage.read() : 'en'));
+        }
+        var index = { en: 0, zh: 1, pt: 2, es: 3 }[lang || 'en'];
+        return row[index == null ? 0 : index] || row[0];
+    }
     root.TodayLocale = {
         strings: STRINGS,
         t: function (key, lang) {
-            var row = STRINGS[key];
-            var index = langIndex(lang || (root.SiteLanguage && root.SiteLanguage.read ? root.SiteLanguage.read() : 'en'));
-            return row && index >= 0 ? row[index] : (english[key] || key);
+            return phrase(key, lang);
         }
     };
     if (root.SiteLanguage && root.SiteLanguage.register) {

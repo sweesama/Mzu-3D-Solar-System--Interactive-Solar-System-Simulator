@@ -17,7 +17,7 @@ const excluded = new Set([
     '/mercury-expedition.html', '/jupiter-expedition.html',
     '/saturn-expedition.html', '/uranus-expedition.html', '/neptune-expedition.html'
 ]);
-const auxiliary = paths.filter(path => !/^\/(es|pt-br|zh-cn)\//.test(path) && !excluded.has(path));
+const auxiliary = paths.filter(path => !/^\/(es|pt-br|zh-cn|vi|fr)\//.test(path) && !excluded.has(path));
 assert.equal(auxiliary.length, 18, 'sitemap auxiliary-page count changed');
 
 const dynamicIds = [

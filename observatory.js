@@ -27,7 +27,7 @@ const words={
         'Cada imagem tem campo e orientação próprios. As cores representam os filtros usados e podem incluir luz invisível aos olhos.',
         'Cada imagen tiene su propio campo y orientación. Los colores representan los filtros usados y pueden incluir luz invisible al ojo.']
 };
-const text=value=>value[['en','zh','pt','es'].indexOf(SiteLanguage.read())]||value[0];
+const text=value=>SiteLanguage.phrase(value);
 const t=key=>text(words[key]);
 const tag=(kind,value='')=>{const node=document.createElement(kind);node.textContent=value;return node};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));

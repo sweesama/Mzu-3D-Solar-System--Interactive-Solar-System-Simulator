@@ -68,7 +68,7 @@ canvas[tabindex="0"]:focus-visible { outline:2px solid #ffd579; outline-offset:-
 }
 @media(max-width:374px){
     .collapsed-bar #sandbox-quick svg,
-    html:is([lang^="pt"],[lang^="es"]) .collapsed-bar:has(#sandbox-quick) #starmap-toggle svg {display:none}
+    html:is([lang^="pt"],[lang^="es"],[lang^="vi"],[lang^="fr"]) .collapsed-bar:has(#sandbox-quick) #starmap-toggle svg {display:none}
     .collapsed-bar:has(#sandbox-quick) {left:6px;right:6px}
     .collapsed-bar:has(#sandbox-quick) .deep-shortcuts {margin-inline-end:-4px}
     .collapsed-bar:has(#sandbox-quick) #starmap-toggle {gap:3px}

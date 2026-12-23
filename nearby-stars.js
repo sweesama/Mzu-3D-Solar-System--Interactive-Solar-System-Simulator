@@ -5,9 +5,8 @@
 const $=id=>document.getElementById(id);
 const body=document.body;
 const params=new URLSearchParams(location.search);
-const languages=['en','zh','pt','es'];
 const lang=()=>SiteLanguage.read();
-const t=(key,value)=>window.NearbyWords[key][languages.indexOf(lang())].replace('{0}',()=>String(value));
+const t=(key,value)=>SiteLanguage.phrase(window.NearbyWords[key]).replace('{0}',()=>String(value));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const cap=(x,a,b)=>Math.min(b,Math.max(a,x));
 const ease=t=>t*t*(3-2*t);
@@ -50,10 +49,10 @@ const stars=[sun,...NearbyCatalog.stars.filter(s=>s!==merged&&s.ly<=ranges.at(-1
         spectral:'G2V + K1V',aliases:[...s.aliases,s.en,s.zh,merged.en,merged.zh,merged.id,merged.skyId,...merged.aliases]};
 })].sort((a,b)=>a.ly-b.ly);
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f\s'’._\-\/]/g,'').toLowerCase();
-const name=s=>s[lang()]||s.en;
+const name=s=>s[lang()]||SiteLanguage.t(s.en);
 const markers=stars.map(s=>({
     ...s,p:position(s.ra,s.dec,s.ly),tint:color(s),bright:s.mag<3||s.ly<6,
-    index:[s.id,s.skyId,s.en,s.zh,s.pt,s.es,...(s.aliases||[]),...(s.hip?['HIP '+s.hip]:[])].filter(Boolean).map(norm)
+    index:[s.id,s.skyId,s.en,s.zh,s.pt,s.es,SiteLanguage.t(s.en,"vi"),SiteLanguage.t(s.en,"fr"),...(s.aliases||[]),...(s.hip?['HIP '+s.hip]:[])].filter(Boolean).map(norm)
 }));
 const solar=markers[0];
 const initial=markers.find(s=>s.id==='ProximaCentauri')||markers[1];
@@ -394,7 +393,7 @@ async function changeScale(large,push=false){
     $('mw-loading').hidden=!!galaxy;
     scaleLabels();
     try{
-        loading??=import('./galaxy-view.js?v=2026122220');
+        loading??=import('./galaxy-view.js?v=2026122321');
         const api=await loading;
         if(ticket!==scaleRequest)return;
         galaxy??=api.createGalaxy($('milky'),(stop,band,compare)=>{

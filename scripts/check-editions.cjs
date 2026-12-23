@@ -6,7 +6,7 @@ const fs = require('node:fs');
 
 run(async (browser,baseURL)=>{
     const errors=[];
-    // Test all 30 initial documents without starting renderers. A crawler and
+    // Test all 50 initial documents without starting renderers. A crawler and
     // an English-speaking browser should see the linked page in the same language.
     const ctx=await browser.newContext({baseURL,javaScriptEnabled:false,locale:'en-US'});
     const view=await ctx.newPage();
@@ -21,7 +21,7 @@ run(async (browser,baseURL)=>{
             assert.equal(rsp.status(),200);
             assert.equal(await view.getAttribute('html','lang'),tag);
             assert.equal(await view.getAttribute('link[rel=canonical]','href'),'https://www.3dsolarsystem.net'+path);
-            assert.equal(await view.locator('link[hreflang]').count(),5);
+            assert.equal(await view.locator('link[hreflang]').count(),editions.length+2);
             const heading=await view.textContent('h1');
             assert.ok(heading && heading!==await view.getAttribute('h1','data-en'),file);
             assert.ok(!html.includes('undefined'),file);
@@ -34,7 +34,7 @@ run(async (browser,baseURL)=>{
         }
     }
     await ctx.close();
-    console.log('Passed 30 static editions, canonical URLs, alternates and FAQ content');
+    console.log('Passed 50 static editions, canonical URLs, alternates and FAQ content');
     const app=await browser.newContext({baseURL,locale:'en-US',viewport:{width:375,height:812},hasTouch:true,isMobile:true});
     const p=await app.newPage();
     p.setDefaultTimeout(90000);
@@ -66,7 +66,7 @@ run(async (browser,baseURL)=>{
     // A language URL wins over the saved preference, which is unchanged until a manual choice.
     await goto('/pt-br/earth.html?quality=low');
     assert.equal(await p.getAttribute('html','lang'),'pt-BR');
-    assert.equal(await p.evaluate(()=>localStorage.getItem('mzu-solar-lang')),'es');
+    assert.equal(await p.evaluate(()=>localStorage.getItem('mzu-solar-lang')),editions.at(-1).lang);
     assert.equal(await p.evaluate(()=>window.CURRENT_FOCUS),'Earth');
     await switchLanguage(p,'en');
     assert.equal(await p.textContent('h1'),'Explore Earth in 3D');

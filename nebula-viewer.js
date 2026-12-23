@@ -66,8 +66,8 @@ if(fromGalaxy){
     words.home=['Deep space','深空探索','Galeria','Galería'];
     $('home').href=returnHref(SiteLanguage.read());
 }
-let locale = 0, stop = 'overview', photo = false, photoRequested = false;
-const t = key => words[key][locale];
+let stop = 'overview', photo = false, photoRequested = false;
+const t = key => SiteLanguage.phrase(words[key]);
 function renderLabels() {
     const flight = body.dataset.flight;
     const focus = flight === 'idle' ? stop : 'fly';
@@ -80,7 +80,6 @@ function renderLabels() {
     document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===stop && flight==='idle')));
 }
 SiteLanguage.bind('lang-toggle',lang=>{
-    locale = ['en','zh','pt','es'].indexOf(lang);
     if(fromGalaxy||fromGallery)$('home').href=returnHref(lang);
     // Avoid exposing the fallback destination while the 3D libraries are loading.
     $('home').hidden=false;

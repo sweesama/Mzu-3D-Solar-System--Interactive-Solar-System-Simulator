@@ -188,11 +188,11 @@
         }
     };
     var lang='en', $=function(id){return root.document.getElementById(id);};
-    var locale=function(){return lang==='zh'?'zh-CN':lang==='pt'?'pt-BR':lang==='es'?'es-ES':'en-GB';};
-    var tr=function(key){return (copy[lang]||copy.en)[key]||copy.en[key]||key;};
+    var locale=function(){return lang==='zh'?'zh-CN':lang==='pt'?'pt-BR':lang==='es'?'es-ES':lang==='en'?'en-GB':lang;};
+    var tr=function(key){return copy[lang]?.[key]||root.SiteLanguage.t(copy.en[key],lang)||key;};
     const sky=root.SkyHorizon;
     let useToday=true;
-    const index=()=>({en:0,zh:1,pt:2,es:3})[lang];
+    const local=names=>root.SiteLanguage.phrase(names,lang);
     const selectedCity=()=>cities.find(c=>c.id===$('local-sky-city').value);
     function timeLabel(instant,city) {
         const date=new Date(instant);
@@ -213,7 +213,7 @@
             [tr('az'),best?dir+' · '+az+'°':'—']
         ];
         // Only fixed catalogue strings and calculated numbers are rendered here.
-        card.innerHTML='<header><h3>'+planetNames[name][index()]+'</h3><span class="local-sky-orb" style="--planet-color:'+colors[name]+'" aria-hidden="true"></span></header>'+
+        card.innerHTML='<header><h3>'+local(planetNames[name])+'</h3><span class="local-sky-orb" style="--planet-color:'+colors[name]+'" aria-hidden="true"></span></header>'+
             '<p class="local-sky-status">'+tr(status)+'</p><dl>'+
             readout.map(([title,value])=>'<dt>'+title+'</dt><dd>'+value+'</dd>').join('')+
             '</dl><a href="/?focus='+name+'">'+tr('open')+' ↗</a>';
@@ -228,7 +228,7 @@
         const plan=sky.plan(date.value,city);
         if(!plan) {note.textContent=tr('invalidDate');return;}
         const {samples,rows}=plan;
-        const label=city.name[index()]+' · '+city.tz;
+        const label=local(city.name)+' · '+city.tz;
         if(!samples.length) {note.textContent=label+' · '+tr('noWindow');return;}
         const periods=[];
         let start=samples[0];
@@ -244,9 +244,9 @@
     const fold=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
     function refillCities(query,keep) {
         const select=$('local-sky-city'),previous=keep||select.value,filter=fold(query);
-        const options=cities.filter(c=>!filter||c.name.some(n=>fold(n).includes(filter)));
-        options.sort((a,b)=>a.name[index()].localeCompare(b.name[index()],locale()));
-        select.replaceChildren(...options.map(c=>new Option(c.name[index()],c.id)));
+        const options=cities.filter(c=>!filter||[...c.name, local(c.name)].some(n=>fold(n).includes(filter)));
+        options.sort((a,b)=>local(a.name).localeCompare(local(b.name),locale()));
+        select.replaceChildren(...options.map(c=>new Option(local(c.name),c.id)));
         if(options.some(c=>c.id===previous)) select.value=previous;
         select.disabled=!options.length;
         render();
@@ -270,14 +270,14 @@
     }
     function labels(keep){
         lang=(root.SiteLanguage?.read()||document.documentElement.lang||'en').toLowerCase().split('-')[0];
-        if(!copy[lang]) lang='en';
+        if(!copy[lang] && !root.SiteLanguage.extended(lang)) lang='en';
         document.querySelectorAll('[data-sky-key]').forEach(n=>n.textContent=tr(n.dataset.skyKey));
         document.querySelector('.local-sky-controls').setAttribute('aria-label',tr('title'));
         $('local-sky-city').setAttribute('aria-label',tr('cityLabel'));
         $('local-sky-city-search').setAttribute('aria-label',tr('citySearch'));
         $('local-sky-city-search').placeholder=tr('citySearch');
         $('local-sky-date').setAttribute('aria-label',tr('dateLabel'));
-        $('local-sky-tz').placeholder=['e.g. Asia/Shanghai','例如 Asia/Shanghai','Ex. Asia/Shanghai','P. ej. Asia/Shanghai'][index()];
+        $('local-sky-tz').placeholder=local(['e.g. Asia/Shanghai','例如 Asia/Shanghai','Ex. Asia/Shanghai','P. ej. Asia/Shanghai']);
         $('local-sky-custom-name').placeholder=tr('customName');
         $('local-sky-custom-error').textContent=tr('customError');
         refillCities($('local-sky-city-search').value,keep);

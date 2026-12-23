@@ -20,7 +20,10 @@ async function inspect(browser, path) {
         page.on('pageerror', e=>errors.push(e.message));
         page.setDefaultTimeout(90000);
         await page.goto(path,{waitUntil:'domcontentloaded'});
-        const explorer=path.startsWith('/?');
+        const explorer=await page.locator('#loading-screen').count();
+        const current = new URL(path,baseURL);
+        const expected = current.searchParams.get('lang') || current.pathname.match(/^\/(vi|fr|es)\//)?.[1] || 'pt-BR';
+        const next = expected === 'vi' ? 'fr' : expected === 'fr' ? 'vi' : 'es';
         if (explorer) await page.waitForSelector('#loading-screen[hidden],#loading-screen.failed',{state:'attached'});
         const stats=await page.evaluate(()=>{
             const assets=performance.getEntriesByType('resource');
@@ -38,10 +41,11 @@ async function inspect(browser, path) {
         console.log(path,Date.now()-started,JSON.stringify(stats),errors);
         assert.deepEqual(errors,[]);
         assert.ok(!stats.failed && !stats.overflow);
-        assert.equal(stats.lang,'pt-BR');
+        assert.equal(stats.lang,expected);
+        assert.equal(await page.locator('#site-language-panel [data-language]').count(),6);
         await page.locator('button[aria-controls="site-language-panel"]').click();
-        await page.locator('#site-language-panel [data-language="es"]').click();
-        assert.equal(await page.getAttribute('html','lang'),'es');
+        await page.locator('#site-language-panel [data-language="'+next+'"]').click();
+        assert.equal(await page.getAttribute('html','lang'),next);
         assert.deepEqual(errors,[]);
     } finally { await ctx.close(); }
 }

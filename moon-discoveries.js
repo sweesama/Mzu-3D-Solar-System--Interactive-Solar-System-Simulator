@@ -30,6 +30,7 @@
         if (!strings && root.WorldLocales) {
             copy.pt = root.WorldLocales.create(copy.en, 'moon', 'pt');
             copy.es = root.WorldLocales.create(copy.en, 'moon', 'es');
+            for (const code of ['vi','fr']) copy[code] = root.WorldLocales.create(copy.en, 'moon', code);
         }
         let language = initialLanguage, found = [], persistent = true;
         try { found = model.parseProgress(localStorage.getItem(model.STORAGE_KEY)); } catch (error) { persistent = false; }
@@ -137,6 +138,8 @@
                 zh: ['↑ 上升 ', '↓ 下降 ', ' 米至目标高度'],
                 en: ['↑ Rise ', '↓ Descend ', ' m to target level'],
                 pt: ['↑ Suba ', '↓ Desça ', ' m até a altura do alvo'],
+                vi: ['↑ Lên ', '↓ Xuống ', ' m để đến độ cao mục tiêu'],
+                fr: ['↑ Monter de ', '↓ Descendre de ', ' m pour atteindre la cible'],
                 es: ['↑ Sube ', '↓ Baja ', ' m hasta la altura del objetivo']
             }[language];
             const layerHint = adjust[altitude > 0 ? 0 : 1] + meters + adjust[2];

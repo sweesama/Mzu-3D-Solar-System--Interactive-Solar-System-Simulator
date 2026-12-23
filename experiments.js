@@ -61,10 +61,10 @@
     };
     const name = id => language === 'zh' ? bodies[id][3]
         : language === 'pt' ? zhName[id] || id
-        : language === 'es' ? esName[id] || id : id;
+        : language === 'es' ? esName[id] || id : tr(id,id);
     const values = Object.keys(bodies);
     const fixed = (value, n = 2) => Number(value.toFixed(n)).toString();
-    const ratio = value => Number(value.toPrecision(4)).toLocaleString(language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : 'en-US', { maximumSignificantDigits: 4 }) + '×';
+    const ratio = value => Number(value.toPrecision(4)).toLocaleString(language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : SiteLanguage.tag(), { maximumSignificantDigits: 4 }) + '×';
     function clock(seconds) {
         const s = Math.round(seconds);
         return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':');
@@ -272,7 +272,7 @@
             label(language === 'zh' ? fixed(target.km/1e8,3)+' 亿千米'
                 : language === 'pt' ? fixed(target.km/1e6,1)+' milhões de km'
                 : language === 'es' ? fixed(target.km/1e6,1)+' millones de km'
-                : fixed(target.km/1e6,1)+' million km',320,222,blue);
+                : fixed(target.km/1e6,1)+tr(' million km',''),320,222,blue);
     }
 
     function drawMass() {
@@ -378,7 +378,7 @@
                 const r = bodies[id][0];
                 body(id,x,136,r*scale);
                 label(name(id),x,277,i ? blue : gold);
-                const locale = language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : 'en-US';
+                const locale = language === 'zh' ? 'zh-CN' : language === 'pt' ? 'pt-BR' : language === 'es' ? 'es-ES' : SiteLanguage.tag();
                 label(r.toLocaleString(locale)+' km',x,304,white,'center',18);
             });
         }
@@ -448,7 +448,7 @@
             ? '太空科学实验室 · 六个互动实验'
             : language === 'pt' ? 'Laboratório de ciência espacial · Seis experiências interativas'
             : language === 'es' ? 'Laboratorio de ciencia espacial · Seis experimentos interactivos'
-            : originalTitle;
+            : tr(originalTitle,originalTitle);
         byId('next').href = next.hash;
         const nextLabel = tabLabels.get(next) || { en: next.textContent.trim(), zh: next.textContent.trim() };
         byId('next').textContent = tr('Next · ','下一项 · ') + tr(nextLabel.en, nextLabel.zh) + ' →';

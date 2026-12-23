@@ -1,9 +1,25 @@
-# Vietnamese and French preview
+# Vietnamese and French
 
-Use `node scripts/preview-languages.cjs` from the project root and open [Vietnamese](http://127.0.0.1:4187/?lang=vi) or [French](http://127.0.0.1:4187/?lang=fr). Stop the local process with Ctrl+C. Only the explorer (including the deep sky gallery), gravity sandbox and star cluster pages load the pilot bundle. Links outside these pages use the public language set. This preview has no separate indexable edition.
+The public selector uses native language names. Browser settings apply on a first visit, and a manual selection is saved. Explicit language links and the static editions take precedence on arrival. A shared link never overwrites the saved language on its own.
 
-Each JSON file maps a normalized English source to a Vietnamese and a French translation, in that order. Keep numbered placeholders intact. `format.js` covers runtime messages. `ui.json` contains shared wording and deliberate compact UI overrides. The server loads files in sorted order so the latter takes precedence. Restart after editing translations.
+The JSON sources in this directory use the English text as a key and store Vietnamese followed by French. Keep named and numbered placeholders intact. The shared file includes short labels and the compact interface overrides in `ui.json`. The remaining text is grouped by page family. Update the sources and build the generated files under `locales/`.
 
-Run `node scripts/check-language-pilot.cjs` with the project's browser dependencies to check detection, explicit and stored choices, a temporary override, language changes, the launch experiment, the share card, the gallery, travel to the sandbox and the four-language production menu. Set `CAPTURE_DIR` to an existing folder for screenshots. Local analytics stay disabled.
+```
+node scripts/build-language-packs.cjs
+node generate_seo_pages.cjs
+node scripts/generate-language-pages.cjs
+node validate_site.cjs
+```
 
-Before general release, check each remaining article, expedition, lesson, calendar, live calculation, flight and accessibility label in both languages. Review technical wording and compact labels in context. Keep dates, localization of numbers, alternate URLs, the sitemap and structured metadata aligned with any future static editions. The current test covers selected routes and viewport sizes. It does not measure full-site translation coverage.
+Use `node scripts/preview-languages.cjs` for a loopback preview on port 4187. Try [Tiếng Việt](http://127.0.0.1:4187/vi/) and [Français](http://127.0.0.1:4187/fr/). Other pages accept `?lang=vi` and `?lang=fr`.
+
+With the project's Chrome and Playwright dependencies, run the browser checks below in PowerShell. The extended scan checks 43 main routes plus 11 observation and flight pages and two additional map views. The edition test covers static documents and cross-language navigation. The interaction tests exercise the sandbox, star clusters, homepage, gallery and compact toolbar. Set `CAPTURE_DIR` to an existing directory for local screenshots.
+
+```powershell
+node scripts/check-editions.cjs
+node scripts/check-language-pilot.cjs
+node scripts/check-compact-explorer.cjs
+node scripts/check-latin.cjs
+$env:EXTENDED='1'
+node scripts/check-latin.cjs
+```

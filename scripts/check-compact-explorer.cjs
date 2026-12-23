@@ -56,7 +56,7 @@ run(async (browser,baseURL)=>{
     await page.goto('/?quality=low',{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#loading-screen[hidden]',{state:'attached'});
     assert.equal(await page.locator('html').getAttribute('lang'),'en');
-    for(const [lang,tag] of [['en','en'],['pt','pt-BR'],['es','es'],['zh','zh-CN']]){
+    for(const [lang,tag] of [['en','en'],['pt','pt-BR'],['es','es'],['vi','vi'],['fr','fr'],['zh','zh-CN']]){
         if(lang!=='en')await switchLanguage(page,lang);
         assert.equal(await page.locator('html').getAttribute('lang'),tag);
         for(const [width,height] of [[320,568],[568,320]]){
@@ -78,5 +78,5 @@ run(async (browser,baseURL)=>{
         }
     }
     assert.deepEqual(issues,[]);
-    console.log('Passed four languages, browser fallback, 320x568 and 568x320 explorer and gallery touch targets');
+    console.log('Passed six languages, browser fallback, 320x568 and 568x320 explorer and gallery touch targets');
 });

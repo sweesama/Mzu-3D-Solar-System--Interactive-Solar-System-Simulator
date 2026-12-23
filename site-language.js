@@ -6,15 +6,15 @@
         en: ['en', 'English', 'Language', 'Close'],
         zh: ['zh-CN', '简体中文', '语言', '关闭'],
         pt: ['pt-BR', 'Português (Brasil)', 'Idioma', 'Fechar'],
-        es: ['es', 'Español', 'Idioma', 'Cerrar']
+        es: ['es', 'Español', 'Idioma', 'Cerrar'],
+        vi: ['vi', 'Tiếng Việt', 'Ngôn ngữ', 'Đóng'],
+        fr: ['fr', 'Français', 'Langue', 'Fermer']
     };
-    // Staged dictionaries are injected only by the loopback preview server.
-    // Production pages neither download the pack nor advertise partial locales.
-    const pilot = root.document?.currentScript?.hasAttribute?.('data-language-pilot') && root.LanguagePilot;
-    if (pilot) Object.assign(locales, pilot.locales);
-    const staged = lang => pilot && Object.hasOwn(pilot.locales, lang);
     const supported = value => typeof value === 'string' && Object.hasOwn(locales, value);
-    const latin = lang => lang === 'pt' || lang === 'es' || staged(lang);
+    const extended = lang => lang === 'vi' || lang === 'fr';
+    const latin = lang => lang === 'pt' || lang === 'es' || extended(lang);
+    const additional = new Map();
+    const additionalFormats = [];
     const dictionary = new Map();
     const formatters = [];
     const normalize = value => value.trim().replace(/\s+/g, ' ');
@@ -26,13 +26,25 @@
         if (dynamic) formatters.unshift(dynamic);
         if (observer && latin(current)) visit(document.documentElement, false);
     }
+    // Vietnamese and French are compiled by page family. Keep their
+    // formatters separate from the Portuguese / Spanish pair format.
+    function extend(entries, dynamic) {
+        for (const [key, pair] of Object.entries(entries)) additional.set(normalize(key), pair);
+        if (dynamic) additionalFormats.unshift(dynamic);
+        if (observer && extended(current)) visit(document.documentElement, false);
+    }
+    function phrase(values, lang = current) {
+        const index = {en:0,zh:1,pt:2,es:3,vi:4,fr:5}[lang];
+        return values[index] ?? t(values[0],lang);
+    }
     function t(text, lang = current) {
         if (!latin(lang) || typeof text !== 'string') return text;
         const source = normalize(text);
         if (!source) return text;
-        let result = staged(lang) ? pilot.translate(source, lang) : dictionary.get(source)?.[lang === 'pt' ? 0 : 1];
-        if (result == null && !staged(lang)) {
-            for (const format of formatters) {
+        const add = extended(lang);
+        let result = add ? additional.get(source)?.[lang === 'vi' ? 0 : 1] : dictionary.get(source)?.[lang === 'pt' ? 0 : 1];
+        if (result == null) {
+            for (const format of add ? additionalFormats : formatters) {
                 result = format(source, lang);
                 if (result != null) break;
             }
@@ -44,7 +56,7 @@
     // Remember the source only while a translated node is live. If an app
     // replaces the text during a simulation, the new value becomes its source.
     const original = new WeakMap();
-    const attributes = ['aria-label','aria-description','aria-valuetext','title','placeholder','alt','data-label'];
+    const attributes = ['aria-label','aria-description','aria-valuetext','title','placeholder','alt'];
     const skip = 'script,style,noscript,pre,code,textarea,[translate="no"],.lang-zh,[data-language-control]';
     function translateField(node, field, undo) {
         const value = field ? node.getAttribute(field) : node.data;
@@ -186,7 +198,7 @@
         const url = new URL(link.href, root.location.href);
         // A localized destination has its own default even after a manual
         // switch updated storage, e.g. English from the Portuguese classroom.
-        const targetEdition = { 'zh-cn':'zh', 'pt-br':'pt', es:'es' }[url.pathname.split('/')[1]];
+        const targetEdition = { 'zh-cn':'zh', 'pt-br':'pt', es:'es', vi:'vi', fr:'fr' }[url.pathname.split('/')[1]];
         if (url.origin !== root.location.origin || !/^(?:https?:)$/.test(url.protocol) ||
             !/(?:\.html|\/)$/i.test(url.pathname) || supported(url.searchParams.get('lang')) || current === (targetEdition || preferred())) return;
         const original = link.getAttribute('href');
@@ -225,6 +237,7 @@
                 else item.element.textContent = item[source];
             }
             render(language, manual);
+            root.dispatchEvent(new CustomEvent('site-language-change',{detail:language}));
             observe();
         }
 
@@ -252,5 +265,6 @@
         apply(current);
     }
 
-    root.SiteLanguage = Object.freeze({ read: () => current, bind, t, register, aliases: name => dictionary.get(name), tag: () => locales[current][0] });
+    root.SiteLanguage = Object.freeze({ read: () => current, bind, t, register, extend, extended, phrase,
+        aliases: name => [...(dictionary.get(name) || []), ...(additional.get(name) || [])], tag: () => locales[current][0] });
 }(globalThis));

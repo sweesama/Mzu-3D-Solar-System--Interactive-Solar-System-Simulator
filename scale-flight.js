@@ -16,7 +16,7 @@ export function enter(url,forward=false){
     if(active?.closing)active.cleanup();
     if(active)return;
     const initialLang=SiteLanguage.read();
-    const [title,loading,scale,back]=copy[initialLang]||copy.en;
+    const [title,loading,scale,back]=copy[initialLang]||copy.en.map(item=>SiteLanguage.t(item));
     const originalTitle=document.title;
     const dialog=document.createElement('dialog');
     dialog.id='scale-flight';

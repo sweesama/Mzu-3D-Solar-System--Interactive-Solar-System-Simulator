@@ -110,5 +110,14 @@
         launch:['Initial speed','初速度','Velocidade inicial','Velocidad inicial'],
         escape:['Escape speed at start','起点逃逸速度','Escape na partida','Escape al inicio']
     };
-    root.WhatIfText = (key,language) => phrases[key][{en:0,zh:1,pt:2,es:3}[language] || 0];
+    function phrase(row, language) {
+        var lang = language || (root.SiteLanguage && root.SiteLanguage.read ? root.SiteLanguage.read() : 'en');
+        if (root.SiteLanguage && typeof root.SiteLanguage.phrase === 'function') return root.SiteLanguage.phrase(row, lang);
+        var index = { en: 0, zh: 1, pt: 2, es: 3 }[lang];
+        return row[index == null ? 0 : index] || row[0];
+    }
+    root.WhatIfText = function (key, language) {
+        var row = phrases[key] || [key, key, key, key];
+        return phrase(row, language);
+    };
 })(window);

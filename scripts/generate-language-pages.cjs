@@ -15,7 +15,13 @@ const editions=[
      alt:'O Sol e os oito planetas em suas órbitas',planet:n=>n+' em 3D | Modelo interativo, órbita e curiosidades',search:'Pesquisar',browser:'Navegador com WebGL'},
     {tag:'es',lang:'es',dir:'es',home:'Simulador del sistema solar en 3D interactivo',lesson:'El sistema solar en clase | Tres actividades interactivas',
      description:'Explora el Sol y los ocho planetas en 3D. Cambia la escala, avanza en el tiempo y experimenta con la gravedad en tu navegador, sin descargas ni registro.',
-     alt:'El Sol y los ocho planetas en sus órbitas',planet:n=>n+' en 3D | Modelo interactivo, órbita y datos',search:'Buscar',browser:'Navegador con WebGL'}
+     alt:'El Sol y los ocho planetas en sus órbitas',planet:n=>n+' en 3D | Modelo interactivo, órbita y datos',search:'Buscar',browser:'Navegador con WebGL'},
+    {tag:'vi',lang:'vi',dir:'vi',home:'Mô phỏng Hệ Mặt Trời 3D tương tác',lesson:'Hệ Mặt Trời trong lớp học | Ba bài học tương tác',
+     description:'Khám phá Mặt Trời và tám hành tinh trong không gian 3D. Thay đổi tỉ lệ, chọn ngày và thử nghiệm với lực hấp dẫn ngay trong trình duyệt, miễn phí và không cần đăng ký.',
+     alt:'Mặt Trời và tám hành tinh trên quỹ đạo',planet:n=>n+' 3D | Mô hình tương tác, quỹ đạo và thông tin',search:'Tìm kiếm',browser:'Trình duyệt hỗ trợ WebGL'},
+    {tag:'fr',lang:'fr',dir:'fr',home:'Simulateur du Système solaire en 3D interactive',lesson:'Le Système solaire en classe | Trois activités interactives',
+     description:'Explorez le Soleil et les huit planètes en 3D. Changez d’échelle, choisissez une date et testez la gravité dans votre navigateur, gratuitement et sans inscription.',
+     alt:'Le Soleil et les huit planètes sur leurs orbites',planet:n=>n+' en 3D | Modèle interactif, orbite et caractéristiques',search:'Rechercher',browser:'Navigateur compatible WebGL'}
 ];
 const names={Mercury:'水星',Venus:'金星',Earth:'地球',Mars:'火星',Jupiter:'木星',Saturn:'土星',Uranus:'天王星',Neptune:'海王星'};
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -26,6 +32,8 @@ function languageKit(classroom) {
     const ctx={URLSearchParams,location:{search:''}};
     ctx.window=ctx;
     vm.runInNewContext(read('site-language.js'),ctx);
+    vm.runInNewContext(read('locales/vi-fr.js'),ctx);
+    if (!classroom) vm.runInNewContext(read('locales/vi-fr-explorer.js'),ctx);
     ctx.document={addEventListener(){},readyState:'loading'};
     vm.runInNewContext(read(classroom?'classroom.js':'locales/explorer.js'),ctx);
     dictionaries.set(classroom,ctx.SiteLanguage);

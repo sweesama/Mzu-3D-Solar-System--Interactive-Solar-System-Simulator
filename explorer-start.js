@@ -16,7 +16,7 @@
         document.getElementById('loading-guide').textContent = zh ? '阅读探索指南' : 'Read the guide';
     }
     function localizeScreen() {
-        if (!window.SiteLanguage || !['pt','es'].includes(SiteLanguage.read())) return;
+        if (!window.SiteLanguage || !['pt','es','vi','fr'].includes(SiteLanguage.read())) return;
         screen.lang = document.documentElement.lang = SiteLanguage.tag();
         for (const id of ['loading-title','loading-text','loading-help','loading-retry','loading-sandbox','loading-guide']) {
             const item = document.getElementById(id);

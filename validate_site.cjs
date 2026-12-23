@@ -30,8 +30,10 @@ for (const [languages, language, stored, search, expected] of [
   [['pt-PT'], 'pt-PT', 'es', '', 'es'],
   [['es-MX','en-US'], 'es', null, '', 'es'],
   [['es-AR'], 'es', 'zh', '?lang=pt', 'pt'],
-  [['ja-JP','vi-VN'], 'ja-JP', null, '', 'en'],
-  [['fr','ZH_TW','en'], 'fr', null, '?lang=bad', 'zh'],
+  [['ja-JP','vi-VN'], 'ja-JP', null, '', 'vi'],
+  [['fr-CA','en-US'], 'fr-CA', null, '', 'fr'],
+  [['en-US'], 'en-US', 'vi', '?lang=fr', 'fr'],
+  [['fr','ZH_TW','en'], 'fr', null, '?lang=bad', 'fr'],
   [['en-GB','zh-CN'], 'zh-CN', null, '', 'en'],
   [[], 'zh-HK', 'blocked', '', 'zh'],
   [['en-US'], 'en', 'zh', '', 'zh'],
@@ -1147,6 +1149,7 @@ for (const file of ['passport.html','experiments.html','today.html','cosmic-jour
   now.setDate(now.getDate()+1);
   assert.equal(activity.snapshot().run,0);
 }
+require('./scripts/build-language-packs.cjs')(true);
 const localized = require('./scripts/generate-language-pages.cjs');
 for (const name of localized.generate(true)) assert.ok(publicPages.includes(name),name+' missing from sitemap');
 assert.equal(new Set(publicPages).size,publicPages.length,'Each sitemap URL must be unique');

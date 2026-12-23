@@ -99,5 +99,5 @@ const words={
     PillarsOfCreation:['Pillars of Creation','创生之柱','Pilares da Criação','Pilares de la Creación'],
     RingNebula:['Ring Nebula','环状星云','Nebulosa do Anel','Nebulosa del Anillo']
 };
-export const locale=()=>['en','zh','pt','es'].indexOf(SiteLanguage.read());
-export const t=key=>words[key]?.[locale()]??key;
+export const locale=()=>['en','zh','pt','es','vi','fr'].indexOf(SiteLanguage.read());
+export const t=key=>words[key]?SiteLanguage.phrase(words[key]):key;

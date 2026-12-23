@@ -19,8 +19,8 @@
     }
     function copyState(kind) {
         const lang = language();
-        if (kind === 'copied') return lang === 'zh' ? '已复制' : lang === 'es' ? 'Copiado' : lang === 'pt' ? 'Copiado' : 'Copied';
-        return lang === 'zh' ? '代码已选中，可手动复制' : lang === 'es' ? 'Código seleccionado. Copia manualmente.' : lang === 'pt' ? 'Código selecionado. Copie manualmente.' : 'Code selected. Copy manually.';
+        if (kind === 'copied') return lang === 'zh' ? '已复制' : lang === 'es' ? 'Copiado' : lang === 'pt' ? 'Copiado' : SiteLanguage.t('Copied',lang);
+        return lang === 'zh' ? '代码已选中，可手动复制' : lang === 'es' ? 'Código seleccionado. Copia manualmente.' : lang === 'pt' ? 'Código selecionado. Copie manualmente.' : SiteLanguage.t('Code selected. Copy manually.',lang);
     }
 
     function render() {
@@ -34,7 +34,7 @@
                 ? ['Sistema Solar 3D interativo', 'Sistema Solar interativo por', 'Sistema Solar 3D', 'Explore os planetas em 3D (Sistema Solar 3D)']
                 : lang === 'es'
                     ? ['Sistema Solar 3D interactivo', 'Sistema solar interactivo por', 'Sistema Solar 3D', 'Explora los planetas en 3D (Sistema Solar 3D)']
-                    : ['Interactive 3D Solar System', 'Interactive solar system by', '3D Solar System', 'Explore the planets in 3D (3D Solar System)'];
+                    : ['Interactive 3D Solar System', 'Interactive solar system by', '3D Solar System', 'Explore the planets in 3D (3D Solar System)'].map(s=>SiteLanguage.t(s,lang));
         frame.textContent = example.replaceAll('lang=en', 'lang=' + lang)
             .replace('Interactive 3D Solar System', labels[0])
             .replace('Interactive solar system by', labels[1])

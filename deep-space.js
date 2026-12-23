@@ -37,8 +37,8 @@
         const cards=document.querySelectorAll('a[data-stop]');
         const labels=[...document.querySelectorAll('[data-zh]')].map(el=>[el,el.textContent]);
         SiteLanguage.bind('lang-toggle',lang=>{
-            for(const [el,en] of labels)el.textContent=el.dataset[lang]||en;
-            document.title=lang==='en'?title:document.querySelector('h1').textContent+' · 3D Solar System';
+            for(const [el,en] of labels)el.textContent=el.dataset[lang]||SiteLanguage.t(en);
+            document.title=lang==='en'?title:document.querySelector('h1').textContent+' · '+SiteLanguage.t('3D Solar System');
             route(back,lang);
             if(galaxy)back.querySelector('span').textContent=document.querySelector('aside a span').textContent;
             for(const a of cards)route(a,lang);

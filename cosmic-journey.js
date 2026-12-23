@@ -1,6 +1,6 @@
-import {clamp,createAtlas,spanAt,positionAt,travelAt,progressAt,interpolateFlight} from './zoom-atlas.js?v=2026122215';
+import {clamp,createAtlas,spanAt,positionAt,travelAt,progressAt,interpolateFlight} from './zoom-atlas.js?v=2026122321';
 import {LY_AU as LY} from './zoom-orbits.js?v=2026122207';
-import {t} from './zoom-words.js?v=2026122215';
+import {t} from './zoom-words.js?v=2026122321';
 (function () {
     'use strict';
 
@@ -142,7 +142,7 @@ import {t} from './zoom-words.js?v=2026122215';
         return window.SiteLanguage?.read?.() || 'en';
     }
     function label(key) {
-        return labels[language()]?.[key] || labels.en[key] || t(key);
+        return labels[language()]?.[key] || SiteLanguage.t(labels.en[key] || t(key));
     }
     function title(stop) { return label(stop.key); }
     function formatStopDistance(stop) { return label(stop.distanceKey); }
