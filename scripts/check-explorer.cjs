@@ -194,15 +194,43 @@ async function verify(browser, baseURL) {
   assert.deepEqual(failures,[]);
   console.log('Passed named asteroid fallback on low quality and invalid calendar date');
 
+  // A visitor who entered an expedition but found nothing yet still gets a
+  // consistent return path from the home page, and the click is measurable.
+  await goto('/?lang=en');
+  await page.evaluate(() => {
+    localStorage.removeItem('mzu-mars-discoveries-v1');
+    localStorage.setItem('mzu-last-expedition-v1', JSON.stringify({
+      key:'mzu-mars-discoveries-v1', at:Date.now(), foundCount:0, language:'en'
+    }));
+    window.dispatchEvent(new Event('storage'));
+  });
+  await page.waitForFunction(() => !document.querySelector('#resume-discovery').hidden);
+  assert.equal(await page.getAttribute('#resume-discovery','href'),'mars-expedition.html');
+  await page.click('#panel-open');
+  await page.waitForFunction(() => !document.querySelector('#experience-panel').hidden &&
+    !document.querySelector('#resume-discovery').hidden);
+  const resumeHref = await page.getAttribute('#resume-discovery','href');
+  await page.evaluate(() => document.querySelector('#resume-discovery')
+    .addEventListener('click', event => event.preventDefault(), { once:true }));
+  await page.click('#resume-discovery');
+  assert.equal(await page.evaluate(() => localEvents.filter(event => event[1] === 'expedition_resume_click')
+    .at(-1)?.[2]?.expedition_id),'mars');
+  await page.goto(resumeHref,{waitUntil:'domcontentloaded'});
+  await page.waitForURL('**/mars-expedition.html*',{ waitUntil:'domcontentloaded' });
+  await goto('/?lang=en');
+
   // This visit uses the English URL override with a saved Chinese preference.
   await page.evaluate(() => {
     localStorage.setItem('mzu-mars-discoveries-v1', JSON.stringify(['dunes']));
     window.dispatchEvent(new Event('storage'));
   });
   assert.equal(await page.textContent('#passport-count'),'1/40');
+  await page.click('#panel-open');
+  await page.waitForFunction(() => !document.querySelector('#experience-panel').hidden &&
+    !document.querySelector('#resume-discovery').hidden);
   await Promise.all([
     page.waitForURL('**/mars-expedition.html*',{ waitUntil:'domcontentloaded' }),
-    page.evaluate(() => document.querySelector('#resume-discovery').click())
+    page.click('#resume-discovery')
   ]);
   assert.equal(new URL(page.url()).searchParams.get('lang'),'en');
   assert.equal(await page.evaluate(() => localStorage.getItem('mzu-solar-lang')),'zh');

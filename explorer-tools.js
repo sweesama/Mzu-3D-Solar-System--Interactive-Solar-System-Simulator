@@ -250,20 +250,26 @@ window.ExplorerTools = (() => {
     function passportProgress() {
         const count = byId('passport-count');
         const progress = window.SpacePassport?.snapshot();
-        count.hidden = !progress?.total;
         const link = byId('resume-discovery');
-        link.hidden = count.hidden;
-        if (count.hidden) return;
-        count.textContent = progress.total + '/' + progress.totalLandmarks;
-        const lastKey = SpacePassport.last()?.key;
-        const remaining = progress.worlds.filter(world => world.count < SpacePassport.landmarksPerWorld);
-        const next = remaining.find(world => world.key === lastKey) || remaining.find(world => world.count) || remaining[0];
+        const last = window.SpacePassport?.last?.();
+        const remaining = progress?.worlds.filter(world => world.count < SpacePassport.landmarksPerWorld) || [];
+        const active = remaining.find(world => world.key === last?.key);
+        count.hidden = !progress?.total;
+        // A visitor may leave an expedition before finding the first landmark.
+        // Keep that local resume pointer visible on the home page, while a cold
+        // start remains quiet and a completed passport keeps its existing CTA.
+        link.hidden = !(progress?.total || active);
+        count.textContent = count.hidden ? '' : progress.total + '/' + progress.totalLandmarks;
+        if (link.hidden) return;
+        const next = active || remaining.find(world => world.count) || remaining[0];
         if (next) {
             const world = next.id[0].toUpperCase() + next.id.slice(1);
+            link.dataset.expeditionId = next.id;
             link.href = next.id === 'moon' ? 'moon.html' : next.id + '-expedition.html';
             link.textContent = isZh() ? '欢迎回来 · 继续探索' + (window.SkyCatalog?.getSolarZh(world) || world) + ' →'
                 : 'Welcome back · Continue on ' + (world === 'Moon' ? 'the Moon' : world) + ' →';
         } else {
+            delete link.dataset.expeditionId;
             link.href = 'passport.html';
             link.textContent = isZh() ? '已完成全部探索 · 制作明信片 →' : 'All worlds explored · Make a postcard →';
         }
@@ -286,6 +292,13 @@ window.ExplorerTools = (() => {
         passportProgress();
         window.addEventListener('pageshow', passportProgress);
         window.addEventListener('storage', passportProgress);
+        byId('resume-discovery').addEventListener('click', () => {
+            const expeditionId = byId('resume-discovery').dataset.expeditionId;
+            if (expeditionId) window.SiteAnalytics?.track('expedition_resume_click', {
+                expedition_id: expeditionId,
+                source: document.body.dataset.pagePlanet ? 'planet' : 'homepage'
+            });
+        });
         byId('focus-back').onclick = back;
         byId('focus-overview').onclick = () => reset(true);
         byId('focus-release').onclick = () => reset(false);

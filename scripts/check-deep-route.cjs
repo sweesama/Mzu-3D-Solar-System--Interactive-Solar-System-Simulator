@@ -96,7 +96,31 @@ run(async(browser,baseURL)=>{
     assert.equal(new URL(p.url()).searchParams.get('lang'),'pt');
     await p.goto('/?deep=1&group=remnants&lang=zh',{waitUntil:'domcontentloaded'});
     await p.waitForSelector('#deep-sky[open]');
+    await p.waitForFunction(()=>window.events.some(event =>
+        event.event==='deep_section_view' && event.data.section_id==='remnants'));
     await hit('[data-remnant=G292]');
+    await p.evaluate(() => {
+        const content=document.getElementById('deep-content');
+        content.style.scrollBehavior='auto';
+        for(const group of ['clusters','clouds','models']){
+            const anchor=document.getElementById('deep-section-'+group);
+            content.scrollTop=Math.max(0,content.scrollTop+
+                anchor.getBoundingClientRect().top-content.getBoundingClientRect().top-12);
+        }
+        content.scrollTop=content.scrollHeight;
+    });
+    await p.waitForFunction(()=>window.events.some(event =>
+        event.event==='deep_section_view' && event.data.section_id==='photos'));
+    const sectionViews=()=>p.evaluate(()=>window.events
+        .filter(event=>event.event==='deep_section_view').map(event=>event.data.section_id));
+    const viewed=await sectionViews();
+    assert.equal(viewed.filter(id=>id==='remnants').length,1,JSON.stringify(viewed));
+    assert.equal(viewed.filter(id=>id==='photos').length,1,JSON.stringify(viewed));
+    for(const group of ['clusters','clouds','models'])
+        assert.equal(viewed.filter(id=>id===group).length,0,JSON.stringify(viewed));
+    await p.evaluate(() => document.getElementById('deep-content').dispatchEvent(new Event('scroll')));
+    await p.waitForTimeout(260);
+    assert.deepEqual(await sectionViews(),viewed,'section view events must be deduplicated');
     await p.waitForFunction(()=>animationFrameId===null);
     for(const group of ['clouds','models','photos','maps','clusters']){
         await p.click('[data-group='+group+']');

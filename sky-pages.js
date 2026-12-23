@@ -506,14 +506,20 @@
         var a = byName(aSel.value);
         var b = byName(bSel.value);
         var maxKm = Math.max(a.km, b.km);
+        document.querySelectorAll('[data-pair]').forEach(function (button) {
+            button.setAttribute('aria-pressed', String(button.dataset.pair === a.name + ',' + b.name));
+        });
         clear(stage);
         [a, b].forEach(function (planet) {
             var col = el('figure', 'planet-orb');
-            var px = Math.max(8, Math.round(220 * planet.km / maxKm));
+            var texture = planet.name === 'Earth' ? 'earth_daymap'
+                : planet.name === 'Venus' ? 'venus_atmosphere' : planet.name.toLowerCase();
             var disc = el('span', 'disc');
-            disc.style.width = px + 'px';
-            disc.style.height = px + 'px';
-            disc.style.background = planet.color;
+            disc.style.width = 100 * planet.km / maxKm + '%';
+            disc.style.backgroundColor = planet.color;
+            if (!navigator.connection?.saveData) {
+                disc.style.backgroundImage = 'url("/textures/overview/2k_' + texture + '.webp")';
+            }
             col.appendChild(disc);
             var cap = el('figcaption');
             cap.appendChild(anchor(planet.href, nameOf(planet.name)));
@@ -537,7 +543,7 @@
             : extended() ? localized('Đường kính xích đạo của ' + nameOf(bigger.name) + ' gấp ' + localNumbers(ratio.toFixed(2)) + ' lần đường kính của ' + nameOf(smaller.name) + '. Các hình tròn dùng tỉ lệ này và bỏ qua vành đai.',
                 'Rapport des diamètres équatoriaux (' + nameOf(bigger.name) + ' / ' + nameOf(smaller.name) + ') = ' + localNumbers(ratio.toFixed(2)) + '. Les disques respectent ce rapport, sans les anneaux.')
              : latin() ? (language() === 'es' ? nameOf(bigger.name) + ' es ' + localNumbers(ratio.toFixed(2)) + ' veces más ancho que ' + nameOf(smaller.name) + ' (diámetro ecuatorial). Los círculos usan esa proporción y no incluyen anillos.' : nameOf(bigger.name) + ' é ' + localNumbers(ratio.toFixed(2)) + ' vezes mais largo que ' + nameOf(smaller.name) + ' (diâmetro equatorial). Os círculos usam essa proporção e não incluem anéis.')
-            : bigger.name + ' is ' + ratio.toFixed(2) + '× wider than ' + smaller.name
+            : bigger.name + ' is ' + ratio.toFixed(2) + '× as wide as ' + smaller.name
                 + ' (equatorial diameter). The circles use that ratio and leave out rings.';
     }
 
@@ -560,14 +566,20 @@
         renderPair();
         if (aSel.getAttribute('data-bound') === 'yes') return;
         aSel.setAttribute('data-bound', 'yes');
-        aSel.addEventListener('change', renderPair);
-        bSel.addEventListener('change', renderPair);
+        function compare() {
+            renderPair();
+            window.SiteAnalytics?.trackOnce?.('size-compare','planet_compare', {
+                first_planet:aSel.value, second_planet:bSel.value
+            });
+        }
+        aSel.addEventListener('change', compare);
+        bSel.addEventListener('change', compare);
         document.querySelectorAll('[data-pair]').forEach(function (button) {
             button.addEventListener('click', function () {
                 var parts = button.getAttribute('data-pair').split(',');
                 aSel.value = parts[0];
                 bSel.value = parts[1];
-                renderPair();
+                compare();
             });
         });
     }
@@ -587,6 +599,18 @@
         return text.replace(',', '') + ' UTC';
     }
 
+    // A minimum is expensive to search and its displayed time has minute
+    // precision. Refresh once a minute, at the event or on a clock jump.
+    var closestCache;
+    function upcoming(sky, name, jd) {
+        if (!closestCache || closestCache.name !== name || jd < closestCache.start ||
+            jd - closestCache.start >= 1 / 1440 ||
+            (closestCache.event && jd >= closestCache.event.jd)) {
+            closestCache = { name: name, start: jd, event: sky.nextClosest(name, jd) };
+        }
+        return closestCache.event;
+    }
+
     function renderBodyDistance(sky) {
         var name = document.body.getAttribute('data-body');
         var figure = document.getElementById('dist-km');
@@ -601,12 +625,25 @@
         var jd = sky.julianDate(now);
         var move = sky.motion(name, jd);
         figure.textContent = valueOf(sky.formatKm(move.distKm, name, zh()));
+        var range = document.getElementById('venus-range');
+        if (range && name === 'Venus') {
+            // Reference extrema in the NASA Venus Fact Sheet, not orbital phase.
+            var min = 38200000, max = 261000000;
+            var part = Math.min(1, Math.max(0, (move.distKm - min) / (max - min)));
+            range.style.setProperty('--position', (part * 100).toFixed(3) + '%');
+            if (range.dataset.lang !== language()) {
+                range.dataset.lang = language();
+                range.children[1].textContent = valueOf(sky.formatKm(min, name, zh()));
+                range.children[2].textContent = valueOf(sky.formatKm(max, name, zh()));
+            }
+            range.hidden = false;
+        }
         miles.textContent = valueOf(sky.formatMiles(move.distKm, name, zh()));
         au.textContent = valueOf(sky.formatAU(move.distKm));
         light.textContent = valueOf(sky.formatLight(move.lightSeconds));
         motionEl.textContent = (move.approaching ? tr('Approaching', '正在接近') : tr('Receding', '正在远离')) + ' · ' + valueOf(sky.formatSpeed(move.kms));
         if (nextEl) {
-            var next = sky.nextClosest(name, jd);
+            var next = upcoming(sky, name, jd);
             nextEl.textContent = next
                 ? utc(sky, next.date) + ' · ' + valueOf(sky.formatKm(next.distKm, name, zh()))
                 : tr('No minimum in the search window', '搜索时间范围内没有局部最小值');
@@ -659,7 +696,8 @@
         tick();
         var kind = pageKind();
         if (kind === 'sizes' || kind === 'giants') return;
-        window.setInterval(tick, kind === 'body-distance' ? 1000 : 60000);
+        window.setInterval(function () { if (!document.hidden) tick(); }, kind === 'body-distance' ? 1000 : 60000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
     });
     window.addEventListener('aux-language-change', function () {
         tick();

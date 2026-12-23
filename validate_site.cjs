@@ -52,6 +52,7 @@ for (const [languages, language, stored, search, expected] of [
   class Stub {}
   const context = vm.createContext({
     THREE: { Clock: Stub, Vector2: Stub, Vector3: Stub, Frustum: Stub, Matrix4: Stub, Quaternion: Stub, TextureLoader: Stub,
+      DataTexture: class { constructor(data, width, height) { this.image = { data, width, height }; } dispose() {} },
       Raycaster: class { constructor() { this.params = {}; } } },
     URLSearchParams, URL, Blob, navigator: {}, SolarQualityPolicy: qualityPolicy,
     window: { location: { search: '?quality=low' }, matchMedia: () => ({ matches: false }) },
@@ -65,18 +66,28 @@ for (const [languages, language, stored, search, expected] of [
   URL.revokeObjectURL(WORKER_URL);
   function makeBelt(count) {
     let output;
-    const self = { postMessage: result => { output = Array.from(result.asteroidData); } };
+    let outputType;
+    const self = { postMessage: result => {
+      outputType = result.type;
+      output = Array.from(result.positions || []);
+    } };
     vm.runInNewContext(vm.runInContext('workerCode', context), { self });
-    self.onmessage({ data: { type: 'GENERATE_ASTEROID_BELT', data: {
-      count, beltInnerRadius: 42, beltOuterRadius: 60, beltHeight: 5, poolSize: 10
+    self.onmessage({ data: { type: 'GENERATE_KUIPER_BELT', data: {
+      count, beltInnerRadius: 42, beltOuterRadius: 60, beltHeight: 5
     } } });
-    return output;
+    return { type: outputType, positions: output };
   }
   const low = makeBelt(700);
   const high = makeBelt(3000);
-  assert.equal(high.length, 30000);
-  assert.deepEqual(low, high.slice(0, low.length), 'Shared rock numbers must survive quality changes');
-  assert.deepEqual(high.slice(-10), makeBelt(3000).slice(-10), 'Last rock is reproducible after reload');
+  for (const [label, belt, count] of [['low', low, 700], ['high', high, 3000]]) {
+    assert.equal(belt.type, 'KUIPER_BELT_DATA', `${label} Kuiper worker response type`);
+    assert.equal(belt.positions.length, count * 3, `${label} Kuiper belt must contain xyz coordinates for every body`);
+    assert.ok(belt.positions.every(Number.isFinite), `${label} Kuiper coordinates must be finite`);
+    for (let i = 0; i < belt.positions.length; i += 3) {
+      const radius = Math.hypot(belt.positions[i], belt.positions[i + 1], belt.positions[i + 2]);
+      assert.ok(radius > 25 && radius < 90, `${label} Kuiper body must remain within the generated belt envelope`);
+    }
+  }
   const moons = planetData.flatMap(planet => planet.moons || []);
   const reference = name => bodyReference([...planetData, ...moons].find(body => body.name === name));
   for (const [name, radius] of Object.entries({ Earth: '1.00', Jupiter: '10.97', Saturn: '9.14', Neptune: '3.86' })) {

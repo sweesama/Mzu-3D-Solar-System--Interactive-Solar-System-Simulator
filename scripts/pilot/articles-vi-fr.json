@@ -1335,6 +1335,18 @@
     "So sánh kích thước hành tinh | Hệ Mặt Trời 3D",
     "Comparaison des tailles planétaires | Système solaire 3D"
   ],
+  "Planet size comparison": [
+    "So sánh kích thước hành tinh",
+    "Comparaison des tailles des planètes"
+  ],
+  "Compare any two of the eight planets at the same scale. The diameters exclude rings.": [
+    "Chọn hai trong tám hành tinh để so sánh ở cùng tỉ lệ. Đường kính không tính các vành đai.",
+    "Comparez deux des huit planètes à la même échelle. Les diamètres excluent les anneaux."
+  ],
+  "Venus ranges from 38.2 to 261 million km from Earth. The estimate below uses the current positions of both planets.": [
+    "Khoảng cách từ Sao Kim đến Trái Đất dao động từ 38,2 đến 261 triệu km. Ước tính bên dưới dựa trên vị trí hiện tại của hai hành tinh.",
+    "La distance de Vénus à la Terre varie de 38,2 à 261 millions de km. L’estimation ci-dessous tient compte de la position actuelle des deux planètes."
+  ],
   "Diameters to scale": [
     "Đường kính theo tỷ lệ",
     "Diamètres à l’échelle"

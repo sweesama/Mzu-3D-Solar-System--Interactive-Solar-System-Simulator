@@ -69,13 +69,13 @@
     "Mở liên kết để tiếp tục sáng tạo",
     "Ouvrez le lien pour remixer cette création"
   ],
-  "Free online gravity sandbox. Click and drag to launch planets around a Sun in this 2D solar system toy. No download or sign-up. It is not a model of the real planets.": [
-    "Mô phỏng trọng lực trực tuyến miễn phí. Nhấp và kéo để phóng các hành tinh quanh một Mặt Trời trong mô hình hệ Mặt Trời 2D này. Không cần tải xuống hay đăng ký. Đây không phải mô hình của các hành tinh thật.",
-    "Bac à sable gravitationnel en ligne gratuit. Cliquez et faites glisser pour lancer des planètes autour d’un Soleil dans ce modèle 2D du système solaire. Aucun téléchargement ni inscription. Ce n’est pas un modèle des vraies planètes."
+  "Build your own solar system in a free gravity sandbox. Drag to launch planets, change the Sun’s mass, tilt the view, and save or share your orbits.": [
+    "Tự tạo hệ Mặt Trời trong mô phỏng trọng lực miễn phí. Kéo để phóng hành tinh, đổi khối lượng Mặt Trời, nghiêng góc nhìn, lưu hoặc chia sẻ quỹ đạo.",
+    "Créez votre système solaire dans ce simulateur de gravité gratuit. Lancez des planètes, modifiez la masse du Soleil, inclinez la vue, enregistrez ou partagez vos orbites."
   ],
-  "A free 2D gravity sandbox. Click and drag to launch planets around a Sun. Softened Newtonian gravity between point masses, integrated with velocity Verlet. Not a model of the real Solar System.": [
-    "Mô phỏng trọng lực 2D miễn phí. Nhấp và kéo để phóng các hành tinh quanh một Mặt Trời. Mô phỏng lực hấp dẫn Newton đã làm mềm giữa các vật điểm, được tính bằng phương pháp Verlet vận tốc. Đây không phải mô hình của Hệ Mặt Trời thật.",
-    "Bac à sable gravitationnel 2D gratuit. Cliquez et faites glisser pour lancer des planètes autour d’un Soleil. Gravité newtonienne adoucie entre masses ponctuelles, intégrée par la méthode de Verlet de vitesse. Ce n’est pas un modèle du vrai Système solaire."
+  "Build and share a planetary system. Launch planets and change the Sun’s mass. The simulation uses softened Newtonian gravity in a plane, with an optional tilted 3D view.": [
+    "Tạo và chia sẻ hệ hành tinh. Phóng hành tinh và thay đổi khối lượng Mặt Trời. Mô phỏng dùng lực hấp dẫn Newton đã làm mềm trong mặt phẳng, với tùy chọn xem nghiêng ở chế độ 3D.",
+    "Créez et partagez un système planétaire. Lancez des planètes et changez la masse du Soleil. La simulation applique la gravité newtonienne adoucie dans un plan, avec une vue 3D inclinée en option."
   ],
   "The Sun and eight planets on their orbits in the 3D Solar System": [
     "Mặt Trời và tám hành tinh trên quỹ đạo trong Hệ Mặt Trời 3D",

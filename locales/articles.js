@@ -394,6 +394,9 @@
 
     var sizeFragments = {
         'Planet Size Comparison | 3D Solar System': ['Comparação de tamanhos dos planetas | Sistema Solar 3D', 'Comparación de tamaños planetarios | Sistema Solar 3D'],
+        "Planet size comparison": ["Comparação de tamanhos dos planetas","Comparación de tamaños de planetas"],
+        "Compare any two of the eight planets at the same scale. The diameters exclude rings.": ["Compare dois dos oito planetas na mesma escala. Os diâmetros excluem os anéis.","Compara dos de los ocho planetas a la misma escala. Los diámetros excluyen los anillos."],
+        "Venus ranges from 38.2 to 261 million km from Earth. The estimate below uses the current positions of both planets.": ["A distância de Vênus à Terra varia de 38,2 a 261 milhões de km. A estimativa abaixo usa as posições atuais dos dois planetas.","La distancia de Venus a la Tierra varía entre 38,2 y 261 millones de km. La estimación usa las posiciones actuales de ambos planetas."],
         'Diameters to scale': ['Diâmetros em escala', 'Diámetros a escala'],
         'Which planet is bigger?': ['Qual planeta é maior?', '¿Qué planeta es más grande?'],
         'Globes compared by equatorial diameter. This is the visual page. The': ['Globos comparados pelo diâmetro equatorial. Esta é a página visual. A', 'Globos comparados por diámetro ecuatorial. Esta es la página visual. La'],

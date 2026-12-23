@@ -4,20 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Planet Size Comparison | 3D Solar System</title>
-    <meta name="description" content="Which planet is bigger? Equatorial diameters to scale, including Jupiter versus Saturn and Earth versus Jupiter. The full scale-model tables stay on a separate page.">
+    <meta name="description" content="Compare all eight planets to scale. Pick any two to see their relative sizes, equatorial diameters in kilometres and their size ratio.">
     <meta name="author" content="3D Solar System">
     <meta name="robots" content="index, follow, max-image-preview:large">
     <meta name="theme-color" content="#05070d">
     <link rel="canonical" href="https://www.3dsolarsystem.net/size-comparison/">
     <meta property="og:title" content="Planet Size Comparison">
-    <meta property="og:description" content="Which planet is bigger? Equatorial diameters to scale, including Jupiter versus Saturn and Earth versus Jupiter. The full scale-model tables stay on a separate page.">
+    <meta property="og:description" content="Compare all eight planets to scale. Pick any two to see their relative sizes, equatorial diameters in kilometres and their size ratio.">
     <meta property="og:image" content="https://www.3dsolarsystem.net/og/home.jpg">
     <meta property="og:url" content="https://www.3dsolarsystem.net/size-comparison/">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="3D Solar System">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Planet Size Comparison">
-    <meta name="twitter:description" content="Which planet is bigger? Equatorial diameters to scale, including Jupiter versus Saturn and Earth versus Jupiter.">
+    <meta name="twitter:description" content="Compare all eight planets to scale. Pick any two to see their relative sizes, equatorial diameters in kilometres and their size ratio.">
     <meta name="twitter:image" content="https://www.3dsolarsystem.net/og/home.jpg">
     <script type="application/ld+json">
 {
@@ -89,23 +89,45 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/article.css?v=20261220">
+    <link rel="stylesheet" href="/article.css?v=2026122401">
     <script src="/analytics.js?v=2026122351"></script>
     <link rel="stylesheet" href="/site-language.css?v=2026122325">
 </head>
 <body data-sky="sizes">
-    <header class="site-header">
+    <header class="site-header tool-header">
         <a class="brand" href="/">3D Solar System</a>
-        <a href="/">Open the 3D explorer</a>
-        <a href="/planet-sizes-and-distances.html">Sizes &amp; distances</a>
-        <a href="/size-comparison/" aria-current="page">Size comparison</a>
-        <a href="/gas-giants/">Gas giants</a>
-        <a href="/distance/">Distances now</a>
+        <nav>
+            <a href="/">Open the 3D explorer</a>
+            <a href="/planet-sizes-and-distances.html">Sizes &amp; distances</a>
+            <a href="/size-comparison/" aria-current="page">Size comparison</a>
+            <a href="/gas-giants/">Gas giants</a>
+            <a href="/distance/">Distances now</a>
+        </nav>
     </header>
     <main>
         <p class="eyebrow">Diameters to scale</p>
-        <h1>Which planet is bigger?</h1>
-        <p class="lead">Globes compared by equatorial diameter. This is the visual page. The <a href="/planet-sizes-and-distances.html">planet sizes and distances</a> page keeps the distances, years, sunlight times and the 1-metre Sun scale model. They answer different questions.</p>
+        <h1>Planet size comparison</h1>
+        <p class="lead">Compare any two of the eight planets at the same scale. The diameters exclude rings.</p>
+        <section class="compare-now" aria-labelledby="compare-label">
+            <h2 id="compare-label">Pick two planets</h2>
+            <div class="pair-controls">
+                <label>Left
+                    <select id="size-a" aria-label="First planet"></select>
+                </label>
+                <label>Right
+                    <select id="size-b" aria-label="Second planet"></select>
+                </label>
+            </div>
+            <div id="pair-stage" class="pair-stage"></div>
+            <p id="pair-readout" aria-live="polite" aria-atomic="true">Choose two planets. The circles use equatorial diameter and leave out rings.</p>
+            <div class="pair-actions">
+                <button type="button" data-pair="Jupiter,Saturn">Jupiter vs Saturn</button>
+                <button type="button" data-pair="Earth,Jupiter">Earth vs Jupiter</button>
+                <button type="button" data-pair="Earth,Venus">Earth vs Venus</button>
+                <button type="button" data-pair="Uranus,Neptune">Uranus vs Neptune</button>
+            </div>
+        </section>
+        <noscript><p>The picker needs JavaScript. The drawings and the diameter chart below are still to scale.</p></noscript>
         <p><a class="cta" href="/?focus=Jupiter">View Jupiter in 3D</a><a class="cta secondary" href="/planet-sizes-and-distances.html">Open the scale-model tables</a></p>
 
         <h2>Jupiter and Saturn</h2>
@@ -135,25 +157,6 @@
             </svg>
         </div>
         <p><a href="/earth.html">Earth</a> 12,756 km · <a href="/jupiter.html">Jupiter</a> 142,984 km.</p>
-
-        <h2>Pick two planets</h2>
-        <div class="pair-controls">
-            <label>Left
-                <select id="size-a" aria-label="First planet"></select>
-            </label>
-            <label>Right
-                <select id="size-b" aria-label="Second planet"></select>
-            </label>
-        </div>
-        <div class="pair-actions">
-            <button type="button" data-pair="Jupiter,Saturn">Jupiter vs Saturn</button>
-            <button type="button" data-pair="Earth,Jupiter">Earth vs Jupiter</button>
-            <button type="button" data-pair="Earth,Venus">Earth vs Venus</button>
-            <button type="button" data-pair="Uranus,Neptune">Uranus vs Neptune</button>
-        </div>
-        <div id="pair-stage" class="pair-stage"></div>
-        <p id="pair-readout">Choose two planets. The circles use equatorial diameter and leave out rings.</p>
-        <noscript><p>The picker needs JavaScript. The drawings and the diameter list above and below are still to scale.</p></noscript>
 
         <h2>All eight, to one scale</h2>
         <p>Bar length is equatorial diameter, with Jupiter as the full width. The same numbers are in the table on the <a href="/planet-sizes-and-distances.html">sizes and distances</a> page.</p>
@@ -186,8 +189,8 @@
         <p>Sky and compare: <a href="/distance/">Distances now</a> · <a href="/visible-tonight/">Visible tonight</a> · <a href="/moon-phase/">Moon phase</a> · <a href="/gas-giants/">Gas giants</a> · <a href="/size-comparison/">Size comparison</a></p>
         <p><a href="/planet-sizes-and-distances.html">Sizes &amp; distances</a> · <a href="/">Solar System Simulator</a></p>
     </footer>
-    <script data-locale-pack="articles" src="/site-language.js?v=2026122325"></script>
-    <script src="/auxiliary-i18n.js?v=2026122103"></script>
-    <script src="/sky-pages.js?v=2026122325"></script>
+    <script data-locale-pack="articles" src="/site-language.js?v=2026122401"></script>
+    <script src="/auxiliary-i18n.js?v=2026122401"></script>
+    <script src="/sky-pages.js?v=2026122401"></script>
 </body>
 </html>

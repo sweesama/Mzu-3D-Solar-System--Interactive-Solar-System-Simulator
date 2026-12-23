@@ -428,6 +428,9 @@
         'Live · Neptune': '实时 · 海王星',
         'Live · Pluto': '实时 · 冥王星',
         'Tonight · approximate elongation': '今晚 · 近似距角',
+        "Planet size comparison": "行星大小对比",
+        "Compare any two of the eight planets at the same scale. The diameters exclude rings.": "任选两颗行星，按同一比例对比赤道直径，不含光环。",
+        "Venus ranges from 38.2 to 261 million km from Earth. The estimate below uses the current positions of both planets.": "金星与地球的距离约在 3,820 万到 2.61 亿千米之间。下方根据两颗行星当前的位置估算。",
         'Diameters to scale': '按比例显示直径',
         'Free for teachers, students and bloggers': '教师、学生和博主均可免费使用',
         'Responsive iframe code': '自适应 iframe 代码',
@@ -698,7 +701,7 @@
         'sky-clock': 1, 'distance-body': 1, 'visible-list': 1, 'faint-list': 1, 'moon-caption': 1,
         'moon-name': 1, 'moon-facts': 1, 'phase-body': 1, 'giants-now': 1, 'pair-stage': 1,
         'pair-readout': 1, 'dist-km': 1, 'dist-mi': 1, 'dist-au': 1, 'dist-light': 1,
-        'dist-motion': 1, 'dist-next': 1, 'size-a': 1, 'size-b': 1
+        'dist-motion': 1, 'dist-next': 1, 'venus-range': 1, 'size-a': 1, 'size-b': 1
     };
 
     var originals = new WeakMap();

@@ -327,10 +327,36 @@ function clusterSection(){
     return [heading,cards];
 }
 let currentGroup='maps';
+let sectionViewState=null, sectionViewTimer=0;
+const viewedSections=new Set();
+const SECTION_VIEW_SETTLE_MS=220;
+function clearSectionViewTimer(){
+    if(sectionViewTimer){clearTimeout(sectionViewTimer);sectionViewTimer=0;}
+}
+function visibleSection(state){
+    const {anchors,content}=state;
+    const edge=content.getBoundingClientRect().top+22;
+    const visible=Object.keys(anchors).reverse().find(id=>anchors[id].getBoundingClientRect().top<=edge);
+    return content.scrollHeight-content.scrollTop<=content.clientHeight+2?'photos':visible||'maps';
+}
+function queueSectionView(){
+    clearSectionViewTimer();
+    if(!gallery.open||!sectionViewState||document.hidden)return;
+    sectionViewTimer=setTimeout(()=>{
+        sectionViewTimer=0;
+        if(!gallery.open||!sectionViewState||document.hidden)return;
+        const id=visibleSection(sectionViewState);
+        if(!id||viewedSections.has(id))return;
+        viewedSections.add(id);
+        window.SiteAnalytics?.track('deep_section_view',{section_id:id,language:SiteLanguage.read()});
+    },SECTION_VIEW_SETTLE_MS);
+}
+document.addEventListener('visibilitychange', queueSectionView);
 function sections(anchors){
     const nav=element('nav','deep-index');
     nav.setAttribute('aria-label',t('title'));
     const content=$('deep-content');
+    sectionViewState={anchors,content};
     function select(id){
         currentGroup=id;
         for(const button of nav.children){
@@ -345,6 +371,7 @@ function sections(anchors){
         content.scrollTop=id==='maps'?0:content.scrollTop+offset-12;
         if(focus)anchor.focus({preventScroll:true});
         select(id);
+        queueSectionView();
     }
     for(const [id,node] of Object.entries(anchors)){
         if(node.tagName!=='A')node.tabIndex=-1;
@@ -359,16 +386,17 @@ function sections(anchors){
     }
     content.before(nav);
     content.onscroll=()=>{
-        const edge=content.getBoundingClientRect().top+22;
-        const visible=Object.keys(anchors).reverse().find(id=>anchors[id].getBoundingClientRect().top<=edge);
-        const id=content.scrollHeight-content.scrollTop<=content.clientHeight+2?'photos':visible||'maps';
+        const id=visibleSection({anchors,content});
         if(id!==currentGroup)select(id);
+        queueSectionView();
     };
     select(currentGroup);
     return jump;
 }
 let jumpTo;
 function removeIndex(){
+    clearSectionViewTimer();
+    sectionViewState=null;
     gallery.querySelector('.deep-index')?.remove();
     $('deep-content').onscroll=null;
 }
@@ -516,6 +544,8 @@ function details(item,origin){
 function open(){
     if(gallery.open)return;
     top=0;
+    viewedSections.clear();
+    clearSectionViewTimer();
     const group=new URLSearchParams(location.search).get('group');
     currentGroup=Object.hasOwn(groups,group)?group:'maps';
     restore=null;
