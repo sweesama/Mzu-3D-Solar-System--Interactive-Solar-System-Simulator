@@ -5,6 +5,16 @@ button[data-language-control] {
     gap: .35em;
     white-space: nowrap;
 }
+button[data-language-control][aria-busy=true]::after {
+    border: 1.5px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: language-wait .8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    button[data-language-control][aria-busy=true]::after { animation:none; }
+}
+@keyframes language-wait { to { transform:rotate(1turn); } }
 button[data-language-control]::after {
     content: '';
     width: .38em;

@@ -59,7 +59,7 @@ run(async (browser,baseURL) => {
     for (const path of pages) {
         console.log('Checking',path);
         await page.goto(path+(path.includes('?')?'&':'?')+'quality=low',{waitUntil:'domcontentloaded',timeout:90000});
-        await page.waitForSelector('#site-language-panel',{state:'attached',timeout:90000});
+        await page.waitForSelector('#site-language-panel [aria-pressed="true"]',{state:'attached',timeout:90000});
         if (await page.locator('#loading-screen').count()) await page.waitForSelector('#loading-screen',{state:'hidden',timeout:90000});
         for (const lang of (extended ? ['vi','fr'] : ['pt-BR','es'])) {
             if (lang==='es' || lang==='fr') await switchLanguage(page,lang);

@@ -19,7 +19,7 @@ function instrument(world) {
     ', step(input,dt){ '+step+' } }; ready = true;');
 }
 
-function explore() {
+async function explore() {
   const {ui,body,model,step} = window.routeTest;
   const $ = id => document.getElementById(id);
   const results = [];
@@ -61,14 +61,16 @@ function explore() {
     throw new Error('Open discovery did not switch to English: '+note());
   }
   const english = note();
-  for (const lang of ['pt','es']) {
+  for (const lang of ['pt','es','vi','fr']) {
+    const applied = new Promise(resolve => addEventListener('site-language-change', resolve, {once:true}));
     document.querySelector('[data-language="'+lang+'"]').click();
+    await applied;
     if (note().some((s,i)=> !s || /[\u3400-\u9fff]/.test(s) || (i && s === english[i]))) {
       throw new Error('Untranslated journal in '+lang+': '+note());
     }
   }
   document.querySelector('[data-language="zh"]').click();
-  if (!original.every((s,i)=>note()[i] === s) || !$('discovery-dialog').open) throw new Error('Journal language restore failed');
+  if (!original.every((s,i)=>note()[i] === s) || !$('discovery-dialog').open) throw new Error('Journal language restore failed: '+JSON.stringify({original,restored:note(),open:$('discovery-dialog').open}));
   $('continue-route').click();
   return {results,events:window.recordedEvents.filter(e=>e[0]==='event' && e[1].startsWith('expedition_'))};
 }

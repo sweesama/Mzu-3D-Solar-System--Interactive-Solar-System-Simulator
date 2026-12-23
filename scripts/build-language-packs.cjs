@@ -1,59 +1,118 @@
 'use strict';
-// Compile the two new language columns without bundling every lesson and mission on the homepage.
+// One request for the active language and route. The same English keys and
+// compact overrides are used by the browser and the static edition generator.
 const fs = require('node:fs');
 const path = require('node:path');
-const input = path.join(__dirname, 'pilot');
-const output = path.join(__dirname, '..', 'locales');
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root,file),'utf8').replace(/\r\n/g,'\n');
+const normalize = text => text.trim().replace(/\s+/g, ' ');
+const tokens = text => (text.match(/\{\w+\}/g) || []).sort().join('|');
 const groups = {
-    '': ['dynamic', 'extras', 'ui'],
     explorer: ['explorer-planets', 'explorer-sky', 'explorer-ui', 'observations'],
-    tools: ['tools'],
     articles: ['articles'],
+    classroom: [],
+    tools: ['tools'],
     calendar: ['calendar'],
     worlds: ['worlds'],
-    outer: ['outer']
+    outer: ['worlds','outer'],
+    deep: []
 };
-const tokens = text => (text.match(/\{\w+\}/g) || []).sort().join('|');
+const formats = {explorer:'scripts/pilot/explorer-format.js',tools:'scripts/pilot/format.js',
+    articles:'locales/extended-articles.js',worlds:'locales/extended-worlds.js',outer:'locales/extended-worlds.js'};
+// Dynamic strings and short controls can occur in several families. Look for
+// their English source in each family's HTML and scripts, including modules
+// loaded by interaction. Keep fragments with no literal match available to all.
+const extraScripts = {
+    explorer:['deep-sky','explorer-guide','explorer-library','scale-flight','zoom-words','sky-catalog','experience','main'],
+    articles:['auxiliary-i18n','local-sky','sky-pages','embed-code'],
+    classroom:['classroom'],
+    tools:['passport','passport-backup','passport-missions','orbit-progress','orbit-missions','gravity-sandbox-ui','experiments'],
+    calendar:['orbit-missions','orbit-progress','today','what-if','locales/what-if','locales/today'],
+    worlds:['expedition-start','moon-discoveries','expedition-about','orbit-progress'],
+    outer:['expedition-start','moon-discoveries','expedition-about','orbit-progress'],
+    deep:['galaxy-view','galaxy-words','group-words','zoom-words','zoom-navigation','zoom-atlas','flight-links',
+        'nebula-viewer','nursery-viewer','nearby-labels','nearby-catalog','nearby-stars','observatory-data',
+        'cluster-words','flight-words','nursery-labels','pillars-labels','ring-labels','local-group','orbit-progress']
+};
+function contexts() {
+    const files = Object.fromEntries(Object.entries(extraScripts).map(([group,list])=>[group,new Set(list.map(name=>name+'.js'))]));
+    // Each family is declared by its source template. Planet pages share the homepage.
+    const html = fs.readdirSync(root).filter(f=>f.endsWith('.html') && !/^(?:earth|mercury|venus|mars|jupiter|saturn|uranus|neptune)\.html$/.test(f));
+    for (const folder of ['distance','visible-tonight','gas-giants','size-comparison','moon-phase']) {
+        html.push(folder+'/index.html');
+        if (folder === 'distance') for (const d of fs.readdirSync(path.join(root,folder),{withFileTypes:true}))
+            if(d.isDirectory()) html.push(folder+'/'+d.name+'/index.html');
+    }
+    for (const file of html) {
+        const page = read(file);
+        const group = page.match(/data-locale-pack="(\w+)"/)?.[1];
+        if (!files[group]) throw new Error('Missing locale pack on '+file);
+        files[group].add(file);
+        for (const [,name] of page.matchAll(/<script[^>]*? src="\/?([\w-]+\.js)(?:\?[^"]*)?"/g)) {
+            if (!['site-language.js','analytics.js'].includes(name)) files[group].add(name);
+        }
+    }
+    const result = {};
+    for (const [group, names] of Object.entries(files)) {
+        result[group]=normalize([...names].map(read).join('\n')
+            .replace(/\\(['"])/g,'$1').replace(/\\[nr]/g,' ').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"'));
+    }
+    return result;
+}
+
 function build(check = false) {
-    // Reuse short labels (e.g. world names and controls) outside their original page.
-    const common = new Set([
-        "How far away are the planets right now?",
-        "3D Solar System is a free, artistic educational visualization. It is not a live ephemeris.",
-        "Jupiter, Saturn, Uranus and Neptune"
-    ]);
-    const shared = Object.create(null);
-    for (const file of Object.values(groups).flat()) {
-        if (file === 'ui') continue;
-        for (const [key,pair] of Object.entries(require('./pilot/' + file + '-vi-fr.json'))) {
-            if (key.length <= 32 || common.has(key) || key.startsWith('Follow the amber guide dots and distance arrow. Drift')) shared[key] = pair;
-        }
-    }
-    Object.assign(shared, require('./pilot/ui.json'));
-    for (const [group, files] of Object.entries(groups)) {
-        const entries = Object.create(null);
-        for (const file of files) {
-            const name = file === 'ui' ? 'ui.json' : file + '-vi-fr.json';
-            const source = JSON.parse(fs.readFileSync(path.join(input, name), 'utf8'));
-            for (const [key, pair] of Object.entries(source)) {
-                if (!key.trim() || !Array.isArray(pair) || pair.length !== 2 ||
-                    pair.some(value => typeof value !== 'string' || !value.trim() || tokens(value) !== tokens(key)))
-                    throw new Error(name + ' invalid entry or placeholders in ' + key);
-                if (group && Object.hasOwn(shared,key)) continue;
-                entries[key.trim().replace(/\s+/g, ' ')] = pair;
-            }
-        }
-        if (!group) Object.assign(entries,shared);
-        const target = 'vi-fr' + (group ? '-' + group : '') + '.js';
-        const dest = path.join(output, target);
-        let js = '// Generated by scripts/build-language-packs.cjs from scripts/pilot.\nSiteLanguage.extend({\n' +
-            Object.entries(entries).map(([key,pair]) => '    ' + JSON.stringify(key) + ': ' + JSON.stringify(pair)).join(',\n') + '\n});\n';
-        if (group === 'explorer') js += fs.readFileSync(path.join(input,'explorer-format.js'),'utf8').replace(/\r\n/g,'\n');
-        if (group === 'worlds' || group === 'articles') js += fs.readFileSync(path.join(output,'extended-' + group + '.js'),'utf8').replace(/\r\n/g,'\n');
-        if (group === 'tools') js += fs.readFileSync(path.join(input,'format.js'),'utf8').replace(/\r\n/g,'\n');
+    const output = (name, js) => {
+        const file = 'locales/'+name+'.js';
+        const content = '// Generated by scripts/build-language-packs.cjs.\n' + js.trimEnd() + '\n';
         if (check) {
-            if (fs.readFileSync(dest, 'utf8').replace(/\r\n/g,'\n') !== js) throw new Error('Rebuild ' + target);
-        } else fs.writeFileSync(dest, js);
+            if (read(file) !== content) throw new Error('Rebuild ' + file);
+        } else fs.writeFileSync(path.join(root,file),content);
+    };
+    const source=contexts();
+    const copies = new Map();
+    const members = Object.fromEntries(Object.keys(groups).map(name=>[name,new Set()]));
+    for (const file of new Set(['dynamic','extras',...Object.values(groups).flat(),'ui'])) {
+        const name = file === 'ui' ? 'ui.json' : file + '-vi-fr.json';
+        const data = JSON.parse(read('scripts/pilot/'+name));
+        for(const [key,pair] of Object.entries(data)) {
+            if (!key.trim() || !Array.isArray(pair) || pair.length !== 2 ||
+                pair.some(value => typeof value !== 'string' || !value.trim() || tokens(value) !== tokens(key)))
+                throw new Error(name + ' invalid entry or placeholders in ' + key);
+            const phrase=normalize(key);
+            copies.set(phrase,pair);
+            for(const [group,list] of Object.entries(groups)) if (list.includes(file)) members[group].add(phrase);
+        }
     }
+    for(const key of copies.keys()) {
+        let found=false;
+        for (const [group,text] of Object.entries(source)) {
+            if (text.includes(key)) members[group].add(key);
+            if (members[group].has(key)) found=true;
+        }
+        if (!found || key.length<=5) for(const keys of Object.values(members)) keys.add(key);
+    }
+    for (const [group,keys] of Object.entries(members)) {
+        const formatter = formats[group] ? read(formats[group]) : '';
+        for (const [index,lang] of ['vi','fr'].entries()) {
+            const rows = [...keys].sort().map(key=>'    '+JSON.stringify(key)+': '+JSON.stringify(copies.get(key)[index]));
+            output(lang+'-'+group,'SiteLanguage.pack("'+lang+'", {\n'+rows.join(',\n')+'\n});\n'+formatter);
+        }
+    }
+    // Searching by a foreign star or planet name should never require loading
+    // full dictionaries for languages the visitor has not selected.
+    const context = {};
+    require('node:vm').runInNewContext(read('sky-catalog.js'),context);
+    const sky = context.SkyCatalog;
+    const names = new Set([...Object.keys(sky.SOLAR_NAMES), ...[sky.STARS,sky.CONSTELLATIONS,sky.ASTERISMS,sky.DEEP_SKY].flat().map(item=>item.en)]);
+    const aliases = {};
+    const SiteLanguage={register(entries) {
+        for (const name of names) {
+            const words=[...(entries[name] || []), ...(copies.get(name) || [])].filter(word=>word!==name);
+            if(words.length) aliases[name]=[...new Set(words)];
+        }
+    }};
+    require('node:vm').runInNewContext(read('locales/explorer.js'),{SiteLanguage});
+    output('search-names','SiteLanguage.searchNames('+JSON.stringify(aliases)+');');
 }
 module.exports = build;
 if (require.main === module) build(process.argv.includes('--check'));

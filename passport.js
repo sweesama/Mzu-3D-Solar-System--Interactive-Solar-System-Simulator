@@ -492,11 +492,16 @@
             setText('postcard-note', format('copied')); track('passport_link_copy', { expedition_id: expedition.key });
         } catch (error) { setText('postcard-note', format('copyFailed')); }
     }
+    let opened = false;
     function render(nextLanguage) {
         language = ['en', 'zh', 'pt', 'es', 'vi', 'fr'].includes(nextLanguage) ? nextLanguage : 'en';
         document.title = format('title');
         refresh();
         track('passport_language_view', { lang: language });
+        if (!opened) {
+            opened = true;
+            track('passport_view', { lang: language, total_discoveries: snapshot.total });
+        }
     }
 
     const queryWorld = new URLSearchParams(root.location.search).get('world');
@@ -510,5 +515,4 @@
     root.addEventListener('storage', refresh);
     if (root.SiteLanguage?.bind) root.SiteLanguage.bind('language-button', render);
     else render(language);
-    track('passport_view', { lang: language, total_discoveries: snapshot.total });
 }(globalThis));

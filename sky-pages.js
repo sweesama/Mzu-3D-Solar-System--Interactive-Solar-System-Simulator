@@ -79,17 +79,17 @@
     function latin() { return language() === 'pt' || language() === 'es' || extended(); }
 
     function tr(en, cn) {
-        if (window.ArticleLocale && window.ArticleLocale.t && latin()) return window.ArticleLocale.t(en, cn);
+        if (latin()) return window.SiteLanguage.t(en);
         return window.AuxI18n && window.AuxI18n.t ? window.AuxI18n.t(en, cn) : en;
     }
 
     function nameOf(name) {
-        if (latin() && window.ArticleLocale && window.ArticleLocale.t) return window.ArticleLocale.t(name, name);
+        if (latin()) return window.SiteLanguage.t(name);
         return window.AuxI18n && window.AuxI18n.name ? window.AuxI18n.name(name) : name;
     }
 
     function phaseOf(name) {
-        if (latin() && window.ArticleLocale && window.ArticleLocale.t) return window.ArticleLocale.t(name, name);
+        if (latin()) return window.SiteLanguage.t(name);
         return window.AuxI18n && window.AuxI18n.phase ? window.AuxI18n.phase(name) : name;
     }
 
@@ -158,7 +158,7 @@
                 Uranus: 'Uranus is near the naked-eye limit and usually needs a dark sky. This row is context, not a promise that you can see it.',
                 Neptune: 'Neptune is too faint for the naked eye and needs binoculars or a telescope. Its elongation uses the same approximate model.'
             };
-            return window.ArticleLocale && window.ArticleLocale.t ? window.ArticleLocale.t(en[name], en[name]) : en[name];
+            return window.SiteLanguage.t(en[name]);
         }
         return zh() ? (text[name] || '') : '';
     }

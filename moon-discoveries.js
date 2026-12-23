@@ -28,9 +28,7 @@
             }
         };
         if (!strings && root.WorldLocales) {
-            copy.pt = root.WorldLocales.create(copy.en, 'moon', 'pt');
-            copy.es = root.WorldLocales.create(copy.en, 'moon', 'es');
-            for (const code of ['vi','fr']) copy[code] = root.WorldLocales.create(copy.en, 'moon', code);
+            root.WorldLocales.install(copy);
         }
         let language = initialLanguage, found = [], persistent = true;
         try { found = model.parseProgress(localStorage.getItem(model.STORAGE_KEY)); } catch (error) { persistent = false; }
@@ -276,6 +274,8 @@
         });
         $('discovery-photo').addEventListener('click', () => { $('discovery-dialog').close(); onPhoto(); });
         $('discovery-dialog').addEventListener('close', () => {
+            // A queued close from a previous note must not clear a reopened one.
+            if (isOpen()) return;
             if (viewer) viewer.pointer = null;
             activeDiscovery = null;
             clearMovement(); $('moon-canvas').focus({ preventScroll: true }); update(0);

@@ -25,6 +25,7 @@ async function inspect(browser, path) {
         const expected = current.searchParams.get('lang') || current.pathname.match(/^\/(vi|fr|es)\//)?.[1] || 'pt-BR';
         const next = expected === 'vi' ? 'fr' : expected === 'fr' ? 'vi' : 'es';
         if (explorer) await page.waitForSelector('#loading-screen[hidden],#loading-screen.failed',{state:'attached'});
+        await page.waitForSelector('#site-language-panel [aria-pressed="true"]',{state:'attached'});
         const stats=await page.evaluate(()=>{
             const assets=performance.getEntriesByType('resource');
             const round=Math.round;
@@ -45,6 +46,7 @@ async function inspect(browser, path) {
         assert.equal(await page.locator('#site-language-panel [data-language]').count(),6);
         await page.locator('button[aria-controls="site-language-panel"]').click();
         await page.locator('#site-language-panel [data-language="'+next+'"]').click();
+        await page.waitForFunction(lang=>document.documentElement.lang===lang,next);
         assert.equal(await page.getAttribute('html','lang'),next);
         assert.deepEqual(errors,[]);
     } finally { await ctx.close(); }

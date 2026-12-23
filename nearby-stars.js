@@ -73,8 +73,10 @@ function syncBackLink(){
 }
 const rangeFor=d=>ranges.find(r=>r>=d)||ranges.at(-1);
 let origin=solar,target=linked&&linked!==solar?linked:initial,range=rangeFor(target.ly);
-let visible,grid=true,hover=null,flight='idle',arrived=false;
-let formatter,frame=0,animation=null,elapsed=0,last=0,progress=0,blocked=[],measure=true;
+// A resize can draw before a requested language has finished downloading.
+let visible=markers.filter(s=>s.ly<=range),grid=true,hover=null,flight='idle',arrived=false;
+const distanceFormatter=()=>new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:2});
+let formatter=distanceFormatter(),frame=0,animation=null,elapsed=0,last=0,progress=0,blocked=[],measure=true;
 let tripStart=null,tripEnd=null,resumedAt=0;
 const number=n=>formatter.format(n);
 const ly=d=>t('ly',number(d));
@@ -419,7 +421,7 @@ $('switch-scale').onclick=()=>changeScale(body.dataset.view!=='galaxy',true);
 $('mw-retry').onclick=()=>location.reload();
 window.addEventListener('popstate',()=>changeScale(new URL(location.href).searchParams.get('view')==='galaxy'));
 SiteLanguage.bind('lang-toggle',()=>{
-    formatter=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:2});
+    formatter=distanceFormatter();
     renderText();
     update();
     if($('library').open)search();

@@ -13,7 +13,8 @@
     const supported = value => typeof value === 'string' && Object.hasOwn(locales, value);
     const extended = lang => lang === 'vi' || lang === 'fr';
     const latin = lang => lang === 'pt' || lang === 'es' || extended(lang);
-    const additional = new Map();
+    const additional = Object.create(null);
+    let searchIndex = Object.create(null);
     const additionalFormats = [];
     const dictionary = new Map();
     const formatters = [];
@@ -24,14 +25,15 @@
     function register(entries, dynamic) {
         for (const [key, pair] of Object.entries(entries)) dictionary.set(normalize(key), pair);
         if (dynamic) formatters.unshift(dynamic);
-        if (observer && latin(current)) visit(document.documentElement, false);
+        if (observer && (current === 'pt' || current === 'es')) visit(document.documentElement, false);
     }
-    // Vietnamese and French are compiled by page family. Keep their
-    // formatters separate from the Portuguese / Spanish pair format.
-    function extend(entries, dynamic) {
-        for (const [key, pair] of Object.entries(entries)) additional.set(normalize(key), pair);
-        if (dynamic) additionalFormats.unshift(dynamic);
-        if (observer && extended(current)) visit(document.documentElement, false);
+    // Each new language is delivered independently. The two generated
+    // scripts use the same page-specific formatter, installed only once.
+    function pack(lang, entries) {
+        additional[lang] = Object.assign(Object.create(null), entries);
+    }
+    function extend(_, dynamic) {
+        if (dynamic && !additionalFormats.length) additionalFormats.push(dynamic);
     }
     function phrase(values, lang = current) {
         const index = {en:0,zh:1,pt:2,es:3,vi:4,fr:5}[lang];
@@ -42,7 +44,7 @@
         const source = normalize(text);
         if (!source) return text;
         const add = extended(lang);
-        let result = add ? additional.get(source)?.[lang === 'vi' ? 0 : 1] : dictionary.get(source)?.[lang === 'pt' ? 0 : 1];
+        let result = add ? additional[lang]?.[source] : dictionary.get(source)?.[lang === 'pt' ? 0 : 1];
         if (result == null) {
             for (const format of add ? additionalFormats : formatters) {
                 result = format(source, lang);
@@ -190,6 +192,49 @@
     const resolve = () => sessionChoice || requested() || (supported(edition) ? edition : preferred());
     let current = resolve();
 
+    // Start the requested pack alongside the remaining page resources. Never
+    // block the HTML parser on a dictionary or fetch other languages on idle.
+    const loader = root.document?.currentScript;
+    const family = loader?.dataset.localePack;
+    const legacyFiles = {
+        explorer:['explorer'], tools:['tools'], articles:['articles'],
+        worlds:['worlds'], outer:['outer','worlds']
+    };
+    const loaded = new Set();
+    const pending = new Map();
+    function files(lang) {
+        if (!family || !latin(lang)) return [];
+        if (extended(lang)) return [lang+'-'+family];
+        return legacyFiles[family] || [];
+    }
+    const ready = lang => files(lang).every(file => loaded.has(file));
+    function load(file, lang) {
+        if (pending.has(file)) return pending.get(file);
+        const task = new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = new URL('locales/'+file+'.js'+new URL(loader.src).search,loader.src).href;
+            // Only the two legacy expedition dictionaries depend on registration order.
+            script.async = family !== 'outer' || extended(lang);
+            const finish = ok => {
+                clearTimeout(timer);
+                script.onerror = script.onload = null;
+                script.remove();
+                pending.delete(file);
+                if (ok) loaded.add(file);
+                resolve(ok);
+            };
+            const timer = setTimeout(() => finish(false), 15000);
+            script.onload = () => finish(!extended(lang) || !!additional[lang]);
+            script.onerror = () => finish(false);
+            document.head.appendChild(script);
+        });
+        pending.set(file,task);
+        return task;
+    }
+    function prepare(lang) {
+        const tasks = files(lang).filter(file => !loaded.has(file)).map(file => load(file,lang));
+        return Promise.all(tasks).then(results => results.every(Boolean));
+    }
     // Carry a temporary choice on internal navigation if the next page
     // cannot infer it from storage. Hash navigation and downloads stay intact.
     function keepLanguage(event) {
@@ -241,7 +286,7 @@
             observe();
         }
 
-        const updatePicker = picker(button, next => {
+        function remember(next) {
             try {
                 root.localStorage.setItem(key, next);
                 sessionChoice = null;
@@ -251,20 +296,53 @@
                 url.searchParams.set('lang', next);
                 try { root.history.replaceState(root.history.state, '', url); } catch { sessionChoice = next; }
             }
-            apply(next, true);
-        });
+        }
+        let revision = 0, initialized = false;
+        const updatePicker = picker(button, next => select(next, true));
+        function select(next, manual = false) {
+            const request = ++revision;
+            const commit = ok => {
+                // Ignore a late download if another choice won the race.
+                if (request !== revision) return;
+                button.removeAttribute('aria-busy');
+                if (!ok) {
+                    if (!initialized) apply('en');
+                    initialized = true;
+                    const message = {
+                        en:'Could not load language. Choose it again to retry.',
+                        zh:'语言加载失败，请重新选择。', pt:'Falha ao carregar o idioma. Selecione novamente.',
+                        es:'No se pudo cargar el idioma. Vuelve a seleccionarlo.',
+                        vi:'Không tải được ngôn ngữ. Hãy chọn lại.', fr:'Chargement impossible. Sélectionnez à nouveau la langue.'
+                    }[current];
+                    button.title = message;
+                    button.setAttribute('aria-label', message);
+                    const panel = document.getElementById('site-language-panel');
+                    panel.querySelector('strong').textContent = message;
+                    if (manual && !panel.open) button.click();
+                    return;
+                }
+                if (manual) remember(next);
+                apply(next,manual);
+                initialized = true;
+            };
+            if (ready(next)) return commit(true);
+            button.setAttribute('aria-busy','true');
+            prepare(next).then(commit);
+        }
         function refresh() {
-            const language = resolve();
-            if (language !== current) apply(language);
+            const next = resolve();
+            if (next !== current || button.hasAttribute('aria-busy')) select(next);
         }
         root.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
         root.addEventListener('languagechange', refresh);
         root.addEventListener('storage', event => {
             if (event.key === key || event.key === null) refresh();
         });
-        apply(current);
+        select(current);
     }
 
-    root.SiteLanguage = Object.freeze({ read: () => current, bind, t, register, extend, extended, phrase,
-        aliases: name => [...(dictionary.get(name) || []), ...(additional.get(name) || [])], tag: () => locales[current][0] });
+    root.SiteLanguage = Object.freeze({ read: () => current, bind, t, register, pack, extend, extended, phrase, ready,
+        searchNames: entries => { searchIndex = Object.assign(Object.create(null),entries); },
+        aliases: name => searchIndex[name] || dictionary.get(name) || [], tag: () => locales[current][0] });
+    if (family && !ready(current)) prepare(current);
 }(globalThis));

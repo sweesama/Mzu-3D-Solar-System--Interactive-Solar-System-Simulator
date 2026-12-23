@@ -41,4 +41,6 @@ exports.switchLanguage = async (page, language) => {
   const target = language || (current === 'zh-CN' ? 'en' : 'zh');
   await page.locator('#lang-toggle,#language-button,#site-lang-toggle').click();
   await page.locator('#site-language-panel [data-language="'+target+'"]').click();
+  await page.waitForFunction(code => document.documentElement.lang.split('-')[0] === code &&
+    !document.querySelector('[aria-controls="site-language-panel"][aria-busy="true"]'), target);
 };

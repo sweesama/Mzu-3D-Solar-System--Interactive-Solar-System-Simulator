@@ -699,7 +699,6 @@
         root.SiteLanguage.register(table, dynamicTranslation);
     }
     install();
-    root.addEventListener && root.addEventListener('DOMContentLoaded', install, { once: true });
     root.ArticleLocale = Object.freeze({ t: function (en, cn) {
         var lang = root.SiteLanguage && root.SiteLanguage.read ? root.SiteLanguage.read() : 'en';
         if (lang === 'zh') return cn || en;

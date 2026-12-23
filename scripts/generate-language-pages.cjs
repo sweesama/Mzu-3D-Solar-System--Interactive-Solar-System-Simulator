@@ -32,8 +32,9 @@ function languageKit(classroom) {
     const ctx={URLSearchParams,location:{search:''}};
     ctx.window=ctx;
     vm.runInNewContext(read('site-language.js'),ctx);
-    vm.runInNewContext(read('locales/vi-fr.js'),ctx);
-    if (!classroom) vm.runInNewContext(read('locales/vi-fr-explorer.js'),ctx);
+    for(const lang of ['vi','fr']) {
+        vm.runInNewContext(read('locales/'+lang+'-'+(classroom?'classroom':'explorer')+'.js'),ctx);
+    }
     ctx.document={addEventListener(){},readyState:'loading'};
     vm.runInNewContext(read(classroom?'classroom.js':'locales/explorer.js'),ctx);
     dictionaries.set(classroom,ctx.SiteLanguage);

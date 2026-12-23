@@ -720,44 +720,5 @@
     add('Jupiter and its moons in the 3D Solar System', 'Júpiter e suas luas no Sistema Solar 3D', 'Júpiter y sus lunas en el sistema solar 3D');
     add('Free solar system simulator', 'Simulador gratuito do sistema solar', 'Simulador gratuito del sistema solar');
 
-    function translate(text, lang) {
-        if (typeof text !== 'string' || lang === 'en') return text;
-        if (lang === 'vi' || lang === 'fr') return root.SiteLanguage.t(text, lang);
-        const pair = pairs[text];
-        if (pair) return pair[lang === 'es' ? 1 : 0];
-        // Outer-world bundles and any future copy can still use the complete
-        // site dictionary. There is deliberately no lexical or word fallback.
-        const site = root.SiteLanguage && typeof root.SiteLanguage.t === 'function'
-            ? root.SiteLanguage.t(text, lang)
-            : null;
-        return site || text;
-    }
-
-    function clone(value, lang) {
-        if (Array.isArray(value)) return value.map(item => clone(item, lang));
-        if (value && typeof value === 'object') {
-            return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item, lang)]));
-        }
-        return translate(value, lang);
-    }
-
-    function registerPairs() {
-        if (!root.SiteLanguage || typeof root.SiteLanguage.register !== 'function') return;
-        root.SiteLanguage.register(pairs);
-    }
-
-    registerPairs();
-
-    root.WorldLocales = Object.freeze({
-        create: (source, world, lang) => clone(source, lang),
-        install: (dictionary, discoveryStrings, world) => {
-            for (const lang of ['pt', 'es', 'vi', 'fr']) {
-                dictionary[lang] = clone(dictionary.en, lang);
-                discoveryStrings[lang] = clone(discoveryStrings.en || {}, lang);
-            }
-            registerPairs();
-            return { dictionary, discoveryStrings };
-        },
-        translate
-    });
+    root.SiteLanguage.register(pairs);
 }(typeof globalThis !== 'undefined' ? globalThis : this));
