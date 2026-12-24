@@ -151,7 +151,14 @@ if (browserMode) {
         ['existing classroom activities and print layout', 'scripts/check-classroom.cjs'],
         ['classroom activity board', 'scripts/check-classroom-flow.cjs']
     ];
-    for (const [label, file] of browserChecks) runNode(label, file);
+    // Each scenario uses its own local server and browser. Report all failures
+    // in one CI run even if an earlier, unrelated check fails.
+    const failures = [];
+    for (const [label, file] of browserChecks) {
+        try { runNode(label, file); }
+        catch (error) { failures.push(error.message); }
+    }
+    if (failures.length) fail(failures.join('\n'));
 }
 
 console.log(`\n[quality] ${staticMode ? 'static' : 'browser'} gate passed`);

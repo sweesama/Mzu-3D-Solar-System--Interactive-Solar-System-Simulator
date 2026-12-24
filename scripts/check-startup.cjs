@@ -1,11 +1,11 @@
 // Local-only checks for startup performance, layout, and progressive moon maps.
 'use strict';
 const assert = require('node:assert/strict');
-const { run } = require('./browser-test-server.cjs');
+const { run, switchLanguage } = require('./browser-test-server.cjs');
 
 run(async (browser, baseURL) => {
   for (const profile of ['low','balanced','high','auto','saveData']) {
-    const context = await browser.newContext({ baseURL, viewport:{width:1366,height:768} });
+    const context = await browser.newContext({ baseURL, locale:'en-US', viewport:{width:1366,height:768} });
     context.setDefaultTimeout(120000);
     const errors = [], resources = [];
     await context.route('**/*',async route => {
@@ -110,6 +110,13 @@ run(async (browser, baseURL) => {
       const returning = await measure();
       console.log('1366x768 returning visitor', returning.tiles);
       assert.equal(returning.tiles,8,'Returning visitor cannot see all expeditions');
+      // System language and font metrics can hide the last row on short laptops.
+      // Include long labels and the returning visitor's extra resume link.
+      for (const language of ['fr','vi','pt','es','zh','en']) {
+        await switchLanguage(page,language);
+        const visible = (await measure()).tiles;
+        assert.equal(visible,8,language+' returning visitor cannot see all expeditions');
+      }
       await page.setViewportSize({width:1440,height:900});
       await page.waitForFunction(()=>!document.querySelector('#experience-panel').hidden);
       assert.equal((await measure()).tiles,8);
