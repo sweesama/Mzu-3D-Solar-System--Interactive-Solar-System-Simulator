@@ -59,11 +59,11 @@
     root.SiteLanguage?.register(translations);
     const $ = id => document.getElementById(id);
     const lessonTitles = {
-        "zh": "太阳系课堂活动 · 三节互动科学课",
-        "es": "El sistema solar en clase | Tres actividades interactivas",
-        "pt": "Sistema Solar em sala de aula | Três atividades interativas",
-        "vi": "Hệ Mặt Trời trong lớp học | Ba bài học tương tác",
-        "fr": "Le Système solaire en classe | Trois activités interactives"
+        "zh": "太阳系互动课堂 · 四个实验与三节短课",
+        "es": "El sistema solar en clase | Cuatro experimentos y tres lecciones",
+        "pt": "Sistema Solar em sala de aula | Quatro experimentos e três aulas",
+        "vi": "Hệ Mặt Trời trong lớp học | Bốn thí nghiệm và ba bài học",
+        "fr": "Le Système solaire en classe | Quatre expériences et trois leçons"
     };
     const hintLabel = (show, language) => language === 'zh' ? (show ? '隐藏教师提示' : '显示教师提示')
         : root.SiteLanguage.t(show ? 'Hide teacher hints' : 'Show teacher hints', language);
@@ -72,7 +72,7 @@
         if (projector) projector.setAttribute('aria-pressed', String(document.body.classList.contains('projector')));
         const hints = $('show-answers');
         if (hints) hints.textContent = hintLabel(hints.getAttribute('aria-expanded') === 'true', language);
-        document.title = lessonTitles[language] || 'Solar System Classroom Activities | 3D Interactive Lessons';
+        document.title = lessonTitles[language] || 'Solar System Classroom Activities | 4 Experiments and 3 Lessons';
     }
     function setup() {
         $('projector')?.addEventListener('click', () => {
