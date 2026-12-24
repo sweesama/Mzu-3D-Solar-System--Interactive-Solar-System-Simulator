@@ -207,8 +207,19 @@
                 a *= 1 - THREE.MathUtils.smoothstep(Math.hypot(wx, wz), SHEET_FADE[0], SHEET_FADE[1]);
                 a = Math.max(0, Math.min(1, a));
                 const i = (y * size + x) * 4;
+                // A ring is a sheet of ice particles, not a white fog. Keep
+                // the gaps cool and subdued while letting the denser bands
+                // catch the warm sunlight. This is still a single generated
+                // texture, so it adds no request or draw call.
                 const warm = SaturnRings.noise(wx * 0.02, wz * 0.02);
-                px[i] = 240; px[i + 1] = 238 - warm * 12; px[i + 2] = 225 - warm * 20; px[i + 3] = Math.round(a * 250);
+                const band = THREE.MathUtils.clamp(dens, 0, 1);
+                const ice = 142 + band * 74 + Math.max(0, ripple) * 10 - warm * 8;
+                px[i] = Math.round(ice * 1.02);
+                px[i + 1] = Math.round(ice * 1.04);
+                px[i + 2] = Math.round(ice * 0.98);
+                // A nonlinear alpha profile keeps the broad gaps readable
+                // after ACES tone mapping and the bloom pass.
+                px[i + 3] = Math.round(Math.pow(a, 1.45) * 185);
             }
         }
         ctx.putImageData(image, 0, 0);
@@ -225,7 +236,7 @@
             const geo = new THREE.PlaneGeometry(6000, 6000, 1, 1);
             geo.rotateX(-Math.PI / 2);
             const mat = new THREE.MeshBasicMaterial({
-                map: texture, transparent: true, opacity, side: THREE.DoubleSide,
+                map: texture, transparent: true, opacity: opacity * 0.70, side: THREE.DoubleSide,
                 depthWrite: false, fog: false
             });
             const sheet = new THREE.Mesh(geo, mat);
@@ -251,8 +262,8 @@
     // behind are recycled ahead so the field feels endless.
     function buildIceField() {
         const material = new THREE.MeshStandardMaterial({
-            color: 0xdfe9f2, roughness: 0.55, metalness: 0.05, flatShading: true,
-            emissive: 0x1a2230, emissiveIntensity: 0.55
+            color: 0xb4c5cf, roughness: 0.68, metalness: 0.02, flatShading: true,
+            emissive: 0x0d1820, emissiveIntensity: 0.18
         });
         const transform = new THREE.Object3D();
         iceField = [];
@@ -299,8 +310,8 @@
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         const mat = new THREE.PointsMaterial({
-            size: 0.16, map: dotTexture(), transparent: true, opacity: 0.75,
-            depthWrite: false, blending: THREE.AdditiveBlending, color: 0xd8e6f8, sizeAttenuation: true
+            size: 0.13, map: dotTexture(), transparent: true, opacity: 0.24,
+            depthWrite: false, blending: THREE.AdditiveBlending, color: 0x849cab, sizeAttenuation: true
         });
         const pts = new THREE.Points(geo, mat);
         pts.frustumCulled = false;
@@ -446,7 +457,8 @@
                 dens += SaturnRings.ringDensity(SaturnRings.RING_CX + dx * radius, SaturnRings.RING_CZ + dz * radius);
             }
             const a = Math.min(1, (dens / 8) * 1.15 + 0.03);
-            profileData.data.set([240, 234, 218, Math.round(a * 250)], i * 4);
+            const profileIce = 154 + a * 58;
+            profileData.data.set([Math.round(profileIce * 1.02), Math.round(profileIce * 1.03), Math.round(profileIce), Math.round(Math.pow(a, 1.25) * 180)], i * 4);
         }
         profileCtx.putImageData(profileData, 0, 0);
         const ringTex = new THREE.CanvasTexture(profileCanvas);
@@ -456,8 +468,29 @@
         saturnMesh.material.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, {
                 uRingTex: { value: ringTex }, uSunDir: { value: ringSunDir }, uCenter: { value: saturnPos },
-                uRing: { value: new THREE.Vector2(innerR, outerR) }
+                uRing: { value: new THREE.Vector2(innerR, outerR) },
+                uPlanetSun: { value: sunDir }
             });
+            // The source map contains very pale cloud tops. Shape its luma
+            // before lighting so the globe keeps cream and ochre band detail
+            // instead of clipping to a white disc under the local key light.
+            shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                #ifdef USE_MAP
+                    float saturnLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                    float saturnTone = mix(0.72, 0.92, smoothstep(0.18, 0.92, saturnLuma));
+                    diffuseColor.rgb *= saturnTone;
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.48, 0.40, 0.30), 0.045);
+                #endif`);
+            shader.vertexShader = 'varying vec3 vPlanetNormalWorld;\n' + shader.vertexShader.replace(
+                '#include <beginnormal_vertex>',
+                '#include <beginnormal_vertex>\n    vPlanetNormalWorld = normalize(mat3(modelMatrix) * objectNormal);'
+            );
+            shader.fragmentShader = 'uniform vec3 uPlanetSun;\nvarying vec3 vPlanetNormalWorld;\n' + shader.fragmentShader;
+            shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>', `
+                float planetSunDot = dot(normalize(vPlanetNormalWorld), normalize(uPlanetSun));
+                float planetDay = smoothstep(-0.16, 0.88, planetSunDot);
+                gl_FragColor.rgb *= mix(0.15, 0.98, planetDay);
+                #include <tonemapping_fragment>`);
             shader.vertexShader = shader.vertexShader
                 .replace('#include <common>', '#include <common>\nvarying vec3 vRingWorld;')
                 .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRingWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -760,7 +793,7 @@
             updateDust(dt);
             // Darkness when below the sheet — the ring shadow.
             const depth = THREE.MathUtils.clamp(-walker.y / 120, 0, 1);
-            if (ambientLight) ambientLight.intensity = 0.9 * (1 - depth * 0.7);
+            if (ambientLight) ambientLight.intensity = 0.34 * (1 - depth * 0.7);
             sunlight.intensity = 2.4 * (1 - depth * 0.75);
             scene.fog.density = 0.00045 + depth * 0.004;
             if (shaftPass && sunMesh) {
@@ -943,9 +976,11 @@
             scene.background = new THREE.Color(0x030408);
             scene.fog = new THREE.FogExp2(0x05060a, 0.00045);
             camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.08, 9000);
-            ambientLight = new THREE.AmbientLight(0x8899bb, 0.9);
+            // Keep enough blue fill for the probe and ring shadows, while
+            // leaving the far hemisphere visibly below the key light.
+            ambientLight = new THREE.AmbientLight(0x8899bb, 0.34);
             scene.add(ambientLight);
-            scene.add(new THREE.HemisphereLight(0x9aa8c8, 0x0a0c14, 0.5));
+            scene.add(new THREE.HemisphereLight(0x9aa8c8, 0x0a0c14, 0.22));
             sunlight = new THREE.DirectionalLight(0xfff2dc, 2.4);
             sunlight.position.set(260, 84, 320);
             sunlight.castShadow = true;
@@ -959,7 +994,9 @@
             if (THREE.EffectComposer && quality !== 'low') {
                 composer = new THREE.EffectComposer(renderer);
                 composer.addPass(new THREE.RenderPass(scene, camera));
-                composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 0.8));
+                // White ring particles and ice should retain highlights, not
+                // bloom into a flat veil over the ring structure.
+                composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.5, 0.92));
                 shaftPass = new THREE.ShaderPass({
                     uniforms: { tDiffuse: { value: null }, uSunPos: { value: new THREE.Vector2(0.5, 0.5) }, uIntensity: { value: 0 } },
                     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',

@@ -249,7 +249,7 @@ SiteLanguage.pack("vi", {
     "Flat basalt plates cracked like a cooling crust — exactly what the Venera cameras saw. Low plates can be walked onto and climbed.": "Các phiến bazan phẳng nứt như lớp vỏ đang nguội — đúng như máy ảnh Venera đã thấy. Có thể bước lên và leo các phiến thấp.",
     "Fly into Neptune’s storms": "Bay vào các cơn bão của Sao Hải Vương",
     "Fly through": "Bay xuyên qua",
-    "Fly through Saturn’s rings": "Bay xuyên qua các vành Sao Thổ",
+    "Fly through Saturn’s rings": "Bay qua vành đai Sao Thổ",
     "Fly through Uranus’s rings": "Bay xuyên qua các vành Sao Thiên Vương",
     "Follow the amber guide dots": "Theo các chấm hướng dẫn màu hổ phách",
     "Follow the amber guide dots and distance arrow. Drift to a stop and press E or Discover to add it to your journal. Quick travel does not automatically record a discovery.": "Hãy theo các chấm hướng dẫn màu hổ phách và mũi tên khoảng cách. Trôi đến điểm dừng rồi nhấn E hoặc Khám phá để thêm vào nhật ký. Di chuyển nhanh không tự động ghi nhận khám phá.",

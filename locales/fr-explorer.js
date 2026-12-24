@@ -341,7 +341,7 @@ SiteLanguage.pack("fr", {
     "Fly outward": "Voler vers l’extérieur",
     "Fly the storm layer toward the Great Dark Spot beside Voyager 2.": "Traversez la couche de tempêtes vers la Grande Tache sombre, aux côtés de Voyager 2.",
     "Fly through": "Traverser en vol",
-    "Fly through Saturn’s rings": "Traversez les anneaux de Saturne",
+    "Fly through Saturn’s rings": "Traverser les anneaux de Saturne",
     "Fly through Uranus’s rings": "Traversez les anneaux d’Uranus",
     "Fly through nebulae": "Voler à travers les nébuleuses",
     "Focus on Mars, then select its small moons Phobos and Deimos to compare the objects represented in the scene.": "Centrez Mars, puis sélectionnez ses petites lunes Phobos et Deimos pour comparer les objets représentés dans la scène.",

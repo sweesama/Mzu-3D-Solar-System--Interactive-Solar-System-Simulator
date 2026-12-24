@@ -1,7 +1,7 @@
 (function (root) {
     // Stations carry an altitude (y): quick travel repositions the probe in 3D space.
     const stations = Object.freeze([
-        Object.freeze({ x: 0, z: 6, y: 260, yaw: -0.12, pitch: -0.1 }),
+        Object.freeze({ x: 0, z: 6, y: 260, yaw: 0.89, pitch: -0.74 }),
         Object.freeze({ x: 60, z: 80, y: 150, yaw: 0.6, pitch: -0.05 }),
         Object.freeze({ x: -124, z: -44, y: 80, yaw: -1.9, pitch: -0.15 })
     ]);

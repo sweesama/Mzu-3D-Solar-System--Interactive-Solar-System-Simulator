@@ -203,8 +203,16 @@
                 let a = dens * (0.6 + ripple * 0.8 + flecks) + 0.02;
                 a = Math.max(0, Math.min(1, a));
                 const i = (y * size + x) * 4;
+                // Uranian rings are unusually dark. Give each narrow band a
+                // readable charcoal-teal body and leave the broad gaps almost
+                // empty, instead of letting all ring pixels become one haze.
                 const shade = UranusRings.noise(wx * 0.02, wz * 0.02);
-                px[i] = 96 - shade * 14; px[i + 1] = 112 - shade * 12; px[i + 2] = 116 - shade * 10; px[i + 3] = Math.round(a * 250);
+                const band = THREE.MathUtils.clamp(dens, 0, 1);
+                const ringValue = 42 + band * 37 - shade * 7;
+                px[i] = Math.round(ringValue * 0.84);
+                px[i + 1] = Math.round(ringValue * 1.04);
+                px[i + 2] = Math.round(ringValue * 1.08);
+                px[i + 3] = Math.round(Math.pow(a, 1.38) * 205);
             }
         }
         ctx.putImageData(image, 0, 0);
@@ -221,7 +229,7 @@
             const geo = new THREE.PlaneGeometry(6000, 6000, 1, 1);
             geo.rotateX(-Math.PI / 2);
             const mat = new THREE.MeshBasicMaterial({
-                map: texture, transparent: true, opacity, side: THREE.DoubleSide,
+                map: texture, transparent: true, opacity: opacity * 0.76, side: THREE.DoubleSide,
                 depthWrite: false, fog: true
             });
             const sheet = new THREE.Mesh(geo, mat);
@@ -247,8 +255,8 @@
     // behind are recycled ahead so the field feels endless.
     function buildIceField() {
         const material = new THREE.MeshStandardMaterial({
-            color: 0x424c52, roughness: 0.8, metalness: 0.12, flatShading: true,
-            emissive: 0x0c1418, emissiveIntensity: 0.5
+            color: 0x394a50, roughness: 0.86, metalness: 0.04, flatShading: true,
+            emissive: 0x071216, emissiveIntensity: 0.16
         });
         const transform = new THREE.Object3D();
         iceField = [];
@@ -295,8 +303,8 @@
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         const mat = new THREE.PointsMaterial({
-            size: 0.15, map: dotTexture(), transparent: true, opacity: 0.5,
-            depthWrite: false, blending: THREE.AdditiveBlending, color: 0x8fb8c4, sizeAttenuation: true
+            size: 0.11, map: dotTexture(), transparent: true, opacity: 0.18,
+            depthWrite: false, blending: THREE.AdditiveBlending, color: 0x60838b, sizeAttenuation: true
         });
         const pts = new THREE.Points(geo, mat);
         pts.frustumCulled = false;
@@ -407,7 +415,7 @@
         const uranusRadius = 1450;
         uranusMesh = new THREE.Mesh(
             new THREE.SphereGeometry(uranusRadius, 64, 48),
-            new THREE.MeshLambertMaterial({ color: 0x8fb8b4, fog: false })
+            new THREE.MeshLambertMaterial({ color: 0x6f9fa4, fog: false })
         );
         uranusMesh.position.copy(uranusPos);
         scene.add(uranusMesh);
@@ -416,6 +424,29 @@
         uranusProxy.userData.body = 'venus';
         scene.add(uranusProxy);
         skyBodies.push(uranusProxy);
+        // Keep the real map's pale cyan bands visible under the bright
+        // turquoise fill light. A restrained luma roll-off restores limb and
+        // band separation without inventing new surface features.
+        uranusMesh.material.onBeforeCompile = shader => {
+            shader.uniforms.uPlanetSun = { value: sunDir };
+            shader.vertexShader = 'varying vec3 vPlanetNormalWorld;\n' + shader.vertexShader.replace(
+                '#include <beginnormal_vertex>',
+                '#include <beginnormal_vertex>\n    vPlanetNormalWorld = normalize(mat3(modelMatrix) * objectNormal);'
+            );
+            shader.fragmentShader = 'uniform vec3 uPlanetSun;\nvarying vec3 vPlanetNormalWorld;\n' + shader.fragmentShader;
+            shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                #ifdef USE_MAP
+                    float uranusLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                    float uranusTone = mix(0.76, 0.94, smoothstep(0.16, 0.88, uranusLuma));
+                    diffuseColor.rgb *= uranusTone;
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.29, 0.54, 0.56), 0.08);
+                #endif`);
+            shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>', `
+                float planetSunDot = dot(normalize(vPlanetNormalWorld), normalize(uPlanetSun));
+                float planetDay = smoothstep(-0.16, 0.88, planetSunDot);
+                gl_FragColor.rgb *= mix(0.21, 0.98, planetDay);
+                #include <tonemapping_fragment>`);
+        };
         // Uranus's far rings — thin dark threads seen edge-on from inside the
         // plane: they project as a narrow band cutting straight across the globe.
         const innerR = uranusRadius * 1.6, outerR = uranusRadius * 2.2;
@@ -437,8 +468,8 @@
             const bands = [0.16, 0.3, 0.44, 0.58, 0.78, 0.95];
             let a = 0;
             for (const b of bands) a = Math.max(a, Math.max(0, 1 - Math.abs(t - b) * 30));
-            const shade = 74 + Math.round(a * 26);
-            ringCtx.fillStyle = `rgba(${shade * 0.55},${shade * 0.68},${shade * 0.72},${a * 0.42})`;
+            const shade = 48 + Math.round(a * 36);
+            ringCtx.fillStyle = `rgba(${Math.round(shade * 0.55)},${Math.round(shade * 0.72)},${Math.round(shade * 0.78)},${Math.pow(a, 1.2) * 0.38})`;
             ringCtx.fillRect(x, 0, 1, 4);
         }
         const ringTex = new THREE.CanvasTexture(ringCanvas);
@@ -725,7 +756,7 @@
             updateDust(dt);
             // Darkness when below the sheet — the ring shadow.
             const depth = THREE.MathUtils.clamp(-walker.y / 120, 0, 1);
-            if (ambientLight) ambientLight.intensity = 0.9 * (1 - depth * 0.7);
+            if (ambientLight) ambientLight.intensity = 0.34 * (1 - depth * 0.7);
             sunlight.intensity = 2.4 * (1 - depth * 0.75);
             scene.fog.density = 0.00045 + depth * 0.004;
             if (shaftPass && sunMesh) {
@@ -908,9 +939,9 @@
             scene.background = new THREE.Color(0x02060a);
             scene.fog = new THREE.FogExp2(0x071016, 0.00045);
             camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.08, 9000);
-            ambientLight = new THREE.AmbientLight(0x86acb4, 0.9);
+            ambientLight = new THREE.AmbientLight(0x86acb4, 0.34);
             scene.add(ambientLight);
-            scene.add(new THREE.HemisphereLight(0x8fbcc0, 0x0a1014, 0.5));
+            scene.add(new THREE.HemisphereLight(0x8fbcc0, 0x0a1014, 0.22));
             sunlight = new THREE.DirectionalLight(0xf2faf4, 2.2);
             sunlight.position.set(120, 380, 140);
             sunlight.castShadow = true;
@@ -924,7 +955,7 @@
             if (THREE.EffectComposer && quality !== 'low') {
                 composer = new THREE.EffectComposer(renderer);
                 composer.addPass(new THREE.RenderPass(scene, camera));
-                composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 0.8));
+                composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.5, 0.92));
                 shaftPass = new THREE.ShaderPass({
                     uniforms: { tDiffuse: { value: null }, uSunPos: { value: new THREE.Vector2(0.5, 0.5) }, uIntensity: { value: 0 } },
                     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',

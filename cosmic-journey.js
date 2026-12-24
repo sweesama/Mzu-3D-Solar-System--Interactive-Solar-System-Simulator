@@ -405,6 +405,8 @@ import {t} from './zoom-words.js?v=2026122321';
         renderedComplete = progress===1;
         document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang === 'pt' ? 'pt-BR' : lang;
         if (changed) {
+            byId('planet-voyage').textContent = SiteLanguage.phrase(["Explore all eight planets","飞越八大行星","Explorar os oito planetas","Explorar los ocho planetas","Khám phá tám hành tinh","Explorer les huit planètes"],lang);
+            byId('deep-voyage').textContent = SiteLanguage.phrase(["Fly through star clusters and nebulae","飞入星团和星云","Voar entre aglomerados e nebulosas","Volar entre cúmulos y nebulosas","Bay qua các cụm sao và tinh vân","Traverser des amas et des nébuleuses"],lang);
             document.title = label('title') + ' | ' + label('brand');
             document.querySelectorAll('[data-cosmic]').forEach(element => {
                 const key = element.dataset.cosmic;

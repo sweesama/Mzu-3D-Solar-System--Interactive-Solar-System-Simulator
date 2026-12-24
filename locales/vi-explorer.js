@@ -341,7 +341,7 @@ SiteLanguage.pack("vi", {
     "Fly outward": "Bay ra ngoài",
     "Fly the storm layer toward the Great Dark Spot beside Voyager 2.": "Bay qua lớp bão hướng tới Vết Tối Lớn bên cạnh Voyager 2.",
     "Fly through": "Bay xuyên qua",
-    "Fly through Saturn’s rings": "Bay xuyên qua các vành Sao Thổ",
+    "Fly through Saturn’s rings": "Bay qua vành đai Sao Thổ",
     "Fly through Uranus’s rings": "Bay xuyên qua các vành Sao Thiên Vương",
     "Fly through nebulae": "Bay xuyên qua tinh vân",
     "Focus on Mars, then select its small moons Phobos and Deimos to compare the objects represented in the scene.": "Tập trung vào Sao Hỏa, sau đó chọn hai mặt trăng nhỏ Phobos và Deimos để so sánh các vật thể được thể hiện trong cảnh.",

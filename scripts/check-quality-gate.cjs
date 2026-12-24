@@ -154,6 +154,7 @@ function checkStarterPreview() {
 if (staticMode) {
     checkSyntax();
     checkLocalReferences();
+    runNode('internal HTML links and crawl paths', 'scripts/check-internal-links.cjs');
     checkDataReferences();
     checkVoyageGuides();
     runNode('interaction event privacy and duplicate guards', 'scripts/check-behavior.cjs');

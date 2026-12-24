@@ -100,7 +100,7 @@
     const runtime = window.SiteAnalytics?.monitor?.('expedition');
     let renderer, scene, camera, surface, sunlight, walker, astronaut, orbiter, animationId = null;
     let motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let yaw = -0.12, pitch = -0.06, lastTime = 0, frameCount = 0, sampleTime = 0, pixelRelief = 0, cameraTween = null;
+    let yaw = expedition.stations[0].yaw, pitch = expedition.stations[0].pitch, lastTime = 0, frameCount = 0, sampleTime = 0, pixelRelief = 0, cameraTween = null;
     let noticeTimer, lastBoundaryNotice = 0, drag = null;
     let gravity = JupiterAtmo.GRAVITY, audio = null, soundEnabled = true;
     const dust = { bursts: [], texture: null };
@@ -108,7 +108,7 @@
     const stations = expedition.stations;
     let discoveryUI = null, featuredRock = null;
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
-    let skyPivot = null, earthPivot = null, crystalField = [], skyMaterial = null, ambientLight = null, flashTimer = 6, thrustActive = false, stormDisc = null, bolts = [], boltTimer = 0, deckShader = null, composer = null, fxaaPass = null, cinePass = null, stormPts = null, stormVel = null, volCloud = null, sunMesh = null, shaftPass = null;
+    let skyPivot = null, earthPivot = null, crystalField = [], skyMaterial = null, ambientLight = null, flashTimer = 6, thrustActive = false, bolts = [], boltTimer = 0, deckShader = null, composer = null, fxaaPass = null, cinePass = null, stormPts = null, stormVel = null, volCloud = null, sunMesh = null, shaftPass = null;
     const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
@@ -178,138 +178,81 @@
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Jupiter expedition:', error);
     }
-    function makeTexture() {
-        const size = profile.texture;
-        const pixels = new Uint8Array(size * size * 4);
-        const rand = JupiterAtmo.random(817);
-        const fields = [8, 32, 128].map(count => ({ count, data: Float32Array.from({ length: count * count }, () => rand()) }));
-        function tileNoise(u, v, field) {
-            const x = u * field.count, z = v * field.count, ix = Math.floor(x), iz = Math.floor(z);
-            let fx = x - ix, fz = z - iz;
-            fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
-            const at = (a, b) => field.data[(b % field.count) * field.count + a % field.count];
-            return (at(ix, iz) * (1 - fx) + at(ix + 1, iz) * fx) * (1 - fz) + (at(ix, iz + 1) * (1 - fx) + at(ix + 1, iz + 1) * fx) * fz;
-        }
-        for (let z = 0; z < size; z++) {
-            for (let x = 0; x < size; x++) {
-                const u = x / size, v = z / size;
-                const grain = (rand() - 0.5) * 9;
-                const cloud = (tileNoise(u, v, fields[0]) - 0.5) * 33 + (tileNoise(u, v, fields[1]) - 0.5) * 27 + (tileNoise(u, v, fields[2]) - 0.5) * 12;
-                const ripple = Math.sin((u * 46 + tileNoise(u, v, fields[1]) * 4.5) * Math.PI) * 3;
-                const value = Math.max(48, Math.min(190, 118 + grain + cloud + ripple + (rand() > 0.999 ? -35 : 0)));
-                const i = (z * size + x) * 4;
-                pixels[i] = Math.min(255, value * 1.08); pixels[i + 1] = value * 0.94; pixels[i + 2] = value * 0.72; pixels[i + 3] = 255;
-            }
-        }
-        const texture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
-        texture.encoding = THREE.sRGBEncoding;
-        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-        texture.magFilter = THREE.LinearFilter;
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        texture.generateMipmaps = true;
-        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        texture.needsUpdate = true;
-        return texture;
+    function cloudMaterial() {
+        const {x, z, radius} = JupiterAtmo.storm;
+        return new THREE.ShaderMaterial({
+            uniforms: {
+                flowMap: {value:CloudFlow.texture(817)}, flowTime:{value:0},
+                stormCenter:{value:new THREE.Vector2(x,z)}, stormRadius:{value:radius},
+                haze:{value:scene.fog.color}, density:{value:scene.fog.density},
+                flash:{value:0}, darkness:{value:0}
+            },
+            vertexShader: `
+                varying vec3 vPoint, vNormal;
+                uniform float flowTime;
+                void main() {
+                    vPoint = position;
+                    vNormal = normal;
+                    vPoint.y += 0.85 * sin(position.z * 0.083 + flowTime * 0.22)
+                              + 0.45 * sin(position.x * 0.09 - flowTime * 0.3);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(vPoint,1.0);
+                }`,
+            fragmentShader: CloudFlow.glsl + `
+                uniform vec3 haze;
+                uniform float density, flash, darkness;
+                varying vec3 vPoint, vNormal;
+                void main() {
+                    vec2 rel = (vPoint.xz - stormCenter) / stormRadius;
+                    // The same wind field extends across both mesh resolutions.
+                    vec2 ellipse = rel * vec2(0.81, 1.14);
+                    float r = length(ellipse);
+                    float spin = exp(-0.72 * r*r);
+                    vec2 advected = rotateFlow(ellipse, 3.2 * spin + flowTime * 0.032);
+                    vec2 p = vPoint.xz / 480.0;
+                    p.x += 0.065 * sin(p.y * 12.0) - flowTime * 0.003;
+                    vec3 clouds = wisps(p + spin * 0.41 * advected);
+                    float band = sin(vPoint.z * 0.021 + 3.2 * clouds.z + 1.3 * clouds.x);
+                    float light = smoothstep(0.21, 0.78, clouds.x * 0.56 + clouds.y * 0.44);
+                    vec3 belt = mix(vec3(0.43,0.25,0.18), vec3(0.89,0.69,0.51), light);
+                    vec3 zone = mix(vec3(0.62,0.49,0.39), vec3(1.0,0.95,0.86), light);
+                    vec3 color = mix(belt, zone, smoothstep(-0.6,0.7,band));
+                    // Fold pale filaments into the outside of the oval. Avoid
+                    // a separate opaque disc floating above the storm.
+                    vec3 plume = wisps(advected * vec2(0.47,0.39));
+                    float edge = r + (plume.z - 0.5) * 0.13 + (plume.x - 0.5) * 0.10;
+                    float filaments = sin(edge*52.0 + 6.0*plume.x + 2.0*plume.y);
+                    vec3 rust = mix(vec3(0.45,0.125,0.045), vec3(0.98,0.55,0.31),
+                        smoothstep(0.02,0.98,plume.x*0.6 + plume.y*0.4 + filaments*0.12));
+                    color = mix(color,rust,1.0 - smoothstep(0.78,1.14,edge));
+                    float rim = 1.0 - smoothstep(0.0,0.24,abs(edge-1.01));
+                    color = mix(color,vec3(1.0,0.89,0.71),rim*(0.29 + plume.y*0.59 + filaments*0.11));
+                    float facing = dot(normalize(vNormal),normalize(vec3(-180.0,105.0,-160.0)));
+                    color *= 0.80 + facing*0.25 + 0.24*(clouds.y-0.5);
+                    color = color * (1.0 - darkness * 0.81) + flash * vec3(0.36,0.4,0.58);
+                    float fogDist = length(vPoint-cameraPosition) * density;
+                    gl_FragColor = vec4(mix(haze, color, exp(-fogDist*fogDist)),1.0);
+                }`
+        });
     }
-    const terrainNoiseShader = `
-        float lunarHash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-        float lunarNoise(vec2 p) {
-            vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-            return mix(mix(lunarHash(i),lunarHash(i+vec2(1.0,0.0)),f.x),mix(lunarHash(i+vec2(0.0,1.0)),lunarHash(i+vec2(1.0,1.0)),f.x),f.y);
-        }
-    `;
-    function groundMaterial(texture, repeats) {
-        const map = texture.clone();
-        map.repeat.set(repeats, repeats);
-        map.needsUpdate = true;
-        const material = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.012, roughness: 1, metalness: 0, vertexColors: true, emissive: 0x52453a, emissiveIntensity: 0.75 });
-        material.onBeforeCompile = shader => {
-            shader.uniforms.uTime = { value: 0 };
-            material.userData.shader = shader;
-            shader.vertexShader = 'uniform float uTime; varying vec3 vGroundPosition;\n' + terrainNoiseShader + shader.vertexShader;
-            shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-                vGroundPosition = position;
-                float churn = lunarNoise(position.xz * 0.03 + vec2(uTime * 0.025, uTime * 0.017)) - 0.5;
-                float churnFine = lunarNoise(position.xz * 0.11 + vec2(-uTime * 0.04, uTime * 0.03)) - 0.5;
-                transformed.y += churn * 4.5 + churnFine * 1.6;`);
-            shader.fragmentShader = 'varying vec3 vGroundPosition;\n' + terrainNoiseShader + shader.fragmentShader;
-            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-                float broad = lunarNoise(vGroundPosition.xz * 0.038) - 0.5;
-                float fine = lunarNoise(vGroundPosition.xz * 1.8) - 0.5;
-                float detailFade = 1.0 - smoothstep(25.0, 130.0, distance(cameraPosition, vGroundPosition));
-                float billow = lunarNoise(vGroundPosition.xz * 0.14) * 0.55 + lunarNoise(vGroundPosition.xz * 0.42 + 7.0) * 0.30 + lunarNoise(vGroundPosition.xz * 1.3 + 19.0) * 0.15;
-                float billowShade = smoothstep(0.15, 0.85, billow);
-                diffuseColor.rgb *= 0.72 + broad * 0.18 + billowShade * 0.42 + fine * 0.08 * detailFade;
-                float stream = sin(vGroundPosition.z * 0.16 + lunarNoise(vGroundPosition.xz * 0.045) * 5.0);
-                diffuseColor.rgb *= 1.0 + stream * 0.05;
-                float crest = smoothstep(4.0, 18.0, vGroundPosition.y);
-                diffuseColor.rgb *= 1.0 + crest * 0.18;
-            `);
-        };
-        return material;
-    }
-    function mountainMaterial() {
-        const material = new THREE.MeshStandardMaterial({ color: new THREE.Color(0xcbb894).convertSRGBToLinear(), roughness: 1, metalness: 0, vertexColors: true });
-        material.extensions = { derivatives: true };
-        material.onBeforeCompile = shader => {
-            shader.vertexShader = 'varying vec3 vMountainPosition;\n' + shader.vertexShader;
-            shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMountainPosition = position;');
-            shader.fragmentShader = 'varying vec3 vMountainPosition;\n' + terrainNoiseShader + shader.fragmentShader;
-            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-                vec2 cloudPoint = vMountainPosition.xz;
-                float billow = lunarNoise(cloudPoint * 0.012) * 0.6 + lunarNoise(cloudPoint * 0.05 + 9.0) * 0.4;
-                float streaks = sin(vMountainPosition.z * 0.02 + lunarNoise(cloudPoint * 0.006) * 6.0);
-                diffuseColor.rgb *= 0.72 + billow * 0.26 + streaks * 0.05;
-            `);
-        };
-        return material;
-    }
-    function buildTerrain(texture) {
+
+    function buildTerrain() {
         surface = JupiterAtmo.createSurface(960, profile.segments);
         const geometry = new THREE.PlaneGeometry(surface.size, surface.size, surface.segments, surface.segments);
         geometry.rotateX(-Math.PI / 2);
         const positions = geometry.attributes.position;
-        const colors = new Float32Array(positions.count * 3);
-        const cream = new THREE.Color(0xf5ecd8), tan = new THREE.Color(0xdcc094), brown = new THREE.Color(0xa87e5c), rust = new THREE.Color(0xc05c42), pale = new THREE.Color(0xfbf7ec);
-        const c1 = new THREE.Color(), c2 = new THREE.Color();
-        for (let i = 0; i < positions.count; i++) {
-            const px = positions.getX(i), pz = positions.getZ(i);
-            positions.setY(i, surface.heights[i]);
-            const n = JupiterAtmo.noise(px * 0.085, pz * 0.085);
-            const patch = JupiterAtmo.noise(px * 0.011 + 7, pz * 0.011 - 3);
-            const band = Math.sin(pz * 0.055 + JupiterAtmo.noise(px * 0.012, pz * 0.004) * 2.2);
-            c1.copy(band > 0 ? cream : tan).lerp(band > 0 ? pale : brown, Math.abs(band) * 0.85);
-            const cap = JupiterAtmo.noise(px * 0.03 + 21, pz * 0.03 - 14);
-            if (cap > 0.64) c1.lerp(pale, Math.min(1, (cap - 0.64) * 4) * 0.75);
-            const sd = JupiterAtmo.stormDistance(px, pz);
-            if (sd < 1.7) {
-                const s = THREE.MathUtils.clamp(1.7 - sd, 0, 1);
-                const ring = Math.exp(-Math.pow((sd - 0.8) / 0.3, 2));
-                c2.copy(rust).lerp(pale, ring * 0.55);
-                c1.lerp(c2, Math.min(1, s * 0.8 + ring * 0.35));
-            }
-            const shade = 0.85 + n * 0.3 + patch * 0.14;
-            colors.set([c1.r * shade, c1.g * shade, c1.b * shade], i * 3);
-        }
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        for (let i=0; i<positions.count; i++) positions.setY(i, surface.heights[i]);
         geometry.computeVertexNormals();
-        deckShader = groundMaterial(texture, 240);
-        const ground = new THREE.Mesh(geometry, deckShader);
-        ground.receiveShadow = true;
-        ground.castShadow = true;
-        scene.add(ground);
+        deckShader = cloudMaterial();
+        scene.add(new THREE.Mesh(geometry,deckShader));
         const farGeometry = new THREE.PlaneGeometry(6400, 6400, quality === 'low' ? 160 : 260, quality === 'low' ? 160 : 260);
         farGeometry.rotateX(-Math.PI / 2);
         const farPositions = farGeometry.attributes.position;
-        const farColors = new Float32Array(farPositions.count * 3);
         for (let i = 0; i < farPositions.count; i++) {
             const x = farPositions.getX(i), z = farPositions.getZ(i);
             const n = JupiterAtmo.noise(x * 0.003 + 3, z * 0.003 - 1);
             const billow = JupiterAtmo.noise(x * 0.009, z * 0.009) * 9 + n * 16;
-            farPositions.setY(i, JupiterAtmo.height(x, z) - 2 + billow);
-            const band = Math.sin(z * 0.0045 + JupiterAtmo.noise(x * 0.001, z * 0.0008) * 3);
-            const color = 0.82 + n * 0.26 + band * 0.2;
-            farColors.set([color, color * 0.86, color * 0.62], i * 3);
+            const blend = THREE.MathUtils.smoothstep(Math.max(Math.abs(x),Math.abs(z)), 480, 680);
+            farPositions.setY(i, JupiterAtmo.height(x, z) - 8 + (billow + 6) * blend);
         }
         const outerIndices = [];
         const indices = farGeometry.index.array;
@@ -318,12 +261,8 @@
             if (outside) outerIndices.push(indices[i], indices[i + 1], indices[i + 2]);
         }
         farGeometry.setIndex(outerIndices);
-        farGeometry.setAttribute('color', new THREE.BufferAttribute(farColors, 3));
         farGeometry.computeVertexNormals();
-        const farMaterial = mountainMaterial();
-        const far = new THREE.Mesh(farGeometry, farMaterial);
-        far.receiveShadow = true;
-        scene.add(far);
+        scene.add(new THREE.Mesh(farGeometry, deckShader));
     }
     function crystalGeometry(seed) {
         const geometry = new THREE.OctahedronGeometry(1, 0);
@@ -365,19 +304,6 @@
         featuredRock.scale.set(1.6, 2.1, 1.6);
         featuredRock.position.set(62, JupiterAtmo.sampleSurface(surface, 62, 84) + 26, 84);
         scene.add(featuredRock);
-    }
-    // The Great Red Spot: a native shader spiral (log-spiral arms, dark eye, soft rim) instead of a painted canvas.
-    function buildStorm() {
-        const material = new THREE.ShaderMaterial({
-            transparent: true, depthWrite: false, fog: false,
-            vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: 'varying vec2 vUv; void main(){ vec2 p = (vUv - 0.5) * 2.0; float r = length(p); float a = atan(p.y, p.x); float arms = sin(3.0 * a - log(r + 0.03) * 9.0); float bands = smoothstep(0.2, 0.9, arms * 0.5 + 0.5); vec3 red = vec3(0.66, 0.31, 0.24); vec3 cream = vec3(0.91, 0.84, 0.7); vec3 dark = vec3(0.47, 0.27, 0.2); vec3 col = mix(dark, red, bands); col = mix(col, cream, smoothstep(0.75, 1.0, bands) * 0.5 * (1.0 - r)); col = mix(col, vec3(0.47, 0.2, 0.16), smoothstep(0.35, 0.0, r) * 0.6); float alpha = (1.0 - smoothstep(0.82, 1.0, r)) * (0.35 + 0.55 * bands) * 0.95; gl_FragColor = vec4(col, alpha); }'
-        });        const s = JupiterAtmo.storm;
-        stormDisc = new THREE.Mesh(new THREE.CircleGeometry(s.radius * 1.5, 48), material);
-        stormDisc.rotation.x = -Math.PI / 2;
-        stormDisc.position.set(s.x, JupiterAtmo.deckHeight(s.x, s.z) + s.rim + 4, s.z);
-        stormDisc.renderOrder = 2;
-        scene.add(stormDisc);
     }
     // A lightning bolt is a jagged thin line of light, not a textured sheet. The old version was a
     // 14x56 vertical plane that read as a bright vertical band in the middle of the view.
@@ -461,12 +387,12 @@
         const geo = new THREE.BoxGeometry(boxMax.x - boxMin.x, boxMax.y - boxMin.y, boxMax.z - boxMin.z);
         const mat = new THREE.ShaderMaterial({
             glslVersion: THREE.GLSL3,
-            side: THREE.BackSide, transparent: true, depthWrite: false,
+            side: THREE.BackSide, transparent: true, depthWrite: false, premultipliedAlpha: true,
             uniforms: {
                 uNoise: { value: noiseTex },
                 uBoxMin: { value: boxMin }, uBoxMax: { value: boxMax },
                 uTime: { value: 0 }, uDarkness: { value: 0 },
-                uCoverage: { value: 0.46 }, uExtinct: { value: 3.2 },
+                uCoverage: { value: 0.50 }, uExtinct: { value: 0.037 },
                 uSunDir: { value: new THREE.Vector3(-0.58, 0.4, -0.52).normalize() },
                 uStormCenter: { value: new THREE.Vector2(-230, -150) },
                 uLit: { value: new THREE.Color(0xfff2dc) },
@@ -530,14 +456,14 @@
                     vec2 hit = boxHit(ro, rd);
                     float t0 = max(hit.x, 0.0), t1 = hit.y;
                     if (t1 <= t0) discard;
-                    const int STEPS = 48;
+                    const int STEPS = ${quality === 'high' ? 40 : quality === 'balanced' ? 30 : 20};
                     float dt = (t1 - t0) / float(STEPS);
                     // Interleaved gradient noise jitter kills step banding better than a hash
                     float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
                     t0 += dt * jit;
                     vec3 acc = vec3(0.0);
                     float T = 1.0;
-                    float phase = 0.4 + 0.6 * pow(max(dot(rd, uSunDir), 0.0), 3.0);
+                    float phase = 0.73 + 0.27 * pow(max(dot(rd, uSunDir), 0.0), 3.0);
                     for (int i = 0; i < STEPS; i++) {
                         vec3 p = ro + rd * (t0 + dt * (float(i) + 0.5));
                         float d = cloudDensity(p);
@@ -548,7 +474,7 @@
                             vec3 tint = mix(uTan, uCream, smoothstep(-0.5, 0.5, bnd));
                             float sd = length(p.xz - uStormCenter);
                             tint = mix(tint, uRust, exp(-pow(sd / 210.0, 2.0)) * 0.85);
-                            vec3 c = mix(uShade, uLit, shade) * tint * phase * 1.18;
+                            vec3 c = mix(uShade, uLit, shade) * tint * phase * 1.03;
                             float a = 1.0 - exp(-d * uExtinct * dt);
                             acc += T * a * c;
                             T *= 1.0 - a;
@@ -620,7 +546,7 @@
                     vec3 cream = vec3(0.86, 0.79, 0.64), tan_ = vec3(0.60, 0.44, 0.30), rust = vec3(0.52, 0.30, 0.22), brown = vec3(0.30, 0.20, 0.14);
                     vec3 sky = mix(tan_, cream, smoothstep(-0.35, 0.55, band));
                     sky = mix(rust, sky, smoothstep(-0.6, -0.05, band));
-                    float filament = smoothstep(0.92, 1.0, abs(sin(up * 26.0 + turb * 6.5))) * smoothstep(0.3, 0.0, up);
+                    float filament = smoothstep(0.92, 1.0, abs(sin(up * 26.0 + turb * 6.5))) * (1.0 - smoothstep(0.0, 0.3, up));
                     sky = mix(sky, vec3(0.92, 0.88, 0.78), filament * 0.5);
                     // Real Cassini/Juno cloud map on the upper dome
                     vec2 juv = vec2(az / 6.2831853 + 0.5, clamp(0.62 - up * 0.26, 0.02, 0.98));
@@ -628,7 +554,7 @@
                     sky = mix(sky, realMap, hasMap * smoothstep(-0.05, 0.45, up) * 0.78);
                     sky = mix(brown, sky, smoothstep(-0.25, 0.4, up));
                     sky = mix(sky, vec3(0.10, 0.09, 0.11), smoothstep(0.55, 0.95, up));
-                    sky = mix(sky, vec3(0.16, 0.11, 0.08), smoothstep(-0.15, -0.8, up));
+                    sky = mix(sky, vec3(0.16, 0.11, 0.08), (1.0 - smoothstep(-0.8, -0.15, up)));
                     sky += flash * vec3(0.5, 0.55, 0.7);
                     sky *= 1.0 - darkening * 0.82;
                     // Aerial perspective: the low sky dissolves into the same haze colour the fog gives the far cloud deck, so there is no hard horizon seam
@@ -697,7 +623,7 @@
         orbiter.rotation.set(0.35, 0.7, 0.15);
         scene.add(orbiter);
     }
-    async function buildAstronaut(texture) {
+    async function buildAstronaut() {
         const hull = new THREE.MeshStandardMaterial({ color: 0x6e6a5e, roughness: 0.55, metalness: 0.6 });
         const dark = new THREE.MeshStandardMaterial({ color: 0x1d1f21, roughness: 0.85, metalness: 0.25 });
         astronaut = new THREE.Group();
@@ -945,7 +871,7 @@
                 skyMaterial.uniforms.darkening.value = depth;
                 if (ambientLight) ambientLight.intensity = 1.4 * (1 - depth * 0.75);
                 sunlight.intensity = 2.6 * (1 - depth * 0.8);
-                scene.fog.density = 0.0022 + depth * 0.012;
+                scene.fog.density = 0.00105 + depth * 0.012;
                 scene.fog.color.setHex(0xa08b6b).lerp(new THREE.Color(0x241812), depth);
                 skyMaterial.uniforms.uHaze.value.copy(scene.fog.color);
                 if (volCloud) {
@@ -978,8 +904,11 @@
                 }
             }
             if (boltTimer <= 0) for (const bolt of bolts) if (bolt.visible) { bolt.material.opacity -= dt * 3; if (bolt.material.opacity <= 0) bolt.visible = false; }
-            if (stormDisc) stormDisc.rotation.z += dt * 0.06;
-            if (deckShader && deckShader.userData.shader) deckShader.userData.shader.uniforms.uTime.value = now * 0.001;
+            const layers = deckShader.uniforms;
+            if (motionEnabled) layers.flowTime.value += dt;
+            layers.density.value = scene.fog.density;
+            layers.darkness.value = skyMaterial.uniforms.darkening.value;
+            layers.flash.value = skyMaterial.uniforms.flash.value;
             if (stormPts) {
                 const arr = stormPts.geometry.attributes.position.array;
                 for (let i = 0; i < stormVel.length; i++) {
@@ -1112,7 +1041,7 @@
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x6b5a44);
-            scene.fog = new THREE.FogExp2(0xa98f6e, 0.0014);
+            scene.fog = new THREE.FogExp2(0xa08b6b, 0.00105);
             camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 7200);
             ambientLight = new THREE.AmbientLight(0xcbb894, 1.4);
             scene.add(ambientLight);
@@ -1130,7 +1059,7 @@
             if (THREE.EffectComposer && quality !== 'low') {
                 composer = new THREE.EffectComposer(renderer);
                 composer.addPass(new THREE.RenderPass(scene, camera));
-                composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.55, 0.74));
+                composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.24, 0.48, 0.88));
                 // Cheap radial god-rays: blur bright sky toward the Sun's screen position
                 shaftPass = new THREE.ShaderPass({
                     uniforms: { tDiffuse: { value: null }, uSunPos: { value: new THREE.Vector2(0.5, 0.5) }, uIntensity: { value: 0 } },
@@ -1177,15 +1106,13 @@
                 composer.addPass(cinePass);
             }
             await new Promise(resolve => setTimeout(resolve, 30));
-            const texture = makeTexture();
-            buildTerrain(texture);
+            buildTerrain();
             await new Promise(resolve => setTimeout(resolve, 20));
             buildRocks();
-            buildStorm();
             buildBolts();
             if (!location.search.includes('nocloud')) buildVolumeClouds();
             buildCrystalStorm();
-            await buildAstronaut(texture);
+            await buildAstronaut();
             buildOrbiter();
             walker = JupiterAtmo.createWalker(surface, position);
             walker.y = stations[0].y || 260;

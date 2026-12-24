@@ -258,7 +258,7 @@
         map.needsUpdate = true;
         const material = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.055, roughness: 1, metalness: 0, vertexColors: true });
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
-        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xc98f6a, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xb97856, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.62, roughness: 0.97 });
         material.onBeforeCompile = shader => {
             shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
@@ -267,7 +267,16 @@
                 float broad = lunarNoise(vGroundPosition.xz * 0.038) - 0.5;
                 float fine = lunarNoise(vGroundPosition.xz * 1.8) - 0.5;
                 float detailFade = 1.0 - smoothstep(25.0, 130.0, distance(cameraPosition, vGroundPosition));
-                diffuseColor.rgb *= 0.92 + broad * 0.36 + fine * 0.14 * detailFade;
+                float macro = lunarNoise(vGroundPosition.xz * 0.0055 + vec2(-2.6, 5.4)) - 0.5;
+                diffuseColor.rgb *= 0.76 + macro * 0.16 + broad * 0.22 + fine * 0.075 * detailFade;
+                // Wind ripples fade before their spacing drops below a pixel.
+                vec2 sand = vGroundPosition.xz;
+                float phase = dot(sand,vec2(2.8,10.5)) + 9.0*lunarNoise(sand*0.42) + 6.0*broad;
+                float ripple = sin(phase) + 0.23*sin(2.0*phase-0.7);
+                float dust = smoothstep(-0.36,0.23,broad + 0.38*macro);
+                float fade = 1.0 - smoothstep(6.0,24.0,distance(cameraPosition,vGroundPosition));
+                diffuseColor.rgb *= mix(vec3(0.91,0.84,0.83),vec3(1.15,1.10,1.04),dust);
+                diffuseColor.rgb *= 1.0 + (0.065+0.15*dust)*ripple*fade;
             `);
         };
         return material;
@@ -371,7 +380,7 @@
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         geometry.computeVertexNormals();
-        const ground = new THREE.Mesh(geometry, groundMaterial(texture, 240));
+        const ground = new THREE.Mesh(geometry, groundMaterial(texture, 132));
         ground.receiveShadow = true;
         ground.castShadow = true;
         scene.add(ground);
@@ -505,20 +514,19 @@
     function buildRocks(texture, rockModels) {
         const rand = MarsTerrain.random(19690720);
         const rockTex = rockTexture();
-        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.15, roughness: 1, vertexColors: true, flatShading: true });
+        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.15, roughness: 1, vertexColors: true, flatShading: false });
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
-        const useModels = rockModels && rockModels.length;
-        const groups = useModels ? rockModels.length : 4;
-        for (let group = 0; group < groups; group++) {
-            const count = Math.floor(profile.rocks / groups);
-            const model = useModels ? rockModels[group % rockModels.length] : null;
-            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(group * 19 + 8, 1), model ? (model.material || material) : material, count);
+        const groups = window.ExpeditionGround?.rockGroups?.(profile.rocks, rockModels, quality)
+            || [{ model:null, count:profile.rocks, proceduralGroup:0 }];
+        for (const { model, count, proceduralGroup } of groups) {
+            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(proceduralGroup * 19 + 8, quality === 'high' ? 2 : 1), model ? (model.material || material) : material, count);
             for (let i = 0; i < count; i++) {
-                let x = (rand() - 0.5) * 760, z = (rand() - 0.5) * 760;
+                const fieldSpan = model ? 520 : 760;
+                let x = (rand() - 0.5) * fieldSpan, z = (rand() - 0.5) * fieldSpan;
                 const size = 0.2 + Math.pow(rand(), 3.7) * 2.7;
                 while (stations.some(s => Math.hypot(x - s.x, z - s.z) < size + 4) || expedition.isOnRoute({ x, z }, size * 1.5 + 0.5)) {
-                    x = (rand() - 0.5) * 760; z = (rand() - 0.5) * 760;
+                    x = (rand() - 0.5) * fieldSpan; z = (rand() - 0.5) * fieldSpan;
                 }
                 const ventifact = size > 0.35 && rand() < 0.4;
                 if (model) {
@@ -568,24 +576,18 @@
             if (x === -43 && z === 14) featuredRock = rock;
             obstacles.push({ x, z, radius: size * 1.45 });
         }
-        const gravelModel = useModels ? rockModels[0] : null;
-        const gravel = new THREE.InstancedMesh(gravelModel ? gravelModel.geometry : rockGeometry(84, 0), gravelModel ? (gravelModel.material || material) : material, profile.gravel);
+        // Gravel stays procedural on every tier; its scale makes scanned detail
+        // invisible, while the old model multiplied the high-cost geometry.
+        const gravel = new THREE.InstancedMesh(rockGeometry(84, 0), material, profile.gravel);
         for (let i = 0; i < profile.gravel; i++) {
             const x = (rand() - 0.5) * 530, z = (rand() - 0.5) * 530;
             const size = 0.03 + rand() * 0.17;
-            if (gravelModel) {
-                const s = size * 1.9;
-                const lift = -gravelModel.geometry.boundingBox.min.y * s;
-                transform.position.set(x, MarsTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
-                transform.scale.setScalar(s);
-            } else {
-                transform.position.set(x, MarsTerrain.sampleSurface(surface, x, z) + size * 0.05, z);
-                transform.scale.set(size * (1.3 + rand() * 0.8), size * (0.6 + rand() * 0.5), size);
-            }
+            transform.position.set(x, MarsTerrain.sampleSurface(surface, x, z) + size * 0.05, z);
+            transform.scale.set(size * (1.3 + rand() * 0.8), size * (0.6 + rand() * 0.5), size);
             transform.rotation.set(0, rand() * Math.PI * 2, 0);
             transform.updateMatrix();
             gravel.setMatrixAt(i, transform.matrix);
-            gravel.setColorAt(i, color.setScalar(gravelModel ? 0.8 + rand() * 0.2 : 0.45 + rand() * 0.5));
+            gravel.setColorAt(i, color.setScalar(0.45 + rand() * 0.5));
         }
         gravel.receiveShadow = true;
         gravel.frustumCulled = false;
@@ -620,7 +622,7 @@
             nightStars.userData.setFade(0);
             scene.add(nightStars);
         }
-        scene.fog = new THREE.Fog(new THREE.Color(0xb88a66).convertSRGBToLinear(), 420, 4400);
+        scene.fog = new THREE.Fog(new THREE.Color(0xb88a66).convertSRGBToLinear(), 360, 3600);
         // 太阳亮度超过 1，泛光通道会让它自然晕开，不再需要光斑贴图
         const sun = new THREE.Mesh(new THREE.SphereGeometry(6.4, 32, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff3dd).multiplyScalar(4), fog: false }));
         sun.position.copy(sunlight.position).normalize().multiplyScalar(2100);
@@ -1204,10 +1206,10 @@
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0xd9ab84);
             camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 7200);
-            scene.add(new THREE.AmbientLight(0xd8b094, 0.14));
-            marsHemisphere = new THREE.HemisphereLight(0xe6bd92, 0x5a3a28, 0.42);
+            scene.add(new THREE.AmbientLight(0xd8b094, 0.11));
+            marsHemisphere = new THREE.HemisphereLight(0xe6bd92, 0x5a3a28, 0.35);
             scene.add(marsHemisphere);
-            sunlight = new THREE.DirectionalLight(0xffe4c4, 2.15);
+            sunlight = new THREE.DirectionalLight(0xffe4c4, 1.88);
             sunlight.position.set(-180, 105, -160);
             sunlight.castShadow = true;
             sunlight.shadow.mapSize.set(profile.shadows, profile.shadows);
@@ -1248,7 +1250,8 @@
             await loadHirisePatch();
             buildTerrain(texture);
             await new Promise(resolve => setTimeout(resolve, 20));
-            const rockModels = (await Promise.all([loadRockModel('models/rocks/moon_rock_01.gltf'), loadRockModel('models/rocks/moon_rock_03.gltf')])).filter(Boolean);
+            const rockModels = quality === 'low' ? [] :
+                (await Promise.all([loadRockModel('models/rocks/moon_rock_01.gltf'), loadRockModel('models/rocks/moon_rock_03.gltf')])).filter(Boolean);
             buildRocks(texture, rockModels);
             buildAstronaut(texture);
             buildFootprints();

@@ -205,6 +205,14 @@
             $(element).setAttribute('aria-label',t(label));
             if(['reset','poster'].includes(element)) $(element).title=t(label);
         }
+        const [href, ...labels] = {
+            sun: ["experiments.html#light","Measure light travel time","测量光的旅行时间","Medir o tempo de viagem da luz","Medir el tiempo de viaje de la luz","Đo thời gian ánh sáng di chuyển","Mesurer le temps de trajet de la lumière"],
+            moons: ["moon.html","Walk on the Moon","漫步月球","Caminhar na Lua","Caminar por la Luna","Đi bộ trên Mặt Trăng","Marcher sur la Lune"],
+            jupiter: ["jupiter-expedition.html","Dive into Jupiter’s clouds","潜入木星云层","Mergulhar nas nuvens de Júpiter","Sumergirse en las nubes de Júpiter","Bay vào tầng mây của Sao Mộc","Plonger dans les nuages de Jupiter"],
+            mass: ["experiments.html#mass","Change the Sun’s mass","改变太阳质量","Alterar a massa do Sol","Cambiar la masa del Sol","Thay đổi khối lượng Mặt Trời","Modifier la masse du Soleil"]
+        }[key];
+        $('scenario-trip').href = href;
+        $('scenario-trip').textContent = SiteLanguage.phrase(labels) + ' ↗';
         $('related').replaceChildren(...keys.filter(id=>id!==key).map(id=>{
             const a=document.createElement('a');
             a.href='#'+id; a.textContent=t('q'+id);

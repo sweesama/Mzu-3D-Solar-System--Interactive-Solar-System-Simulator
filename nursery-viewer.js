@@ -14,10 +14,12 @@ const labels=window.NurseryLabels;
 const targetLabels=ring?window.RingLabels:pillars?window.PillarsLabels:labels[cliffs?'cliffs':'orion'];
 const t=key=>SiteLanguage.phrase(targetLabels[key]||labels[key]);
 const query=new URLSearchParams(location.search);
-const gallery=query.get('from')==='gallery';
+const atlas=query.get('from')==='atlas';
+const gallery=atlas||query.get('from')==='gallery';
 const fromGalaxy=query.get('from')==='galaxy';
 const viewerId=body.dataset.target;
 const returnHref=lang=>{
+    if(atlas)return 'deep-space.html?lang='+lang+'#observations';
     if(!fromGalaxy)return gallery?'./?deep=1&group=models&lang='+lang:'./';
     const params=new URLSearchParams({from:'gallery',view:'galaxy',stop:viewerId,lang});
     return './nearby-stars.html?'+params.toString();

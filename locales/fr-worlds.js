@@ -249,7 +249,7 @@ SiteLanguage.pack("fr", {
     "Flat basalt plates cracked like a cooling crust — exactly what the Venera cameras saw. Low plates can be walked onto and climbed.": "Des plaques de basalte plates, fissurées comme une croûte qui refroidit, exactement ce que les caméras Venera ont vu. On peut marcher sur les plaques basses et les escalader.",
     "Fly into Neptune’s storms": "Volez dans les tempêtes de Neptune",
     "Fly through": "Traverser en vol",
-    "Fly through Saturn’s rings": "Traversez les anneaux de Saturne",
+    "Fly through Saturn’s rings": "Traverser les anneaux de Saturne",
     "Fly through Uranus’s rings": "Traversez les anneaux d’Uranus",
     "Follow the amber guide dots": "Suivez les points-guides ambrés",
     "Follow the amber guide dots and distance arrow. Drift to a stop and press E or Discover to add it to your journal. Quick travel does not automatically record a discovery.": "Suivez les points-guides ambrés et la flèche de distance. Dérivez jusqu’à un arrêt puis appuyez sur E ou Découvrir pour l’ajouter au journal. Le déplacement rapide n’enregistre pas automatiquement une découverte.",

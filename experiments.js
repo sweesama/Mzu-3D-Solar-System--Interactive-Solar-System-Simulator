@@ -89,6 +89,30 @@
         }));
     }
 
+    const fieldTrips = {
+        Moon: ["moon.html","Walk on the Moon","漫步月球","Caminhar na Lua","Caminar por la Luna","Đi bộ trên Mặt Trăng","Marcher sur la Lune"],
+        Earth: ["earth.html","Explore Earth in 3D","三维地球","Explorar a Terra em 3D","Explorar la Tierra en 3D","Khám phá Trái Đất 3D","Explorer la Terre en 3D"],
+        Mars: ["mars-expedition.html","Walk on Mars","漫步火星","Caminhar em Marte","Caminar por Marte","Đi bộ trên Sao Hỏa","Marcher sur Mars"],
+        Venus: ["venus-expedition.html","Walk on Venus","漫步金星","Caminhar em Vênus","Caminar por Venus","Đi bộ trên Sao Kim","Marcher sur Vénus"],
+        Mercury: ["mercury-expedition.html","Walk across Mercury","漫步水星","Caminhar em Mercúrio","Caminar por Mercurio","Đi bộ trên Sao Thủy","Marcher sur Mercure"],
+        Jupiter: ["jupiter-expedition.html","Dive into Jupiter’s clouds","潜入木星云层","Mergulhar nas nuvens de Júpiter","Sumergirse en las nubes de Júpiter","Bay vào tầng mây của Sao Mộc","Plonger dans les nuages de Jupiter"],
+        Saturn: ["saturn-expedition.html","Fly through Saturn’s rings","穿越土星光环","Voar entre os anéis de Saturno","Volar entre los anillos de Saturno","Bay qua vành đai Sao Thổ","Traverser les anneaux de Saturne"],
+        Uranus: ["uranus-expedition.html","Explore the dark rings of Uranus","飞越天王星暗环","Explorar os anéis escuros de Urano","Explorar los anillos oscuros de Urano","Khám phá các vành đai tối của Sao Thiên Vương","Explorer les anneaux sombres d’Uranus"],
+        Neptune: ["neptune-expedition.html","Fly through Neptune’s storms","飞入海王星风暴","Voar pelas tempestades de Netuno","Volar entre las tormentas de Neptuno","Bay qua bão trên Sao Hải Vương","Traverser les tempêtes de Neptune"],
+        eclipse: ["moon-phase/","Check the Moon’s phase","查看月相","Ver a fase da Lua","Ver la fase lunar","Xem pha Mặt Trăng","Voir la phase de la Lune"],
+        seasons: ["earth.html","Explore Earth in 3D","三维地球","Explorar a Terra em 3D","Explorar la Tierra en 3D","Khám phá Trái Đất 3D","Explorer la Terre en 3D"],
+        volume: ["size-comparison/","Compare planet diameters","对比行星直径","Comparar diâmetros dos planetas","Comparar diámetros planetarios","So sánh đường kính hành tinh","Comparer les diamètres des planètes"]
+    };
+    function updateFieldTrip() {
+        const link = byId('field-trip');
+        const destination = fieldTrips[state.world || key];
+        link.hidden = !destination;
+        if (!destination) return;
+        const [href, ...labels] = destination;
+        link.href = href;
+        link.textContent = SiteLanguage.phrase(labels, language) + ' ↗';
+    }
+
     function control(id, title, options, min, max, step, suffix) {
         const row = document.createElement('div');
         const label = document.createElement('label');
@@ -109,6 +133,7 @@
         input.addEventListener('input', () => {
             state[id] = typeof state[id] === 'number' ? Number(input.value) : input.value;
             if (!options) out.textContent = input.value + suffix;
+            if (id === 'world') updateFieldTrip();
             if (id !== 'rate') { pause(); time = 0; }
             refresh();
         });
@@ -471,6 +496,7 @@
         byId('question').textContent = tr(...question);
         byId('explanation').textContent = tr(...explanation);
         byId('method').textContent = tr(...method);
+        updateFieldTrip();
         window.ExplorerLibrary?.refresh();
         byId('readout').setAttribute('aria-live',key === 'seasons' ? 'off' : 'polite');
         build();

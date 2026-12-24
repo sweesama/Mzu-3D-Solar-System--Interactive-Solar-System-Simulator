@@ -100,7 +100,7 @@
     const runtime = window.SiteAnalytics?.monitor?.('expedition');
     let renderer, scene, camera, sunlight, walker, probe, voyager, animationId = null;
     let motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let yaw = 0.55, pitch = -0.04, lastTime = 0, frameCount = 0, sampleTime = 0, pixelRelief = 0, cameraTween = null;
+    let yaw = expedition.stations[0].yaw, pitch = expedition.stations[0].pitch, lastTime = 0, frameCount = 0, sampleTime = 0, pixelRelief = 0, cameraTween = null;
     let noticeTimer, lastBoundaryNotice = 0, drag = null;
     let gravity = NeptuneStorm.GRAVITY, audio = null, soundEnabled = true;
     const dust = { bursts: [], texture: null };
@@ -108,7 +108,7 @@
     const stations = expedition.stations;
     let discoveryUI = null, featuredRock = null;
     const skyBodies = [], skyRay = new THREE.Raycaster(), skyPointer = new THREE.Vector2();
-    let skyPivot = null, neptuneMesh = null, starField = null, ambientLight = null, thrustActive = false, iceField = [], deckSheet = null, composer = null, fxaaPass = null, cinePass = null, sunMesh = null, shaftPass = null, moonlet = null, tiltMarker = null, stormVortex = null, pingTimer = 2;
+    let skyPivot = null, neptuneMesh = null, starField = null, ambientLight = null, thrustActive = false, iceField = [], deckSheet = null, composer = null, fxaaPass = null, cinePass = null, sunMesh = null, shaftPass = null, moonlet = null, tiltMarker = null, pingTimer = 2;
     const isDialogOpen = () => $('site-language-panel')?.open || $('guide-dialog').open || $('discovery-dialog').open || $('moonlet-dialog').open;
     const position = { x: stations[0].x, z: stations[0].z };
     const touchDevice = matchMedia('(pointer: coarse)').matches;
@@ -179,62 +179,80 @@
         document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = true; });
         if (error) console.error('Neptune expedition:', error);
     }
-    // Storm-deck texture: cirrus lanes spiralling around the dark-spot vortex,
-    // streaked tangentially so the deck reads as wind-sheared cloud.
-    function makeDeckTexture() {
-        const size = profile.texture;
-        const canvas = document.createElement('canvas');
-        canvas.width = size; canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        const image = ctx.createImageData(size, size);
-        const px = image.data;
-        const zSpan = 6000; // texture v axis covers the full 6 km sheet
-        const cx = NeptuneStorm.VORTEX_X, cz = NeptuneStorm.VORTEX_Z;
-        for (let y = 0; y < size; y++) {
-            const wz = (y / size - 0.5) * zSpan;
-            for (let x = 0; x < size; x++) {
-                const wx = (x / size - 0.5) * zSpan;
-                const dens = NeptuneStorm.stormDensity(wx, wz);
-                // cirrus streaks: banded noise stretched along the wind direction
-                const ang = Math.atan2(wz - cz, wx - cx);
-                const rad = Math.hypot(wx - cx, wz - cz);
-                const ripple = NeptuneStorm.noise(ang * 60 + rad * 0.002, rad * 0.12) * 0.5 + NeptuneStorm.noise(ang * 24, rad * 0.6) * 0.5;
-                const flecks = NeptuneStorm.noise(ang * 160, rad * 0.25) > 0.82 ? 0.3 : 0;
-                let a = dens * (0.5 + ripple * 0.9 + flecks) + 0.1;
-                a = Math.max(0, Math.min(1, a));
-                const i = (y * size + x) * 4;
-                const shade = NeptuneStorm.noise(wx * 0.02, wz * 0.02);
-                // deep navy deck with pale blue-white cirrus where dense
-                px[i] = 36 + a * 160 - shade * 12;
-                px[i + 1] = 54 + a * 170 - shade * 10;
-                px[i + 2] = 96 + a * 155 - shade * 8;
-                px[i + 3] = Math.round((0.55 + a * 0.45) * 250);
-            }
-        }
-        ctx.putImageData(image, 0, 0);
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.encoding = THREE.sRGBEncoding;
-        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        return texture;
-    }
+    // Wind-sheared cirrus and a darker cloud deck share the same moving
+    // coordinate field. Only the outer banks rise above the flight corridor.
     function buildDeckSheet() {
-        const texture = makeDeckTexture();
-        const group = new THREE.Group();
-        // Two offset sheets give the cloud deck visible thickness at grazing angles.
-        for (const [dy, opacity] of [[0, 0.95], [-1.6, 0.5]]) {
-            const geo = new THREE.PlaneGeometry(6000, 6000, 1, 1);
-            geo.rotateX(-Math.PI / 2);
-            const mat = new THREE.MeshBasicMaterial({
-                map: texture, transparent: true, opacity, side: THREE.DoubleSide,
-                depthWrite: false, fog: true
-            });
-            const sheet = new THREE.Mesh(geo, mat);
-            sheet.position.y = dy;
-            sheet.renderOrder = 1;
-            group.add(sheet);
+        const {VORTEX_X:x, VORTEX_Z:z, VORTEX_R:radius, noise} = NeptuneStorm;
+        const segments = quality === 'low' ? 96 : quality === 'balanced' ? 144 : 192;
+        const geometry = new THREE.PlaneGeometry(8400, 8400, segments, segments);
+        geometry.rotateX(-Math.PI / 2);
+        const vertices = geometry.attributes.position;
+        for (let i = 0; i < vertices.count; i++) {
+            const u = vertices.getX(i), v = vertices.getZ(i);
+            const r = Math.hypot((u-x)*0.82, (v-z)*1.09) / radius;
+            const far = THREE.MathUtils.smoothstep(Math.hypot(u,v), 500, 1300);
+            const bank = Math.exp(-18 * (r-1.12)**2);
+            const n = noise(u*0.003, v*0.006);
+            vertices.setY(i, -5 + (n-0.5)*(6+far*30) + bank*(18+n*56));
         }
-        deckSheet = group;
-        scene.add(group);
+        geometry.computeVertexNormals();
+        const uniforms = {
+            flowMap: {value:CloudFlow.texture(337)}, flowTime:{value:0},
+            stormCenter:{value:new THREE.Vector2(x,z)}, stormRadius:{value:radius},
+            haze:{value:scene.fog.color}
+        };
+        deckSheet = new THREE.Group();
+        deckSheet.userData.clock = uniforms.flowTime;
+        // A thin upper veil slides past the lower deck as the observer descends.
+        for (const veil of [0,1]) {
+            const material = new THREE.ShaderMaterial({
+                uniforms: {...uniforms, veil:{value:veil}},
+                side:THREE.DoubleSide, transparent:true, depthWrite:false,
+                vertexShader: `
+                    varying vec3 vPoint, vNormal;
+                    uniform float veil;
+                    void main() {
+                        vNormal = normal;
+                        vPoint = position + vec3(0.0, 5.0*veil, 0.0);
+                        gl_Position = projectionMatrix * viewMatrix * vec4(vPoint,1.0);
+                    }`,
+                fragmentShader: CloudFlow.glsl + `
+                    varying vec3 vPoint, vNormal;
+                    uniform float veil;
+                    uniform vec3 haze;
+                    void main() {
+                        vec2 delta = (vPoint.xz - stormCenter) / stormRadius * vec2(0.82,1.09);
+                        float r = length(delta);
+                        float spin = exp(-0.6*r*r);
+                        vec2 p = vPoint.xz / vec2(1230.0,1160.0);
+                        p += rotateFlow(delta,spin*3.4 - flowTime*0.024)*spin*0.49;
+                        p.x += 0.09*sin(11.0*p.y) - flowTime*(0.003+0.001*veil);
+                        p.y += 0.056*sin(p.x*5.0) + veil*0.023;
+                        vec3 wind = wisps(p);
+                        float flank = r + (wind.x-0.5)*0.18 + (wind.z-0.5)*0.14;
+                        float bank = 1.0 - smoothstep(0.0,0.35,abs(flank-1.12));
+                        float stripe = sin(p.y*33.0 + wind.z*4.6 + wind.x*2.1);
+                        float w = wind.x*0.44 + wind.y*0.38 + wind.z*0.18;
+                        vec3 color = mix(vec3(0.026,0.10,0.21),vec3(0.31,0.54,0.76),
+                            smoothstep(0.12,0.92,w+stripe*0.10));
+                        color *= 0.78 + 0.21*dot(normalize(vNormal),normalize(vec3(0.34,0.42,0.62)));
+                        color = mix(vec3(0.025,0.085,0.16)+wind.y*0.045,color,smoothstep(0.67,1.12,flank));
+                        float cirrus = smoothstep(0.59,0.83,w+0.065*stripe+bank*0.18)*smoothstep(0.74,1.0,r);
+                        vec3 ice = mix(vec3(0.67,0.82,0.92),vec3(1.0),wind.y);
+                        color = mix(color, ice, mix(cirrus*0.66,1.0,veil));
+                        float dist = length(vPoint-cameraPosition);
+                        float depth = clamp(-cameraPosition.y/120.0,0.0,1.0);
+                        float mist = smoothstep(480.0,3700.0,dist)*(1.0-0.7*smoothstep(0.0,0.5,spin));
+                        color = mix(color*(1.0-depth*0.72),haze,mist);
+                        float alpha = mix(0.98,cirrus*0.78*(1.0-mist),veil);
+                        gl_FragColor = vec4(color,alpha*smoothstep(0.2,6.0,dist)*(1.0-smoothstep(3150.0,3650.0,dist)));
+                    }`
+            });
+            const layer = new THREE.Mesh(geometry, material);
+            layer.renderOrder = 1 + veil;
+            deckSheet.add(layer);
+        }
+        scene.add(deckSheet);
     }
     function iceGeometry(seed) {
         const geometry = new THREE.IcosahedronGeometry(1, 1);
@@ -251,8 +269,8 @@
     // chunks that fall behind are recycled ahead so the field feels endless.
     function buildIceField() {
         const material = new THREE.MeshStandardMaterial({
-            color: 0x9db8d4, roughness: 0.6, metalness: 0.1, flatShading: true,
-            emissive: 0x16283c, emissiveIntensity: 0.6
+            color: new THREE.Color(0x9db8d4).convertSRGBToLinear(), roughness: 0.6, metalness: 0.1, flatShading: true,
+            emissive: 0x16283c, emissiveIntensity: 0.16
         });
         const transform = new THREE.Object3D();
         iceField = [];
@@ -268,7 +286,7 @@
                 if (rand() > dens + 0.12) { i--; continue; }
                 const thickness = 3 + rand() * 9;
                 const y = (rand() - 0.5) * thickness + (rand() - 0.5) * 2;
-                const size = 0.08 + Math.pow(rand(), 3.2) * 2.6;
+                const size = 0.08 + Math.pow(rand(), 3.2) * 1.8;
                 items.push({ x, y, z, size, spin: rand() * Math.PI * 2, spinRate: (rand() - 0.5) * 0.6, tumble: rand() * Math.PI * 2 });
                 transform.position.set(x, y, z);
                 transform.scale.setScalar(size);
@@ -413,26 +431,8 @@
         earthProxy.userData.body = 'earth';
         skyPivot.add(earthProxy);
         skyBodies.push(earthProxy);
-        // The Great Dark Spot — a huge slowly-turning anticyclone painted on the
-        // cloud deck itself, centred on the same point the wind lanes spiral
-        // around. From inside the storm layer it reads as a dark vastness ahead.
+        // Keep the discovery target aligned with the vortex on the deck.
         const vortexPos = new THREE.Vector3(NeptuneStorm.VORTEX_X, 2, NeptuneStorm.VORTEX_Z);
-        {
-            // The Great Dark Spot: a native shader anticyclone (dark core, soft navy rim, banded spiral arms).
-            const vortexMaterial = new THREE.ShaderMaterial({
-                transparent: true, depthWrite: false, fog: false,
-                vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-                fragmentShader: 'varying vec2 vUv; void main(){ vec2 p = (vUv - 0.5) * 2.0; float r = length(p); float a = atan(p.y, p.x); float arms = sin(4.0 * a - log(r + 0.05) * 11.0); float streak = smoothstep(0.55, 0.95, arms * 0.5 + 0.5) * (1.0 - smoothstep(0.7, 1.0, r)); vec3 core = vec3(0.02, 0.04, 0.08); vec3 rim = vec3(0.1, 0.17, 0.29); vec3 col = mix(core, rim, smoothstep(0.0, 0.8, r)); col += vec3(0.35, 0.5, 0.65) * streak * 0.25; float alpha = (1.0 - smoothstep(0.85, 1.0, r)) * 0.95; gl_FragColor = vec4(col, alpha); }'
-            });
-            stormVortex = new THREE.Mesh(
-                new THREE.CircleGeometry(NeptuneStorm.VORTEX_R, 72),
-                vortexMaterial
-            );
-            stormVortex.rotation.x = -Math.PI / 2;
-            stormVortex.position.copy(vortexPos);
-            stormVortex.renderOrder = 1;
-            scene.add(stormVortex);
-        }
         const stormProxy = new THREE.Mesh(new THREE.SphereGeometry(NeptuneStorm.VORTEX_R, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
         stormProxy.position.copy(vortexPos);
         stormProxy.userData.body = 'storm';
@@ -778,7 +778,9 @@
             if (tiltMarker && tiltMarker.userData.tipped) tiltMarker.userData.tipped.rotation.y += dt * 0.25;
             if (starField) starField.rotation.y += dt * 0.0015;
             if (neptuneMesh) neptuneMesh.rotation.y += dt * 0.004;
-            if (stormVortex) stormVortex.rotation.z -= dt * 0.06;
+            if (motionEnabled) deckSheet.userData.clock.value += dt;
+            deckSheet.children[0].renderOrder = walker.y < -2 ? 2 : 1;
+            deckSheet.children[1].renderOrder = walker.y < -2 ? 1 : 2;
             if (cinePass) cinePass.material.uniforms.uTime.value = now * 0.001;
             if (featuredRock) { featuredRock.rotation.y += dt * 0.5; featuredRock.rotation.x += dt * 0.18; }
         }
@@ -919,7 +921,7 @@
             if (THREE.EffectComposer && quality !== 'low') {
                 composer = new THREE.EffectComposer(renderer);
                 composer.addPass(new THREE.RenderPass(scene, camera));
-                composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 0.8));
+                composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.24, 0.45, 0.92));
                 shaftPass = new THREE.ShaderPass({
                     uniforms: { tDiffuse: { value: null }, uSunPos: { value: new THREE.Vector2(0.5, 0.5) }, uIntensity: { value: 0 } },
                     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',

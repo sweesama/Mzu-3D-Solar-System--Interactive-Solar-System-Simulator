@@ -671,6 +671,34 @@
     ". Bay từ Trái Đất tới Sao Thổ qua năm điểm dừng, có chú thích và thuyết minh tùy chọn.",
     ". Volez de la Terre à Saturne en cinq étapes, avec légendes et narration facultative."
   ],
+  "Walk on Venus": [
+    "Đi bộ trên Sao Kim",
+    "Marcher sur Vénus"
+  ],
+  "Walk on Mars": [
+    "Đi bộ trên Sao Hỏa",
+    "Marcher sur Mars"
+  ],
+  "Fly through Saturn’s rings": [
+    "Bay qua vành đai Sao Thổ",
+    "Traverser les anneaux de Saturne"
+  ],
+  "Explore the dark rings of Uranus": [
+    "Khám phá các vành đai tối của Sao Thiên Vương",
+    "Explorer les anneaux sombres d’Uranus"
+  ],
+  "How high could you jump on the Moon?": [
+    "Bạn có thể nhảy cao bao nhiêu trên Mặt Trăng?",
+    "À quelle hauteur sauteriez-vous sur la Lune ?"
+  ],
+  "What if sunlight stopped reaching Earth?": [
+    "Nếu ánh sáng Mặt Trời không còn đến Trái Đất thì sao?",
+    "Et si la lumière du Soleil ne parvenait plus à la Terre ?"
+  ],
+  "Explore the scale of the outer Solar System": [
+    "Khám phá quy mô vùng ngoài Hệ Mặt Trời",
+    "Explorer les distances aux confins du Système solaire"
+  ],
   "Fly from Mercury to Neptune": [
     "Bay từ Sao Thủy đến Sao Hải Vương",
     "Voler de Mercure à Neptune"

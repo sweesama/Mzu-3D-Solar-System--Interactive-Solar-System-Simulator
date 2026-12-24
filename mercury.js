@@ -233,7 +233,7 @@
         map.needsUpdate = true;
         const material = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.055, roughness: 1, metalness: 0, vertexColors: true });
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
-        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xc9bfb1, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xb6aa9d, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.64, roughness: 0.98 });
         material.onBeforeCompile = shader => {
             shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
@@ -242,7 +242,11 @@
                 float broad = lunarNoise(vGroundPosition.xz * 0.038) - 0.5;
                 float fine = lunarNoise(vGroundPosition.xz * 1.8) - 0.5;
                 float detailFade = 1.0 - smoothstep(25.0, 130.0, distance(cameraPosition, vGroundPosition));
-                diffuseColor.rgb *= 0.94 + broad * 0.22 + fine * 0.06 * detailFade;
+                float macro = lunarNoise(vGroundPosition.xz * 0.005 + vec2(-4.7, 1.6)) - 0.5;
+                diffuseColor.rgb *= 0.77 + macro * 0.18 + broad * 0.19 + fine * 0.055 * detailFade;
+                // Mottled regolith over darker rocky outcrops.
+                float outcrop = smoothstep(0.32,0.63,lunarNoise(vGroundPosition.xz*0.38)+0.42*broad+fine*0.09);
+                diffuseColor.rgb *= 1.02+(outcrop-0.5)*0.34*detailFade;
                 diffuseColor.rgb *= 1.0 + sin(vGroundPosition.y * 3.1) * 0.055;
             `);
         };
@@ -300,7 +304,7 @@
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         geometry.computeVertexNormals();
-        const ground = new THREE.Mesh(geometry, groundMaterial(texture, 240));
+        const ground = new THREE.Mesh(geometry, groundMaterial(texture, 206));
         ground.receiveShadow = true;
         ground.castShadow = true;
         scene.add(ground);
@@ -392,13 +396,12 @@
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
         const craters = MercuryTerrain.craters;
-        const useModels = rockModels && rockModels.length;
-        const groups = useModels ? rockModels.length : 4;
-        for (let group = 0; group < groups; group++) {
-            const count = Math.floor(profile.rocks / groups);
-            const model = useModels ? rockModels[group % rockModels.length] : null;
-            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(group * 19 + 8, 1), model ? (model.material || material) : material, count);
+        const groups = window.ExpeditionGround?.rockGroups?.(profile.rocks, rockModels, quality)
+            || [{ model:null, count:profile.rocks, proceduralGroup:0 }];
+        for (const { model, count, proceduralGroup } of groups) {
+            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(proceduralGroup * 19 + 8, quality === 'high' ? 2 : 1), model ? (model.material || material) : material, count);
             for (let i = 0; i < count; i++) {
+                const fieldSpan = model ? 520 : 760;
                 let x, z;
                 if (rand() < 0.55) {
                     const crater = craters[Math.floor(rand() * craters.length)];
@@ -407,11 +410,11 @@
                     x = crater.x + Math.cos(angle) * ring;
                     z = crater.z + Math.sin(angle) * ring;
                 } else {
-                    x = (rand() - 0.5) * 760; z = (rand() - 0.5) * 760;
+                    x = (rand() - 0.5) * fieldSpan; z = (rand() - 0.5) * fieldSpan;
                 }
                 const size = 0.2 + Math.pow(rand(), 3.7) * 2.7;
                 while (stations.some(s => Math.hypot(x - s.x, z - s.z) < size + 4) || expedition.isOnRoute({ x, z }, size * 1.5 + 0.5)) {
-                    x = (rand() - 0.5) * 760; z = (rand() - 0.5) * 760;
+                    x = (rand() - 0.5) * fieldSpan; z = (rand() - 0.5) * fieldSpan;
                 }
                 if (model) {
                     const s = size * 1.9;
@@ -460,24 +463,18 @@
             if (x === -37 && z === -16) featuredRock = rock;
             obstacles.push({ x, z, radius: size * 1.45 });
         }
-        const gravelModel = useModels ? rockModels[0] : null;
-        const gravel = new THREE.InstancedMesh(gravelModel ? gravelModel.geometry : rockGeometry(84, 0), gravelModel ? (gravelModel.material || material) : material, profile.gravel);
+        // Gravel remains low-poly even on high: scan detail is invisible at
+        // this distance while its triangle count is multiplied by every grain.
+        const gravel = new THREE.InstancedMesh(rockGeometry(84, 0), material, profile.gravel);
         for (let i = 0; i < profile.gravel; i++) {
             const x = (rand() - 0.5) * 530, z = (rand() - 0.5) * 530;
             const size = 0.03 + rand() * 0.17;
-            if (gravelModel) {
-                const s = size * 1.9;
-                const lift = -gravelModel.geometry.boundingBox.min.y * s;
-                transform.position.set(x, MercuryTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
-                transform.scale.setScalar(s);
-            } else {
-                transform.position.set(x, MercuryTerrain.sampleSurface(surface, x, z) + size * 0.1, z);
-                transform.scale.set(size * 1.7, size, size);
-            }
+            transform.position.set(x, MercuryTerrain.sampleSurface(surface, x, z) + size * 0.1, z);
+            transform.scale.set(size * 1.7, size, size);
             transform.rotation.set(0, rand() * Math.PI * 2, 0);
             transform.updateMatrix();
             gravel.setMatrixAt(i, transform.matrix);
-            gravel.setColorAt(i, color.setScalar(gravelModel ? 0.8 + rand() * 0.2 : 0.45 + rand() * 0.5));
+            gravel.setColorAt(i, color.setScalar(0.45 + rand() * 0.5));
         }
         gravel.receiveShadow = true;
         gravel.frustumCulled = false;
@@ -978,9 +975,11 @@
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x020203);
             camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 7200);
-            scene.add(new THREE.AmbientLight(0x8a8578, 0.1));
-            scene.add(new THREE.HemisphereLight(0xb0a99a, 0x1c1a17, 0.3));
-            sunlight = new THREE.DirectionalLight(0xfff4e0, 2.6);
+            scene.add(new THREE.AmbientLight(0x8a8578, 0.075));
+            scene.add(new THREE.HemisphereLight(0xb0a99a, 0x1c1a17, 0.24));
+            // Mercury has hard, low-angle sunlight. Keep the disc bright while
+            // avoiding a white wash over the regolith.
+            sunlight = new THREE.DirectionalLight(0xfff4e0, 2.25);
             sunlight.position.set(-180, 105, -160);
             sunlight.castShadow = true;
             sunlight.shadow.mapSize.set(profile.shadows, profile.shadows);
@@ -1019,7 +1018,8 @@
             const texture = makeTexture();
             buildTerrain(texture);
             await new Promise(resolve => setTimeout(resolve, 20));
-            const rockModels = (await Promise.all([loadRockModel('models/rocks/moon_rock_01.gltf'), loadRockModel('models/rocks/moon_rock_03.gltf')])).filter(Boolean);
+            const rockModels = quality === 'low' ? [] :
+                (await Promise.all([loadRockModel('models/rocks/moon_rock_01.gltf'), loadRockModel('models/rocks/moon_rock_03.gltf')])).filter(Boolean);
             buildRocks(texture, rockModels);
             buildAstronaut(texture);
             buildFootprints();

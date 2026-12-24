@@ -338,7 +338,7 @@ SiteLanguage.pack("vi", {
     "Fly into Neptune’s storms": "Bay vào các cơn bão của Sao Hải Vương",
     "Fly through": "Bay xuyên qua",
     "Fly through Neptune’s storm layer in an imagined probe, with a real NASA 3D model of Voyager 2 in formation. White methane cirrus streams across a deep-blue cloud deck, and a dark vortex inspired by the Great Dark Spot turns on the horizon — five discoveries in the windiest atmosphere in the Solar System.": "Bay qua tầng bão của Sao Hải Vương trên một tàu thăm dò tưởng tượng, cùng mô hình 3D thật của Voyager 2 của NASA bay đội hình. Mây ti methane trắng trôi trên lớp mây xanh thẫm, một xoáy tối lấy cảm hứng từ Vết Tối Lớn xoay ở đường chân trời — năm khám phá trong khí quyển nhiều gió nhất Hệ Mặt Trời.",
-    "Fly through Saturn’s rings": "Bay xuyên qua các vành Sao Thổ",
+    "Fly through Saturn’s rings": "Bay qua vành đai Sao Thổ",
     "Fly through Saturn’s rings.": "Bay xuyên qua các vành Sao Thổ.",
     "Fly through Uranus’s rings": "Bay xuyên qua các vành Sao Thiên Vương",
     "Follow the amber guide dots": "Theo các chấm hướng dẫn màu hổ phách",

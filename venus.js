@@ -230,7 +230,7 @@
         map.needsUpdate = true;
         const material = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.055, roughness: 1, metalness: 0, vertexColors: true });
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
-        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xa89585, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0x9a7963, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.48, roughness: 0.99 });
         material.onBeforeCompile = shader => {
             shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
@@ -239,7 +239,29 @@
                 float broad = lunarNoise(vGroundPosition.xz * 0.038) - 0.5;
                 float fine = lunarNoise(vGroundPosition.xz * 1.8) - 0.5;
                 float detailFade = 1.0 - smoothstep(25.0, 130.0, distance(cameraPosition, vGroundPosition));
-                diffuseColor.rgb *= 0.94 + broad * 0.22 + fine * 0.06 * detailFade;
+                float macro = lunarNoise(vGroundPosition.xz * 0.0045 + vec2(7.2, -3.8)) - 0.5;
+                diffuseColor.rgb *= 0.80 + macro * 0.10 + broad * 0.13 + fine * 0.035 * detailFade;
+                // A thin, discontinuous seam where two rock plates meet.
+                float nearField = 1.0-smoothstep(5.0,20.0,distance(cameraPosition,vGroundPosition));
+                if (nearField > 0.0) {
+                    vec2 crust = vGroundPosition.xz * vec2(0.62,0.94) + 0.09*fine;
+                    vec2 cell = floor(crust);
+                    float first = 4.0, second = 4.0;
+                    for (int y=-1; y<=1; y++) for (int x=-1; x<=1; x++) {
+                        vec2 offset = vec2(float(x),float(y));
+                        vec2 site = cell + offset;
+                        vec2 jitter = fract(mat2(0.81,0.43,0.31,0.77)*site + site.x*site.y*0.017);
+                        vec2 delta = offset + 0.18 + 0.64*jitter - fract(crust);
+                        float d = dot(delta,delta);
+                        second = min(second,max(first,d));
+                        first = min(first,d);
+                    }
+                    float gap = second-first;
+                    float shadow = 1.0-smoothstep(0.0,0.079,gap);
+                    float lip = smoothstep(0.045,0.08,gap)*(1.0-smoothstep(0.08,0.17,gap));
+                    float exposed = smoothstep(-0.45,0.28,broad+0.55*fine);
+                    diffuseColor.rgb *= 1.0 + nearField*exposed*(0.15*lip-0.36*shadow-0.16*first);
+                }
                 diffuseColor.rgb *= 1.0 + sin(vGroundPosition.y * 3.1) * 0.055;
             `);
         };
@@ -297,7 +319,7 @@
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         geometry.computeVertexNormals();
-        const ground = new THREE.Mesh(geometry, groundMaterial(texture, 240));
+        const ground = new THREE.Mesh(geometry, groundMaterial(texture, 112));
         ground.receiveShadow = true;
         ground.castShadow = true;
         scene.add(ground);
@@ -434,17 +456,16 @@
         const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.14, roughness: 1, vertexColors: true, flatShading: true });
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
-        const useModels = rockModels && rockModels.length;
-        const groups = useModels ? rockModels.length : 4;
-        for (let group = 0; group < groups; group++) {
-            const count = Math.floor(profile.rocks / groups);
-            const model = useModels ? rockModels[group % rockModels.length] : null;
-            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(group * 19 + 8, 1), model ? (model.material || material) : material, count);
+        const groups = window.ExpeditionGround?.rockGroups?.(profile.rocks, rockModels, quality)
+            || [{ model:null, count:profile.rocks, proceduralGroup:0 }];
+        for (const { model, count, proceduralGroup } of groups) {
+            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(proceduralGroup * 19 + 8, quality === 'high' ? 2 : 1), model ? (model.material || material) : material, count);
             for (let i = 0; i < count; i++) {
-                let x = (rand() - 0.5) * 760, z = (rand() - 0.5) * 760;
+                const fieldSpan = model ? 520 : 760;
+                let x = (rand() - 0.5) * fieldSpan, z = (rand() - 0.5) * fieldSpan;
                 const size = 0.2 + Math.pow(rand(), 3.7) * 2.7;
                 while (stations.some(s => Math.hypot(x - s.x, z - s.z) < size + 4) || expedition.isOnRoute({ x, z }, size * 1.5 + 0.5)) {
-                    x = (rand() - 0.5) * 760; z = (rand() - 0.5) * 760;
+                    x = (rand() - 0.5) * fieldSpan; z = (rand() - 0.5) * fieldSpan;
                 }
                 const upheaved = size > 1.35 && rand() < 0.3;
                 const scaleX = size * (1.4 + rand() * 0.9), scaleZ = size * (0.9 + rand() * 0.5);
@@ -1103,12 +1124,12 @@
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0xc98e54);
             camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 7200);
-            scene.add(new THREE.AmbientLight(0xd9a468, 0.3));
+            scene.add(new THREE.AmbientLight(0xd9a468, 0.24));
             // Venus's 92-bar air scatters sunlight into a soft, almost shadowless glow: most light
             // comes from the sky (hemisphere), and the direct sun is weak, so shadows stay faint.
-            hemisphereLight = new THREE.HemisphereLight(0xe3a55f, 0x40281a, 0.95);
+            hemisphereLight = new THREE.HemisphereLight(0xe3a55f, 0x40281a, 0.82);
             scene.add(hemisphereLight);
-            sunlight = new THREE.DirectionalLight(0xffd2a0, 0.9);
+            sunlight = new THREE.DirectionalLight(0xffd2a0, 0.72);
             sunlight.position.set(-180, 105, -160);
             sunlight.castShadow = true;
             sunlight.shadow.mapSize.set(profile.shadows, profile.shadows);
@@ -1147,7 +1168,8 @@
             const texture = makeTexture();
             buildTerrain(texture);
             await new Promise(resolve => setTimeout(resolve, 20));
-            const rockModels = (await Promise.all([loadRockModel('models/rocks/moon_rock_01.gltf'), loadRockModel('models/rocks/moon_rock_03.gltf')])).filter(Boolean);
+            const rockModels = quality === 'low' ? [] :
+                (await Promise.all([loadRockModel('models/rocks/moon_rock_01.gltf'), loadRockModel('models/rocks/moon_rock_03.gltf')])).filter(Boolean);
             buildRocks(texture, rockModels);
             buildAstronaut(texture);
             buildFootprints();

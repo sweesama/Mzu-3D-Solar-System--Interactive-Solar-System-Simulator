@@ -111,6 +111,8 @@ nav a[aria-current] { background: #ffca4b1a; border-color: #ffca4b80; }
 select { border-color: #ffffff22; border-radius: 9px; }
 #run { box-shadow: 0 7px 18px #0004; border-radius: 9px; }
 #reset { border-radius: 9px; }
+#field-trip:not([hidden]) { display:inline-flex; align-items:center; min-height:40px; color:#f8ce82; font-size:14px; line-height:1.45; text-underline-offset:4px; }
+#field-trip:is(:hover,:focus-visible) { color:#ffe6b4; text-decoration:underline; }
 .under { padding-top: 20px; }
 .mass-classroom-link { color: var(--gold); }
 .mass-classroom-link::before { content: "✦ "; }

@@ -338,7 +338,7 @@ SiteLanguage.pack("fr", {
     "Fly into Neptune’s storms": "Volez dans les tempêtes de Neptune",
     "Fly through": "Traverser en vol",
     "Fly through Neptune’s storm layer in an imagined probe, with a real NASA 3D model of Voyager 2 in formation. White methane cirrus streams across a deep-blue cloud deck, and a dark vortex inspired by the Great Dark Spot turns on the horizon — five discoveries in the windiest atmosphere in the Solar System.": "Traversez la couche de tempêtes de Neptune à bord d’une sonde imaginée, avec un véritable modèle 3D NASA de Voyager 2 en formation. Des cirrus blancs de méthane filent sur une couche nuageuse bleu profond et un vortex sombre inspiré de la Grande Tache sombre tourne à l’horizon — cinq découvertes dans l’atmosphère la plus venteuse du système solaire.",
-    "Fly through Saturn’s rings": "Traversez les anneaux de Saturne",
+    "Fly through Saturn’s rings": "Traverser les anneaux de Saturne",
     "Fly through Saturn’s rings.": "Traversez les anneaux de Saturne.",
     "Fly through Uranus’s rings": "Traversez les anneaux d’Uranus",
     "Follow the amber guide dots": "Suivez les points-guides ambrés",

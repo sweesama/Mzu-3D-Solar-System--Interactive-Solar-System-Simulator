@@ -197,7 +197,7 @@
         map.needsUpdate = true;
         const material = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.055, roughness: 1, metalness: 0, vertexColors: true });
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
-        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xd0cdc6, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xd0cdc6, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.58, roughness: 0.98 });
         material.onBeforeCompile = shader => {
             shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
@@ -206,7 +206,8 @@
                 float broad = lunarNoise(vGroundPosition.xz * 0.038) - 0.5;
                 float fine = lunarNoise(vGroundPosition.xz * 1.8) - 0.5;
                 float detailFade = 1.0 - smoothstep(25.0, 130.0, distance(cameraPosition, vGroundPosition));
-                diffuseColor.rgb *= 0.94 + broad * 0.22 + fine * 0.06 * detailFade;
+                float macro = lunarNoise(vGroundPosition.xz * 0.006 + vec2(3.1, -2.4)) - 0.5;
+                diffuseColor.rgb *= 0.92 + macro * 0.13 + broad * 0.16 + fine * 0.05 * detailFade;
                 vec2 microCell = vGroundPosition.xz * 1.4;
                 vec2 microId = floor(microCell);
                 vec2 microF = fract(microCell) - vec2(0.28, 0.31) * (lunarHash(microId) - 0.35) - 0.5;
@@ -265,7 +266,7 @@
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         geometry.computeVertexNormals();
-        const ground = new THREE.Mesh(geometry, groundMaterial(texture, 240));
+        const ground = new THREE.Mesh(geometry, groundMaterial(texture, 176));
         ground.receiveShadow = true;
         ground.castShadow = true;
         scene.add(ground);
@@ -381,20 +382,19 @@
     function buildRocks(texture, rockModels) {
         const rand = LunarTerrain.random(19690720);
         const rockTex = rockTexture();
-        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.16, roughness: 1, vertexColors: true, flatShading: true });
+        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.16, roughness: 1, vertexColors: true, flatShading: false });
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
-        const useModels = rockModels && rockModels.length;
-        const groups = useModels ? rockModels.length : 4;
-        for (let group = 0; group < groups; group++) {
-            const count = Math.floor(profile.rocks / groups);
-            const model = useModels ? rockModels[group % rockModels.length] : null;
-            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(group * 19 + 8, 1), model ? (model.material || material) : material, count);
+        const groups = window.ExpeditionGround?.rockGroups?.(profile.rocks, rockModels, quality)
+            || [{ model:null, count:profile.rocks, proceduralGroup:0 }];
+        for (const { model, count, proceduralGroup } of groups) {
+            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(proceduralGroup * 19 + 8, quality === 'high' ? 2 : 1), model ? (model.material || material) : material, count);
             for (let i = 0; i < count; i++) {
-                let x = (rand() - 0.5) * 760, z = (rand() - 0.5) * 760;
+                const fieldSpan = model ? 520 : 760;
+                let x = (rand() - 0.5) * fieldSpan, z = (rand() - 0.5) * fieldSpan;
                 const size = 0.2 + Math.pow(rand(), 3.7) * 2.7;
                 while (stations.some(s => Math.hypot(x - s.x, z - s.z) < size + 4) || expedition.isOnRoute({ x, z }, size * 1.5 + 0.5)) {
-                    x = (rand() - 0.5) * 760; z = (rand() - 0.5) * 760;
+                    x = (rand() - 0.5) * fieldSpan; z = (rand() - 0.5) * fieldSpan;
                 }
                 if (model) {
                     const s = size * 1.9;
@@ -448,24 +448,18 @@
             if (x === -43 && z === 13) featuredRock = rock;
             obstacles.push({ x, z, radius: size * 1.45 });
         }
-        const gravelModel = useModels ? rockModels[0] : null;
-        const gravel = new THREE.InstancedMesh(gravelModel ? gravelModel.geometry : rockGeometry(84, 0), gravelModel ? (gravelModel.material || material) : material, profile.gravel);
+        // Gravel is deliberately procedural at every quality level: at this
+        // scale the scan detail is sub-pixel, but its triangles are not free.
+        const gravel = new THREE.InstancedMesh(rockGeometry(84, 0), material, profile.gravel);
         for (let i = 0; i < profile.gravel; i++) {
             const x = (rand() - 0.5) * 530, z = (rand() - 0.5) * 530;
             const size = 0.03 + rand() * 0.17;
-            if (gravelModel) {
-                const s = size * 1.9;
-                const lift = -gravelModel.geometry.boundingBox.min.y * s;
-                transform.position.set(x, LunarTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
-                transform.scale.setScalar(s);
-            } else {
-                transform.position.set(x, LunarTerrain.sampleSurface(surface, x, z) + size * 0.05, z);
-                transform.scale.set(size * (1.3 + rand() * 0.8), size * (0.6 + rand() * 0.5), size);
-            }
+            transform.position.set(x, LunarTerrain.sampleSurface(surface, x, z) + size * 0.05, z);
+            transform.scale.set(size * (1.3 + rand() * 0.8), size * (0.6 + rand() * 0.5), size);
             transform.rotation.set(0, rand() * Math.PI * 2, 0);
             transform.updateMatrix();
             gravel.setMatrixAt(i, transform.matrix);
-            gravel.setColorAt(i, color.setScalar(gravelModel ? 0.8 + rand() * 0.2 : 0.45 + rand() * 0.5));
+            gravel.setColorAt(i, color.setScalar(0.45 + rand() * 0.5));
         }
         gravel.receiveShadow = true;
         gravel.frustumCulled = false;
@@ -984,7 +978,8 @@
             const texture = makeTexture();
             buildTerrain(texture);
             await new Promise(resolve => setTimeout(resolve, 20));
-            const rockModels = (await Promise.all([loadRockModel('models/rocks/moon_rock_01.gltf'), loadRockModel('models/rocks/moon_rock_03.gltf')])).filter(Boolean);
+            const rockModels = quality === 'low' ? [] :
+                (await Promise.all([loadRockModel('models/rocks/moon_rock_01.gltf'), loadRockModel('models/rocks/moon_rock_03.gltf')])).filter(Boolean);
             buildRocks(texture, rockModels);
             buildAstronaut(texture);
             buildFootprints();

@@ -32,7 +32,7 @@ const t=key=>text(words[key]);
 const tag=(kind,value='')=>{const node=document.createElement(kind);node.textContent=value;return node};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const query=new URLSearchParams(location.search);
-const from=['sky','galaxy'].includes(query.get('from'))?query.get('from'):'gallery';
+const from=['sky','galaxy','atlas'].includes(query.get('from'))?query.get('from'):'gallery';
 const id=Object.hasOwn(targets,query.get('target'))?query.get('target'):'HorseheadNebula';
 const target=targets[id];
 const viewport=$('viewport');
@@ -152,8 +152,9 @@ function render(){
     document.body.dataset.plate=plate.id;
     for(const el of document.querySelectorAll('[data-word]'))el.textContent=t(el.dataset.word);
     for(const el of document.querySelectorAll('[data-label]'))label(el,t(el.dataset.label));
-    $('back').lastElementChild.textContent=t(from);
-    $('back').href=from==='galaxy'?'nearby-stars.html?view=galaxy&stop='+id+'&lang='+lang:
+    $('back').lastElementChild.textContent=t(from==='atlas'?'gallery':from);
+    $('back').href=from==='atlas'?'deep-space.html?lang='+lang+'#observations':
+        from==='galaxy'?'nearby-stars.html?view=galaxy&stop='+id+'&lang='+lang:
         './?lang='+lang+(from==='sky'?'&focus='+id:'&deep=1&group=photos');
     $('map').textContent=t('galaxy')+' ↗';
     $('map').href='nearby-stars.html?view=galaxy&from=gallery&stop='+id+'&lang='+lang;

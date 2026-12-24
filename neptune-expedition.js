@@ -1,7 +1,7 @@
 (function (root) {
     // Storm-layer cruise: stations carry altitude y above the cirrus deck (y = 0).
     const stations = Object.freeze([
-        Object.freeze({ x: 0, z: 100, y: 130, yaw: 0.55, pitch: -0.05 }),    // 01 approach, high view of the cirrus deck toward the storm
+        Object.freeze({ x: 0, z: 100, y: 130, yaw: 0.55, pitch: -0.19 }),    // 01 approach, high view of the cirrus deck toward the storm
         Object.freeze({ x: -240, z: -450, y: 9, yaw: 0.5, pitch: -0.02 }),   // 02 storm wall — the deck lane pointing at the Great Dark Spot
         Object.freeze({ x: 180, z: 200, y: 6, yaw: -1.7, pitch: 0.02 })      // 03 cirrus field skim
     ]);

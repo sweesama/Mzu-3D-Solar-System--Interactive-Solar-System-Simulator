@@ -81,6 +81,8 @@ summary { color:var(--dim) }
 .sandbox,.sources { color:var(--sky) }
 .sandbox { flex-shrink:0 }
 .sources { flex-wrap:wrap }
+#scenario-trip:not([hidden]) { display:inline-flex; align-items:center; min-height:40px; color:#f8ce82; font-size:14px; line-height:1.45; text-underline-offset:4px; }
+#scenario-trip:is(:hover,:focus-visible) { color:#ffe6b4; text-decoration:underline; }
 .questions { margin:32px 0 52px }
 .questions h2 { font-size:23px; letter-spacing:-.03em }
 #related { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:16px }
