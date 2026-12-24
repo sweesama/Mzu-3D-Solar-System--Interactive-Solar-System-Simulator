@@ -1,0 +1,56 @@
+name: Quality gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Static, data and link checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run dependency-free quality gate
+        run: node scripts/check-quality-gate.cjs
+
+  browser:
+    name: Desktop and mobile browser checks
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test tools outside the repository
+        run: |
+          npm install --prefix "$RUNNER_TEMP/solar-quality-gate" --no-save playwright@1.51.1
+          "$RUNNER_TEMP/solar-quality-gate/node_modules/.bin/playwright" install chromium
+      - name: Run browser quality gate
+        env:
+          NODE_PATH: ${{ runner.temp }}/solar-quality-gate/node_modules
+          BROWSER_CHANNEL: chromium
+        run: node scripts/check-quality-gate.cjs --browser-only

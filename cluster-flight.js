@@ -72,6 +72,7 @@ function label(el,text){
     el.setAttribute('aria-label',text);
 }
 function renderText(){
+    $('reference-link').textContent=SiteLanguage.phrase(["Sources & credits","来源与致谢","Fontes e créditos","Fuentes y créditos","Nguồn và ghi công","Sources et crédits"])+' ↗';
     formatter=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:1});
     const back=$('back');
     back.querySelector('span').textContent=tr('back');

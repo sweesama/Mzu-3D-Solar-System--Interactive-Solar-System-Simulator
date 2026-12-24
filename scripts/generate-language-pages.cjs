@@ -73,7 +73,7 @@ function render(page,edition) {
         .replaceAll('href="?focus=','href="/'+dir+'/?focus=')
         .replace(/href="(mercury|venus|earth|mars|jupiter|saturn|uranus|neptune)\.html" data-focus/g,'href="/'+dir+'/$1.html" data-focus')
         .replace(/href="\.\/"/g,'href="/'+dir+'/"');
-    if(lesson) body=body.replace(/href="(experiments|embed)\.html/g,'href="/$1.html');
+    if(lesson) body=body.replace(/href="(experiments|embed|planet-sizes-and-distances|deep-space)\.html/g,'href="/$1.html');
     else head=head.replace('<meta charset="utf-8">','<meta charset="utf-8">\n    <base href="/">');
     const description=home?edition.description:decode(body.match(/<\/h1>\s*<p\b[^>]*>([^<]+)/)[1]);
     head=head.replace('<html lang="en">','<html lang="'+tag+'" data-edition="'+lang+'">')

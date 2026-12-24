@@ -86,6 +86,8 @@ function renderReference(){
     if(dialog.open)$('observation').src=(remnant?'models/remnants/':'models/cloud-flight/')+file;
 }
 function render(){
+    $('reference-link').textContent=SiteLanguage.phrase(["Sources & credits","来源与致谢","Fontes e créditos","Fuentes y créditos","Nguồn và ghi công","Sources et crédits"])+' ↗';
+    $('reference-link').href='sources.html?from=atlas#'+(['Orion','Rosette'].includes(id)?'dust':id.toLowerCase());
     document.title=t(id+'Title')+' · 3D Solar System';
     $('title').textContent=t(id+'Title');
     $('back').href='./?deep=1&lang='+lang+'&group='+(remnant?'remnants':'clouds');

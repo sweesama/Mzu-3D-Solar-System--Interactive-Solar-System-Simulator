@@ -1245,6 +1245,10 @@ body.embed-mode #clean-view-exit { display: none !important; }
 #settings-popover .quality-control select{font-size:13px;width:clamp(138px,48vw,180px);padding:6px 4px;max-width:100%}
 #settings-popover .quality-control small{font-size:12px;line-height:1.32;color:#aab7c9;white-space:normal}
 #settings-popover .popover-toggles{margin-top:12px}
+#settings-popover .resource-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 14px;border-top:1px solid #c9d7ec21;margin:12px 0 -9px}
+#settings-popover .resource-links a{display:flex;align-items:center;gap:5px;color:#c0d6ed;font-size:13px;text-decoration:none;line-height:1.3;min-height:42px}
+#settings-popover .resource-links a::after{content:"↗";color:#879fb9;font-size:12px}
+#settings-popover .resource-links a:is(:hover,:focus-visible){color:#ffcd88;text-decoration:underline}
 @media(min-width:1025px){
     #scene-controls {
         max-width:calc(100vw - 454px);padding:4px;background:var(--tool-surface);

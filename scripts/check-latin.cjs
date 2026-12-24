@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const urls = [...fs.readFileSync('sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map(m => new URL(m[1]).pathname);
-assert.equal(urls.filter(path=>!/^\/(es|pt-br|zh-cn|vi|fr)\//.test(path)).length,43);
+assert.equal(urls.filter(path=>!/^\/(es|pt-br|zh-cn|vi|fr)\//.test(path)).length,44);
+assert.ok(urls.includes('/sources.html'));
 assert.ok(urls.includes('/classroom.html'));
 assert.ok(urls.includes('/what-if.html'));
 const extended = process.env.EXTENDED === '1';

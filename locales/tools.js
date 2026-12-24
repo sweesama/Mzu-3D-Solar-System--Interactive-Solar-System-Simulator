@@ -6,6 +6,8 @@
     // attributes. The three pages call SiteLanguage.t for canvas and runtime
     // strings that never exist as HTML text.
     const pairs = {
+        "Sources & credits": ["Fontes e créditos","Fuentes y créditos"],
+        "Feedback": ["Opinião","Comentarios"],
         "Sun and planet textures adapted from": ["Texturas do Sol e dos planetas adaptadas de","Texturas del Sol y los planetas adaptadas de"],
         "Resized and recolored, with clouds added to the ocean world. Four other surfaces use generated terrain.": ["Redimensionadas e recoloridas, com nuvens no planeta oceânico. Outras quatro superfícies usam relevo gerado por computador.","Se ajustaron el tamaño y el color y se añadieron nubes al planeta oceánico. Otras cuatro superficies usan relieve generado por ordenador."],
         "How does launch speed change an orbit?": ["Como a velocidade de lançamento muda a órbita?","¿Cómo cambia la órbita con la velocidad de lanzamiento?"],

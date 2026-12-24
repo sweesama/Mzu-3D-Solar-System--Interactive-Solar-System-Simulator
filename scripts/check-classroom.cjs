@@ -27,7 +27,7 @@ run(async (browser, baseURL) => {
     await page.tap('#show-answers');
     assert.equal(await page.getAttribute('#show-answers','aria-expanded'),'true');
     assert.match(await page.textContent('#show-answers'),/Ocultar/);
-    assert.equal(await page.locator('.answer-hint:not([hidden])').count(),4);
+    assert.equal(await page.locator('.answer-hint:not([hidden])').count(),5);
     assert.match(await page.textContent('.scale-note'),/enlarges bodies|visibilidade|visibilidad/i);
     assert.ok(await page.locator('a[href="deep-space.html"]').count() === 1);
     await switchLanguage(page,'es');

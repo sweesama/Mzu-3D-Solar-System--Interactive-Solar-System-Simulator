@@ -52,6 +52,14 @@ node scripts/check-surfaces.cjs
 
 Use `WEBKIT_BIN` to point the mobile and mission checks at a matching Playwright WebKit executable. The separate `node scripts/check-production.cjs '/?quality=low' '/today.html'` check requests the live site with third-party traffic blocked. Timing includes the test machine and network. Rebuild the compact overview maps with `node scripts/build-overview.cjs` after changing source textures.
 
+### Quality gate
+
+Run `node scripts/check-quality-gate.cjs` before opening a pull request. The default gate uses only Node.js built-ins and checks JavaScript syntax, internal HTML/CSS references, literal model and texture paths, generated SEO pages, language-pack parity, scientific data assertions, and the weak-network starter preview manifest. It never writes generated assets.
+
+The starter preview is derived from the checked-in overview maps. After intentionally changing one of those maps, rebuild it with `node scripts/build-overview.cjs --starter`, review both `textures/system-starter.webp` and `textures/system-starter.manifest.json`, then rerun the gate. A stale source map fails the gate instead of silently serving an old preview.
+
+For the optional desktop and mobile WebGL checks, install Playwright outside the repository and set `NODE_PATH`, then run `BROWSER_CHANNEL=chromium node scripts/check-quality-gate.cjs --browser-only`. These checks cover startup budgets, mobile rendering and detail release, touch/background recovery, shader comparison, and weak-link recovery. The repository itself has no npm runtime dependency.
+
 The expedition test exposes a movement hook only in the in-memory copy sent to its test browser. It steers along route directions using the normal physics step and scene obstacles, presses the discovery controls, checks local journal entries and event counts, and downloads all eight postcards. It does not prefill the journal. These tests do not measure performance on physical phones or receipt of analytics by GA4.
 
 ### Field performance

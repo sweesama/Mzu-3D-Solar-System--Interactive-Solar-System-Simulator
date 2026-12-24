@@ -1,0 +1,270 @@
+{
+  "Solar system": [
+    "Hệ Mặt Trời",
+    "Système solaire"
+  ],
+  "Deep space": [
+    "Không gian sâu",
+    "Espace profond"
+  ],
+  "Sources & credits": [
+    "Nguồn và ghi công",
+    "Sources et crédits"
+  ],
+  "Feedback": [
+    "Góp ý",
+    "Votre avis"
+  ],
+  "Reading the sky": [
+    "Đọc bầu trời",
+    "Lire le ciel"
+  ],
+  "A telescope records light. A 3D model adds depth. Explore what was measured and what we changed to let you fly through it.": [
+    "Kính thiên văn ghi lại ánh sáng. Mô hình 3D thêm chiều sâu. Xem phần nào được đo và phần nào được điều chỉnh để bạn bay qua.",
+    "Un télescope capte la lumière. Un modèle 3D ajoute la profondeur. Découvrez ce qui a été mesuré et ce que nous avons adapté pour le vol."
+  ],
+  "E0102 · Optical reconstruction": [
+    "E0102 · Tái dựng quang học",
+    "E0102 · Reconstruction optique"
+  ],
+  "Observation": [
+    "Quan sát",
+    "Observation"
+  ],
+  "Measurements": [
+    "Số liệu đo",
+    "Mesures"
+  ],
+  "Reconstruction": [
+    "Tái dựng",
+    "Reconstruction"
+  ],
+  "Illustration": [
+    "Minh họa",
+    "Illustration"
+  ],
+  "Sound & software": [
+    "Âm thanh và phần mềm",
+    "Son et logiciels"
+  ],
+  "Stars and the Milky Way": [
+    "Các sao và Ngân Hà",
+    "Étoiles et Voie lactée"
+  ],
+  "Nebulae and remnants": [
+    "Tinh vân và tàn dư",
+    "Nébuleuses et rémanents"
+  ],
+  "Telescope images": [
+    "Ảnh từ kính thiên văn",
+    "Images des télescopes"
+  ],
+  "Hubble, Webb, Spitzer, Chandra and ESO images show different wavelengths. Colours may represent invisible light. Zooming a photograph keeps one line of sight.": [
+    "Ảnh từ Hubble, Webb, Spitzer, Chandra và ESO ghi các bước sóng khác nhau. Màu có thể biểu diễn ánh sáng vô hình. Phóng to ảnh vẫn giữ nguyên hướng nhìn.",
+    "Hubble, Webb, Spitzer, Chandra et l’ESO observent à différentes longueurs d’onde. Les couleurs peuvent représenter une lumière invisible. Le zoom conserve la ligne de visée."
+  ],
+  "Sun, planets and moons": [
+    "Mặt Trời, hành tinh và vệ tinh",
+    "Soleil, planètes et lunes"
+  ],
+  "The Sun is animated. Orange represents extreme ultraviolet light. We resize surface maps for distant views. Several dwarf planets use imagined surface details. The overview compresses distances and enlarges bodies.": [
+    "Mặt Trời được mô phỏng. Màu cam biểu diễn vùng cực tím xa. Bản đồ bề mặt được thu nhỏ khi nhìn từ xa. Một số hành tinh lùn có chi tiết giả định. Toàn cảnh thu ngắn khoảng cách và phóng to thiên thể.",
+    "Le Soleil est animé. L’orange représente l’ultraviolet extrême. Les textures sont réduites à distance. Certains détails des planètes naines sont imaginés. La vue générale réduit les distances et agrandit les astres."
+  ],
+  "Gravity sandbox": [
+    "Mô phỏng hấp dẫn",
+    "Bac à sable gravitationnel"
+  ],
+  "Orbits follow a simplified gravity calculation in a plane, even when you tilt the camera. Planet skins illustrate your creations. They do not predict a planet’s composition.": [
+    "Quỹ đạo dựa trên phép tính hấp dẫn đơn giản hóa trong mặt phẳng, kể cả khi nghiêng máy ảnh. Hình bề mặt chỉ để minh họa, không dự đoán thành phần hành tinh.",
+    "Les orbites suivent un modèle de gravité simplifié dans un plan, même si la caméra est inclinée. Les textures illustrent vos créations sans prédire la composition des planètes."
+  ],
+  "Pleiades and Hyades": [
+    "Cụm sao Tua Rua và Hyades",
+    "Pléiades et Hyades"
+  ],
+  "We selected 722 likely members from Hunt & Reffert’s Gaia DR3 catalogue. Parallax gives an estimate of distance. Measurement errors affect depth, and the star discs are enlarged.": [
+    "Chúng tôi chọn 722 sao có khả năng thuộc cụm từ danh mục Gaia DR3 của Hunt và Reffert. Thị sai giúp ước tính khoảng cách. Sai số ảnh hưởng đến chiều sâu và các điểm sao được phóng to.",
+    "Nous avons retenu 722 membres probables du catalogue Gaia DR3 de Hunt et Reffert. La distance est estimée par parallaxe. Les erreurs affectent la profondeur et les points stellaires sont agrandis."
+  ],
+  "The Milky Way from two viewpoints": [
+    "Hai góc nhìn Ngân Hà",
+    "Deux vues de la Voie lactée"
+  ],
+  "The sky combines catalogue stars and simulated faint stars. The optional sky map uses Gaia starlight and SFD dust. The external views are artists’ maps adapted to WebP. The Sun and spiral arms are guides.": [
+    "Bầu trời kết hợp sao trong danh mục và các sao mờ mô phỏng. Bản đồ tùy chọn dùng ánh sao Gaia và bụi SFD. Góc nhìn từ ngoài là tranh minh họa chuyển sang WebP. Mặt Trời và các nhánh xoắn giúp định hướng.",
+    "Le ciel combine étoiles cataloguées et étoiles faibles simulées. La carte facultative utilise la lumière de Gaia et les poussières SFD. Les vues externes sont des illustrations converties en WebP. Le Soleil et les bras servent de repères."
+  ],
+  "Nearby stars": [
+    "Các sao lân cận",
+    "Étoiles proches"
+  ],
+  "A sample of the HYG catalogue connects the Solar System to the Milky Way during zoom. The distances are catalogue estimates. This sample omits many stars.": [
+    "Một mẫu từ danh mục HYG nối Hệ Mặt Trời với Ngân Hà khi thu phóng. Khoảng cách là ước tính từ danh mục. Mẫu chỉ gồm một phần các sao.",
+    "Un échantillon du catalogue HYG relie le Système solaire à la Voie lactée lors du zoom. Les distances sont des estimations du catalogue. Seule une partie des étoiles est représentée."
+  ],
+  "ESO MUSE spectra reveal oxygen moving toward or away from us. We estimate depth assuming 2,050 years of free expansion. Blue means approaching and orange means receding. The X-ray image is a separate observation.": [
+    "Phổ MUSE của ESO cho thấy chuyển động của oxy. Độ sâu được ước tính với giả định khí giãn nở tự do trong 2.050 năm. Xanh lam là tiến gần, cam là ra xa. Ảnh tia X là quan sát riêng.",
+    "Les spectres MUSE de l’ESO révèlent le mouvement de l’oxygène. La profondeur suppose 2 050 ans d’expansion libre. Le bleu indique un rapprochement, l’orange un éloignement. L’image en rayons X est une observation distincte."
+  ],
+  "The Chandra mesh traces an asymmetric X-ray surface. We added lighting and a movable cut. The colours highlight folds and carry no information about velocity or composition.": [
+    "Lưới Chandra biểu diễn bề mặt phát tia X bất đối xứng. Chúng tôi thêm ánh sáng và mặt cắt di động. Màu làm nổi nếp gấp, không cho biết vận tốc hay thành phần.",
+    "Le maillage de Chandra décrit une surface asymétrique en rayons X. Nous avons ajouté un éclairage et une coupe mobile. Les couleurs soulignent les plis sans indiquer la vitesse ou la composition."
+  ],
+  "Orion and Rosette dust clouds": [
+    "Mây bụi Orion và Hoa Hồng",
+    "Nuages d’Orion et de la Rosette"
+  ],
+  "The dimming of stars at different distances helps locate dust. We cropped and resampled two volumes. Their colours show how strongly dust blocks light. A glowing nebula in a photograph can look very different.": [
+    "Độ mờ của sao ở các khoảng cách khác nhau giúp định vị bụi. Chúng tôi cắt và lấy mẫu lại hai vùng. Màu biểu thị mức chắn sáng của bụi. Ảnh tinh vân phát sáng có thể rất khác.",
+    "L’atténuation des étoiles à différentes distances aide à situer les poussières. Nous avons recadré et rééchantillonné deux volumes. Les couleurs indiquent la lumière absorbée. Une photo de la nébuleuse peut être très différente."
+  ],
+  "We converted the published shell model to a 3D grid. Its apparent thickness depends on the rendering. The cavity gives no direct measure of the gas inside.": [
+    "Chúng tôi chuyển mô hình lớp vỏ đã công bố sang lưới 3D. Bề dày biểu kiến tùy cách hiển thị. Khoang rỗng không đo trực tiếp lượng khí bên trong.",
+    "Nous avons converti le modèle publié de l’enveloppe en grille 3D. L’épaisseur apparente dépend du rendu. La cavité ne mesure pas le gaz qu’elle contient."
+  ],
+  "Other nebula views": [
+    "Các góc nhìn tinh vân khác",
+    "Autres vues de nébuleuses"
+  ],
+  "The Crab, Cassiopeia A, the Pillars and the Ring use different 3D techniques. Check the model notes in each viewer. Rotation reveals the model’s structure. Only the observation view shows the telescope image.": [
+    "Tinh vân Con Cua, Cassiopeia A, các Cột Trụ và tinh vân Chiếc Nhẫn dùng kỹ thuật 3D khác nhau. Xem ghi chú từng mô hình. Xoay để xem cấu trúc mô hình. Chế độ quan sát hiển thị ảnh kính thiên văn.",
+    "Le Crabe, Cassiopée A, les Piliers et l’Anneau utilisent différentes techniques 3D. Consultez les notes de chaque modèle. La rotation révèle sa structure. La vue d’observation montre l’image du télescope."
+  ],
+  "Moonlight Sonata": [
+    "Sonata Ánh trăng",
+    "Sonate au clair de lune"
+  ],
+  "Ludwig van Beethoven composed the music. The archive entry does not identify the pianist or specify a licence for this recording.": [
+    "Tác phẩm do Ludwig van Beethoven sáng tác. Hồ sơ không ghi nghệ sĩ piano hay giấy phép cho bản thu này.",
+    "La musique est de Ludwig van Beethoven. L’archive ne précise ni le nom du pianiste ni la licence de cet enregistrement."
+  ],
+  "Each dataset, image and recording has its own terms. Follow the original credits before reusing material. The observatories do not sponsor this independent project.": [
+    "Mỗi bộ dữ liệu, hình ảnh và bản thu có điều khoản riêng. Hãy xem nguồn gốc trước khi sử dụng lại. Đây là dự án độc lập.",
+    "Chaque jeu de données, image et enregistrement a ses propres conditions. Consultez les crédits d’origine avant toute réutilisation. Ce projet est indépendant."
+  ],
+  "Software licences": [
+    "Giấy phép phần mềm",
+    "Licences logicielles"
+  ],
+  "Image credits": [
+    "Nguồn hình ảnh",
+    "Crédits des images"
+  ],
+  "Data & method": [
+    "Dữ liệu và phương pháp",
+    "Données et méthode"
+  ],
+  "Data terms": [
+    "Điều khoản dữ liệu",
+    "Conditions des données"
+  ],
+  "Explore in 3D": [
+    "Khám phá 3D",
+    "Explorer en 3D"
+  ],
+  "How was your visit?": [
+    "Trải nghiệm của bạn thế nào?",
+    "Comment s’est passée votre visite ?"
+  ],
+  "Choose one topic to help us decide what to improve.": [
+    "Chọn một chủ đề để giúp chúng tôi cải thiện.",
+    "Choisissez un sujet pour nous aider à améliorer le site."
+  ],
+  "Something broke": [
+    "Lỗi chức năng",
+    "Dysfonctionnement"
+  ],
+  "Science correction": [
+    "Sửa thông tin khoa học",
+    "Correction scientifique"
+  ],
+  "Slow or choppy": [
+    "Tải chậm hoặc giật",
+    "Lenteurs ou saccades"
+  ],
+  "Feature request": [
+    "Đề xuất tính năng",
+    "Suggestion"
+  ],
+  "Overall experience": [
+    "Trải nghiệm chung",
+    "Expérience générale"
+  ],
+  "Send topic": [
+    "Gửi chủ đề",
+    "Envoyer le sujet"
+  ],
+  "No sign-in. This sends your topic and the site section through Google Analytics. Your notes stay on this device.": [
+    "Không cần đăng nhập. Chủ đề và mục trang web được gửi qua Google Analytics. Ghi chú chỉ nằm trên thiết bị này.",
+    "Sans connexion. Le sujet et la rubrique passent par Google Analytics. Vos notes restent sur cet appareil."
+  ],
+  "Topic queued. Thank you!": [
+    "Chủ đề đã vào hàng đợi. Cảm ơn bạn!",
+    "Sujet en attente d’envoi. Merci !"
+  ],
+  "Analytics unavailable. You can still copy your notes or use GitHub.": [
+    "Dịch vụ phân tích không khả dụng. Bạn vẫn có thể sao chép ghi chú hoặc dùng GitHub.",
+    "Statistiques indisponibles. Vous pouvez copier vos notes ou utiliser GitHub."
+  ],
+  "Share details on GitHub": [
+    "Gửi chi tiết trên GitHub",
+    "Donner des détails sur GitHub"
+  ],
+  "Optional notes": [
+    "Ghi chú tùy chọn",
+    "Notes facultatives"
+  ],
+  "Describe what happened. For a scientific correction, include a source. Never include personal information.": [
+    "Mô tả điều đã xảy ra. Nếu sửa thông tin khoa học, hãy ghi nguồn. Không ghi thông tin cá nhân.",
+    "Décrivez le problème. Pour une correction scientifique, citez la source. Évitez les données personnelles."
+  ],
+  "Include page, browser family and device type in the copy": [
+    "Kèm trang, trình duyệt và loại thiết bị khi sao chép",
+    "Inclure la page, le navigateur et le type d’appareil dans la copie"
+  ],
+  "Copy report": [
+    "Sao chép báo cáo",
+    "Copier le rapport"
+  ],
+  "Copied locally. Paste it on GitHub to share.": [
+    "Đã sao chép. Dán vào GitHub để chia sẻ.",
+    "Copié. Collez le texte sur GitHub pour le partager."
+  ],
+  "Select and copy the report below.": [
+    "Chọn và sao chép báo cáo bên dưới.",
+    "Sélectionnez et copiez le rapport ci-dessous."
+  ],
+  "GitHub requires an account. Paste your report into a new issue and review it before publishing. It will be public.": [
+    "GitHub yêu cầu tài khoản. Dán báo cáo vào một issue mới và kiểm tra trước khi đăng. Báo cáo sẽ công khai.",
+    "Un compte GitHub est nécessaire. Collez votre rapport dans un nouveau ticket et relisez-le avant publication. Il sera public."
+  ],
+  "Open GitHub": [
+    "Mở GitHub",
+    "Ouvrir GitHub"
+  ],
+  "Back to the simulator": [
+    "Trở về trình mô phỏng",
+    "Retour au simulateur"
+  ],
+  "Phone": [
+    "Điện thoại",
+    "Téléphone"
+  ],
+  "Tablet": [
+    "Máy tính bảng",
+    "Tablette"
+  ],
+  "Computer": [
+    "Máy tính",
+    "Ordinateur"
+  ],
+  "Other": [
+    "Khác",
+    "Autre"
+  ],
+  "Mission data from OSIRIS-REx and Hayabusa provide scientific context. We have not verified the original authors or reuse terms of the two 3D files in this viewer.": [
+    "Dữ liệu của OSIRIS-REx và Hayabusa cung cấp cơ sở tham khảo khoa học. Tác giả gốc và điều khoản sử dụng hai tệp 3D ở đây vẫn chưa được xác minh.",
+    "Les données d’OSIRIS-REx et de Hayabusa servent de référence scientifique. Les auteurs et les conditions d’utilisation des deux fichiers 3D du site restent à vérifier."
+  ]
+}

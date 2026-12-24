@@ -10,11 +10,12 @@ const tokens = text => (text.match(/\{\w+\}/g) || []).sort().join('|');
 const groups = {
     explorer: ['explorer-planets', 'explorer-sky', 'explorer-ui', 'observations'],
     articles: ['articles'],
-    classroom: [],
+    classroom: ['classroom'],
     tools: ['tools'],
     calendar: ['calendar'],
     worlds: ['worlds'],
     outer: ['worlds','outer'],
+    sources: ['sources'],
     deep: []
 };
 const formats = {explorer:'scripts/pilot/explorer-format.js',tools:'scripts/pilot/format.js',
@@ -26,6 +27,7 @@ const extraScripts = {
     explorer:['deep-sky','explorer-guide','explorer-library','scale-flight','zoom-words','sky-catalog','experience','main'],
     articles:['auxiliary-i18n','local-sky','sky-pages','embed-code'],
     classroom:['classroom'],
+    sources: [],
     tools:['passport','passport-backup','passport-missions','orbit-progress','orbit-missions','gravity-sandbox-ui','experiments'],
     calendar:['orbit-missions','orbit-progress','today','what-if','locales/what-if','locales/today'],
     worlds:['expedition-start','moon-discoveries','expedition-about','orbit-progress'],
@@ -70,6 +72,8 @@ function build(check = false) {
     };
     const source=contexts();
     const copies = new Map();
+    // Reference-page descriptions have a separate vocabulary (e.g. observation vs. a UI action).
+    const reference = new Map();
     const members = Object.fromEntries(Object.keys(groups).map(name=>[name,new Set()]));
     for (const file of new Set(['dynamic','extras',...Object.values(groups).flat(),'ui'])) {
         const name = file === 'ui' ? 'ui.json' : file + '-vi-fr.json';
@@ -79,6 +83,11 @@ function build(check = false) {
                 pair.some(value => typeof value !== 'string' || !value.trim() || tokens(value) !== tokens(key)))
                 throw new Error(name + ' invalid entry or placeholders in ' + key);
             const phrase=normalize(key);
+            if (file === 'sources') {
+                reference.set(phrase,pair);
+                members.sources.add(phrase);
+                continue;
+            }
             copies.set(phrase,pair);
             for(const [group,list] of Object.entries(groups)) if (list.includes(file)) members[group].add(phrase);
         }
@@ -86,15 +95,16 @@ function build(check = false) {
     for(const key of copies.keys()) {
         let found=false;
         for (const [group,text] of Object.entries(source)) {
-            if (text.includes(key)) members[group].add(key);
+            if (group !== 'sources' && text.includes(key)) members[group].add(key);
             if (members[group].has(key)) found=true;
         }
-        if (!found || key.length<=5) for(const keys of Object.values(members)) keys.add(key);
+        if (!found || key.length<=5) for(const [group,keys] of Object.entries(members)) if(group !== 'sources') keys.add(key);
     }
     for (const [group,keys] of Object.entries(members)) {
+        const dictionary = group === 'sources' ? reference : copies;
         const formatter = formats[group] ? read(formats[group]) : '';
         for (const [index,lang] of ['vi','fr'].entries()) {
-            const rows = [...keys].sort().map(key=>'    '+JSON.stringify(key)+': '+JSON.stringify(copies.get(key)[index]));
+            const rows = [...keys].sort().map(key=>'    '+JSON.stringify(key)+': '+JSON.stringify(dictionary.get(key)[index]));
             output(lang+'-'+group,'SiteLanguage.pack("'+lang+'", {\n'+rows.join(',\n')+'\n});\n'+formatter);
         }
     }

@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "output": "textures/system-starter.webp",
+  "outputSha256": "bed6a70f1e1f666489636889ce066980c42cac6828997eb6bea7e86ee11f5d0a",
+  "sources": [
+    { "file": "textures/overview/2k_ceres_fictional.webp", "sha256": "08ccfdb8bca9839e6a854989b8c10fcc1274ecba38a936d934facd0fff9338dc" },
+    { "file": "textures/overview/2k_earth_clouds.webp", "sha256": "77c82b48add8c2a757e2b0242e8e889f3394320d78b5ebd3733f369047ab05e1" },
+    { "file": "textures/overview/2k_earth_daymap.webp", "sha256": "2c52d96482c34623e4c8b3943d8ae2b001bbe440a784484f9988f4d5761fe27b" },
+    { "file": "textures/overview/2k_earth_nightmap.webp", "sha256": "cf0820b15f7217c5f01ac2b22c31bbc7ab35818b2553a12765b01d052e33ee4f" },
+    { "file": "textures/overview/2k_eris_fictional.webp", "sha256": "741eef6fec1b2d360e0aa3492ee5e0401557c5ffab3b3deed8f57cfe88ce9d7c" },
+    { "file": "textures/overview/2k_haumea_fictional.webp", "sha256": "6cc4ed11756675487f5971dd5bf7c607ce55ae9e492934525ba430fc7d576d7b" },
+    { "file": "textures/overview/2k_jupiter.webp", "sha256": "65b422209c70b6069bd3d960d306cabb51af46ac8d128101262fcfc3c537d4fa" },
+    { "file": "textures/overview/2k_makemake_fictional.webp", "sha256": "a5b3fe569c73d469ef54deba69d9473cf3909af5b5037175894fc304f916f9a9" },
+    { "file": "textures/overview/2k_mars.webp", "sha256": "4312b450ffe3ac2c31b9e884ef3c2034baeb9fc4beb521c36b5877fcc782aab6" },
+    { "file": "textures/overview/2k_mercury.webp", "sha256": "dfc2dcef0ec9a75fa0a8311f5202733bbda85f2caa7b77837bd3c04d91a4ddaf" },
+    { "file": "textures/overview/2k_neptune.webp", "sha256": "6ed9873eb3f6b72e1d3eb3a4dfdd1eb8f2ac10d960ff7a12dc794938e4c0910c" },
+    { "file": "textures/overview/2k_saturn.webp", "sha256": "12aef0fbc915e84d3c08ee1639d471f2db9b53c408f32ef27fb6f74c0edcfc3e" },
+    { "file": "textures/overview/2k_uranus.webp", "sha256": "a95dcdcd6422961e9b3b1776004b7b03fad6c1180bf05207b7e339d311547641" },
+    { "file": "textures/overview/2k_venus_atmosphere.webp", "sha256": "bf409e8d4c8e74355001771a04dad09bc05f5bdfb7937dd4b43450db673c322b" },
+    { "file": "textures/overview/pluto_rgb_cyl_2k.webp", "sha256": "3d9780196a75a8a56746f44e401dc9a944230247fad5636a8e8e6594733fcc0a" }
+  ]
+}

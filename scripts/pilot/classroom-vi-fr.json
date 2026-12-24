@@ -1,0 +1,70 @@
+{
+  "CLASSROOM ACTIVITIES": [
+    "HOẠT ĐỘNG TRÊN LỚP",
+    "ACTIVITÉS EN CLASSE"
+  ],
+  "Predict, test and explain": [
+    "Dự đoán, thử nghiệm và giải thích",
+    "Prévoir, tester et expliquer"
+  ],
+  "Record a prediction, try the experiment and explain your observations. Your notes stay in this browser.": [
+    "Ghi dự đoán, làm thí nghiệm và giải thích quan sát. Ghi chú chỉ lưu trong trình duyệt này.",
+    "Notez une prévision, réalisez l’expérience et expliquez vos observations. Vos notes restent dans ce navigateur."
+  ],
+  "No account required": [
+    "Không cần tài khoản",
+    "Sans compte"
+  ],
+  "Choose a classroom activity": [
+    "Chọn một hoạt động",
+    "Choisir une activité"
+  ],
+  "01 · Gravity": [
+    "01 · Trọng lực",
+    "01 · Gravité"
+  ],
+  "02 · Light speed": [
+    "02 · Tốc độ ánh sáng",
+    "02 · Vitesse de la lumière"
+  ],
+  "03 · Seasons": [
+    "03 · Các mùa",
+    "03 · Saisons"
+  ],
+  "04 · Solar mass": [
+    "04 · Khối lượng Mặt Trời",
+    "04 · Masse solaire"
+  ],
+  "CLASS LINK": [
+    "LIÊN KẾT LỚP HỌC",
+    "LIEN DU COURS"
+  ],
+  "Share an activity": [
+    "Chia sẻ hoạt động",
+    "Partager une activité"
+  ],
+  "Share just the activity, model settings and language. Students open their own copy without signing in.": [
+    "Chỉ chia sẻ bài tập, tham số và ngôn ngữ. Mỗi học sinh mở bản riêng mà không cần đăng nhập.",
+    "Seuls l’activité, les réglages et la langue sont partagés. Chaque élève ouvre sa propre copie sans se connecter."
+  ],
+  "Teacher demo flow": [
+    "Hướng dẫn giáo viên",
+    "Guide de démonstration"
+  ],
+  "Project the board and ask students to choose a prediction and write a reason.": [
+    "Chiếu bảng và yêu cầu học sinh chọn dự đoán và viết lý do.",
+    "Projetez le tableau et demandez aux élèves de choisir une prévision et de la justifier."
+  ],
+  "Open the matching experiment and have students record a reading or observation.": [
+    "Mở thí nghiệm và yêu cầu học sinh ghi số đo hoặc hiện tượng.",
+    "Ouvrez l’expérience et faites noter une mesure ou une observation."
+  ],
+  "Return to the board, choose the observation and select “Verify observation”.": [
+    "Quay lại bảng, chọn quan sát và kiểm tra kết quả.",
+    "Revenez au tableau, sélectionnez l’observation et vérifiez le résultat."
+  ],
+  "Reveal the teacher answer last, then compare the prediction, evidence and model boundary.": [
+    "Cuối cùng, hiển thị đáp án và thảo luận về dự đoán, bằng chứng và giới hạn mô hình.",
+    "Dévoilez enfin la réponse et discutez des prévisions, des preuves et des limites du modèle."
+  ]
+}

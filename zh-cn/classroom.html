@@ -22,7 +22,7 @@
     <meta property="og:image" content="https://www.3dsolarsystem.net/og/home.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon_io/favicon-32x32.png">
-    <link rel="stylesheet" href="/classroom.css?v=2026122223">
+    <link rel="stylesheet" href="/classroom.css?v=2026122407">
     <link rel="stylesheet" href="/site-language.css?v=2026122325">
     <script type="application/ld+json">
     {
@@ -92,7 +92,84 @@
             <strong data-zh="看图时先确认比例" data-en="Read the picture carefully">看图时先确认比例</strong>
             <span data-zh="课堂动画为了让太阳系同屏，会放大天体并压缩距离。这个教学视图优先保证可见性。真实数值请看页面读数或“行星大小与距离”表格。屏幕长度不能用来测量。" data-en="The classroom animation enlarges bodies and compresses distances so the system fits on screen. This teaching view prioritizes visibility. Read real numbers from the page or the sizes-and-distances table. Screen lengths have no measurement value.">课堂动画为了让太阳系同屏，会放大天体并压缩距离。这个教学视图优先保证可见性。真实数值请看页面读数或“行星大小与距离”表格。屏幕长度不能用来测量。</span>
             <small class="scale-example" data-zh="参考数值  地球到太阳的平均距离约 1.496 亿千米，地球直径约 12,742 千米。" data-en="For reference, Earth’s mean distance from the Sun is about 149.6 million km and Earth’s diameter is about 12,742 km.">参考数值  地球到太阳的平均距离约 1.496 亿千米，地球直径约 12,742 千米。</small>
-            <a href="planet-sizes-and-distances.html" data-zh="查看真实尺寸与距离 →" data-en="View real sizes &amp; distances →">查看真实尺寸与距离 →</a>
+            <a href="/planet-sizes-and-distances.html" data-zh="查看真实尺寸与距离 →" data-en="View real sizes &amp; distances →">查看真实尺寸与距离 →</a>
+        </section>
+
+        <section class="classroom-flow" id="classroom-flow" aria-labelledby="flow-title">
+            <div class="flow-heading">
+                <div>
+                    <p class="eyebrow" data-zh="课堂活动" data-en="CLASSROOM ACTIVITIES">课堂活动</p>
+                    <h2 id="flow-title" data-zh="预测、实验与解释" data-en="Predict, test and explain">预测、实验与解释</h2>
+                    <p class="flow-intro" data-zh="先预测，再做实验，用观察到的现象解释结果。记录只保存在当前浏览器。" data-en="Record a prediction, try the experiment and explain your observations. Your notes stay in this browser.">先预测，再做实验，用观察到的现象解释结果。记录只保存在当前浏览器。</p>
+                </div>
+                <div class="flow-badge" aria-label="无需账户" data-zh-label="无需账户" data-en-label="No account required">
+                    <strong data-zh="无需账户" data-en="NO ACCOUNT">无需账户</strong>
+                    <span data-zh="适合投影与小组活动" data-en="Works for projection and small groups">适合投影与小组活动</span>
+                </div>
+            </div>
+            <div class="flow-tabs" role="tablist" aria-label="选择课堂活动" data-zh-label="选择课堂活动" data-en-label="Choose a classroom activity">
+                <button type="button" role="tab" aria-selected="true" data-flow-activity="gravity" data-zh="01 · 重力" data-en="01 · Gravity">01 · 重力</button>
+                <button type="button" role="tab" aria-selected="false" data-flow-activity="light" data-zh="02 · 光速" data-en="02 · Light speed">02 · 光速</button>
+                <button type="button" role="tab" aria-selected="false" data-flow-activity="seasons" data-zh="03 · 四季" data-en="03 · Seasons">03 · 四季</button>
+                <button type="button" role="tab" aria-selected="false" data-flow-activity="mass" data-zh="04 · 太阳质量" data-en="04 · Solar mass">04 · 太阳质量</button>
+            </div>
+            <div class="flow-grid">
+                <article class="flow-card flow-checker" role="tabpanel" aria-labelledby="flow-question">
+                    <div class="flow-card-top"><span class="flow-step" id="flow-step">01</span><div><p class="flow-label" id="flow-label">GRAVITY · MOTION</p><h3 id="flow-question">Where would the same jump go highest?</h3></div></div>
+                    <div class="flow-form">
+                        <label for="flow-prediction" id="flow-prediction-label">My prediction</label>
+                        <select id="flow-prediction"></select>
+                        <label for="flow-observation" id="flow-observation-label">After the experiment, I observed</label>
+                        <select id="flow-observation"></select>
+                        <label for="flow-evidence" id="flow-evidence-label">Evidence or reasoning</label>
+                        <textarea id="flow-evidence" rows="3" maxlength="500" placeholder="Write one measured value or observation."></textarea>
+                    </div>
+                    <div class="flow-actions">
+                        <button type="button" id="flow-record" class="flow-primary">Record prediction</button>
+                        <button type="button" id="flow-verify">Verify observation</button>
+                        <button type="button" id="flow-reveal">Teacher reveal</button>
+                    </div>
+                    <p class="flow-status" id="flow-status" role="status" aria-live="polite"></p>
+                    <a class="flow-experiment" id="flow-experiment" target="_blank" rel="noopener noreferrer" href="/experiments.html#jump">Open the matching experiment ↗</a>
+                </article>
+                <div class="flow-side">
+                    <div class="flow-model-panel" id="flow-mass-model" hidden>
+                        <p class="flow-label" data-zh="直接操作模型参数" data-en="MODEL PARAMETERS · DIRECT CONTROL">直接操作模型参数</p>
+                        <div class="flow-model-grid">
+                            <label for="flow-mass-factor" id="flow-mass-factor-label">Sun mass</label>
+                            <output id="flow-mass-factor-value" for="flow-mass-factor">2.00×</output>
+                            <input id="flow-mass-factor" type="range" min="0.5" max="3" step="0.05" value="2" aria-describedby="flow-mass-note">
+                            <label for="flow-mass-speed" id="flow-mass-speed-label">Planet speed</label>
+                            <output id="flow-mass-speed-value" for="flow-mass-speed">1.00×</output>
+                            <input id="flow-mass-speed" type="range" min="0.5" max="2.5" step="0.01" value="1" aria-describedby="flow-mass-note">
+                        </div>
+                        <p id="flow-mass-note" class="flow-model-note"></p>
+                        <button type="button" id="flow-mass-check" data-zh="核对圆轨道速度" data-en="Check circular-orbit speed">核对圆轨道速度</button>
+                        <p class="flow-status" id="flow-model-status" role="status" aria-live="polite"></p>
+                    </div>
+                <aside class="flow-card flow-share-card">
+                    <p class="flow-label" data-zh="课堂链接" data-en="CLASS LINK">课堂链接</p>
+                    <h3 data-zh="分享课堂活动" data-en="Share an activity">分享课堂活动</h3>
+                    <p data-zh="只分享题目、实验参数和语言。学生无需登录，打开链接即可独立完成。" data-en="Share just the activity, model settings and language. Students open their own copy without signing in.">只分享题目、实验参数和语言。学生无需登录，打开链接即可独立完成。</p>
+                    <div class="flow-actions flow-share-actions">
+                        <button type="button" id="flow-copy" class="flow-primary" data-zh="复制课堂链接" data-en="Copy class link">复制课堂链接</button>
+                        <button type="button" id="flow-clear" data-zh="清除本机记录" data-en="Clear this board">清除本机记录</button>
+                    </div>
+                    <input id="flow-address" type="text" readonly hidden aria-labelledby="flow-copy">
+                    <p class="flow-status" id="flow-share-status" role="status" aria-live="polite"></p>
+                    <small data-zh="预测、观察和证据只保存在本机浏览器。请不要在证据栏写入学生姓名、联系方式或其他个人信息。" data-en="Predictions, observations and evidence stay in this browser. Do not put student names, contact details or other personal information in the evidence field.">预测、观察和证据只保存在本机浏览器。请不要在证据栏写入学生姓名、联系方式或其他个人信息。</small>
+                </aside>
+                </div>
+            </div>
+            <details class="flow-guide">
+                <summary data-zh="教师演示流程" data-en="Teacher demo flow">教师演示流程</summary>
+                <ol>
+                    <li data-zh="投影活动板，让学生先选择预测并写下理由。" data-en="Project the board and ask students to choose a prediction and write a reason.">投影活动板，让学生先选择预测并写下理由。</li>
+                    <li data-zh="打开对应实验，让学生独立记录读数或观察。" data-en="Open the matching experiment and have students record a reading or observation.">打开对应实验，让学生独立记录读数或观察。</li>
+                    <li data-zh="回到活动板，选择观察结果并点击“核对观察”。" data-en="Return to the board, choose the observation and select “Verify observation”.">回到活动板，选择观察结果并点击“核对观察”。</li>
+                    <li data-zh="最后揭晓答案，比较预测与证据，讨论模型的适用范围。" data-en="Reveal the teacher answer last, then compare the prediction, evidence and model boundary.">最后揭晓答案，比较预测与证据，讨论模型的适用范围。</li>
+                </ol>
+            </details>
         </section>
 
         <section class="lesson-list" aria-labelledby="lessons-title">
@@ -144,7 +221,7 @@
                         <div><h4 data-zh="操作" data-en="Try it">操作</h4><p data-zh="先观察 23.44°，再调到 0°，比较同一纬度的日照变化。" data-en="Observe 23.44°, then set 0° and compare daylight at one latitude.">先观察 23.44°，再调到 0°，比较同一纬度的日照变化。</p></div>
                         <div><h4 data-zh="讨论" data-en="Discuss">讨论</h4><p data-zh="为什么南北半球的季节相反？模型省略了哪些因素？" data-en="Why are the seasons opposite in the two hemispheres? Which factors are omitted?">为什么南北半球的季节相反？模型省略了哪些因素？</p></div>
                     </div>
-                    <div class="link-row"><a class="lesson-link" href="/experiments.html#seasons" data-zh="打开四季实验 →" data-en="Open the seasons experiment →">打开四季实验 →</a><a class="lesson-link secondary-link" href="/experiments.html#eclipse" data-zh="延伸：日食实验 →" data-en="Extension: eclipse experiment →">延伸：日食实验 →</a><a class="lesson-link secondary-link" href="deep-space.html" data-zh="延伸：从太阳系走向深空 →" data-en="Extension: from the Solar System into deep space →">延伸：从太阳系走向深空 →</a></div>
+                    <div class="link-row"><a class="lesson-link" href="/experiments.html#seasons" data-zh="打开四季实验 →" data-en="Open the seasons experiment →">打开四季实验 →</a><a class="lesson-link secondary-link" href="/experiments.html#eclipse" data-zh="延伸：日食实验 →" data-en="Extension: eclipse experiment →">延伸：日食实验 →</a><a class="lesson-link secondary-link" href="/deep-space.html" data-zh="延伸：从太阳系走向深空 →" data-en="Extension: from the Solar System into deep space →">延伸：从太阳系走向深空 →</a></div>
                     <details class="answer"><summary data-zh="教师揭晓答案" data-en="Teacher reveal">教师揭晓答案</summary><p data-zh="轴倾角改变太阳光的入射角和白昼长度，造成季节。日地距离的变化不是主要原因。这个模型忽略大气折射和复杂地形。" data-en="Axial tilt changes the angle of sunlight and the length of daylight. It drives the seasons in this lesson. The model omits atmospheric refraction and complex terrain.">轴倾角改变太阳光的入射角和白昼长度，造成季节。日地距离的变化不是主要原因。这个模型忽略大气折射和复杂地形。</p></details>
                 </div>
             </article>
@@ -158,6 +235,7 @@
                 <li><strong data-zh="重力" data-en="Gravity">重力</strong><span data-zh="预测哪个世界的跳跃最高，并写下实验中的两个证据。" data-en="Predict which world gives the highest jump and write two pieces of evidence from the lab.">预测哪个世界的跳跃最高，并写下实验中的两个证据。</span><div class="write-line"></div><div class="answer-hint" hidden data-zh="提示：比较相同起跳速度下的重力、最高点和滞空时间。" data-en="Hint: compare gravity, peak height and flight time at the same launch speed.">提示：比较相同起跳速度下的重力、最高点和滞空时间。</div></li>
                 <li><strong data-zh="光速" data-en="Light speed">光速</strong><span data-zh="写出太阳光到达地球和海王星的时间差异，并解释原因。" data-en="Record the difference between sunlight reaching Earth and Neptune, and explain why.">写出太阳光到达地球和海王星的时间差异，并解释原因。</span><div class="write-line"></div><div class="answer-hint" hidden data-zh="提示：距离越远，光的旅行时间越长。" data-en="Hint: a longer path means a longer travel time for light.">提示：距离越远，光的旅行时间越长。</div></li>
                 <li><strong data-zh="四季" data-en="Seasons">四季</strong><span data-zh="用一句话解释地轴倾角如何改变日照。" data-en="In one sentence, explain how axial tilt changes daylight.">用一句话解释地轴倾角如何改变日照。</span><div class="write-line"></div><div class="answer-hint" hidden data-zh="提示：比较 23.44° 与 0° 的日照时长和太阳高度。" data-en="Hint: compare daylight length and solar angle at 23.44° and 0°.">提示：比较 23.44° 与 0° 的日照时长和太阳高度。</div></li>
+                <li id="worksheet-mass"><strong id="worksheet-mass-label" data-zh="太阳质量" data-en="Solar mass">太阳质量</strong><span id="worksheet-mass-prompt" data-zh="如果太阳质量翻倍，要保持地球在相同轨道半径上做圆周运动，速度应变为原来的多少倍？" data-en="If the Sun doubled in mass, how much faster would Earth need to travel to stay circular at the same orbital radius?">如果太阳质量翻倍，要保持地球在相同轨道半径上做圆周运动，速度应变为原来的多少倍？</span><div class="write-line"></div><div id="worksheet-mass-hint" class="answer-hint" hidden data-zh="提示：圆轨道速度与中心天体质量的平方根成正比。" data-en="Hint: circular-orbit speed is proportional to the square root of the central mass.">提示：圆轨道速度与中心天体质量的平方根成正比。</div></li>
                 <li><strong data-zh="比例" data-en="Scale">比例</strong><span data-zh="这张动画中的屏幕长度代表什么？请写出一个获取真实距离的正确数值来源。" data-en="What do screen lengths represent in this animation? Name one correct source for a real distance.">这张动画中的屏幕长度代表什么？请写出一个获取真实距离的正确数值来源。</span><div class="write-line"></div><div class="answer-hint" hidden data-zh="提示：天体为可见性放大，距离为屏幕压缩。请使用页面读数或尺寸与距离表格，把示意图用于观察。" data-en="Hint: bodies are enlarged and distances are compressed for visibility. Use the displayed values or the sizes-and-distances table. Use the picture for observation.">提示：天体为可见性放大，距离为屏幕压缩。请使用页面读数或尺寸与距离表格，把示意图用于观察。</div></li>
             </ol>
             <p class="worksheet-foot" data-zh="教师可以用打印按钮隐藏提示，打印空白问题单。" data-en="Use the print button with hints hidden to print a blank worksheet.">教师可以用打印按钮隐藏提示，打印空白问题单。</p>
@@ -172,7 +250,8 @@
     </main>
     <noscript data-zh="启用 JavaScript 后可以使用投影和打印按钮。" data-en="Enable JavaScript for projector and print controls.">启用 JavaScript 后可以使用投影和打印按钮。</noscript>
     <script src="/analytics.js?v=2026122351"></script>
-    <script data-locale-pack="classroom" src="/site-language.js?v=2026122325"></script>
-    <script src="/classroom.js?v=2026122223"></script>
+    <script data-locale-pack="classroom" src="/site-language.js?v=2026122407"></script>
+    <script src="/classroom.js?v=2026122407"></script>
+    <script src="/classroom-orbit.js?v=2026122407"></script>
 </body>
 </html>

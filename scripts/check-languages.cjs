@@ -10,7 +10,7 @@ const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/www\.3dsolarsystem\.net\/([^<]*)<\/loc>/g)]
     .map(match => '/' + match[1]);
 const excluded = new Set([
-    '/', '/deep-space.html', '/classroom.html', '/gravity-sandbox.html', '/experiments.html', '/passport.html', '/today.html', '/cosmic-journey.html', '/what-if.html',
+    '/', '/sources.html', '/deep-space.html', '/classroom.html', '/gravity-sandbox.html', '/experiments.html', '/passport.html', '/today.html', '/cosmic-journey.html', '/what-if.html',
     '/mercury.html', '/venus.html', '/earth.html', '/mars.html',
     '/jupiter.html', '/saturn.html', '/uranus.html', '/neptune.html',
     '/moon.html', '/mars-expedition.html', '/venus-expedition.html',

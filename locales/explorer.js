@@ -1,5 +1,7 @@
 // English source → Brazilian Portuguese and Spanish.
 SiteLanguage.register({
+        "Sources & credits": ["Fontes e créditos","Fuentes y créditos"],
+        "Feedback": ["Opinião","Comentarios"],
     "Enhanced colors · cloud detail": ["Cores realçadas · detalhes das nuvens","Colores realzados · detalles de las nubes"],
     "Approximate natural colors": ["Cores naturais aproximadas","Colores naturales aproximados"],
     "Show approximate natural colors": ["Ver cores naturais aproximadas","Ver colores naturales aproximados"],
