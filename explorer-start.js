@@ -165,6 +165,7 @@
             initializeMusicButton();
             initializeTimeScaleControl();
             initializeScaleControl();
+            resumeExplorerView();
             animate();
             if (failed || renderer.getContext().isContextLost()) return fail('context_lost');
             submitted = true;

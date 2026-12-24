@@ -56,5 +56,104 @@
         partition(total - scans, 4);
         return groups;
     }
-    root.ExpeditionGround = Object.freeze({ upgrade, rockGroups });
+    // Use local coordinates so texture grain follows the rotating journal
+    // model and does not shimmer as the observer walks around a boulder.
+    function finishRock(material) {
+        if (Array.isArray(material)) { material.forEach(finishRock); return; }
+        if (!material?.isMeshStandardMaterial) return;
+        material.roughness = Math.max(0.84, material.roughness);
+        material.metalness = Math.min(0.08, material.metalness);
+        material.onBeforeCompile = shader => {
+            const varying = 'varying vec4 vRock;\n';
+            shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>',
+                '#include <project_vertex>\nvRock = vec4(position, -mvPosition.z);');
+            shader.fragmentShader = varying + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+                // Soft mineral veins and coarse inclusions. No high-frequency
+                // sampling on distant instances or extra texture requests.
+                if (vRock.w < 26.0) {
+                    vec3 p = vRock.xyz * 22.0;
+                    float fold = sin(p.x + 1.6*sin(p.z) + p.y*0.65);
+                    float vein = smoothstep(0.87,1.0,sin(1.8*p.y + 0.73*p.z + fold));
+                    float grains = sin(p.z*4.7 + p.x*2.5)*sin(p.y*5.1 + 2.0*fold);
+                    float nearRock = 1.0-smoothstep(3.0,26.0,vRock.w);
+                    diffuseColor.rgb *= 1.0 + nearRock * (0.105*vein + 0.05*fold + 0.055*grains*nearRock);
+                }`);
+        };
+        material.needsUpdate = true;
+    }
+    // Small local maps for instrument blankets and solar cells. Use the same
+    // relief for albedo and bump, with mipmaps to keep thin seams stable.
+    function instrumentFinish(material, type, columns) {
+        const canvas = document.createElement('canvas');
+        canvas.width = columns * 32;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const foil = type === 'foil';
+        const height = foil ? 64 : 32;
+        ctx.fillStyle = foil ? '#423c32' : '#cecabe';
+        ctx.fillRect(0, 0, canvas.width, 128);
+        for (let y = 0; y < 128; y += height) {
+            for (let x = 0; x < canvas.width; x += 32) {
+                if (!foil) {
+                    ctx.fillStyle = '#405582';
+                    ctx.fillRect(x + 1, y + 1, 30, 30);
+                    ctx.fillStyle = '#7987ad';
+                    for (let j = 6; j < 30; j += 5) ctx.fillRect(x + 2, y + j, 28, 1);
+                    continue;
+                }
+                const band = ctx.createLinearGradient(x, y, x + 28, y + 15);
+                band.addColorStop(0, '#fffdf4');
+                band.addColorStop(.23, '#998f84');
+                band.addColorStop(.64, '#efe7db');
+                band.addColorStop(1, '#b7a998');
+                ctx.fillStyle = band;
+                ctx.fillRect(x + 1, y + 1, 30, height - 2);
+                // Shallow folds in the blanket stop short of the stitched edge.
+                for (let i = 1; i <= 18; ++i) {
+                    const a = i * 71 + x + y;
+                    ctx.fillStyle = i % 2 ? 'rgba(60,36,10,.22)' : 'rgba(255,251,232,.38)';
+                    ctx.beginPath();
+                    ctx.moveTo(x + 2, y + 32 + Math.sin(a) * 29);
+                    ctx.lineTo(x + 30, y + 32 + Math.cos(a) * 29);
+                    ctx.lineTo(x + 17, y + 31 + Math.sin(a + 1) * 21);
+                    ctx.fill();
+                }
+                ctx.fillStyle = '#fff4d7';
+                for (const dx of [3, 26]) for (const dy of [3, 58]) ctx.fillRect(x + dx, y + dy, 3, 3);
+            }
+        }
+        material.map = new THREE.CanvasTexture(canvas);
+        material.bumpMap = material.map;
+        material.bumpScale = foil ? 0.006 : 0.001;
+        material.color.set(foil ? 0xe7ad58 : 0xe6eaf7);
+        material.metalness = foil ? 0.5 : 0.34;
+    }
+    // Use a small, static ground-conforming mesh. This keeps ambient contact
+    // under the vehicle even when the sun shadow map is at mobile resolution.
+    function contactShadow(scene, x, z, radius, height) {
+        const geometry = new THREE.PlaneGeometry(2 * radius, 2 * radius, 12, 12);
+        geometry.rotateX(-Math.PI / 2);
+        const p = geometry.attributes.position;
+        for (let i = 0; i < p.count; ++i) {
+            p.setY(i, height(x + p.getX(i), z + p.getZ(i)) + 0.007);
+        }
+        const material = new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
+            vertexShader: `varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+                }`,
+            fragmentShader: `varying vec2 vUv;
+                void main() {
+                    float shade = 1. - smoothstep(0.0, 0.5, length(vUv - 0.5));
+                    gl_FragColor = vec4(0.012, 0.009, 0.007, 0.58 * shade);
+                }`
+        });
+        const shadow = new THREE.Mesh(geometry, material);
+        shadow.position.set(x, 0, z);
+        scene.add(shadow);
+    }
+    root.ExpeditionGround = Object.freeze({ instrumentFinish, contactShadow, finishRock, upgrade, rockGroups });
 }(typeof globalThis !== 'undefined' ? globalThis : this));

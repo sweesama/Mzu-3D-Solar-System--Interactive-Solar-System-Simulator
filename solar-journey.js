@@ -113,12 +113,17 @@ window.SolarJourney = (() => {
         url.searchParams.set('lang', language());
         explore.href = url.href;
         explore.textContent = SiteLanguage.phrase(labels);
-        explore.title = SiteLanguage.phrase(['Pause and open in a new tab','暂停旅程，在新标签页打开','Pausar e abrir em nova aba','Pausar y abrir en otra pestaña','Tạm dừng và mở trong thẻ mới','Mettre en pause et ouvrir dans un nouvel onglet']);
+        // An expedition returns to this exact rail position. Ceres is a
+        // standalone orbit view, so keep its existing separate tab.
+        explore.target = id === 2 ? '_blank' : '_self';
+        explore.title = id === 2 ? SiteLanguage.phrase(['Pause and open in a new tab','暂停旅程，在新标签页打开','Pausar e abrir em nova aba','Pausar y abrir en otra pestaña','Tạm dừng và mở trong thẻ mới','Mettre en pause et ouvrir dans un nouvel onglet'])
+            : SiteLanguage.phrase(['Pause here and explore','在此暂停，进入探索','Pausar aqui e explorar','Pausar aquí y explorar','Tạm dừng ở đây và khám phá','Faire une pause ici et explorer']);
     }
     // Progress and seeks use a fixed rail. Only the pace along it changes with narration.
     const segment = 18, dwell = 10;
     let snapshot = null, route, elapsed, playing, current, voice = false;
     let narrationUI = null, guideExpanded = false, voiceChoice = 'auto';
+    let resumeClip = null, returning = false;
     let activeAudio = null, narrationToken = 0, savedMusicVolume = null;
     let stationSeconds = [], deviceSeconds = 0, clipPaused = false;
     let voiceElapsed = 0, spokenStop = -1, viewTop = 0, viewBottom = 0;
@@ -513,7 +518,25 @@ window.SolarJourney = (() => {
         restoreMusic();
     }
 
+    function saveClip() {
+        if (activeAudio && voiceChoice === 'auto' && activeAudio.currentTime > 0) {
+            resumeClip = {index:current, source:recordingFor(current), seconds:activeAudio.currentTime};
+        }
+    }
+
     function startClip(audio) {
+        // A frozen page can keep its Audio object but lose the media clock.
+        // Restore either that object or the new one from a cold history load.
+        const position = resumeClip;
+        resumeClip = null;
+        if (position?.index === current && position.source === recordingFor(current)) {
+            const seek = () => {
+                if (activeAudio !== audio || Math.abs(audio.currentTime - position.seconds) < .15) return;
+                try { audio.currentTime = position.seconds; } catch { /* Stream is not seekable. */ }
+            };
+            seek();
+            if (!audio.readyState) audio.addEventListener?.('loadedmetadata', seek, {once:true});
+        }
         clipPaused = false;
         const pending = audio.play();
         pending?.catch(error => {
@@ -730,7 +753,9 @@ window.SolarJourney = (() => {
     }
 
     function updatePlay() {
-        play.textContent = elapsed >= duration ? pick('Replay','重播') : playing ? pick('Pause','暂停') : pick('Play','播放');
+        const resume = SiteLanguage.phrase(['Resume','继续','Retomar','Seguir','Tiếp tục','Reprendre']);
+        play.textContent = elapsed >= duration ? pick('Replay','重播') : playing ? pick('Pause','暂停') :
+            returning ? resume : pick('Play','播放');
         if (!playing && voice) updateVoiceStatus(copy('paused'));
     }
 
@@ -748,6 +773,7 @@ window.SolarJourney = (() => {
     }
 
     function toggle() {
+        returning = false;
         if (elapsed >= duration) { elapsed = 0; current = -1; spokenStop = -1; }
         playing = !playing;
         logVoyage(playing ? 'resume' : 'pause');
@@ -829,6 +855,8 @@ window.SolarJourney = (() => {
     function setRoute(name) {
         snapshot.releaseRock?.();
         snapshot.releaseRock = null;
+        resumeClip = null;
+        returning = false;
         itinerary = name;
         ids = itineraries[name];
         stops = ids.map(id => catalogue[id]);
@@ -839,12 +867,25 @@ window.SolarJourney = (() => {
         if (narrationUI) refreshStationPicker();
     }
 
-    function begin() {
+    function checkpoint() {
+        if (!active()) return null;
+        saveClip();
+        return {...snapshot.home, voyage:{
+            route:itinerary, elapsed, rate:speed.value, instant:SolarTimeline.time(),
+            guide:guideExpanded, scroll:byId('journey-guide-panel')?.scrollTop || 0,
+            voice, clip:resumeClip, spokenStop, language:language()
+        }};
+    }
+
+    function begin(saved = null) {
         if (active()) return;
+        directEntryPending = false;
+        clearTimeout(directEntryTimer);
         scrubbing = false;
         viewTop = viewBottom = 0;
         spokenStop = -1;
         snapshot = {
+            home:captureExplorerView(),
             mode: SolarTimeline.mode(), instant: SolarTimeline.time(), scale: scaleMode,
             position: camera.position.clone(), target: controls.target.clone(), tracked: trackedObject,
             min: controls.minDistance, starMap: starMapEnabled, wasFlying: isTransitioningCamera,
@@ -855,24 +896,42 @@ window.SolarJourney = (() => {
         controls.enabled = false;
         window.SKY_EXPLORER.setStarMapEnabled(false);
         scaleMode = 'artistic';
-        SolarTimeline.set(snapshot.instant ?? Date.now());
+        SolarTimeline.set(saved?.instant ?? snapshot.instant ?? Date.now());
         applyScaleMode();
-        setRoute(new URLSearchParams(location.search).get('voyage') === 'full' ? 'full' : 'short');
-        playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const requestedRoute = saved?.route || new URLSearchParams(location.search).get('voyage');
+        setRoute(requestedRoute === 'full' ? 'full' : 'short');
+        playing = !saved && !matchMedia('(prefers-reduced-motion: reduce)').matches;
         ensureNarrationUI();
+        if (saved) {
+            elapsed = Math.max(0,Math.min(duration,saved.elapsed));
+            if ([...speed.options].some(option => option.value === saved.rate)) speed.value = saved.rate;
+            if (saved.guide && !guideExpanded) byId('journey-guide-toggle').click();
+            voice = !!saved.voice;
+            voiceButton.setAttribute('aria-pressed', String(voice));
+            if (voice && saved.language === language()) {
+                resumeClip = saved.clip;
+                spokenStop = saved.spokenStop;
+            }
+            returning = true;
+        }
         voiceButton.hidden = false;
-        logVoyage('open');
+        if (!saved) logVoyage('open');
         voiceButton.disabled = !canSpeak && !hasRecording();
         document.body.classList.add('journey-active');
         byId('journey').hidden = false;
         updatePlay();
         frame(0);
         refreshVoiceOptions();
+        if (saved) {
+            updatePlay();
+            byId('journey-guide-panel').scrollTop = saved.scroll;
+        }
         play.focus({preventScroll:true});
     }
 
     function exit() {
         if (!snapshot) return;
+        resumeClip = null;
         stopSpeaking();
         const old = snapshot;
         old.releaseRock?.();
@@ -921,6 +980,8 @@ window.SolarJourney = (() => {
 
     let scrubbing = false;
     function seek(value) {
+        returning = false;
+        resumeClip = null;
         stopSpeaking();
         spokenStop = -1;
         const previous = current;
@@ -942,6 +1003,8 @@ window.SolarJourney = (() => {
         frame(0);
     };
     function pauseForExcursion() {
+        saveClip();
+        returning = true;
         playing = false;
         pauseSpeaking();
         updatePlay();
@@ -951,7 +1014,7 @@ window.SolarJourney = (() => {
     explore.addEventListener('auxclick', event => {
         if (event.button === 1) pauseForExcursion();
     });
-    byId('journey-open').onclick = begin;
+    byId('journey-open').onclick = () => begin();
     byId('journey-exit').onclick = exit;
     function visitStation(index) {
         if (index !== current) logVoyage('select',index);
@@ -972,6 +1035,7 @@ window.SolarJourney = (() => {
     };
     play.onclick = toggle;
     voiceButton.onclick = () => {
+        resumeClip = null;
         stopSpeaking();
         voice = !voice;
         if(voice) logVoyage('listen');
@@ -984,7 +1048,9 @@ window.SolarJourney = (() => {
         if (document.hidden) pauseSpeaking();
         else if (playing) resumeSpeaking();
     });
-    window.addEventListener('pagehide', () => { if (active()) stopSpeaking(); });
+    window.addEventListener('pagehide', event => {
+        if (active()) event.persisted ? pauseSpeaking() : stopSpeaking();
+    });
     document.addEventListener('keydown', event => {
         if (!active()) return;
         if (event.key === 'Escape') { event.preventDefault(); exit(); }
@@ -1026,5 +1092,8 @@ window.SolarJourney = (() => {
 
     queueDirectEntry();
 
-    return { active, frame, refreshLocale };
+    function restore(saved) {
+        if (saved && Object.hasOwn(itineraries,saved.route) && Number.isFinite(saved.elapsed)) begin(saved);
+    }
+    return { active, frame, refreshLocale, checkpoint, restore };
 })();

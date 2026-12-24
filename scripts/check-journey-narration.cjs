@@ -112,10 +112,21 @@ async function checkFullVoyage(page, context, baseURL) {
         if (i === 4) assert.equal(url.searchParams.get('focus'), 'Ceres');
     }
     const playingLabel = await page.textContent('#journey-play');
-    const popup = context.waitForEvent('page');
+    const tabs = context.pages().length;
+    await page.selectOption('#journey-speed', '0.5');
+    const departing = Number(await page.inputValue('#journey-progress'));
     await page.click('#journey-explore');
-    const opened = await popup;
-    await opened.close();
+    await page.waitForURL('**/neptune-expedition.html*');
+    assert.equal(context.pages().length, tabs);
+    await page.waitForSelector('#begin-button:enabled', {timeout:90000});
+    await page.click('#begin-button');
+    assert.match(await page.innerText('#return-orbit'), /Về hành trình/);
+    await page.click('#return-orbit');
+    await page.waitForURL('**/vi/?*');
+    await page.waitForSelector('#journey-route', {timeout:90000});
+    assert.equal(await page.inputValue('#journey-speed'), '0.5');
+    assert.equal(await page.inputValue('#journey-step'), '8');
+    assert(Number(await page.inputValue('#journey-progress')) >= departing);
     assert.equal(await page.textContent('#journey-title'), names[8]);
     assert.notEqual(await page.textContent('#journey-play'), playingLabel);
     const paused = await page.inputValue('#journey-progress');

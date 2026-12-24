@@ -348,6 +348,7 @@
                 geometry.scale(norm, norm, norm);
                 geometry.computeBoundingBox();
                 if (mesh.material && mesh.material.map) { mesh.material.map.anisotropy = 4; }
+                window.ExpeditionGround?.finishRock?.(mesh.material);
                 resolve({ geometry, material: mesh.material || null });
             }, undefined, () => resolve(null));
         });
@@ -599,7 +600,7 @@
         footprints.instanceMatrix.needsUpdate = true;
         scene.add(footprints);
     }
-    function dropPrint(mark) {
+    function dropPrint(mark, landing = 0) {
         const side = mark % 2 ? -1 : 1;
         const legX = side * 0.17;
         const footZ = -0.1 + (walker.grounded ? Math.min(0, Math.sin(walker.stride + (side < 0 ? 0 : Math.PI)) * 0.12) : 0);
@@ -615,8 +616,12 @@
         footprints.setMatrixAt(printCursor % 240, matrix);
         footprints.instanceMatrix.needsUpdate = true;
         printCursor++;
-        if (walker.speed > 0.6) dustFx.spawn(x, y + 0.03, z, 4, 0.28);
-        if (audio) audio.step(walker.speed / LunarTerrain.WALK_SPEED);
+        if (landing) {
+            dustFx.spawn(x, y + 0.03, z, Math.round(7 + landing*7), 0.4 + landing*0.7);
+        } else {
+            if (walker.speed > 0.6) dustFx.spawn(x, y + 0.03, z, 4, 0.28);
+            if (audio) audio.step(walker.speed / LunarTerrain.WALK_SPEED);
+        }
         return { x, z };
     }
     function buildInstrument() {
@@ -678,13 +683,19 @@
         box.setFromObject(model);
         const center = new THREE.Vector3();
         box.getCenter(center);
-        model.position.set(-center.x, -box.min.y + 0.02, -center.z);
+        model.position.set(-center.x, -box.min.y - 0.012, -center.z);
         model.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
         const group = new THREE.Group();
         group.add(model);
-        group.position.set(x, LunarTerrain.sampleSurface(surface, x, z), z);
-        group.rotation.y = 2.2;
+        const slopeX = THREE.MathUtils.clamp((LunarTerrain.sampleSurface(surface, x + 1.4, z) - LunarTerrain.sampleSurface(surface, x - 1.4, z)) / 2.8, -0.08, 0.08);
+        const slopeZ = THREE.MathUtils.clamp((LunarTerrain.sampleSurface(surface, x, z + 1.4) - LunarTerrain.sampleSurface(surface, x, z - 1.4)) / 2.8, -0.08, 0.08);
+        const normal = new THREE.Vector3(-slopeX, 1, -slopeZ).normalize();
+        group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+        group.rotateY(2.2);
+        group.position.set(x, LunarTerrain.sampleSurface(surface, x, z) - 0.02, z);
         scene.add(group);
+        sunlight.shadow.needsUpdate = true;
+        window.ExpeditionGround?.contactShadow?.(scene, x, z, 4.5, (u, v) => LunarTerrain.sampleSurface(surface, u, v));
         obstacles.push({ x, z, radius: 4 });
     }
     const rand = LunarTerrain.random(4451);
@@ -810,11 +821,13 @@
             if (!wasAirborne && !walker.grounded) { dustFx.spawn(position.x, walker.y + 0.06, position.z, 10, 0.45); if (audio) audio.jump(); }
             if (wasAirborne && walker.grounded) {
                 const energy = Math.min(1.5, Math.max(0.3, fallSpeed / 3));
-                dustFx.spawn(position.x, walker.y + 0.05, position.z, Math.round(14 + energy * 14), 0.4 + energy * 0.7);
+                dropPrint(0, energy);
+                dropPrint(1, energy);
                 if (audio) audio.land(energy);
+                lastPrintMark = Math.floor(walker.stride / Math.PI);
             }
             const printMark = Math.floor(walker.stride / Math.PI);
-            while (lastPrintMark < printMark) { lastPrintMark++; dropPrint(lastPrintMark); }
+            while (walker.grounded && lastPrintMark < printMark) { lastPrintMark++; dropPrint(lastPrintMark); }
             if (Math.hypot(position.x, position.z) > LunarTerrain.WALK_RADIUS - 1 && now - lastBoundaryNotice > 5000) { notify('boundary'); lastBoundaryNotice = now; }
             if (wasMoving || walker.speed > 0.001 || !walker.grounded) sunlight.shadow.needsUpdate = true;
             updateCamera();
@@ -1037,7 +1050,7 @@
         url.searchParams.set('lang', language);
         location.assign(url.toString());
     });
-    audio = window.MoonAudio ? window.MoonAudio.create() : null;
+    audio = window.ExpeditionSound?.create('moon') || null;
     try { soundEnabled = localStorage.getItem('mzu-moon-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
     SiteLanguage.bind('language-button', applyLanguage);

@@ -300,9 +300,12 @@
             scene.add(mesh);
             crystalField.push({ mesh, items });
         }
-        featuredRock = new THREE.Mesh(crystalGeometry(77), material.clone());
+        featuredRock = window.ExpeditionIce
+            ? window.ExpeditionIce.createFeatured({ world: 'jupiter', seed: 77 })
+            : new THREE.Mesh(crystalGeometry(77), material.clone());
         featuredRock.scale.set(1.6, 2.1, 1.6);
-        featuredRock.position.set(62, JupiterAtmo.sampleSurface(surface, 62, 84) + 26, 84);
+        const crystal = expedition.discoveries.find(point => point.id === 'crystal');
+        featuredRock.position.set(crystal.x, crystal.y, crystal.z);
         scene.add(featuredRock);
     }
     // A lightning bolt is a jagged thin line of light, not a textured sheet. The old version was a
@@ -767,10 +770,12 @@
     function updateCamera() {
         if (!walker) return;
         const headMotion = motionEnabled && !photoMode && exploring;
-        const bob = headMotion ? Math.sin(walker.stride * 0.7) * 0.05 : 0;
-        const roll = headMotion ? Math.sin(walker.stride * 0.4) * 0.004 : 0;
+        const drift = Math.min(1, Math.hypot(walker.speed || 0, walker.vy || 0) / 8);
+        const bob = headMotion ? Math.sin(walker.stride * 0.7) * (0.05 + drift * 0.035) : 0;
+        const roll = headMotion ? Math.sin(walker.stride * 0.4) * (0.004 + drift * 0.006) : 0;
+        const pitchDrift = headMotion ? Math.sin(walker.stride * 0.31) * drift * 0.002 : 0;
         camera.position.set(position.x, walker.y + bob, position.z);
-        camera.rotation.set(pitch, yaw, roll, 'YXZ');
+        camera.rotation.set(pitch + pitchDrift, yaw, roll, 'YXZ');
         if (astronaut) {
             astronaut.visible = exploring;
             astronaut.position.set(position.x, walker.y, position.z);
@@ -1169,7 +1174,7 @@
         url.searchParams.set('lang', language);
         location.assign(url.toString());
     });
-    audio = window.JupiterAudio ? window.JupiterAudio.create() : null;
+    audio = window.ExpeditionSound?.create('jupiter') || null;
     try { soundEnabled = localStorage.getItem('mzu-jupiter-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
     SiteLanguage.bind('language-button', applyLanguage);

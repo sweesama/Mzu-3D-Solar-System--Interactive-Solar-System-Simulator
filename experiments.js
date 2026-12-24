@@ -502,12 +502,28 @@
         build();
         refresh();
     }
+    const library = window.ExplorerLibrary;
+    library?.rememberExcursion?.(() => ({ key, state, time }));
+    let previousLab = library?.takeExcursion?.();
     function change() {
         pause();
         const id = location.hash.slice(1);
         key = Object.hasOwn(defaults,id) ? id : 'jump';
         state = { ...defaults[key] };
         time = 0;
+        if (previousLab?.key === key && ['jump','light'].includes(key)) {
+            const prior = previousLab.state;
+            if (key === 'jump' && ['Moon','Mercury','Venus','Mars'].includes(prior?.world)) {
+                state.world = prior.world;
+                if (prior.height >= 0.1 && prior.height <= 1.5) state.height = prior.height;
+            }
+            if (key === 'light' && values.includes(prior?.world)) {
+                state.world = prior.world;
+                if ([1,10,60,600,3600].includes(prior.rate)) state.rate = prior.rate;
+            }
+            if (Number.isFinite(previousLab.time)) time = previousLab.time;
+        }
+        previousLab = null;
         window.ExplorerLibrary?.visit('lab:'+key);
         // Opening the selected lab is the mission start. The run/alignment
         // control below remains the completion interaction.

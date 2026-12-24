@@ -698,6 +698,7 @@ SiteLanguage.pack("fr", {
     "Virgo": "Vierge",
     "Voice": "Voix",
     "Volume": "Volume",
+    "Voyage": "Voyage",
     "W A S D to drift · drag to look · Space to fire the ascent thruster · G gravity · M sound": "W A S D pour dériver · faites glisser pour regarder · Espace pour allumer le propulseur de remontée · G gravité · M son",
     "W A S D to walk · drag to look · Space to jump · G gravity · M sound": "W A S D pour marcher · faites glisser pour regarder · Espace pour sauter · G gravité · M son",
     "WIND": "VENT",

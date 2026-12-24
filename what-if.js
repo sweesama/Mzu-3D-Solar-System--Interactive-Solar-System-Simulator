@@ -222,11 +222,20 @@
         for (const option of $('speed').options) option.textContent=num(Number(option.value),option.value==='0.5'?1:0)+'×';
         applyValue();playLabel();
     }
+    // The share parameters already describe a complete, paused experiment.
+    // Reuse their validation locally without appending anything to the URL.
+    root.ExplorerLibrary?.rememberExcursion?.(() => ({scenario:new URL(shareLink()).search}));
+    let restoreScenario = root.ExplorerLibrary?.takeExcursion?.()?.scenario;
     function load() {
         stop();
         if(nextModel) cancelAnimationFrame(nextModel);
         nextModel=0;
         const url=new URL(location.href);
+        if (restoreScenario) {
+            url.search = restoreScenario;
+            url.searchParams.delete('from');
+            restoreScenario = null;
+        }
         key=keys.includes(url.hash.slice(1)) ? url.hash.slice(1) : 'sun';
         settings=cases[key];
         const requested=Number(url.searchParams.get('p'));

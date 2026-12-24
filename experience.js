@@ -1892,6 +1892,60 @@ function setupToolbarAndShortcuts() {
     });
 }
 
+// The original history entry owns the camera. A cached page already has
+// that camera, while a discarded WebGL page can rebuild it before first paint.
+function captureExplorerView() {
+    const guide = document.getElementById('experience-panel');
+    const info = document.getElementById('info-panel');
+    return {
+        focus:window.CURRENT_FOCUS || null,
+        target:controls.target.toArray(),
+        offset:isTransitioningCamera ? null : camera.position.clone().sub(controls.target).toArray(),
+        scale:scaleMode, starMap:starMapEnabled, mode:window.SolarTimeline?.mode(), instant:window.SolarTimeline?.time(),
+        guide:!guide.hidden, guideScroll:guide.scrollTop, info:!!lastInspected,
+        folded:info.classList.contains('folded'), infoScroll:info.scrollTop
+    };
+}
+function resumeExplorerView() {
+    const library = window.ExplorerLibrary;
+    if (!library?.rememberExcursion) return;
+    library.rememberExcursion(() => window.SolarJourney?.checkpoint?.() || captureExplorerView());
+    const saved = library.takeExcursion();
+    if (!saved?.target || saved.target.length !== 3 || !saved.target.every(Number.isFinite)) return;
+    releaseTracking();
+    if (window.SolarTimeline) {
+        if (saved.mode === 'off') SolarTimeline.clear();
+        else if (Number.isFinite(saved.instant)) SolarTimeline.set(saved.mode === 'now' ? Date.now() : saved.instant,saved.mode);
+    }
+    if (typeof saved.starMap === 'boolean') window.SKY_EXPLORER.setStarMapEnabled(saved.starMap);
+    if (saved.focus) focusCelestialObject(saved.focus, { duration:0, source:'expedition-return' });
+    if (saved.offset?.length === 3 && saved.offset.every(Number.isFinite) && scaleMode === saved.scale &&
+            (!saved.focus || trackedObject)) {
+        // Rebase the offset on the body's current position. Using the old
+        // world position would point into empty space after orbital motion.
+        activeCameraTweens.forEach(tween => tween.stop());
+        activeCameraTweens = [];
+        isTransitioningCamera = false;
+        if (trackedObject) {
+            trackedObject.getWorldPosition(controls.target);
+            trackedObject.userData._lastPos = controls.target.clone();
+        } else controls.target.fromArray(saved.target);
+        camera.position.fromArray(saved.offset).add(controls.target);
+        camera.lookAt(controls.target);
+    }
+    const guide = document.getElementById('experience-panel');
+    const info = document.getElementById('info-panel');
+    setGuideVisible(saved.guide,false);
+    if (!saved.info) {
+        info.style.display = 'none';
+        lastInspected = null;
+    } else setDetailsExpanded(!saved.folded);
+    guide.scrollTop = saved.guideScroll;
+    info.scrollTop = saved.infoScroll;
+    frameExplorerView();
+    if (saved.voyage && window.SolarTimeline) window.SolarJourney?.restore?.(saved.voyage);
+}
+
 function setupExperienceUi() {
     const embedMode = pageParameters.get('embed') === '1';
     if (embedMode) {

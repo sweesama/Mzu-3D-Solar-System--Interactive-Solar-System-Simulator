@@ -250,11 +250,15 @@
     function iceGeometry(seed) {
         const geometry = new THREE.IcosahedronGeometry(1, 1);
         const p = geometry.attributes.position;
+        const colors = new Float32Array(p.count * 3);
         for (let i = 0; i < p.count; i++) {
             const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
             const f = 0.75 + SaturnRings.noise(x * 2.4 + seed, y * 2.4 + z * 1.7) * 0.5;
             p.setXYZ(i, x * f, y * f * 0.85, z * f);
+            const shade = 0.72 + SaturnRings.noise(x * 5.2 + seed, z * 5.2 - y) * 0.32;
+            colors.set([0.42 * shade, 0.51 * shade, 0.57 * shade], i * 3);
         }
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         geometry.computeVertexNormals();
         return geometry;
     }
@@ -262,7 +266,7 @@
     // behind are recycled ahead so the field feels endless.
     function buildIceField() {
         const material = new THREE.MeshStandardMaterial({
-            color: 0xb4c5cf, roughness: 0.68, metalness: 0.02, flatShading: true,
+            color: 0xffffff, roughness: 0.62, metalness: 0.02, flatShading: false, vertexColors: true,
             emissive: 0x0d1820, emissiveIntensity: 0.18
         });
         const transform = new THREE.Object3D();
@@ -293,7 +297,9 @@
             iceField.push({ mesh, items, wrap: WRAP });
         }
         // The specimen boulder for the discovery viewer.
-        featuredRock = new THREE.Mesh(iceGeometry(77), material.clone());
+        featuredRock = window.ExpeditionIce
+            ? window.ExpeditionIce.createFeatured({ world: 'saturn', seed: 77 })
+            : new THREE.Mesh(iceGeometry(77), material.clone());
         featuredRock.scale.setScalar(1.9);
         featuredRock.position.set(42, 8, 196);
         scene.add(featuredRock);
@@ -685,10 +691,12 @@
     function updateCamera() {
         if (!walker) return;
         const headMotion = motionEnabled && !photoMode && exploring;
-        const bob = headMotion ? Math.sin(walker.stride * 0.7) * 0.05 : 0;
-        const roll = headMotion ? Math.sin(walker.stride * 0.4) * 0.004 : 0;
+        const drift = Math.min(1, Math.hypot(walker.speed || 0, walker.vy || 0) / 8);
+        const bob = headMotion ? Math.sin(walker.stride * 0.7) * (0.05 + drift * 0.035) : 0;
+        const roll = headMotion ? Math.sin(walker.stride * 0.4) * (0.004 + drift * 0.006) : 0;
+        const pitchDrift = headMotion ? Math.sin(walker.stride * 0.31) * drift * 0.002 : 0;
         camera.position.set(position.x, walker.y + bob, position.z);
-        camera.rotation.set(pitch, yaw, roll, 'YXZ');
+        camera.rotation.set(pitch + pitchDrift, yaw, roll, 'YXZ');
         if (probe) {
             probe.visible = exploring;
             probe.position.set(position.x, walker.y, position.z);
@@ -1104,7 +1112,7 @@
         url.searchParams.set('lang', language);
         location.assign(url.toString());
     });
-    audio = window.SaturnAudio ? window.SaturnAudio.create() : null;
+    audio = window.ExpeditionSound?.create('saturn') || null;
     try { soundEnabled = localStorage.getItem('mzu-saturn-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
     SiteLanguage.bind('language-button', applyLanguage);

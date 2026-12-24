@@ -698,6 +698,7 @@ SiteLanguage.pack("vi", {
     "Virgo": "Xử Nữ",
     "Voice": "Giọng nói",
     "Volume": "Thể tích",
+    "Voyage": "Hành trình",
     "W A S D to drift · drag to look · Space to fire the ascent thruster · G gravity · M sound": "W A S D để trôi · kéo để nhìn · Space để đốt động cơ đẩy lên · G trọng lực · M âm thanh",
     "W A S D to walk · drag to look · Space to jump · G gravity · M sound": "W A S D để đi · kéo để nhìn · Space để nhảy · G trọng lực · M âm thanh",
     "WIND": "GIÓ",

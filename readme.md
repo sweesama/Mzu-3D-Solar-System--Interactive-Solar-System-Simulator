@@ -16,7 +16,7 @@ The initial view compresses sizes, distances and time. Calendar uses the existin
 - Select a target to show Overview (O), Previous target and Unfollow. Closing the card leaves tracking active. Numbered rocks in the asteroid belt are deterministic generated examples. Links still work when the target lies outside the lower-quality mesh budget.
 - Open Calendar or use `/?date=now`. Select a UTC date from years 1–3000, scrub within a year, or run forward and backward. Sharing captures an instant, for example `/?focus=Mars&date=2026-11-11T00:00:00Z`. Calendar temporarily pauses the illustrative clock. Exit Calendar restores it. Use Real distances or True scale to compare scene distances with the distance tools.
 - The distance table and individual planet readouts can open today’s model with `/?focus=Mars&date=now`. In Calendar mode the seven other planets show their approximate distance from Earth on the object card. Both pages use the same orbital calculation and rounding, independent of the visual scale. The Moon and Pluto have separate distance estimates and illustrative 3D orbits.
-- Voyage visits Earth, Mars, an illustrative belt rock, Jupiter and Saturn using a frozen snapshot. The route distance sums the approximate straight segments at departure. The countdown tracks playback time. Speech uses the browser's available voices on request. Captions are always visible.
+- The short voyage visits Earth, Mars, the asteroid belt, Jupiter and Saturn. The full route covers all eight planets and the belt. Same-tab expeditions pause the voyage. Going back restores the station, playback rate and guide, with the recording position when the browser can seek. The route distance sums the approximate straight segments at departure. The countdown tracks playback time. Speech uses the browser's available voices on request. Captions are always visible.
 - `experiments.html` contains gravity, light travel, solar mass, eclipse, season and volume models. `passport.html` shows local progress across eight expeditions and offers souvenir postcards.
 - `today.html` groups Moon phases and planet distances with the 2026–2028 event calendar. Eclipse dates follow the [NASA solar](https://eclipse.gsfc.nasa.gov/SEcat5/SE2001-2100.html) and [lunar](https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html) catalogs. Opposition dates use daily samples near maximum geocentric elongation. Links open a noon UTC snapshot. Visibility depends on location.
 - `cosmic-journey.html` uses approximate distances and a logarithmic scale from Earth to Andromeda. Deep links select a stop with `?stop=proxima`.
@@ -326,7 +326,7 @@ The public page is `https://www.3dsolarsystem.net/mars-expedition.html` (the nam
 - The environment differs deliberately: a butterscotch sky dome, tan dust haze (distance fog), a smaller Sun with a faint blue-tinged halo, thin cirrus-like ice clouds, and two dim moonlets instead of Earth. Terrain includes a layered flat-topped mesa, a wind-rippled dune field, degraded craters, dark dust-devil tracks crossing the plain, ventifact-style elongated rocks aligned to the prevailing wind, and boulders whose tops carry a lighter dust coating — all informed by rover imagery. A live dust devil (a translucent twin-column mesh with scrolling streak texture) wanders the plain, and twin rover-track grooves darken the ground near the arrival point.
 - Audio differs too: Mars has a real but thin atmosphere — Perseverance's microphones showed a deep silence broken by occasional faint gusts, so the soundscape is suit-internal sounds plus rare low-frequency gusts, not a constant wind bed. A quiet life-support hum is present on both worlds (Apollo crews heard their suit fans). Footfalls are crunchier than on the Moon.
 - Five discoveries — layered mesa, basalt boulder (3D specimen viewer), dune field, a parked Mars rover, degraded crater rim. The rover and crater are on foot only. Progress saves under `mzu-mars-discoveries-v1`.
-- Files mirror the lunar set: `mars-expedition.html`, `mars.js`, `mars-terrain.js`, `mars-expedition.js`, `mars-audio.js`. `moon-discoveries.js` and `moon.css` are shared — the discoveries module accepts optional `expedition`, `terrain`, and `strings` parameters.
+- Files mirror the lunar set: `mars-expedition.html`, `mars.js`, `mars-terrain.js`, `mars-expedition.js`, `expedition-sound.js`. `moon-discoveries.js` and `moon.css` are shared — the discoveries module accepts optional `expedition`, `terrain`, and `strings` parameters.
 
 ## Venus expedition
 
@@ -338,7 +338,7 @@ The public page is `https://www.3dsolarsystem.net/venus-expedition.html` (the na
 - Audio differs too: a 92-atmosphere CO₂ sky carries sound far better than Mars — a low continuous rumble, slow heavy wind-pressure swells, and rare muffled thunder. Thunder events drive a brief lightning brightening of the cloud deck through an `onThunder` hook.
 - The sky has no moons and no other bodies — Venus has no moons and the overcast hides everything. Only the Sun's brighter patch of haze is clickable; it links back to `index.html?focus=Sun`.
 - Five discoveries — basalt slab field, Venera-13-inspired lander, lava channel, pancake dome, tessera highland. The pancake dome and tessera highland are on foot only. Progress saves under `mzu-venus-discoveries-v1`.
-- Files mirror the other expeditions: `venus-expedition.html`, `venus.js`, `venus-terrain.js`, `venus-expedition.js`, `venus-audio.js`. `moon-discoveries.js` and `moon.css` remain shared.
+- Files mirror the other expeditions: `venus-expedition.html`, `venus.js`, `venus-terrain.js`, `venus-expedition.js`, `expedition-sound.js`. `moon-discoveries.js` and `moon.css` remain shared.
 
 ## Mercury expedition
 
@@ -349,7 +349,7 @@ The public page is `https://www.3dsolarsystem.net/mercury-expedition.html` (the 
 - Terrain is cratered like the Moon but warmer gray-brown: a large central-peak crater (the rim viewpoint is a discovery), a lobate scarp — a long thrust-fault ridge from Mercury's global contraction, walkable to its crest — and a field of bright-rimmed hollows (a Mercury-exclusive terrain type). A real MESSENGER spacecraft model (NASA 3D Resources) stands in as the relay satellite honouring Mariner 10, MESSENGER, and BepiColombo; no real lander has ever touched Mercury.
 - Audio matches the Moon's near-vacuum design: suit-internal fan hum, conducted footfalls, and a radio chime — no environmental sound at all.
 - Five discoveries — central-peak crater, ejecta block (rotatable specimen), relay beacon, hollows field, lobate scarp. The hollows field and scarp are on foot only. Progress saves under `mzu-mercury-discoveries-v1`.
-- Files mirror the other expeditions: `mercury-expedition.html`, `mercury.js`, `mercury-terrain.js`, `mercury-expedition.js`, `mercury-audio.js`. `moon-discoveries.js` and `moon.css` remain shared.
+- Files mirror the other expeditions: `mercury-expedition.html`, `mercury.js`, `mercury-terrain.js`, `mercury-expedition.js`, `expedition-sound.js`. `moon-discoveries.js` and `moon.css` remain shared.
 
 ## Jupiter descent
 
@@ -363,9 +363,9 @@ The public page is `https://www.3dsolarsystem.net/jupiter-expedition.html` (the 
 - **No lens flare anywhere.** The screen-space lens-flare module (flare-pass.js) was removed: its halo rings and ghost chains read as pasted stickers. Suns are bright basic spheres that the existing bloom pass softens. Atmospheric glows that model real light scattering (the Moon's horizon band, Mars's blue halo) are kept.
 - On Jupiter the chain is `RenderPass` → `UnrealBloomPass` (strength 0.5, threshold 0.74, so only the Sun, lightning, and bright cloud crests bloom) → `GammaCorrectionShader` for correct sRGB output → `FXAAShader` (composer render targets lose MSAA, so FXAA restores edge smoothing) → a custom cinematic pass adding vignette and animated film grain. A `THREE.Points` crystal storm (≈5 200 additive particles on high quality) rains slowly through the full altitude column and wraps around, so the probe visibly falls through suspended ice. The composer is skipped on `low` quality or when optional postprocessing modules are unavailable, falling back to direct rendering; resize, pixel-ratio relief, and photo capture all route through the composer when present.
 - A real Galileo orbiter model (NASA 3D Resources) hangs overhead at the start of the descent — the spacecraft that released the probe in 1995 — slowly rotating and receding as the visitor sinks.
-- Audio (`jupiter-audio.js`) is continuous wind rush driven by descent rate via `setDescent(vy)`, plus radio static bursts, a thruster whoosh on burn start (`jump()`), muffled `thunder()`, and the discovery `chime()`.
+- Audio (`expedition-sound.js`) is continuous wind rush driven by descent rate via `setDescent(vy)`, plus radio static bursts, a thruster whoosh on burn start (`jump()`), muffled `thunder()`, and the discovery `chime()`.
 - Five discoveries sit at different altitudes and require matching the layer (±42 m): ammonia cirrus veil (~190 m), ice crystal (~60 m), storm rim (~45 m), lightning shelf (−60 m), and the abyss (−150 m). Stations carry a `y` altitude used by quick travel. Progress saves under `mzu-jupiter-descent-v1`.
-- Files mirror the other expeditions: `jupiter-expedition.html`, `jupiter.js`, `jupiter-atmosphere.js`, `jupiter-expedition.js`, `jupiter-audio.js`. `moon-discoveries.js` and `moon.css` remain shared.
+- Files mirror the other expeditions: `jupiter-expedition.html`, `jupiter.js`, `jupiter-atmosphere.js`, `jupiter-expedition.js`, `expedition-sound.js`. `moon-discoveries.js` and `moon.css` remain shared.
 
 ## Saturn ring-plane cruise
 
@@ -376,9 +376,9 @@ The public page is `https://www.3dsolarsystem.net/saturn-expedition.html` (the n
 - The ring sheet is a pair of translucent 6 km planes (a second offset copy fakes thickness at grazing angles) textured with a band map generated from `ringDensity`. **Density now comes from real data:** `ringDensity` reads a 128-sample table (`RING_PROFILE` in `saturn-rings.js`) taken from the alpha channel of `textures/2k_saturn_ring_alpha.png` (NASA/Cassini-based). The image's x-axis is mapped linearly to planet radii using two anchors checked against the image itself: the Cassini Division minimum (x≈1445) sits at 1.99 R, and the outer A-ring edge (x≈1947) at 2.27 R. Result: the bright B ring (1.53–1.95 R), the dark Cassini gap at ~1.99 R, the dim C ring and the Encke gap all land where they should. Fine ringlet noise is still layered on top. **Geometry uses Saturn's true ring radii:** the probe cruises inside the Cassini division at ~1.99 Saturn radii, so `SATURN_RADIUS = RING_R0 / 1.99`. The globe therefore fills ~60° of sky, and the dense B ring between the probe and the planet correctly hides Saturn's lower half. The far ring disc around the globe samples the *same* `ringDensity` profile (not a separate texture) and cross-fades with the local sheet between 2.3 and 2.9 km from the start point, so near and far rings are one continuous system. The globe is Lambert-lit and receives the rings' shadow on its southern hemisphere.
 - Two instanced ice fields surround the probe: metre-scale tumbling boulders (three geometry variants, placement weighted by band density) recycled in a wrap-around volume as the probe moves, and thousands of additive "snow" specks. A shepherd moonlet (irregular icy body) and a rotating propeller swirl sprite sit in the sheet as discoveries. NASA's real **Cassini** model (`models/cassini.glb`, Draco-compressed) holds formation off the port bow as a wingman; the probe hull under the camera is simple geometry.
 - The sky is a starfield dome, a Sun ~10× dimmer than Earth's, clickable Sun/Earth/Saturn bodies, and the banded Saturn globe sitting at the rings' centre. Sky materials use `fog: false` — the scene's subtle FogExp2 exists to melt the local sheet's far edge, not to swallow celestial bodies. Below the plane, the "ring shadow" dims lights and thickens fog.
-- Post chain mirrors Jupiter (bloom 0.45/0.8 → gamma → FXAA → vignette+grain, plus the radial sun-shaft pass). Audio (`saturn-audio.js`) is a quiet cabin hum, occasional radio hiss, thruster whoosh, and ice-grain `icePing()` ticks when skimming dense bands.
+- Post chain mirrors Jupiter (bloom 0.45/0.8 → gamma → FXAA → vignette+grain, plus the radial sun-shaft pass). Audio (`expedition-sound.js`) is a quiet cabin hum, occasional radio hiss, thruster whoosh, and ice-grain `icePing()` ticks when skimming dense bands.
 - Five discoveries pair with the three stations (vista, ice specimen, the division, moonlet, propeller); progress saves under `mzu-saturn-rings-v1`.
-- Files mirror the other expeditions: `saturn-expedition.html`, `saturn.js`, `saturn-rings.js`, `saturn-expedition.js`, `saturn-audio.js`. `moon-discoveries.js` and `moon.css` remain shared.
+- Files mirror the other expeditions: `saturn-expedition.html`, `saturn.js`, `saturn-rings.js`, `saturn-expedition.js`, `expedition-sound.js`. `moon-discoveries.js` and `moon.css` remain shared.
 
 ## Uranus sideways ring flight
 
@@ -388,9 +388,9 @@ The public page is `https://www.3dsolarsystem.net/uranus-expedition.html` (the n
 - `uranus-rings.js` exposes `UranusRings` — the same `sampleSurface`/`createWalker`/`updateWalker` contract. `ringDensity(x, z)` returns low densities for thirteen narrow charcoal-dark bands (ε/δ/γ/η/β and friends) instead of Saturn's broad bright sheet; it both drives the sparse band texture and gates how thinly the instanced particle field populates each band. Altitude is clamped between `MIN_ALTITUDE` (−140) and `MAX_ALTITUDE` (300).
 - The ring sheet is a translucent plane textured with thin dark band streaks; the instanced particle field uses nearly black rock material (`0x424c52`), so the lumps read as charcoal debris rather than Saturn's glittering ice. A shepherd moonlet (irregular body riding a ring edge) and a small **tilt marker** — a turquoise globe tipped 98° with a vertical ring of its own — sit in the sheet as discoveries.
 - The Sun hangs almost directly over the tipped giant's pole instead of low on the horizon, so light pours down nearly perpendicular to the ring plane. The featureless turquoise Uranus globe (real `2k_uranus.jpg` texture, deliberately near-featureless as Voyager 2 saw it) hangs half-submerged on the plane with its narrow rings edge-on. NASA's real **Voyager 2** model (`models/voyager.glb`, Draco-compressed) — the only spacecraft ever to visit Uranus — holds formation off the port bow.
-- Post chain mirrors Saturn (bloom → gamma → FXAA → vignette+grain, plus the radial sun-shaft pass). Audio (`uranus-audio.js`) is the same quiet cabin hum and radio hiss with rarer `icePing()` ticks, matching the sparser bands.
+- Post chain mirrors Saturn (bloom → gamma → FXAA → vignette+grain, plus the radial sun-shaft pass). Audio (`expedition-sound.js`) is the same quiet cabin hum and radio hiss with rarer `icePing()` ticks, matching the sparser bands.
 - Five discoveries pair with the three stations (vista, ring-charcoal specimen, the dark gap, shepherd moonlet, the 98° tilt marker); progress saves under `mzu-uranus-rings-v1`.
-- Files mirror the other expeditions: `uranus-expedition.html`, `uranus.js`, `uranus-rings.js`, `uranus-expedition.js`, `uranus-audio.js`. `moon-discoveries.js` and `moon.css` remain shared.
+- Files mirror the other expeditions: `uranus-expedition.html`, `uranus.js`, `uranus-rings.js`, `uranus-expedition.js`, `expedition-sound.js`. `moon-discoveries.js` and `moon.css` remain shared.
 
 ## Neptune storm-layer flight
 
@@ -399,9 +399,9 @@ The public page is `https://www.3dsolarsystem.net/neptune-expedition.html` (the 
 - Neptune reuses the cruise engine but moves it inside an atmosphere: instead of a ring plane there is a deep-blue **cirrus deck** (y = 0) whose streak lanes spiral around a **Great Dark Spot** vortex at `(VORTEX_X, VORTEX_Z)` — `stormDensity(x, z)` returns higher density along winding spiral arms and near zero inside the dark eye. The probe cruises forward on its own; WASD/arrows drift, Shift is faster, Space rises to `MAX_ALTITUDE` (300), C sinks to `MIN_ALTITUDE` (−140) where the haze thickens. Pressing G compares Earth's 9.8 m/s² with Neptune's **11.15 m/s²**.
 - `neptune-storm.js` exposes `NeptuneStorm` — the same `sampleSurface`/`createWalker`/`updateWalker` contract as the ring modules, plus `VORTEX_R` so the painted vortex disc and the density eye share one radius.
 - The deck is two translucent canvas-textured sheets streaked tangentially around the vortex; an instanced field of pale methane-ice crystals recycles around the probe; the **vortex disc** (radius `VORTEX_R`, spiral-streak texture) turns slowly on the deck; a white Scooter-style racing cloud and a small spinning-disc marker sit as discoveries. **Triton** hangs in the haze as a clickable sky body alongside the Sun and Earth. NASA's real **Voyager 2** model (`models/voyager.glb`) — the only spacecraft ever to visit Neptune — holds formation off the port bow, the same ship as Uranus's flyby.
-- Post chain mirrors Uranus (bloom → gamma → FXAA → vignette+grain, plus the radial sun-shaft pass). Audio (`neptune-audio.js`) adds a restless wind howl under the cabin hum, with `icePing()` ticks gating on `stormDensity` inside the lanes.
+- Post chain mirrors Uranus (bloom → gamma → FXAA → vignette+grain, plus the radial sun-shaft pass). Audio (`expedition-sound.js`) adds a restless wind howl under the cabin hum, with `icePing()` ticks gating on `stormDensity` inside the lanes.
 - Five discoveries pair with the three stations (storm vista, cirrus crystal specimen, the storm wall, the shear line, the vortex spinner); progress saves under `mzu-neptune-storm-v1`.
-- Files mirror the other expeditions: `neptune-expedition.html`, `neptune.js`, `neptune-storm.js`, `neptune-expedition.js`, `neptune-audio.js`. `moon-discoveries.js` and `moon.css` remain shared.
+- Files mirror the other expeditions: `neptune-expedition.html`, `neptune.js`, `neptune-storm.js`, `neptune-expedition.js`, `expedition-sound.js`. `moon-discoveries.js` and `moon.css` remain shared.
 
 All eight expedition field guides open with a "What you are seeing" feature list — a localized card list (`planet-facts` markup, `feature-list` element, per-page `features` dictionary entries rendered by `applyLanguage`) that names each visible landmark and ties it to the real observation it is based on, so visitors can read the planet's signature features without walking.
 
@@ -413,36 +413,30 @@ node validate_site.cjs
 node --check moon.js
 node --check lunar-terrain.js
 node --check lunar-expedition.js
-node --check lunar-audio.js
+node --check expedition-sound.js
+node --check expedition-ice.js
 node --check moon-discoveries.js
 node --check mars.js
 node --check mars-terrain.js
 node --check mars-expedition.js
-node --check mars-audio.js
 node --check venus.js
 node --check venus-terrain.js
 node --check venus-expedition.js
-node --check venus-audio.js
 node --check mercury.js
 node --check mercury-terrain.js
 node --check mercury-expedition.js
-node --check mercury-audio.js
 node --check jupiter.js
 node --check jupiter-atmosphere.js
 node --check jupiter-expedition.js
-node --check jupiter-audio.js
 node --check saturn.js
 node --check saturn-rings.js
 node --check saturn-expedition.js
-node --check saturn-audio.js
 node --check uranus.js
 node --check uranus-rings.js
 node --check uranus-expedition.js
-node --check uranus-audio.js
 node --check neptune.js
 node --check neptune-storm.js
 node --check neptune-expedition.js
-node --check neptune-audio.js
 ```
 
 Route verification includes both directions of every route segment at all three terrain detail levels, distant/airborne discovery rejection, duplicate prevention, and invalid saved-data handling. Browser checks should cover walking the complete route with scene obstacles, specimen rotation/zoom, quick-travel without automatic progress, refresh persistence, storage-disabled fallback, and touch discovery controls.

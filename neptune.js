@@ -257,11 +257,15 @@
     function iceGeometry(seed) {
         const geometry = new THREE.IcosahedronGeometry(1, 1);
         const p = geometry.attributes.position;
+        const colors = new Float32Array(p.count * 3);
         for (let i = 0; i < p.count; i++) {
             const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
             const f = 0.75 + NeptuneStorm.noise(x * 2.4 + seed, y * 2.4 + z * 1.7) * 0.5;
             p.setXYZ(i, x * f, y * f * 0.85, z * f);
+            const shade = 0.70 + NeptuneStorm.noise(x * 5.2 + seed, z * 5.2 - y) * 0.28;
+            colors.set([0.28 * shade, 0.43 * shade, 0.60 * shade], i * 3);
         }
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         geometry.computeVertexNormals();
         return geometry;
     }
@@ -269,7 +273,7 @@
     // chunks that fall behind are recycled ahead so the field feels endless.
     function buildIceField() {
         const material = new THREE.MeshStandardMaterial({
-            color: new THREE.Color(0x9db8d4).convertSRGBToLinear(), roughness: 0.6, metalness: 0.1, flatShading: true,
+            color: 0xffffff, roughness: 0.54, metalness: 0.1, flatShading: false, vertexColors: true,
             emissive: 0x16283c, emissiveIntensity: 0.16
         });
         const transform = new THREE.Object3D();
@@ -300,7 +304,9 @@
             iceField.push({ mesh, items, wrap: WRAP });
         }
         // The specimen lump for the discovery viewer — a methane cirrus crystal.
-        featuredRock = new THREE.Mesh(iceGeometry(77), material.clone());
+        featuredRock = window.ExpeditionIce
+            ? window.ExpeditionIce.createFeatured({ world: 'neptune', seed: 77 })
+            : new THREE.Mesh(iceGeometry(77), material.clone());
         featuredRock.scale.setScalar(1.9);
         featuredRock.position.set(60, 9, -120);
         scene.add(featuredRock);
@@ -317,7 +323,7 @@
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         const mat = new THREE.PointsMaterial({
-            size: 0.15, map: dotTexture(), transparent: true, opacity: 0.5,
+            size: 0.12, map: dotTexture(), transparent: true, opacity: 0.28,
             depthWrite: false, blending: THREE.AdditiveBlending, color: 0x8fb8c4, sizeAttenuation: true
         });
         const pts = new THREE.Points(geo, mat);
@@ -611,10 +617,12 @@
     function updateCamera() {
         if (!walker) return;
         const headMotion = motionEnabled && !photoMode && exploring;
-        const bob = headMotion ? Math.sin(walker.stride * 0.7) * 0.05 : 0;
-        const roll = headMotion ? Math.sin(walker.stride * 0.4) * 0.004 : 0;
+        const drift = Math.min(1, Math.hypot(walker.speed || 0, walker.vy || 0) / 8);
+        const bob = headMotion ? Math.sin(walker.stride * 0.7) * (0.05 + drift * 0.035) : 0;
+        const roll = headMotion ? Math.sin(walker.stride * 0.4) * (0.004 + drift * 0.006) : 0;
+        const pitchDrift = headMotion ? Math.sin(walker.stride * 0.31) * drift * 0.002 : 0;
         camera.position.set(position.x, walker.y + bob, position.z);
-        camera.rotation.set(pitch, yaw, roll, 'YXZ');
+        camera.rotation.set(pitch + pitchDrift, yaw, roll, 'YXZ');
         if (probe) {
             probe.visible = exploring;
             probe.position.set(position.x, walker.y, position.z);
@@ -1029,7 +1037,7 @@
         url.searchParams.set('lang', language);
         location.assign(url.toString());
     });
-    audio = window.NeptuneAudio ? window.NeptuneAudio.create() : null;
+    audio = window.ExpeditionSound?.create('neptune') || null;
     try { soundEnabled = localStorage.getItem('mzu-neptune-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
     SiteLanguage.bind('language-button', applyLanguage);

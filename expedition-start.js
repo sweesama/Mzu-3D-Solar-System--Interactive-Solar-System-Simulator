@@ -89,6 +89,75 @@
         overlay.querySelector('[data-i18n="return"]').textContent = '返回太阳系';
     }
 
+    // Only allow known same-origin entries. Never accept a redirect URL
+    // from query parameters, arbitrary storage or an external referrer.
+    function returnRoute() {
+        const key = 'mzu:expedition-origin';
+        let trip;
+        try {
+            const raw = sessionStorage.getItem(key);
+            sessionStorage.removeItem(key);
+            if (raw) trip = JSON.parse(raw);
+        } catch { /* Storage is optional. */ }
+        const ref = document.referrer && new URL(document.referrer);
+        const own = ref && ref.origin === location.origin;
+        const index = window.navigation?.currentEntry?.index;
+        const fresh = trip?.to === location.pathname && Date.now()-trip.at < 120000 &&
+            (trip.index == null || index == null || index === trip.index+1) && (!ref || (own && ref.pathname === trip.from));
+        // Reloading to apply a quality setting must not lose the way back.
+        const saved = history.state?.expeditionOrigin;
+        if (!fresh) trip = saved?.to === location.pathname ? saved : null;
+        if (!trip && own && ref.pathname !== location.pathname) {
+            trip = {from:ref.pathname, to:location.pathname, hash:ref.hash, voyage:ref.searchParams.get('voyage')};
+        }
+        if (!trip) return;
+        const path = trip.from;
+        const planet = /^\/(?:zh-cn\/|vi\/|fr\/|es\/|pt-br\/)?(?:(mercury|venus|earth|mars|jupiter|saturn|uranus|neptune|index)\.html)?$/.exec(path);
+        const article = /^\/distance\/(?:moon|mercury|venus|mars|jupiter|saturn|uranus|neptune)\/$/.test(path);
+        const lab = path === '/experiments.html' || path === '/what-if.html';
+        if (!planet && !lab && !article && path !== '/passport.html') return;
+        const voyage = planet && ['short','1','full'].includes(trip.voyage);
+        const target = new URL(path,location.origin);
+        if (voyage) target.searchParams.set('voyage', trip.voyage === 'full' ? 'full' : '1');
+        else if (planet && /^[\w -]{1,45}$/.test(trip.focus || '')) target.searchParams.set('focus',trip.focus);
+        if (lab && /^#[a-z]+$/.test(trip.hash)) target.hash = trip.hash;
+        if (fresh || !saved) {
+            try { history.replaceState({...history.state,expeditionOrigin:trip},''); } catch { /* Optional. */ }
+        }
+        const labels = voyage ? ['Back to Voyage','返回旅程','Voltar à viagem','Volver al viaje','Về hành trình','Retour au voyage']
+            : lab ? ['Back to experiment','返回实验','Voltar ao teste','Volver al ensayo','Về thí nghiệm','Retour au labo']
+            : article ? ['Distances','返回距离页','Distâncias','Distancias','Khoảng cách','Distances']
+            : path === '/passport.html' ? ['Passport','返回护照','Passaporte','Pasaporte','Hộ chiếu','Passeport']
+            : ['Back to view','返回原视角','Voltar à vista','Volver a la vista','Về góc nhìn','Retour à la vue'];
+        const header = document.getElementById('return-orbit');
+        const loading = overlay.querySelector('a[data-i18n="return"]');
+        function refresh() {
+            const language = window.SiteLanguage?.read() || initialLanguage;
+            target.searchParams.set('lang',language);
+            const text = window.SiteLanguage?.phrase(labels,language) || labels[0];
+            for (const link of [header,loading]) {
+                if (!link) continue;
+                link.href = target.href;
+                link.translate = false;
+                (link.querySelector('[data-i18n="return"]') || link).textContent = text;
+            }
+            if (header?.firstElementChild) header.firstElementChild.textContent = '←';
+        }
+        function goBack(event) {
+            if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            if (history.length < 2 || window.navigation?.canGoBack === false) return;
+            if (trip.index != null && index != null ? index !== trip.index+1 : !(own && ref.pathname === path)) return;
+            event.preventDefault();
+            history.back();
+        }
+        header?.addEventListener('click',goBack);
+        loading?.addEventListener('click',goBack);
+        refresh();
+        document.addEventListener('DOMContentLoaded', refresh, {once:true});
+        window.addEventListener('site-language-change',refresh);
+    }
+    returnRoute();
+
     setTimeout(() => {
         if (!overlay.hidden) overlay.classList.add('slow');
     }, 15000);

@@ -33,7 +33,7 @@
             gradient.addColorStop(0.7, 'rgba(255,255,255,0.08)');
             gradient.addColorStop(1, 'rgba(255,255,255,0)');
             context.fillStyle = gradient;
-            context.fillRect(0, 0, 32, 32);
+            context.fillRect(0, 0, canvas.width, canvas.height);
             state.texture = new THREE.CanvasTexture(canvas);
             return state.texture;
         }
@@ -49,7 +49,7 @@
             const positions = new Float32Array(count * 3);
             const velocities = new Float32Array(count * 3);
             for (let i = 0; i < count; i++) {
-                const angle = random() * Math.PI * 2, spread = energy * (0.3 + random() * 0.9);
+                const angle = random() * Math.PI * 2, spread = energy * (0.4 + random() * 0.95);
                 positions[i * 3] = x; positions[i * 3 + 1] = y; positions[i * 3 + 2] = z;
                 velocities[i * 3] = Math.cos(angle) * spread + walker.vx * 0.3;
                 velocities[i * 3 + 1] = energy * (0.5 + random() * 0.9);
@@ -61,7 +61,10 @@
             const points = new THREE.Points(geometry, material);
             points.frustumCulled = false;
             getScene().add(points);
-            state.bursts.push({ points, velocities, age: 0, life: 1.15 + energy * 0.4 });
+            // On airless worlds the grains follow ballistic arcs. Wind on
+            // Mars and Venus can carry them while they are off the ground.
+            const life = Math.min(2.8, 0.28 + 2.8 * energy / Math.max(getGravity(), 0.5));
+            state.bursts.push({ points, velocities, age: 0, life });
             if (state.bursts.length > maxBursts) disposeBurst(state.bursts.shift());
         }
 
@@ -73,16 +76,17 @@
                 burst.age += dt;
                 const attribute = burst.points.geometry.attributes.position;
                 for (let j = 0; j < attribute.count; j++) {
-                    let px = attribute.getX(j) + (burst.velocities[j * 3] + driftX) * dt;
-                    let py = attribute.getY(j) + burst.velocities[j * 3 + 1] * dt;
-                    let pz = attribute.getZ(j) + (burst.velocities[j * 3 + 2] + driftZ) * dt;
+                    if (burst.velocities[j * 3 + 1] === -Infinity) continue;
+                    const px = attribute.getX(j) + (burst.velocities[j * 3] + driftX) * dt;
+                    let py = attribute.getY(j) + burst.velocities[j * 3 + 1] * dt - 0.5 * gravity * dt * dt;
+                    const pz = attribute.getZ(j) + (burst.velocities[j * 3 + 2] + driftZ) * dt;
                     burst.velocities[j * 3 + 1] -= gravity * dt;
                     const ground = sampleGround(px, pz) + 0.01;
-                    if (py < ground) { py = ground; burst.velocities[j * 3] *= 0.3; burst.velocities[j * 3 + 1] = 0; burst.velocities[j * 3 + 2] *= 0.3; }
+                    if (py < ground) { py = ground; burst.velocities[j * 3 + 1] = -Infinity; }
                     attribute.setXYZ(j, px, py, pz);
                 }
                 attribute.needsUpdate = true;
-                burst.points.material.opacity = Math.max(0, 0.65 * (1 - burst.age / burst.life));
+                burst.points.material.opacity = Math.max(0, opacity * (1 - burst.age / burst.life));
                 if (burst.age >= burst.life) {
                     disposeBurst(burst);
                     state.bursts.splice(i, 1);

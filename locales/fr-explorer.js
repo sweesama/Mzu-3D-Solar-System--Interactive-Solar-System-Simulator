@@ -716,6 +716,7 @@ SiteLanguage.pack("fr", {
     "Responsive embed code copied.": "Code d’intégration adaptatif copié.",
     "Restart planet tour": "Recommencer la visite des planètes",
     "Restore": "Restaurer",
+    "Resume": "Reprendre",
     "Reticulum": "Réticule",
     "Retry": "Réessayer",
     "Return": "Retour",

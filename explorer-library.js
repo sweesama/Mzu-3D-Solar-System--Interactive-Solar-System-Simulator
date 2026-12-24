@@ -160,7 +160,40 @@
         }
         refresh();
     }
-    root.ExplorerLibrary=Object.freeze({ids,visit,refresh});
+    // Keep the scene on its own history entry. Only the next same-tab
+    // destination gets a short-lived return address, never camera or audio data.
+    const transitKey = 'mzu:expedition-origin';
+    function rememberExcursion(readView) {
+        root.addEventListener('click', event => {
+            if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const a = event.target.closest?.('a[href]');
+            if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+            const target = new URL(a.href);
+            if (target.origin !== location.origin || !/^\/(moon|(?:mercury|venus|mars|jupiter|saturn|uranus|neptune)-expedition)\.html$/.test(target.pathname)) return;
+            const view = readView(a);
+            const from = location.pathname;
+            const trip = {from, hash:location.hash, to:target.pathname, at:Date.now(),
+                voyage:view?.voyage?.route, focus:view?.focus, index:root.navigation?.currentEntry?.index};
+            try {
+                history.replaceState({...history.state, expeditionView:{from, hash:location.hash, view}}, '');
+            } catch { /* The Back button can still use the in-memory page. */ }
+            try {
+                sessionStorage.setItem(transitKey, JSON.stringify(trip));
+            } catch { /* Referrer and history still work without storage. */ }
+        });
+    }
+    function takeExcursion() {
+        const saved = history.state?.expeditionView;
+        if (!saved || saved.from !== location.pathname || saved.hash !== location.hash) return null;
+        const state = {...history.state};
+        delete state.expeditionView;
+        try { history.replaceState(state, ''); } catch { /* Read-only history. */ }
+        return saved.view;
+    }
+    root.addEventListener('pageshow', e => {
+        if (e.persisted && history.state?.expeditionView) takeExcursion();
+    });
+    root.ExplorerLibrary=Object.freeze({ids,visit,refresh,rememberExcursion,takeExcursion});
     root.addEventListener('storage',e=>{if(!e.key || [key,recentKey].includes(e.key)) refresh();});
     root.addEventListener('pageshow',e=>{if(e.persisted) refresh();});
     const button=$('save-favorite');

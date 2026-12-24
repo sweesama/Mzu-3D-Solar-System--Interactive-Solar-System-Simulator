@@ -39,7 +39,7 @@
         const c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
         return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
     }
-    function height(x, z) {
+    function terrainHeight(x, z) {
         let h = (noise(x * 0.008 + 7, z * 0.008 + 12) - 0.5) * 15;
         h += (noise(x * 0.034, z * 0.034) - 0.5) * 3.6;
         h += (noise(x * 0.13, z * 0.13) - 0.5) * 0.95;
@@ -56,6 +56,16 @@
             h += bowl + rim;
         }
         return h;
+    }
+    // Blend a level landing site into the procedural terrain. Both the walker
+    // and the mesh use this surface, including at the coarsest grid spacing.
+    const landingHeight = terrainHeight(32, -60);
+    function height(x, z) {
+        const h = terrainHeight(x, z);
+        const d = Math.hypot(x - 32, z + 60);
+        if (d >= 21) return h;
+        const t = Math.max(0, (d - 10) / 11);
+        return landingHeight + (h - landingHeight) * t * t * (3 - 2 * t);
     }
     function createSurface(size, segments) {
         const heights = new Float32Array((segments + 1) ** 2);

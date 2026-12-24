@@ -446,6 +446,7 @@
                 const norm = 1 / Math.max(size.x, size.y, size.z);
                 geometry.scale(norm, norm, norm);
                 geometry.computeBoundingBox();
+                window.ExpeditionGround?.finishRock?.(mesh.material);
                 resolve({ geometry, material: mesh.material || null });
             }, undefined, () => resolve(null));
         });
@@ -700,7 +701,7 @@
         footprints.instanceMatrix.needsUpdate = true;
         scene.add(footprints);
     }
-    function dropPrint(mark) {
+    function dropPrint(mark, landing = 0) {
         const side = mark % 2 ? -1 : 1;
         const legX = side * 0.17;
         const footZ = -0.1 + (walker.grounded ? Math.min(0, Math.sin(walker.stride + (side < 0 ? 0 : Math.PI)) * 0.12) : 0);
@@ -716,8 +717,12 @@
         footprints.setMatrixAt(printCursor % 240, matrix);
         footprints.instanceMatrix.needsUpdate = true;
         printCursor++;
-        if (walker.speed > 0.6) dustFx.spawn(x, y + 0.03, z, 4, 0.28);
-        if (audio) audio.step(walker.speed / VenusTerrain.WALK_SPEED);
+        if (landing) {
+            dustFx.spawn(x, y + 0.03, z, Math.round(7 + landing*7), 0.4 + landing*0.7);
+        } else {
+            if (walker.speed > 0.6) dustFx.spawn(x, y + 0.03, z, 4, 0.28);
+            if (audio) audio.step(walker.speed / VenusTerrain.WALK_SPEED);
+        }
         return { x, z };
     }
     function buildDrizzle() {
@@ -789,7 +794,8 @@
             station.add(mesh);
             return mesh;
         }
-        const ring = part(new THREE.TorusGeometry(0.62, 0.09, 12, 28), titanium, 0, 0.12, 0);
+        window.ExpeditionGround?.instrumentFinish?.(foil, 'foil', 16);
+        const ring = part(new THREE.TorusGeometry(0.62, 0.09, 14, 48), titanium, 0, 0.12, 0);
         ring.rotation.x = Math.PI / 2;
         for (let i = 0; i < 8; i++) {
             const angle = i * Math.PI / 4;
@@ -799,11 +805,16 @@
         }
         part(new THREE.CylinderGeometry(0.4, 0.44, 0.85, 20), foil, 0, 0.78, 0);
         part(new THREE.CylinderGeometry(0.34, 0.4, 0.18, 20), titanium, 0, 1.28, 0);
+        part(new THREE.CylinderGeometry(0.34, 0.34, 0.10, 24), dark, 0, 1.395, 0);
+        for (const [radius, y] of [[0.441, 0.4], [0.429, 0.775], [0.405, 1.17]]) {
+            part(new THREE.TorusGeometry(radius, 0.019, 6, 32), metal, 0, y, 0).rotation.x = Math.PI / 2;
+        }
         for (const angle of [0.5, 2.1, 3.9, 5.4]) {
-            const port = part(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), dark, Math.cos(angle) * 0.41, 0.82, Math.sin(angle) * 0.41);
-            port.rotation.order = 'YXZ';
-            port.rotation.y = -angle;
-            port.rotation.x = Math.PI / 2;
+            const radial = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+            const port = part(new THREE.CylinderGeometry(0.068, 0.076, 0.08, 16), dark, radial.x * 0.44, 0.945, radial.z * 0.44);
+            port.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), radial);
+            const trim = part(new THREE.TorusGeometry(0.071, 0.011, 6, 20), metal, radial.x * 0.479, 0.945, radial.z * 0.479);
+            trim.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), radial);
         }
         part(new THREE.CylinderGeometry(0.78, 0.5, 0.16, 24), titanium, 0, 1.5, 0);
         part(new THREE.TorusGeometry(0.76, 0.035, 10, 30), dark, 0, 1.5, 0).rotation.x = Math.PI / 2;
@@ -812,9 +823,11 @@
         const mastTop = part(new THREE.CylinderGeometry(0.012, 0.016, 0.6, 8), metal, 0.28, 1.78, 0.18);
         mastTop.rotation.z = -0.18;
         part(new THREE.SphereGeometry(0.05, 10, 8), dark, -0.3, 1.62, -0.15);
+        part(new THREE.CylinderGeometry(0.034, 0.053, 0.12, 12), dark, 0, 1.635, 0);
         stationBeacon = part(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffa03d, transparent: true, opacity: 0.9 }), 0, 1.72, 0);
         stationBeacon.castShadow = stationBeacon.receiveShadow = false;
         const x = 33, z = -55;
+        window.ExpeditionGround?.contactShadow?.(scene, x, z, 1.05, (u, v) => VenusTerrain.sampleSurface(surface, u, v));
         station.position.set(x, VenusTerrain.sampleSurface(surface, x, z) - 0.02, z);
         station.rotation.y = 0.8;
         scene.add(station);
@@ -973,12 +986,13 @@
             if (!wasAirborne && !walker.grounded) { dustFx.spawn(position.x, walker.y + 0.06, position.z, 10, 0.45); if (audio) audio.jump(); }
             if (wasAirborne && walker.grounded) {
                 const energy = Math.min(1.5, Math.max(0.3, fallSpeed / 3));
-                dustFx.spawn(position.x, walker.y + 0.05, position.z, Math.round(14 + energy * 14), 0.4 + energy * 0.7);
+                if (!onSlab) { dropPrint(0, energy); dropPrint(1, energy); }
                 if (audio) audio.land(energy);
+                lastPrintMark = Math.floor(walker.stride / Math.PI);
             }
             const printMark = Math.floor(walker.stride / Math.PI);
             if (onSlab) lastPrintMark = printMark;
-            while (lastPrintMark < printMark) { lastPrintMark++; dropPrint(lastPrintMark); }
+            while (walker.grounded && lastPrintMark < printMark) { lastPrintMark++; dropPrint(lastPrintMark); }
             if (Math.hypot(position.x, position.z) > VenusTerrain.WALK_RADIUS - 1 && now - lastBoundaryNotice > 5000) { notify('boundary'); lastBoundaryNotice = now; }
             if (wasMoving || walker.speed > 0.001 || !walker.grounded) sunlight.shadow.needsUpdate = true;
             updateCamera();
@@ -1231,7 +1245,7 @@
         url.searchParams.set('lang', language);
         location.assign(url.toString());
     });
-    audio = window.VenusAudio ? window.VenusAudio.create() : null;
+    audio = window.ExpeditionSound?.create('venus') || null;
     if (audio) audio.onThunder(() => { flash = 1; });
     try { soundEnabled = localStorage.getItem('mzu-venus-sound') !== 'off'; } catch (error) { soundEnabled = true; }
     if (audio && !soundEnabled) audio.setEnabled(false);
