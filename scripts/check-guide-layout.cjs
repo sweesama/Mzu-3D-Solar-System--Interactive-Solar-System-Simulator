@@ -32,9 +32,11 @@ run(async (browser, baseURL) => {
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForSelector('.guide-tabs', { state: 'attached' });
-    if (await page.isHidden('#experience-panel')) await page.click('#panel-open');
-    await page.waitForSelector('.guide-tabs');
+    // The CSS breakpoint is applied before the media query's change handler.
+    // Wait for the drawer to finish closing before reopening it on mobile.
+    await page.waitForSelector('#experience-panel[hidden]', { state:'attached' });
+    await page.click('#panel-open');
+    await page.waitForSelector('#guide-tab-labs:visible');
     assert.equal(await page.locator('.guide-tab').count(), 4, 'mobile guide has four categories');
     assert.ok(await page.locator('#guide-group-labs .guide-group-head strong').textContent(), 'category heading is visible');
     await page.locator('#guide-tab-labs').click();

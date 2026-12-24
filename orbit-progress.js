@@ -66,7 +66,13 @@
         notice.href = 'passport.html?lang='+lang+'#daily';
         notice.className = 'daily-award';
         notice.setAttribute('aria-live','polite');
-        (doc.querySelector('dialog[open]') || doc.body).append(notice);
+        const dialog = doc.querySelector('dialog[open]');
+        (dialog || doc.body).append(notice);
+        // Reading a field note should not cost the visitor their route to the passport.
+        if (dialog?.id === 'discovery-dialog') {
+            dialog.addEventListener('close',()=>notice.remove(),{once:true});
+            return;
+        }
         root.setTimeout(()=>{ if (notice!==doc.activeElement) notice.remove(); },6500);
         notice.addEventListener('blur',()=>notice.remove(),{once:true});
     }

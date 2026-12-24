@@ -4,7 +4,7 @@
 const {run}=require('./browser-test-server.cjs');
 const assert=require('node:assert/strict');
 run(async (browser,baseURL)=>{
-    const c=await browser.newContext({baseURL,locale:'zh-CN',viewport:{width:1280,height:810}});
+    const c=await browser.newContext({baseURL,locale:'zh-CN',timezoneId:'Asia/Shanghai',viewport:{width:844,height:680}});
     await c.route('**/*',r=>new URL(r.request().url()).origin===baseURL?r.continue():r.abort());
     const p=await c.newPage(),errors=[];
     p.on('pageerror',e=>errors.push(e.message));
@@ -53,6 +53,8 @@ run(async (browser,baseURL)=>{
     await p.evaluate(()=>window.walkTest());
     await p.click('#discover-button:enabled');
     await p.waitForSelector('#discovery-dialog[open] .daily-award');
+    // Allow time to read the note. The old transient toast expired at 6.5s.
+    await p.waitForTimeout(6800);
     await p.click('#discovery-dialog .daily-award');
     await inPassport();
     assert.equal(await p.textContent('#total-found'),'1 / 40');
