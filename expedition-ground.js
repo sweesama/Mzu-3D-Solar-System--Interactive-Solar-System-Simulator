@@ -56,14 +56,59 @@
         partition(total - scans, 4);
         return groups;
     }
-    // Use local coordinates so texture grain follows the rotating journal
-    // model and does not shimmer as the observer walks around a boulder.
-    function finishRock(material) {
-        if (Array.isArray(material)) { material.forEach(finishRock); return; }
+    // A box minimum ignores the tilt of both the scan and the hillside.
+    // Fit a buried base to a bounded sample of the transformed surface once,
+    // before instancing. On steep slopes never raise the original placement.
+    function settleRock(object, geometry, height) {
+        const p = geometry.attributes.position;
+        const {x, z} = object.position, v = new THREE.Vector3();
+        const stride = Math.max(1, Math.floor(p.count / 128));
+        const support = [];
+        for (let i = 0; i < p.count; i += stride) {
+            v.fromBufferAttribute(p, i).multiply(object.scale).applyQuaternion(object.quaternion);
+            support.push(height(x + v.x, z + v.z) - v.y);
+        }
+        support.sort((a,b) => b-a);
+        object.position.y = Math.min(object.position.y, support[Math.floor(support.length * 0.31)]);
+    }
+    // Keep the scan's roughness variation, but prevent low values from
+    // producing a mirror-like glare on dry ground in grazing light.
+    function drySoil(shader) {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>',
+            '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.74, 1.0, roughnessFactor);');
+    }
+    // IcosahedronGeometry duplicates vertices at face and UV seams. Blend
+    // coincident normals once per shared geometry, retaining a little of each
+    // face's slope. Positions, UVs, silhouettes and instancing stay intact.
+    function weatherRock(geometry) {
+        geometry.computeVertexNormals();
+        const { position, normal } = geometry.attributes;
+        const sums = new Map(), adjacent = [];
+        const v = new THREE.Vector3();
+        for (let i = 0; i < position.count; i++) {
+            v.fromBufferAttribute(position, i).multiplyScalar(100000).round();
+            const key = v.x + ',' + v.y + ',' + v.z;
+            if (!sums.has(key)) sums.set(key, new THREE.Vector3());
+            adjacent[i] = sums.get(key).add(v.fromBufferAttribute(normal, i));
+        }
+        sums.forEach(sum => sum.normalize());
+        for (let i = 0; i < normal.count; i++) {
+            v.fromBufferAttribute(normal, i).lerp(adjacent[i], 0.86).normalize();
+            normal.setXYZ(i, v.x, v.y, v.z);
+        }
+        return geometry;
+    }
+    // Keep grain fixed to the rock, including in the rotating specimen viewer.
+    function finishRock(material, dust) {
+        if (Array.isArray(material)) { material.forEach(item => finishRock(item,dust)); return; }
         if (!material?.isMeshStandardMaterial) return;
+        // The same pale scans occur on all four worlds. Tint them once in
+        // linear space so they sit in the local regolith in direct sunlight.
+        if (dust) material.color.multiply(new THREE.Color(...dust));
         material.roughness = Math.max(0.84, material.roughness);
         material.metalness = Math.min(0.08, material.metalness);
         material.onBeforeCompile = shader => {
+            drySoil(shader);
             const varying = 'varying vec4 vRock;\n';
             shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>',
                 '#include <project_vertex>\nvRock = vec4(position, -mvPosition.z);');
@@ -148,12 +193,12 @@
             fragmentShader: `varying vec2 vUv;
                 void main() {
                     float shade = 1. - smoothstep(0.0, 0.5, length(vUv - 0.5));
-                    gl_FragColor = vec4(0.012, 0.009, 0.007, 0.58 * shade);
+                    gl_FragColor = vec4(0.0, 0.0, 0.0, 0.54 * shade);
                 }`
         });
         const shadow = new THREE.Mesh(geometry, material);
         shadow.position.set(x, 0, z);
         scene.add(shadow);
     }
-    root.ExpeditionGround = Object.freeze({ instrumentFinish, contactShadow, finishRock, upgrade, rockGroups });
+    root.ExpeditionGround = Object.freeze({ instrumentFinish, contactShadow, finishRock, weatherRock, settleRock, drySoil, upgrade, rockGroups });
 }(typeof globalThis !== 'undefined' ? globalThis : this));

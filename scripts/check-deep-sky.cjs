@@ -211,7 +211,12 @@ run(async (browser, baseURL) => {
     assert.equal(localUrl.searchParams.has('target'), false, 'Local Group card should open its overview');
     const previewInfo = await page.locator('#deep-sky img.deep-preview').evaluateAll(images => images.map(image => image.getAttribute('src')));
     assert.equal(previewInfo.length, EXPECTED_IDS.length, 'gallery should preview eighteen targets');
-    assert.deepEqual(new Set(previewInfo.map(src => src.split('/').pop().replace(/\.webp$/i, ''))), new Set(EXPECTED_IDS));
+    const previews = previewInfo.map(src => new URL(src, page.url()));
+    assert.deepEqual(new Set(previews.map(url => url.pathname.split('/').pop().replace(/\.webp$/i, ''))), new Set(EXPECTED_IDS));
+    assert.ok(previews.every(url => url.searchParams.has('v')), 'revised sky plates must bypass stale previews');
+    const orion = page.locator('.deep-feature[data-id="OrionNebula"] img');
+    await orion.evaluate(async image => image.decode());
+    assert.equal(await orion.evaluate(img => img.naturalWidth), 640, 'M42 should use the complete field');
     assert.deepEqual(deepRequests.filter(path => /\/textures\/nurseries\//i.test(path)), [],
         'page-specific nursery observations must not preload in the gallery');
     for (let index = 0; index < previewInfo.length; index++) {

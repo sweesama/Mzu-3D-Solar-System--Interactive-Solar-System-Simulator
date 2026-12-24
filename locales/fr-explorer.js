@@ -289,6 +289,7 @@ SiteLanguage.pack("fr", {
     "Exit": "Quitter",
     "Exit calendar": "Quitter le calendrier",
     "Exit voyage": "Quitter le voyage",
+    "Experiment": "Expérience",
     "Explore": "Explorer",
     "Explore & learn": "Explorer et apprendre",
     "Explore 8 worlds": "Explorer 8 mondes",

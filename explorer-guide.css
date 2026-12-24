@@ -1,4 +1,91 @@
 .guide-tabs,.guide-deck { display:none }
+
+/* One primary tour action. The smaller controls keep their accessible labels
+   and use the same monochrome icons as the simulator toolbar. */
+#experience-panel .primary-actions {
+    grid-template-columns:minmax(0,1fr) repeat(3,44px);
+    gap:6px;
+}
+#experience-panel .primary-actions .action-button:not(#tour-button) {
+    display:grid; place-content:center; padding:0; font-size:0; line-height:0;
+    background:transparent; border-color:#a3bad234; color:#c9d8ea;
+}
+#experience-panel .primary-actions .action-button:not(#tour-button):hover {
+    background:#ffffff0c; color:#ffda8d; border-color:#ffd58266;
+}
+#experience-panel .primary-actions button:not(#tour-button)::before {
+    content:""; display:block; width:19px; height:19px; background:currentColor;
+    mask:var(--symbol) center / contain no-repeat;
+}
+#share-button { --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 10l7-4M9 14l7 4M9 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0' stroke='black' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") }
+#snapshot-button { --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0' stroke='black' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") }
+#embed-button { --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 7l-5 5 5 5M18 7l5 5-5 5M14 4l-4 16' stroke='black' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") }
+#experience-panel > .mission-links { border:0; gap:0; margin:4px 0 0 }
+#experience-panel > .mission-links > * {
+    font-weight:550; color:#d5e0ed; min-height:39px; border-radius:7px;
+}
+#experience-panel > .mission-links > :hover { color:#ffdb92 }
+#experience-panel .expeditions[data-guide-block],
+#experience-panel .planet-navigation {
+    border:0; background:none; padding:0; margin:14px 0 0;
+}
+#experience-panel .expeditions-intro { display:none }
+#experience-panel h2.nav-label {
+    color:#ffda95; font-weight:600; font-size:13px; line-height:1.45;
+    display:flex; align-items:center; gap:12px; margin:19px 0 9px; letter-spacing:.015em;
+}
+#experience-panel h2.nav-label::after { content:""; height:1px; background:#adc6e330; flex:1 }
+#experience-panel .expeditions #expeditions-title { margin-top:0 }
+#experience-panel .planet-navigation .planet-links { gap:6px }
+#experience-panel .planet-navigation :is(a,.sky-chip) {
+    background:#ffffff05; border-color:#a3bad22b; padding:8px 5px; border-radius:8px;
+}
+#experience-panel .planet-navigation :is(a,.sky-chip):hover { background:#ffda9510; border-color:#ffda955c }
+/* Small identifying discs, drawn locally to keep extra image requests off the first frame. */
+#experience-panel .expedition-tile {
+    position:relative; justify-content:center; background:#ffffff05;
+    border-color:#a3bad22b; border-radius:9px; color:#e4edf9; min-height:48px;
+}
+#experience-panel .expedition-tile > * { margin-left:29px }
+#experience-panel .expedition-tile strong { font-weight:550; overflow-wrap:anywhere }
+#experience-panel .expedition-tile > span { color:#a7bad2; margin-top:2px; line-height:1.45 }
+#experience-panel .expedition-tile:hover { border-color:#ffda955c; background:#ffda950a }
+#experience-panel .expedition-tile::before {
+    content:''; position:absolute; left:10px; top:calc(50% - 10px); width:20px; height:20px;
+    border-radius:50%; background:radial-gradient(circle at 25% 30%,#ffffff27,transparent 34%,#06101b59 63%,#040917db 84%),var(--surface,#bfbbbb);
+    box-shadow:inset 1px 1px 1px #ffffff20;
+}
+.expedition-tile[href*="moon"] { --surface:radial-gradient(circle at 35% 40%,#929597 14%,transparent 23%),radial-gradient(circle at 54% 22%,#8d9196 9%,transparent 19%),#cfcecc }
+.expedition-tile[href*="mars"] { --surface:linear-gradient(155deg,#e9ad7e,#be6135 48%,#8d3825 56%,#c37449 70%) }
+.expedition-tile[href*="venus"] { --surface:linear-gradient(145deg,#ffe8ac,#d39352 40%,#f9d28d 55%,#ce8549) }
+.expedition-tile[href*="mercury"] { --surface:linear-gradient(135deg,#c5b8a5,#887c6c 60%,#76716a) }
+.expedition-tile[href*="jupiter"] { --surface:repeating-linear-gradient(8deg,#b48765,#e8c8ab 3px,#ab795b 4px,#ebdccb 6px) }
+.expedition-tile[href*="saturn"] { --surface:linear-gradient(5deg,#c39657,#ecd9ab 52%,#d4b683) }
+.expedition-tile[href*="saturn"]::after {
+    content:'';position:absolute;left:6px;top:calc(50% - 4px);width:25px;height:5px;
+    border:2px solid #e8d4ad;border-top-color:transparent;border-radius:50%;transform:rotate(-24deg)
+}
+.expedition-tile[href*="uranus"] { --surface:linear-gradient(145deg,#a9e6eb,#63b3c3) }
+.expedition-tile[href*="neptune"] { --surface:linear-gradient(20deg,#4486d2 42%,#72acdb 45%,#4679c6 60%,#81adf0) }
+@media (min-width:1025px) and (max-height:860px) {
+    #experience-panel .expedition-tile > span { display:none }
+    #experience-panel .expedition-tile { min-height:44px; padding:5px 9px }
+}
+@media (max-width:1024px) {
+    #experience-panel[data-section] .guide-routes { display:none }
+    #experience-panel .expedition-tile { padding:7px 6px }
+    #experience-panel[data-section] .guide-group-head {
+        display:grid;
+        gap:3px;
+        margin:3px 0 10px;
+        padding-bottom:10px;
+        border-bottom:1px solid rgba(145,180,224,.16);
+    }
+    #experience-panel[data-section] .guide-group-head strong { color:#eef4fd; font-size:17px; }
+    #experience-panel[data-section] .guide-group-head small { color:#8fa7c1; font-size:12px; line-height:1.4; }
+    #experience-panel[data-section] .guide-tab[aria-pressed=true] { box-shadow:inset 0 -2px 0 #ffd27d; }
+    #experience-panel[data-section] .guide-destination { background:linear-gradient(145deg,#111e30,#0c1624); }
+}
 canvas[tabindex="0"]:focus-visible { outline:2px solid #ffd579; outline-offset:-5px }
 #info-title:focus { outline:none }
 @media (max-width:1024px) {

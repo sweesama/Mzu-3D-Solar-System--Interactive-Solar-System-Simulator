@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-explore="passport" lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,7 +16,7 @@
     <meta name="twitter:card" content="summary">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="passport.css?v=2026122413">
+    <link rel="stylesheet" href="passport.css?v=2026122501">
     <link rel="stylesheet" href="passport-missions.css?v=2026122102">
     <link rel="stylesheet" href="explorer-library.css?v=2026122102">
     <link rel="stylesheet" href="passport-backup.css?v=2026122102">
@@ -25,27 +25,36 @@
     <link rel="stylesheet" href="deep-log.css?v=2026122421">
     <script src="passport-state.js?v=20261220"></script>
     <link rel="stylesheet" href="site-language.css?v=2026122325">
+    <link rel="stylesheet" href="/explore-ui.css?v=2026122501">
+    <script defer src="/explore-nav.js?v=2026122501"></script>
 </head>
 <body>
     <header class="passport-header">
+        <a id="passport-back" hidden href="/" translate="no"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span>Back</span></a>
         <a class="passport-brand" href="/" aria-label="3D Solar System" data-zh-label="3D 太阳系">
             <img class="brand-favicon" src="/favicon_io/android-chrome-192x192.png" width="32" height="32" alt="">
             <span translate="no">3D Solar System</span><span class="brand-divider">/</span><span class="brand-sub" data-zh="太空探索护照">SPACE PASSPORT</span>
         </a>
         <nav class="passport-nav" aria-label="Passport navigation" data-zh-label="护照导航">
-            <a href="/" title="Return to the 3D Solar System" data-zh="返回太阳系" data-zh-title="返回 3D 太阳系">Return to orbit</a>
+            <a id="passport-solar" href="/" title="Return to the 3D Solar System" data-zh="返回太阳系" data-zh-title="返回 3D 太阳系">Return to orbit</a>
             <button id="language-button" class="language-button" type="button" aria-label="Switch language">中文</button>
         </nav>
     </header>
 
     <main id="passport-main">
         <section class="passport-hero" aria-labelledby="passport-title">
+            <div class="hero-sky" aria-hidden="true"><span id="log-planet" class="world-portrait"></span></div>
             <div class="hero-copy">
-                <p class="eyebrow" data-zh="太空探索护照 / 探索记录">SPACE PASSPORT / EXPLORER LOG</p>
-                <h1 id="passport-title" data-zh="你的太空护照">Your space passport.</h1>
+                <h1 id="passport-title" translate="no">Your space passport.</h1>
                 <p class="hero-intro" data-zh="探索八个世界，收集四十条手记。进度保存在当前浏览器里，无需注册。">Visit eight worlds and collect forty field notes. Save your progress in this browser without an account.</p>
             </div>
-            <div class="passport-orbit" aria-hidden="true"><span class="orbit-ring orbit-ring-a"></span><span class="orbit-ring orbit-ring-b"></span><span class="orbit-sun"></span><span class="orbit-dot orbit-dot-a"></span><span class="orbit-dot orbit-dot-b"></span></div>
+            <div id="resume-panel" class="resume-panel">
+                <div class="resume-copy">
+                    <h2 id="resume-title"></h2>
+                    <p id="resume-copy"></p>
+                </div>
+                <a id="resume-button" class="primary-button" href="moon.html"><span id="resume-button-label">Start with the Moon</span><span aria-hidden="true">→</span></a>
+            </div>
             <div class="summary-grid" aria-label="Passport summary" data-zh-label="护照概览">
                 <article class="summary-cell"><span data-zh="已记录发现">Discoveries logged</span><strong id="total-found" role="status" aria-live="polite">0 / 40</strong><small id="storage-note"></small></article>
                 <article class="summary-cell"><span data-zh="已完成世界">Worlds completed</span><strong id="worlds-complete" role="status" aria-live="polite">0 / 8</strong><small id="completion-note" data-zh="每个世界都有五个地标">Every world has five landmarks</small></article>
@@ -53,19 +62,9 @@
             </div>
         </section>
 
-        <section id="resume-panel" class="resume-panel" aria-labelledby="resume-title">
-            <div class="resume-mark" aria-hidden="true">↗</div>
-            <div class="resume-copy">
-                <p class="eyebrow" id="resume-eyebrow" data-zh="下一条探索指令">NEXT TRANSMISSION</p>
-                <h2 id="resume-title">Continue your journey</h2>
-                <p id="resume-copy"></p>
-            </div>
-            <a id="resume-button" class="primary-button" href="moon.html"><span id="resume-button-label">Start with the Moon</span><span aria-hidden="true">→</span></a>
-        </section>
+        <section id="deep-log" translate="no" aria-labelledby="deep-log-title" hidden></section>
 
         <section id="daily" aria-labelledby="daily-title" translate="no"></section>
-
-        <section id="deep-log" translate="no" aria-labelledby="deep-log-title" hidden></section>
 
         <section id="library" translate="no" aria-labelledby="library-title"></section>
 
@@ -122,8 +121,8 @@
     <script src="passport-missions.js?v=2026122321"></script>
     <script src="explorer-library.js?v=2026122421"></script>
     <script src="deep-trail.js?v=2026122421"></script>
-    <script src="deep-log.js?v=2026122421"></script>
-    <script src="passport.js?v=2026122413"></script>
+    <script src="deep-log.js?v=2026122501"></script>
+    <script src="passport.js?v=2026122501"></script>
     <script src="passport-backup.js?v=2026122321"></script>
 </body>
 </html>

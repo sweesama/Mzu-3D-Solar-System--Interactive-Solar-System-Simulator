@@ -256,6 +256,7 @@ SiteLanguage.pack("vi", {
     "Replay": "Phát lại",
     "Reset": "Đặt lại",
     "Restart from day zero": "Bắt đầu lại từ ngày 0",
+    "Resume": "Tiếp tục",
     "Retry": "Thử lại",
     "Review today’s mission": "Xem lại nhiệm vụ hôm nay",
     "Rhea": "Rhea",

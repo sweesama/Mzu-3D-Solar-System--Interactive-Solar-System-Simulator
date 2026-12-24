@@ -1,0 +1,137 @@
+/* Shared controls for the explorer, maps, first-person views and passport. */
+:root {
+    --explore-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --explore-ink: #f7f8fb;
+    --explore-muted: #b8c0d1;
+    --explore-line: #ffffff24;
+    --explore-panel: rgb(9 13 22 / 90%);
+    --explore-gold: #ffca4b;
+    --explore-action: linear-gradient(112deg,#ffda77,#ffb82e);
+    --explore-radius: 11px;
+}
+html[data-explore] body {
+    font-family: var(--explore-font);
+    --gold: var(--explore-gold);
+    --accent: var(--explore-gold);
+    --muted: var(--explore-muted);
+    --panel: var(--explore-panel);
+    --line: var(--explore-line);
+}
+html[data-explore] :is(button,input,select,summary) { font-family:inherit }
+:is(.explore-nav, .explore-pair) {
+    display:flex; align-items:center; justify-self:start; flex:none;
+    width:max-content; max-width:100%; gap:8px; pointer-events:auto;
+}
+.explore-pair{margin-right:auto}
+.explore-pair > .explore-previous, .explore-nav, #passport-back:not([hidden]) {
+    border:1px solid var(--explore-line);
+    background:var(--explore-panel); border-radius:var(--explore-radius);
+    color:var(--explore-ink); backdrop-filter:blur(14px);
+}
+.explore-pair > .explore-previous {
+    display:inline-flex; align-items:center; justify-content:center;
+    height:40px; width:40px; padding:0; margin:0; flex:none; text-decoration:none;
+}
+.explore-nav {gap:0; margin-right:auto; font:550 14px/1.3 var(--explore-font)}
+.explore-nav :is(#back,#home,.cosmic-home), .explore-nav .explore-solar {
+    position:static;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    margin:0; padding:0 13px; min-height:40px; height:auto; min-width:40px; width:auto;
+    color:var(--explore-ink); background:none; box-shadow:none; border:0; border-radius:10px;
+    font:inherit; text-decoration:none; white-space:nowrap; pointer-events:auto; backdrop-filter:none;
+}
+.explore-nav .explore-solar {font-weight:630}
+.explore-nav .explore-solar img{display:block; border-radius:50%; flex:none}
+.explore-nav::before {content:""; width:1px; height:19px; background:var(--explore-line); order:1}
+.explore-nav .explore-solar {order:2}
+.explore-nav :is(#back,#home,.cosmic-home) :is(.brand-favicon,.brand-name,.brand-divider){display:none}
+.explore-nav :is(#back,#home,.cosmic-home)>svg {display:block; width:17px; height:17px; flex:none; color:inherit}
+.explore-nav .cosmic-home span {display:none}
+.explore-nav a:hover, .explore-pair .explore-previous:hover, #passport-back:hover {background:#ffffff12; color:#ffda80}
+:is(.explore-nav,.explore-pair) a:focus-visible,#passport-back:focus-visible{outline:2px solid #8cb4ff;outline-offset:2px}
+[data-explore=observatory] .explore-nav {
+    position:absolute; top:max(var(--edge),env(safe-area-inset-top));
+    left:max(var(--edge),env(safe-area-inset-left)); z-index:2;
+}
+@media (max-width:1120px) {
+    .explore-nav .explore-solar span {display:none}
+}
+@media (max-width:930px), (max-height:530px) {
+    .explore-nav :is(#back,#home,.cosmic-home) span, .explore-nav .explore-solar span{display:none}
+    .explore-nav :is(#back,#home,.cosmic-home),.explore-nav .explore-solar{
+        min-width:36px; padding:0 6px; min-height:38px; width:37px;
+    }
+    .explore-nav .explore-solar img{width:21px;height:21px}
+}
+@media(max-width:370px) {
+    .explore-nav :is(#back,#home,.cosmic-home),.explore-nav .explore-solar{width:33px;min-width:33px;min-height:36px;padding:0 4px}
+}
+@media(max-width:720px) {
+    .explore-pair{gap:5px}
+    .explore-pair>.explore-previous {width:35px;height:36px}
+    .explore-pair :is(.brand,.home) span {display:none}
+}
+@media print{.explore-pair>.explore-previous{display:none}}
+
+/* The same orbit and site mark across every wait state. No artificial delay. */
+#loading-overlay .loading-orbit, [data-scene=loading] #message::before {display:none}
+#loading-screen:not(.failed)::before,
+#loading-overlay:not([data-state=failed])::before,
+[data-scene=loading] #waiting::before,
+[data-state=loading] #status::before,
+#mw-status:not(:has(button:not([hidden])))::before,
+#mw-loading:has(#mw-retry[hidden])::before,
+#photo-status:has(#retry[hidden])::before,
+[data-explore=observatory] [data-scene=loading] #viewport::before {
+    content:""; display:block; flex:none; width:62px; height:62px;
+    box-sizing:border-box; margin:0 auto 15px; border-radius:50%;
+    background:url("/favicon_io/android-chrome-192x192.png") center/39px 39px no-repeat,
+        radial-gradient(circle at 50% 3px, var(--explore-gold) 0 2.5px, transparent 3px);
+    border:1px solid #ffca4b4a; border-top-color:var(--explore-gold);
+    animation:explore-wait 3.7s linear infinite;
+}
+@keyframes explore-wait {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){html body :is(#loading-screen,#loading-overlay,#waiting,#status,#mw-loading,#mw-status,#photo-status,#viewport)::before{animation:none}}
+#loading-overlay:not([hidden]),[data-state=loading] #status,[data-scene=loading] #waiting {
+    font:500 15px/1.55 var(--explore-font); color:#e9edf5;
+}
+#loading-overlay:not([hidden]) {background:#070a12}
+#loading-overlay .eyebrow{display:none}
+#loading-overlay #loading-label {font:inherit;color:inherit}
+#loading-overlay:not([hidden]) > a {color:var(--explore-muted);font:500 13px/1.6 var(--explore-font)}
+[data-state=loading] #status {top:50%;transform:translateY(-50%)}
+#mw-loading:not([hidden]), #mw-status:not([hidden]){
+    flex-direction:column; border:1px solid var(--explore-line); gap:0; background:var(--explore-panel);
+    border-radius:14px; padding:20px; font:500 14px/1.5 var(--explore-font);
+}
+:is(#mw-loading,#mw-status) button:not([hidden]){margin-top:10px}
+[data-explore=observatory] [data-scene=loading] #viewport::before{
+    position:absolute; left:calc(50% - 31px);top:calc(50% - 31px)
+}
+
+/* Photo and map chrome. Respect each scene's positioning and collision rules. */
+html[data-explore] :is(button.glass,a.glass,.tools .pill,header .round,header #lang-toggle,.dockrow nav,.mw-tabs.glass,#scale-row .tabs) {
+    border-radius:var(--explore-radius); border-color:var(--explore-line); background-color:var(--explore-panel);
+    box-shadow:none;
+}
+html[data-explore] :is(.glass,.dockrow nav,header nav,.mw-tabs) button {
+    border-radius:8px;
+}
+html[data-explore] :is(.glass,.dockrow nav,header nav,.mw-tabs) button:is([aria-pressed=true],[aria-selected=true],[aria-current=true]) {
+    background:#ffca4b1a; color:#ffdc88;
+}
+html[data-explore] :is(#fly,#play,#flight,.primary-button,#deep-sky .deep-fly) {
+    border-radius:10px; color:#17150f; background:var(--explore-action);
+    border-color:#ffce66; font-family:var(--explore-font); font-weight:620; box-shadow:none;
+}
+html[data-explore] :is(#fly,#play,#flight,.primary-button,#deep-sky .deep-fly):hover {background:#ffda77}
+[data-explore] :is(.heading h1,.identity h1,#mw-title) {
+    font:650 clamp(29px,2.65vw,40px)/1.16 var(--explore-font);
+    letter-spacing:-.025em;
+}
+[data-explore] :is(.heading,.identity) :is(small,.kicker), [data-explore] #mw-kind {
+    color:#ffda82; font-family:var(--explore-font); letter-spacing:.04em; font-weight:550;
+}
+@media(max-width:820px),(max-height:540px){
+    [data-explore] :is(.heading h1,.identity h1,#mw-title){font-size:clamp(21px,5vw,27px)}
+}
+@media(max-height:410px){[data-explore] :is(.heading h1,.identity h1,#mw-title){font-size:20px}}

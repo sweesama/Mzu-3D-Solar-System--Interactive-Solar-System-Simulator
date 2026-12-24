@@ -199,6 +199,7 @@
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
         if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xd0cdc6, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.58, roughness: 0.98 });
         material.onBeforeCompile = shader => {
+            ExpeditionGround.drySoil(shader);
             shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
             shader.fragmentShader = 'varying vec3 vGroundPosition;\n' + terrainNoiseShader + shader.fragmentShader;
@@ -252,8 +253,23 @@
         };
         return material;
     }
+    const boulders = [[-7, 68, 1.1], [12, 48, 2.2], [21, 50, 1.1], [-43, 13, 3.4], [-47, 8, 1.3], [-42, 18, 0.7], [90, 23, 1.5], [7, 20, 0.9], [-17, 40, 1.9]];
     function buildTerrain(texture) {
         surface = LunarTerrain.createSurface(960, profile.segments);
+        // Dust fillets are part of the terrain, so their grain, lighting,
+        // slope and collision height match the ground under the walker.
+        const step = surface.size / surface.segments;
+        for (const [x,z,r] of boulders) {
+            const cx = (x + surface.size / 2) / step, cz = (z + surface.size / 2) / step;
+            const extent = Math.ceil(1.55 * r / step);
+            for (let row = Math.floor(cz)-extent; row <= Math.ceil(cz)+extent; row++) {
+                for (let col = Math.floor(cx)-extent; col <= Math.ceil(cx)+extent; col++) {
+                    const d = Math.hypot(cx-col,cz-row) * step / r;
+                    const fade = 1 - THREE.MathUtils.smoothstep(d, 0.38, 1.55);
+                    surface.heights[row * (surface.segments+1) + col] += r * 0.12 * fade;
+                }
+            }
+        }
         const geometry = new THREE.PlaneGeometry(surface.size, surface.size, surface.segments, surface.segments);
         geometry.rotateX(-Math.PI / 2);
         const positions = geometry.attributes.position;
@@ -348,7 +364,7 @@
                 geometry.scale(norm, norm, norm);
                 geometry.computeBoundingBox();
                 if (mesh.material && mesh.material.map) { mesh.material.map.anisotropy = 4; }
-                window.ExpeditionGround?.finishRock?.(mesh.material);
+                ExpeditionGround.finishRock(mesh.material, [.38, .39, .41]);
                 resolve({ geometry, material: mesh.material || null });
             }, undefined, () => resolve(null));
         });
@@ -369,21 +385,16 @@
             c.set([shade, shade * 0.97, shade * 0.92], i * 3);
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+        if (detail > 0) return ExpeditionGround.weatherRock(geometry);
         geometry.computeVertexNormals();
-        const normals = geometry.attributes.normal;
-        const normal = new THREE.Vector3(), radial = new THREE.Vector3();
-        for (let i = 0; i < p.count; i++) {
-            normal.fromBufferAttribute(normals, i);
-            radial.set(p.getX(i), p.getY(i) * 1.6, p.getZ(i)).normalize();
-            normal.lerp(radial, 0.28).normalize();
-            normals.setXYZ(i, normal.x, normal.y, normal.z);
-        }
         return geometry;
     }
     function buildRocks(texture, rockModels) {
         const rand = LunarTerrain.random(19690720);
         const rockTex = rockTexture();
-        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.16, roughness: 1, vertexColors: true, flatShading: false });
+        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.038, roughness: 1, vertexColors: true, flatShading: false });
+        window.ExpeditionGround?.finishRock?.(material);
+        const heightAt = (x,z) => LunarTerrain.sampleSurface(surface, x, z);
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
         const groups = window.ExpeditionGround?.rockGroups?.(profile.rocks, rockModels, quality)
@@ -400,7 +411,7 @@
                 if (model) {
                     const s = size * 1.9;
                     const lift = -model.geometry.boundingBox.min.y * s;
-                    transform.position.set(x, LunarTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
+                    transform.position.set(x, LunarTerrain.sampleSurface(surface, x, z) + lift * 0.66, z);
                     transform.scale.setScalar(s);
                     transform.rotation.set((rand() - 0.5) * 0.5, rand() * Math.PI * 2, (rand() - 0.5) * 0.5);
                     color.setScalar(0.78 + rand() * 0.22);
@@ -410,6 +421,7 @@
                     transform.rotation.set((rand() - 0.5) * 0.4, rand() * Math.PI * 2, (rand() - 0.5) * 0.4);
                     color.setScalar(0.67 + rand() * 0.33);
                 }
+                if (model) ExpeditionGround.settleRock(transform, model.geometry, heightAt);
                 transform.updateMatrix();
                 rocks.setMatrixAt(i, transform.matrix);
                 rocks.setColorAt(i, color);
@@ -420,10 +432,7 @@
             rocks.frustumCulled = false;
             scene.add(rocks);
         }
-        const filletGeometry = new THREE.SphereGeometry(1, 14, 8);
-        const filletMaterial = new THREE.MeshStandardMaterial({ map: texture, roughness: 1, color: 0xb3aea2 });
-        const heroes = [[-7, 68, 1.1], [12, 48, 2.2], [21, 50, 1.1], [-43, 13, 3.4], [-47, 8, 1.3], [-42, 18, 0.7], [90, 23, 1.5], [7, 20, 0.9], [-17, 40, 1.9]];
-        for (const [x, z, size] of heroes) {
+        for (const [x, z, size] of boulders) {
             const model = rockModels && rockModels.length ? rockModels[Math.floor(rand() * rockModels.length)] : null;
             let rock;
             if (model) {
@@ -432,21 +441,20 @@
                 rock.scale.setScalar(s);
                 rock.rotation.set((rand() - 0.5) * 0.45, rand() * 6, (rand() - 0.5) * 0.45);
                 const lift = -model.geometry.boundingBox.min.y * s;
-                rock.position.set(x, LunarTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
+                rock.position.set(x, LunarTerrain.sampleSurface(surface, x, z) + lift * 0.66, z);
             } else {
-                rock = new THREE.Mesh(rockGeometry(x + 100, 2), material);
+                rock = new THREE.Mesh(rockGeometry(x + 100, 5), material);
                 rock.scale.set(size * (1.1 + rand() * 0.5), size * (0.78 + rand() * 0.35), size);
                 rock.rotation.y = rand() * 6;
                 rock.position.set(x, LunarTerrain.sampleSurface(surface, x, z) + size * 0.2, z);
             }
+            ExpeditionGround.settleRock(rock, rock.geometry, heightAt);
             rock.castShadow = rock.receiveShadow = true;
             scene.add(rock);
-            const fillet = new THREE.Mesh(filletGeometry, filletMaterial);
-            fillet.scale.set(size * 1.75, size * 0.3, size * 1.55);
-            fillet.position.set(x, LunarTerrain.sampleSurface(surface, x, z) - size * 0.06, z);
-            fillet.receiveShadow = true;
-            scene.add(fillet);
-            if (x === -43 && z === 13) featuredRock = rock;
+            if (x === -43 && z === 13) {
+                featuredRock = rock;
+                ExpeditionGround.contactShadow(scene, x, z, size * 1.9, heightAt);
+            }
             obstacles.push({ x, z, radius: size * 1.45 });
         }
         // Gravel is deliberately procedural at every quality level: at this
@@ -758,12 +766,12 @@
         $('motion-button').textContent = t(motionEnabled ? 'motionOn' : 'motionOff');
         $('motion-button').setAttribute('aria-pressed', String(motionEnabled));
     }
-    function enter() {
+    function enter(resuming = false) {
         if (!ready) return;
         exploring = true;
-        if (discoveryUI?.start) discoveryUI.start();
+        if (discoveryUI?.start) discoveryUI.start(resuming === true);
         $('visor').hidden = false;
-        if (audio) audio.start();
+        if (audio && resuming !== true) audio.start();
         $('arrival-card').hidden = true;
         $('field-card').hidden = false;
         $('reticle').hidden = false;
@@ -1007,6 +1015,17 @@
             $('loading-overlay').hidden = true;
             document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = false; });
             bindInput();
+            window.ExpeditionResume?.mount({
+                terrain:LunarTerrain, stations, discoveries:discoveryUI,
+                current:()=>({walker, yaw, pitch, stationIndex, exploring}),
+                restore(view) {
+                    position.x = view.x; position.z = view.z;
+                    walker = LunarTerrain.createWalker(surface, position);
+                    yaw = view.yaw; pitch = view.pitch; stationIndex = view.stationIndex;
+                    updateNotes();
+                    enter(true);
+                }
+            });
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }

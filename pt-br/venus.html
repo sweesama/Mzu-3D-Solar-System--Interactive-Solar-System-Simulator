@@ -117,12 +117,13 @@
     <link rel="manifest" href="/site.webmanifest">
     <link rel="stylesheet" href="/style.css?v=2026122407">
     <link rel="stylesheet" href="/explorer-tools.css?v=2026122416">
-    <link rel="stylesheet" href="/deep-sky.css?v=2026122305">
+    <link rel="stylesheet" href="/deep-sky.css?v=2026122501">
 
     <script src="/analytics.js?v=2026122416"></script>
     <link rel="stylesheet" href="/site-language.css?v=2026122325">
     <link rel="stylesheet" href="/explorer-library.css?v=2026122102">
-    <link rel="stylesheet" href="/explorer-guide.css?v=2026122321">
+    <link rel="stylesheet" href="/explorer-guide.css?v=2026122501">
+    <link rel="stylesheet" href="/explore-ui.css?v=2026122501">
     <script>window.INITIAL_PLANET = "Venus";</script>
 </head>
 <body data-page-kind="planet" data-page-planet="Venus">
@@ -193,7 +194,7 @@
 
         <a class="expedition-entry" href="venus-expedition.html"><span class="eyebrow" data-zh="第一人称探索" data-en="Venus expedition">Expedição a Vênus</span><strong><span data-zh="漫步金星" data-en="Walk on Venus">Caminhar em Vênus</span> <span aria-hidden="true">↗</span></strong><span data-zh="在厚重的橙色天空下，走上约 465°C 的火山平原。" data-en="Stand on a volcanic plain at 465 °C beneath a heavy orange sky.">Pise numa planície vulcânica a 465 °C sob um céu alaranjado e denso.</span></a>
         <!-- EXPEDITIONS:START -->
-        <section class="expeditions" aria-labelledby="expeditions-title">
+        <section class="expeditions" aria-labelledby="expeditions-title" data-guide-block="expeditions">
             <h2 id="expeditions-title" class="nav-label" data-zh="更多第一人称探索" data-en="More first-person expeditions">Outras expedições em primeira pessoa</h2>
             <p class="expeditions-intro" data-zh="漫步岩石地表，潜入云层，或飞越光环与风暴。" data-en="Walk on rocky worlds, dive into clouds or fly through rings and storms.">Caminhe em mundos rochosos, mergulhe nas nuvens ou voe entre anéis e tempestades.</p>
             <div class="expedition-tiles">
@@ -208,6 +209,7 @@
         </section>
         <!-- EXPEDITIONS:END -->
 
+        <h2 class="nav-label guide-routes" translate="no" data-guide-label="routes">Skywatching &amp; activities</h2>
         <nav class="mission-links beyond-links" aria-label="Mais formas de explorar" data-zh-label="更多探索方式" data-en-label="More ways to explore">
             <a href="today.html" data-zh="今日星空" data-en="Today’s sky">Céu de hoje</a>
             <a href="passport.html#daily" data-zh="每日任务" data-en="Daily mission">Missão diária</a>
@@ -216,7 +218,7 @@
         </nav>
 
         <nav class="planet-navigation" aria-label="Explore um planeta" data-zh-label="选择行星" data-en-label="Explore a planet">
-            <span class="nav-label" data-zh="选择行星" data-en="Explore a planet">Explore um planeta</span>
+            <h2 class="nav-label" data-guide-label="planets" translate="no">Planets</h2>
             <div class="planet-links">
                 <a href="/pt-br/mercury.html" data-focus="Mercury">Mercúrio</a>
                 <a href="/pt-br/venus.html" data-focus="Venus" aria-current="page">Vênus</a>
@@ -227,7 +229,7 @@
                 <a href="/pt-br/uranus.html" data-focus="Uranus">Urano</a>
                 <a href="/pt-br/neptune.html" data-focus="Neptune">Netuno</a>
             </div>
-            <span id="nav-label-sky" class="nav-label sandbox-nav-label" data-zh="仰望周围深空" data-en="Look into deep space">Explore o espaço profundo</span>
+            <h2 class="nav-label sandbox-nav-label" data-guide-label="skyTargets" translate="no">Stars, constellations &amp; deep sky</h2>
             <div class="planet-links sky-links" role="group" aria-label="Estrelas e constelações em destaque" data-zh-label="精选恒星与星座" data-en-label="Featured stars and constellations">
                 <button type="button" class="sky-chip" data-sky-focus="ProximaCentauri" data-zh="比邻星" data-en="Proxima Centauri">Próxima Centauri</button>
                 <button type="button" class="sky-chip" data-sky-focus="Sirius" data-zh="天狼星" data-en="Sirius">Sírius</button>
@@ -241,7 +243,7 @@
                 <button type="button" class="sky-chip" data-sky-focus="PillarsOfCreation" data-zh="创生之柱（M16）" data-en="Pillars of Creation (M16)">Pilares da Criação (M16)</button>
                 <button type="button" class="sky-chip" data-sky-focus="RingNebula" data-zh="环状星云（M57）" data-en="Ring Nebula (M57)">Nebulosa do Anel (M57)</button>
             </div>
-            <span class="nav-label sandbox-nav-label" data-zh="更多在线体验" data-en="Also in the browser">Também no navegador</span>
+            <h2 class="nav-label sandbox-nav-label" data-guide-label="tools" translate="no">Tools &amp; reference</h2>
             <div class="planet-links">
                 <a href="gravity-sandbox.html" data-zh="引力沙盒" data-en="Gravity sandbox">Simulador de gravidade</a>
                 <a href="distance/" data-zh="当前距离" data-en="Distances now">Distâncias agora</a>
@@ -499,7 +501,7 @@
     <script data-locale-pack="explorer" src="/site-language.js?v=2026122416"></script>
     <script src="/locales/search-names.js?v=2026122325"></script>
     <script src="/explorer-library.js?v=2026122421"></script>
-    <script src="/explorer-guide.js?v=2026122311"></script>
+    <script src="/explorer-guide.js?v=2026122501"></script>
     <script src="/explorer-start.js?v=2026122419"></script>
     <script src="/vendor/three.min.js"></script>
     <script src="/vendor/OrbitControls.js"></script>
@@ -510,11 +512,11 @@
     <script src="/sky-galaxy.js?v=2026122404"></script>
     <script src="/sky-ephemeris.js?v=20261220"></script>
     <script src="/main.js?v=2026122416"></script>
-    <script src="/experience.js?v=2026122419"></script>
+    <script src="/experience.js?v=2026122501"></script>
     <script src="/passport-state.js?v=20261220"></script>
     <script src="/explorer-tools.js?v=2026122401"></script>
     <script defer src="/deep-trail.js?v=2026122421"></script>
-    <script src="/deep-sky.js?v=2026122421"></script>
+    <script src="/deep-sky.js?v=2026122501"></script>
     <script src="/voyage-guides.js?v=2026122416"></script>
     <script src="/solar-journey.js?v=2026122419"></script>
 </body>

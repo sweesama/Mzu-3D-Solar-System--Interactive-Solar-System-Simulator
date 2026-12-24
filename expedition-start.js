@@ -79,6 +79,67 @@
             if (['jupiter','saturn','uranus','neptune'].includes(world)) hold(document.getElementById('jump-button'), 'burn');
         }
     };
+
+    // Save on departure, never in the animation loop. The browser's history
+    // entry is per-tab. A deliberate resume from the passport may also use
+    // the last local view when the original document has been discarded.
+    const checkpointKey = 'mzu-expedition-view-v2-' + world;
+    let snapshot;
+    function saveView() {
+        const view = snapshot?.();
+        if (!view) return;
+        try { history.replaceState({ ...history.state, walkView: view }, ''); } catch {}
+        try { localStorage.setItem(checkpointKey, JSON.stringify(view)); } catch {}
+    }
+    function restoreView() {
+        if (history.state?.walkView) return history.state.walkView;
+        const ref = document.referrer && new URL(document.referrer);
+        const returning = ref && ref.origin === location.origin && ref.pathname === '/passport.html';
+        if (!returning && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return null;
+        try { return JSON.parse(localStorage.getItem(checkpointKey)); } catch { return null; }
+    }
+    window.ExpeditionResume = {
+        mount({ terrain, stations, discoveries, current, restore }) {
+            snapshot = () => {
+                const {walker,yaw,pitch,stationIndex,exploring} = current();
+                if (!exploring || !walker) return null;
+                return {world, x:walker.x, y:walker.y, z:walker.z, yaw:yaw % (2*Math.PI),
+                    pitch, stationIndex, discovery:discoveries.selected};
+            };
+            const v = restoreView();
+            if (!v || v.world !== world || ![v.x,v.y,v.z,v.yaw,v.pitch].every(Number.isFinite) ||
+                Math.hypot(v.x,v.z) > (terrain.DRIFT_RADIUS ?? terrain.WALK_RADIUS) + 0.001 ||
+                Math.abs(v.yaw)>2*Math.PI || Math.abs(v.pitch)>Math.PI/2 ||
+                !Number.isInteger(v.stationIndex) || !stations[v.stationIndex]) return;
+            if (Number.isFinite(terrain.MAX_ALTITUDE)) {
+                v.y=Math.max(terrain.MIN_ALTITUDE, Math.min(terrain.MAX_ALTITUDE,v.y));
+            }
+            restore(v);
+            document.querySelectorAll('[data-station]').forEach(button => {
+                const active = Number(button.dataset.station) === v.stationIndex;
+                button.classList.toggle('selected',active);
+                button.setAttribute('aria-pressed',String(active));
+            });
+            discoveries.select(Number.isInteger(v.discovery) && v.discovery >= 0 &&
+                v.discovery < discoveries.count ? v.discovery : v.stationIndex);
+        }
+    };
+    window.addEventListener('pagehide',saveView);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView()});
+    document.addEventListener('click',event=>{
+        const link=event.target.closest?.('a[href]');
+        if (!link || new URL(link.href).pathname !== '/passport.html') return;
+        saveView();
+        // A restored browser tab can still contain the completed note.
+        // Close it on return, without advancing to a different waypoint.
+        if (link.matches('.daily-award') && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            window.addEventListener('pageshow', ({persisted}) => {
+                if (!persisted) return;
+                link.remove();
+                document.getElementById('discovery-dialog')?.close();
+            }, {once:true});
+        }
+    },true);
     window.addEventListener('site-language-change', event => updateOverlay(event.detail));
     if (['pt','es','vi','fr'].includes(initialLanguage)) {
         for (const el of overlay.querySelectorAll('[data-i18n]')) el.textContent = SiteLanguage.t(el.textContent);

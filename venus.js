@@ -232,6 +232,7 @@
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
         if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0x9a7963, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.48, roughness: 0.99 });
         material.onBeforeCompile = shader => {
+            ExpeditionGround.drySoil(shader);
             shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
             shader.fragmentShader = 'varying vec3 vGroundPosition;\n' + terrainNoiseShader + shader.fragmentShader;
@@ -385,21 +386,28 @@
         return texture;
     }
     function rockGeometry(seed, detail) {
-        const sides = 6 + ((seed + detail) % 3);
-        const geometry = new THREE.CylinderGeometry(1, 1.06, 0.22, sides, 1, false);
+        // The old six-to-eight-sided cylinder made every fallback boulder read
+        // as a machine-cut slab.  A low-subdivision icosahedron keeps Venusian
+        // lava plates angular while giving the edge a natural, fractured roll.
+        const geometry = new THREE.IcosahedronGeometry(1, detail);
         const p = geometry.attributes.position;
         const c = new Float32Array(p.count * 3);
         for (let i = 0; i < p.count; i++) {
             const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-            const angle = Math.atan2(z, x);
-            const rim = 1 + VenusTerrain.noise(Math.cos(angle) * 2.4 + seed, Math.sin(angle) * 2.4) * 0.26;
-            const warp = 1 + VenusTerrain.noise(x * 2.1 + seed, z * 2.1 - y * 3) * 0.1;
-            const crown = VenusTerrain.noise(x * 3 + seed, z * 3) * 0.05;
-            p.setXYZ(i, x * rim * warp, y + crown, z * rim * warp);
-            const shade = 0.3 + VenusTerrain.noise(x * 8 + seed, z * 8 + y * 4) * 0.16 + (y > 0.05 ? 0.06 : 0);
+            const broad = VenusTerrain.noise(x * 2.2 + seed, z * 2.2 - seed * .37);
+            const fractured = VenusTerrain.noise(x * 6.4 - seed, y * 6.1 + z * 3.7);
+            const ridge = Math.abs(VenusTerrain.noise(x * 4.1 + y * 1.4 + seed, z * 4.1) - 0.5) * 2;
+            const radial = 0.78 + broad * 0.26 + fractured * 0.08 - ridge * 0.07;
+            // Keep the plate-like silhouette, but vary the crown and thickness
+            // so the top does not look like a perfectly sliced cylinder.
+            const thickness = 0.5 + broad * 0.2 + fractured * 0.1;
+            const crown = (fractured - 0.5) * 0.2 + (broad - 0.5) * 0.12 + ridge * 0.06;
+            p.setXYZ(i, x * radial, y * thickness + crown, z * radial * (1 + (fractured - .5) * .12));
+            const shade = 0.3 + VenusTerrain.noise(x * 8 + seed, z * 8 + y * 4) * 0.16 + (y > 0.05 ? 0.04 : 0);
             c.set([shade, shade * 0.8, shade * 0.58], i * 3);
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+        if (detail > 0) return ExpeditionGround.weatherRock(geometry);
         geometry.computeVertexNormals();
         return geometry;
     }
@@ -446,7 +454,7 @@
                 const norm = 1 / Math.max(size.x, size.y, size.z);
                 geometry.scale(norm, norm, norm);
                 geometry.computeBoundingBox();
-                window.ExpeditionGround?.finishRock?.(mesh.material);
+                ExpeditionGround.finishRock(mesh.material, [.32, .255, .22]);
                 resolve({ geometry, material: mesh.material || null });
             }, undefined, () => resolve(null));
         });
@@ -454,7 +462,9 @@
     function buildRocks(texture, rockModels) {
         const rand = VenusTerrain.random(19690720);
         const rockTex = rockTexture();
-        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.14, roughness: 1, vertexColors: true, flatShading: true });
+        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.038, roughness: 1, metalness: 0, vertexColors: true, flatShading: false });
+        ExpeditionGround.finishRock(material);
+        const heightAt = (x,z) => VenusTerrain.sampleSurface(surface, x, z);
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
         const groups = window.ExpeditionGround?.rockGroups?.(profile.rocks, rockModels, quality)
@@ -475,7 +485,7 @@
                     // Model rocks: sink the base into the ground so they sit in the dust, not on top of it.
                     const s = size * 1.9;
                     const lift = -model.geometry.boundingBox.min.y * s;
-                    transform.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
+                    transform.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + lift * 0.53, z);
                     transform.scale.set(s * 1.3, s * 0.85, s);
                     transform.rotation.set((rand() - 0.5) * 0.5, rand() * Math.PI * 2, (rand() - 0.5) * 0.5);
                     const k = 0.8 + rand() * 0.2; color.setRGB(k, k * 0.9, k * 0.8); // scanned basalt-like rock, lightly warmed
@@ -485,6 +495,7 @@
                     transform.rotation.set((rand() - 0.5) * (upheaved ? 1.3 : 0.5), rand() * Math.PI * 2, (rand() - 0.5) * (upheaved ? 1.3 : 0.5));
                     color.setScalar(0.5 + rand() * 0.4);
                 }
+                if (model) ExpeditionGround.settleRock(transform, model.geometry, heightAt);
                 transform.updateMatrix();
                 rocks.setMatrixAt(i, transform.matrix);
                 rocks.setColorAt(i, color);
@@ -499,32 +510,58 @@
         }
         const heroes = [[-45, 55, 3.2], [-49, 50, 1.5], [-40, 60, 0.8], [-62, -22, 1.7], [-56, -30, 0.9], [-66, -27, 0.6], [72, -76, 1.3], [24, -48, 0.9], [-18, -14, 1.1]];
         for (const [x, z, size] of heroes) {
-            const rock = new THREE.Mesh(rockGeometry(x + 100, 2), material);
-            rock.scale.set(size * 2.0, size * 0.45, size * 1.35);
-            rock.rotation.set((rand() - 0.5) * 0.4, rand() * 6, (rand() - 0.5) * 0.4);
-            rock.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + size * 0.07, z);
+            // Use the same scanned boulder family as the population for the
+            // close-up landmarks. The old procedural slab was too perfectly
+            // planar at the route's camera distance.
+            const source = rockModels?.length ? rockModels[Math.floor(rand() * rockModels.length)] : null;
+            const rock = new THREE.Mesh(source?.geometry || rockGeometry(x + 100, 5), source?.material || material);
+            const s = size * 1.9;
+            if (source) {
+                const lift = -source.geometry.boundingBox.min.y * s;
+                rock.scale.set(s * 1.35, s * 0.95, s * 1.15);
+                rock.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + lift * 0.53, z);
+            } else {
+                rock.scale.set(size * 2.0, size * 0.6, size * 1.35);
+                rock.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + size * 0.07, z);
+            }
+            rock.rotation.set((rand() - 0.5) * 0.58, rand() * 6, (rand() - 0.5) * 0.58);
+            ExpeditionGround.settleRock(rock, rock.geometry, heightAt);
             rock.castShadow = rock.receiveShadow = true;
             rock.updateMatrixWorld();
             scene.add(rock);
-            if (x === -45 && z === 55) featuredRock = rock;
-            if (!registerWalkable(rock, size * 2.0, size * 0.45, size * 1.35)) obstacles.push({ x, z, radius: size * 1.6 });
+            if (x === -45 && z === 55) {
+                featuredRock = rock;
+                ExpeditionGround.contactShadow(scene, x, z, size * 1.9, heightAt);
+            }
+            if (!source && !registerWalkable(rock, size * 2.0, size * 0.6, size * 1.35)) obstacles.push({ x, z, radius: size * 1.6 });
+            else if (source) obstacles.push({ x, z, radius: size * 1.5 });
         }
         const giants = [[-95, 30, 4.6], [105, -35, 5.4], [28, 95, 4.1]];
         for (const [x, z, size] of giants) {
-            const plate = new THREE.Mesh(rockGeometry(x * 3 + 7, 2), material);
-            plate.scale.set(size * 2.2, size * 0.35, size * 1.5);
-            plate.rotation.set((rand() - 0.5) * 0.3, rand() * 6, (rand() - 0.5) * 0.3);
-            plate.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + size * 0.03, z);
+            const source = rockModels?.length ? rockModels[Math.floor(rand() * rockModels.length)] : null;
+            const plate = new THREE.Mesh(source?.geometry || rockGeometry(x * 3 + 7, 5), source?.material || material);
+            const s = size * 1.9;
+            if (source) {
+                const lift = -source.geometry.boundingBox.min.y * s;
+                plate.scale.set(s * 1.5, s * 0.78, s * 1.15);
+                plate.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + lift * 0.53, z);
+            } else {
+                plate.scale.set(size * 2.2, size * 0.52, size * 1.5);
+                plate.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + size * 0.03, z);
+            }
+            plate.rotation.set((rand() - 0.5) * 0.52, rand() * 6, (rand() - 0.5) * 0.52);
+            ExpeditionGround.settleRock(plate, plate.geometry, heightAt);
             plate.castShadow = plate.receiveShadow = true;
             plate.updateMatrixWorld();
             scene.add(plate);
-            if (!registerWalkable(plate, size * 2.2, size * 0.35, size * 1.5)) obstacles.push({ x, z, radius: size * 1.4 });
+            if (!source && !registerWalkable(plate, size * 2.2, size * 0.52, size * 1.5)) obstacles.push({ x, z, radius: size * 1.4 });
+            else if (source) obstacles.push({ x, z, radius: size * 1.4 });
         }
         for (const [lx, lz, lean] of [[-58.5, -28.5, 1], [-63.5, -20.5, -1], [73, -91, 1]]) {
             for (const side of [-1, 1]) {
                 const plate = new THREE.Mesh(rockGeometry(Math.round(lx * 7 + side * 31), 1), material);
-                plate.scale.set(1.7, 0.5, 2.3);
-                plate.rotation.set(0, lean * 0.5 + side * 0.12, side * lean * 1.02);
+                plate.scale.set(1.7, 0.62, 2.3);
+                plate.rotation.set((rand() - 0.5) * 0.18, lean * 0.5 + side * 0.12, side * lean * 1.02);
                 plate.position.set(lx + side * lean * 0.75, VenusTerrain.sampleSurface(surface, lx, lz) + 0.52, lz + side * 0.25);
                 plate.castShadow = plate.receiveShadow = true;
                 scene.add(plate);
@@ -917,12 +954,12 @@
         $('motion-button').textContent = t(motionEnabled ? 'motionOn' : 'motionOff');
         $('motion-button').setAttribute('aria-pressed', String(motionEnabled));
     }
-    function enter() {
+    function enter(resuming = false) {
         if (!ready) return;
         exploring = true;
-        if (discoveryUI?.start) discoveryUI.start();
+        if (discoveryUI?.start) discoveryUI.start(resuming === true);
         $('visor').hidden = false;
-        if (audio) audio.start();
+        if (audio && resuming !== true) audio.start();
         $('arrival-card').hidden = true;
         $('field-card').hidden = false;
         $('reticle').hidden = false;
@@ -1201,6 +1238,17 @@
             $('loading-overlay').hidden = true;
             document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = false; });
             bindInput();
+            window.ExpeditionResume?.mount({
+                terrain:VenusTerrain, stations, discoveries:discoveryUI,
+                current:()=>({walker, yaw, pitch, stationIndex, exploring}),
+                restore(view) {
+                    position.x = view.x; position.z = view.z;
+                    walker = VenusTerrain.createWalker(surface, position);
+                    yaw = view.yaw; pitch = view.pitch; stationIndex = view.stationIndex;
+                    updateNotes();
+                    enter(true);
+                }
+            });
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }

@@ -260,6 +260,7 @@
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
         if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xb97856, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.62, roughness: 0.97 });
         material.onBeforeCompile = shader => {
+            ExpeditionGround.drySoil(shader);
             shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
             shader.fragmentShader = 'varying vec3 vGroundPosition;\n' + terrainNoiseShader + shader.fragmentShader;
@@ -480,7 +481,7 @@
                 geometry.scale(norm, norm, norm);
                 geometry.computeBoundingBox();
                 if (mesh.material && mesh.material.map) { mesh.material.map.anisotropy = 4; }
-                window.ExpeditionGround?.finishRock?.(mesh.material);
+                ExpeditionGround.finishRock(mesh.material, [.46, .22, .145]);
                 resolve({ geometry, material: mesh.material || null });
             }, undefined, () => resolve(null));
         });
@@ -501,21 +502,16 @@
             c.set([shade + dustTop, (shade + dustTop) * 0.8, (shade + dustTop) * 0.64], i * 3);
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+        if (detail > 0) return ExpeditionGround.weatherRock(geometry);
         geometry.computeVertexNormals();
-        const normals = geometry.attributes.normal;
-        const normal = new THREE.Vector3(), radial = new THREE.Vector3();
-        for (let i = 0; i < p.count; i++) {
-            normal.fromBufferAttribute(normals, i);
-            radial.set(p.getX(i), p.getY(i) * 1.6, p.getZ(i)).normalize();
-            normal.lerp(radial, 0.28).normalize();
-            normals.setXYZ(i, normal.x, normal.y, normal.z);
-        }
         return geometry;
     }
     function buildRocks(texture, rockModels) {
         const rand = MarsTerrain.random(19690720);
         const rockTex = rockTexture();
-        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.15, roughness: 1, vertexColors: true, flatShading: false });
+        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.038, roughness: 1, vertexColors: true, flatShading: false });
+        window.ExpeditionGround?.finishRock?.(material);
+        const heightAt = (x,z) => MarsTerrain.sampleSurface(surface, x, z);
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
         const groups = window.ExpeditionGround?.rockGroups?.(profile.rocks, rockModels, quality)
@@ -533,7 +529,7 @@
                 if (model) {
                     const s = size * 1.9 * (ventifact ? 1.3 : 1);
                     const lift = -model.geometry.boundingBox.min.y * s;
-                    transform.position.set(x, MarsTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
+                    transform.position.set(x, MarsTerrain.sampleSurface(surface, x, z) + lift * 0.66, z);
                     transform.scale.set(s * (ventifact ? 1.3 : 1), s * 0.9, s);
                     transform.rotation.set((rand() - 0.5) * 0.5, ventifact ? -0.9 + (rand() - 0.5) * 0.4 : rand() * Math.PI * 2, (rand() - 0.5) * 0.5);
                     const k = 0.78 + rand() * 0.22;
@@ -545,6 +541,7 @@
                     const k = 0.5 + rand() * 0.4;
                     color.setRGB(k, k * 0.66, k * 0.5);
                 }
+                if (model) ExpeditionGround.settleRock(transform, model.geometry, heightAt);
                 transform.updateMatrix();
                 rocks.setMatrixAt(i, transform.matrix);
                 rocks.setColorAt(i, color);
@@ -565,16 +562,20 @@
                 rock.scale.setScalar(s);
                 rock.rotation.set((rand() - 0.5) * 0.45, rand() * 6, (rand() - 0.5) * 0.45);
                 const lift = -model.geometry.boundingBox.min.y * s;
-                rock.position.set(x, MarsTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
+                rock.position.set(x, MarsTerrain.sampleSurface(surface, x, z) + lift * 0.66, z);
             } else {
-                rock = new THREE.Mesh(rockGeometry(x + 100, 2), material);
+                rock = new THREE.Mesh(rockGeometry(x + 100, 5), material);
                 rock.scale.set(size * (1.15 + rand() * 0.4), size * (0.78 + rand() * 0.32), size);
                 rock.rotation.y = rand() * 6;
                 rock.position.set(x, MarsTerrain.sampleSurface(surface, x, z) + size * 0.18, z);
             }
+            ExpeditionGround.settleRock(rock, rock.geometry, heightAt);
             rock.castShadow = rock.receiveShadow = true;
             scene.add(rock);
-            if (x === -43 && z === 14) featuredRock = rock;
+            if (x === -43 && z === 14) {
+                featuredRock = rock;
+                ExpeditionGround.contactShadow(scene, x, z, size * 1.9, heightAt);
+            }
             obstacles.push({ x, z, radius: size * 1.45 });
         }
         // Gravel stays procedural on every tier; its scale makes scanned detail
@@ -974,12 +975,12 @@
         $('motion-button').textContent = t(motionEnabled ? 'motionOn' : 'motionOff');
         $('motion-button').setAttribute('aria-pressed', String(motionEnabled));
     }
-    function enter() {
+    function enter(resuming = false) {
         if (!ready) return;
         exploring = true;
-        if (discoveryUI?.start) discoveryUI.start();
+        if (discoveryUI?.start) discoveryUI.start(resuming === true);
         $('visor').hidden = false;
-        if (audio) audio.start();
+        if (audio && resuming !== true) audio.start();
         $('arrival-card').hidden = true;
         $('field-card').hidden = false;
         $('reticle').hidden = false;
@@ -1286,6 +1287,17 @@
             $('loading-overlay').hidden = true;
             document.querySelectorAll('.station-button, #begin-button, #photo-button, #night-button').forEach(button => { button.disabled = false; });
             bindInput();
+            window.ExpeditionResume?.mount({
+                terrain:MarsTerrain, stations, discoveries:discoveryUI,
+                current:()=>({walker, yaw, pitch, stationIndex, exploring}),
+                restore(view) {
+                    position.x = view.x; position.z = view.z;
+                    walker = MarsTerrain.createWalker(surface, position);
+                    yaw = view.yaw; pitch = view.pitch; stationIndex = view.stationIndex;
+                    updateNotes();
+                    enter(true);
+                }
+            });
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }

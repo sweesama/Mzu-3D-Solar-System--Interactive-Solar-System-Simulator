@@ -501,6 +501,7 @@ SiteLanguage.pack("fr", {
     "Render quality": "Qualité du rendu",
     "Render resolution reduced to keep exploring smoothly.": "La résolution du rendu a été réduite pour garder une exploration fluide.",
     "Reset": "Réinitialiser",
+    "Resume": "Reprendre",
     "Retry": "Réessayer",
     "Return": "Retour",
     "Return to orbit": "Retour à l’orbite",

@@ -792,12 +792,12 @@
         $('motion-button').textContent = t(motionEnabled ? 'motionOn' : 'motionOff');
         $('motion-button').setAttribute('aria-pressed', String(motionEnabled));
     }
-    function enter() {
+    function enter(resuming = false) {
         if (!ready) return;
         exploring = true;
-        if (discoveryUI?.start) discoveryUI.start();
+        if (discoveryUI?.start) discoveryUI.start(resuming === true);
         $('visor').hidden = false;
-        if (audio) audio.start();
+        if (audio && resuming !== true) audio.start();
         $('arrival-card').hidden = true;
         $('field-card').hidden = false;
         $('reticle').hidden = false;
@@ -1130,6 +1130,18 @@
             $('loading-overlay').hidden = true;
             document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = false; });
             bindInput();
+            window.ExpeditionResume?.mount({
+                terrain:JupiterAtmo, stations, discoveries:discoveryUI,
+                current:()=>({walker, yaw, pitch, stationIndex, exploring}),
+                restore(view) {
+                    position.x = view.x; position.z = view.z;
+                    walker = JupiterAtmo.createWalker(surface, position);
+                    walker.y = view.y;
+                    yaw = view.yaw; pitch = view.pitch; stationIndex = view.stationIndex;
+                    updateNotes();
+                    enter(true);
+                }
+            });
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }

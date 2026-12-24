@@ -180,6 +180,8 @@ if (browserMode) {
         ['existing classroom activities and print layout', 'scripts/check-classroom.cjs'],
         ['classroom activity board', 'scripts/check-classroom-flow.cjs'],
         ['voyage narration and music recovery', 'scripts/check-journey-narration.cjs'],
+        ['guide layout and keyboard navigation', 'scripts/check-guide-layout.cjs'],
+        ['Mercury mission and passport return', 'scripts/check-walk-return.cjs'],
         ['deep space return views and personal log', 'scripts/check-deep-trail.cjs']
     ];
     // Each scenario uses its own local server and browser. Report all failures

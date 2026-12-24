@@ -58,13 +58,6 @@ h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3 { font-family: inherit; font-weight: 680; letter-spacing: -.025em; text-wrap: balance; }
 h1 { max-width: 650px; margin: 10px 0 14px; font-size: clamp(36px, 4.6vw, 58px); line-height: 1.15; letter-spacing: -.035em; }
 .hero-intro { max-width: 510px; margin-bottom: 0; color: var(--soft); font-size: 15px; line-height: 1.8; }
-.passport-orbit { position: absolute; width: min(40vw, 390px); aspect-ratio: 1; right: 0; top: -24%; border-radius: 50%; opacity: .8; transform: rotate(-20deg); }
-.orbit-ring { position: absolute; inset: 11%; border: 1px solid #dfb88955; border-radius: 50%; transform: rotate(-12deg) skewX(-16deg); }
-.orbit-ring-b { inset: 25%; border-color: #d6dcec44; transform: rotate(35deg) skewX(22deg); }
-.orbit-sun { position: absolute; top: 47%; left: 48%; width: 18%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff4a975, #ff90292e 59%, #dc681e3d),url("/textures/sandbox/sun.webp") center / cover; box-shadow: 0 0 55px #eaa75399; }
-.orbit-dot { position: absolute; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #d4d7d2; box-shadow: 0 0 16px #d8d8d288; }
-.orbit-dot-a { top: 31%; right: 20%; }
-.orbit-dot-b { bottom: 13%; left: 20%; width: 4%; background: #78bdc9; }
 .summary-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
 .summary-cell { min-height: 88px; padding: 17px 18px 13px 0; border-right: 1px solid var(--line); }
 .summary-cell:not(:first-child) { padding-left: 18px; }
@@ -73,7 +66,6 @@ h1 { max-width: 650px; margin: 10px 0 14px; font-size: clamp(36px, 4.6vw, 58px);
 .summary-cell strong { display: block; margin: 2px 0 2px; font: 620 22px system-ui, sans-serif; }
 .summary-cell small { display: block; min-height: 15px; color: #adb9cd; font-size: 12px; }
 .resume-panel { display: flex; align-items: center; gap: 24px; margin: 26px 0 86px; padding: 24px 28px; border: 1px solid #dfb88944; border-radius: 14px; background: linear-gradient(105deg, #1b1b1e, #0e1421); }
-.resume-mark { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; color: #171512; background: var(--accent); border-radius: 50%; font-size: 21px; }
 .resume-copy { flex: 1; }
 .resume-copy h2 { margin: 3px 0 3px; font-size: 25px; }
 .resume-copy p:last-child { margin-bottom: 0; color: var(--soft); font-size: 13px; }
@@ -92,7 +84,6 @@ h1 { max-width: 650px; margin: 10px 0 14px; font-size: clamp(36px, 4.6vw, 58px);
 .expedition-card::after { position: absolute; right: -25px; bottom: -38px; width: 125px; height: 125px; border: 1px solid var(--planet-color, #ffffff28); border-radius: 50%; opacity: .34; content: ""; }
 .expedition-card:hover { border-color: #dfb88988; background: #171c19ee; transform: translateY(-2px); }
 .card-top { display: flex; align-items: start; gap: 13px; }
-.planet-badge { display: grid; flex: 0 0 43px; width: 43px; height: 43px; place-items: center; color: var(--planet-color, var(--accent)); background: #ffffff08; border: 1px solid currentColor; border-radius: 50%; font: 22px Georgia, serif; box-shadow: 0 0 24px color-mix(in srgb, var(--planet-color, var(--accent)) 22%, transparent); }
 .expedition-index { margin: 0 0 4px; color: #8c9088; font: 9px ui-monospace, Consolas, monospace; letter-spacing: .14em; }
 .expedition-card h3 { margin: 0; font-size: 23px; line-height: 1.1; }
 .expedition-tagline { min-height: 41px; margin: 17px 0 13px; color: #b6b8b1; font-size: 12px; line-height: 1.65; }
@@ -107,7 +98,6 @@ h1 { max-width: 650px; margin: 10px 0 14px; font-size: clamp(36px, 4.6vw, 58px);
 .card-postcard { padding: 5px 0; color: var(--muted); background: none; border: 0; font-size: 10px; }
 .card-postcard:not(:disabled):hover { color: var(--ink); }
 .card-postcard:disabled { color: #767972; cursor: default; }
-.completed-badge { position: absolute; top: 15px; right: 15px; padding: 3px 6px; color: var(--accent); border: 1px solid #dfb88955; border-radius: 99px; font: 8px ui-monospace, Consolas, monospace; letter-spacing: .11em; }
 .postcard-section { margin-top: 106px; padding: 34px; border: 1px solid var(--line); border-radius: 7px; background: linear-gradient(130deg, #111615e8, #111315d2); }
 .postcard-heading { margin-bottom: 30px; }
 .postcard-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(240px, .75fr); align-items: center; gap: 35px; }
@@ -138,7 +128,6 @@ html[lang="zh-CN"] .summary-cell > span, html[lang="zh-CN"] .postcard-controls l
 @media (max-width: 1040px) {
     .expedition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .postcard-layout { grid-template-columns: minmax(0, 1.3fr) minmax(220px, .7fr); gap: 24px; }
-    .passport-orbit { right: -17%; }
 }
 @media (max-width: 720px) {
     .passport-header, #passport-main, .passport-footer { width: min(100% - 32px, 580px); }
@@ -151,7 +140,6 @@ html[lang="zh-CN"] .summary-cell > span, html[lang="zh-CN"] .postcard-controls l
     .passport-hero { gap: 24px; padding: 23px 20px 0; }
     h1 { max-width: 420px; font-size: clamp(28px, 8.4vw, 39px); }
     .hero-intro { max-width: 360px; font-size: 13px; }
-    .passport-orbit { width: 275px; bottom: -3%; top:auto; right: -70px; opacity: .54; }
     .summary-grid { grid-template-columns: 1fr; }
     .summary-cell, .summary-cell:not(:first-child) { min-height: 62px; padding: 9px 0; border-right: 0; border-bottom: 1px solid var(--line); }
     .summary-cell:last-child { border-bottom: 0; }
@@ -188,3 +176,140 @@ html[lang="zh-CN"] .summary-cell > span, html[lang="zh-CN"] .postcard-controls l
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* A field log with the same controls, image palette and spacing as the explorer. */
+html[data-explore=passport] body {
+    --ink:var(--explore-ink); --soft:#d4dbea;
+    background:radial-gradient(ellipse at 76% 2%,#131c2d 0,transparent 590px),#070a11;
+}
+.passport-header,#passport-main,.passport-footer {width:min(1120px,calc(100% - 56px))}
+.passport-header {
+    position:sticky; z-index:10; top:0; min-height:70px;
+    background:rgb(7 10 17 / .95); box-shadow:0 0 0 100vmax rgb(7 10 17 / .95);
+    clip-path:inset(0 -100vmax);border-bottom:1px solid var(--line);
+    gap:16px;
+}
+.passport-brand {margin-right:auto;font:630 16px/1.3 var(--explore-font);letter-spacing:0}
+.passport-brand .brand-favicon{width:27px;height:27px}
+.passport-brand :is(.brand-divider,.brand-sub){display:none}
+#passport-back:not([hidden]),#passport-solar{
+    display:inline-flex;align-items:center;justify-content:center;font:540 14px/1.2 var(--explore-font);
+    min-height:40px;width:auto;gap:7px;padding-inline:13px;white-space:nowrap;
+}
+#passport-back[hidden]{display:none}
+#passport-solar {color:var(--soft);padding:6px}
+#passport-solar:hover{color:var(--accent)}
+.passport-nav{gap:13px}
+#language-button{font-size:14px;border-radius:10px;min-height:40px}
+#passport-main{padding-top:22px}
+#passport-main section,#passport-main #expeditions-title,#passport-main #postcard-title{scroll-margin-top:86px}
+.passport-hero{
+    background:#0a0e18;box-shadow:none;border-radius:16px;padding:0;
+    border:1px solid var(--line); gap:0;isolation:isolate;
+}
+.hero-copy{padding:clamp(24px,3.2vw,38px) 0 0 clamp(24px,3vw,34px);max-width:63%}
+#passport-title{margin:0 0 11px; font:650 clamp(30px,3vw,40px)/1.15 var(--explore-font);letter-spacing:-.028em}
+.hero-intro{font-size:14px;line-height:1.7;max-width:43ch;color:var(--muted)}
+.hero-sky{
+    position:absolute;inset:0 0 0 auto;width:54%;overflow:hidden;z-index:-1;
+    background:linear-gradient(90deg,#0a0e18,transparent 55%),linear-gradient(#070b12aa,#070b1255),url("textures/deep-sky/AndromedaWide.webp") center / cover;
+}
+.world-portrait{
+    position:relative;display:block;flex:none;width:54px;aspect-ratio:1;border-radius:50%;background-color:#080c13;
+    transform:rotate(var(--tilt,0deg));background-size:auto 105%;background-position:var(--meridian,51%) center;
+    box-shadow:inset 1px 1px 2px #f8f5dd26;
+}
+.world-portrait::after{
+    content:"";position:absolute;inset:-1px;border-radius:50%;
+    background:radial-gradient(circle at 31% 29%,transparent 5%,#06091012 28%,#02040b72 49%,#02040bf0 68%,#03050b 75%);
+}
+.world-portrait[data-world=moon]{background-image:url(textures/previews/2k_moon.webp);--tilt:-18deg;--meridian:45%}
+.world-portrait[data-world=mercury]{background-image:url(textures/overview/2k_mercury.webp);--meridian:65%}
+.world-portrait[data-world=venus]{background-image:url(textures/overview/2k_venus_atmosphere.webp);--tilt:-8deg}
+.world-portrait[data-world=mars]{background-image:url(textures/overview/2k_mars.webp);--tilt:20deg}
+.world-portrait[data-world=jupiter]{background-image:url(textures/overview/2k_jupiter.webp);--tilt:-9deg}
+.world-portrait[data-world=saturn]{background-image:url(textures/overview/2k_saturn.webp);--tilt:-25deg}
+.world-portrait[data-world=saturn]::before{
+    position:absolute;inset:31% -36%;content:"";z-index:2;border-radius:50%;border-bottom:6px double #c6b696;border-inline:7px solid #b0a68a80;
+}
+.world-portrait[data-world=uranus]{background-image:url(textures/overview/2k_uranus.webp);--tilt:92deg}
+.world-portrait[data-world=neptune]{background-image:url(textures/overview/2k_neptune.webp);--tilt:22deg}
+#log-planet {position:absolute;top:10%;right:6%;width:min(35vw,404px);box-shadow:0 -2px 32px #bdd9ff14,inset 2px 2px 3px #f6f9ff25}
+#log-planet::after{background:radial-gradient(ellipse at 26% 25%,transparent 9%,#04081233 36%,#030711dc 62%,#03050b 73%)}
+#log-planet[data-world=saturn]::before{border-bottom-width:30px;border-inline-width:28px}
+#resume-panel{
+    display:flex;flex-direction:row-reverse;justify-content:start;gap:20px;
+    flex-wrap:wrap;align-items:center; border:none;border-radius:0;background:none;box-shadow:none;
+    padding:0;margin:21px auto 26px clamp(24px,3vw,34px); max-width:64%;
+}
+#resume-panel .resume-copy{flex:0 1 auto}
+#resume-title{font:600 16px/1.35 var(--explore-font);margin:0}
+#resume-copy {color:var(--muted);font-size:13px;margin-top:2px}
+#resume-panel .primary-button{width:auto; margin:0; min-height:44px; font-size:14px}
+.summary-grid{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);
+    background:#070b13dc;backdrop-filter:blur(14px);padding:16px clamp(20px,3vw,34px);
+}
+.summary-grid .summary-cell,.summary-grid .summary-cell:not(:first-child) {
+    min-height:0;padding:0 0 0 clamp(16px,2.6vw,38px);border:0;border-left:1px solid var(--line);
+    display:flex;flex-direction:column;gap:4px;justify-content:start;
+}
+.summary-grid .summary-cell:first-child{border-left:none;padding-left:0}
+.summary-grid .summary-cell>span {letter-spacing:0;font-size:13px;font-weight:500}
+.summary-grid .summary-cell strong{margin:0;color:var(--ink);font:600 19px/1.32 var(--explore-font);font-variant-numeric:tabular-nums}
+.summary-cell small{display:none}
+#storage-note[data-blocked]{display:block;color:#ffda8a}
+#passport-main #deep-log {margin:16px 0 0;padding:10px 0;border-top:0}
+#passport-main #deep-log:not(:has(.trail-row,.trail-settings)) .trail-foot{margin:0}
+#passport-main #deep-log .trail-head {gap:6px}
+#passport-main #daily{margin:20px 0 28px;padding:23px 26px;border:1px solid var(--line);background:#0c121e;border-radius:14px}
+#passport-main :is(#daily h2,#library h2,#deep-log h2,#badges h2,.section-heading h2,#passport-backup h2) {
+    font:620 clamp(20px,1.8vw,24px)/1.35 var(--explore-font);letter-spacing:-.018em
+}
+#passport-main .section-heading{margin-bottom:16px;align-items:center;gap:12px}
+#passport-main .eyebrow{letter-spacing:.02em}
+.expeditions-section .section-heading .eyebrow{display:none}
+#passport-main .expedition-grid{gap:12px}
+#passport-main .expedition-card{
+    background:#0c121e; border:1px solid var(--line); border-radius:13px;
+    min-height:212px; padding:18px 17px 9px;gap:0;transition:border-color .16s,background-color .16s;
+}
+#passport-main .expedition-card::after,.expedition-index{display:none}
+#passport-main .expedition-card:hover{background:#101827;border-color:#b8c0d162;transform:none}
+#passport-main .card-top {align-items:center;gap:18px}
+#passport-main .card-top .world-portrait[data-world=saturn]{transform:rotate(-25deg) scale(.87)}
+#passport-main .expedition-card h3{font:610 19px/1.25 var(--explore-font)}
+#passport-main .expedition-tagline {margin:13px 0;line-height:1.55;font-size:13px;color:var(--muted)}
+#passport-main .card-progress strong{font-size:15px; font-weight:600}
+#passport-main .card-progress span{font-size:13px;color:#ffdb90}
+#passport-main .card-actions {gap:7px; margin:0; align-items:center}
+#passport-main .card-actions>*{display:flex;align-items:center;min-height:40px;font-size:13px;line-height:1.35}
+#passport-main .card-postcard:disabled{display:none}
+#passport-main .card-link::after{content:' →';white-space:pre;padding-left:4px}
+#passport-main .card-link::before{content:'';position:absolute;inset:0;border-radius:inherit}
+#passport-main .card-postcard{position:relative;z-index:1}
+#passport-main .postcard-section{margin-top:36px;padding:24px;background:#0c121e;border-radius:14px}
+@media(max-width:760px){
+    .passport-header,#passport-main,.passport-footer{width:calc(100% - 28px)}
+    .passport-header{min-height:60px;gap:8px}
+    .passport-nav{gap:6px}
+    #passport-back:not([hidden]){width:38px;padding:0}
+    #passport-back span,.passport-header:has(#passport-back:not([hidden])) .passport-brand span{display:none}
+    #passport-solar{font-size:13px;white-space:normal;line-height:1.2;text-align:center}
+    #passport-main{padding-top:12px}
+    #passport-title{font-size:26px}
+    .hero-copy{padding:22px 16px 0;max-width:72%}
+    .hero-intro{font-size:13px;line-height:1.5}
+    #resume-panel {flex-direction:column;align-items:start;gap:9px;max-width:80%;margin:14px 0 20px 16px}
+    #resume-panel .primary-button {min-height:42px;padding:9px 13px}
+    #resume-title,#resume-copy {display:inline;margin-right:6px}
+    #log-planet{top:30px;right:-23%;width:54vw}
+    .hero-sky{width:48%;mask-image:linear-gradient(90deg,transparent,#000 62%)}
+    .summary-grid{padding:14px;grid-template-columns:1fr 1fr}
+    .summary-grid .summary-cell:last-child{display:none}
+    .summary-grid .summary-cell>span{font-size:12px}
+    .summary-grid .summary-cell strong{font-size:17px}
+    #passport-main #daily,#passport-main .postcard-section{padding:16px}
+    #passport-main .section-heading{align-items:start}
+}
+@media(max-width:460px){.passport-brand span{display:none}.passport-brand{gap:0}}

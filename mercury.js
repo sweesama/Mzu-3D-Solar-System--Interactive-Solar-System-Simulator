@@ -235,6 +235,7 @@
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
         if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0xb6aa9d, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.64, roughness: 0.98 });
         material.onBeforeCompile = shader => {
+            ExpeditionGround.drySoil(shader);
             shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
             shader.fragmentShader = 'varying vec3 vGroundPosition;\n' + terrainNoiseShader + shader.fragmentShader;
@@ -369,7 +370,7 @@
                 geometry.scale(norm, norm, norm);
                 geometry.computeBoundingBox();
                 if (mesh.material && mesh.material.map) { mesh.material.map.anisotropy = 4; }
-                window.ExpeditionGround?.finishRock?.(mesh.material);
+                ExpeditionGround.finishRock(mesh.material, [.35, .33, .32]);
                 resolve({ geometry, material: mesh.material || null });
             }, undefined, () => resolve(null));
         });
@@ -388,12 +389,15 @@
             c.set([shade, shade * 0.95, shade * 0.88], i * 3);
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+        if (detail > 0) return ExpeditionGround.weatherRock(geometry);
         geometry.computeVertexNormals();
         return geometry;
     }
     function buildRocks(texture, rockModels) {
         const rand = MercuryTerrain.random(19690720);
-        const material = new THREE.MeshStandardMaterial({ map: texture, bumpMap: texture, bumpScale: 0.07, roughness: 0.98, vertexColors: true, flatShading: true });
+        const material = new THREE.MeshStandardMaterial({ map: texture, bumpMap: texture, bumpScale: 0.022, roughness: 0.98, metalness: 0, vertexColors: true, flatShading: false });
+        window.ExpeditionGround?.finishRock?.(material);
+        const heightAt = (x,z) => MercuryTerrain.sampleSurface(surface, x, z);
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
         const craters = MercuryTerrain.craters;
@@ -420,7 +424,7 @@
                 if (model) {
                     const s = size * 1.9;
                     const lift = -model.geometry.boundingBox.min.y * s;
-                    transform.position.set(x, MercuryTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
+                    transform.position.set(x, MercuryTerrain.sampleSurface(surface, x, z) + lift * 0.66, z);
                     transform.scale.setScalar(s);
                     transform.rotation.set((rand() - 0.5) * 0.9, rand() * Math.PI * 2, (rand() - 0.5) * 0.9);
                     const k = 0.78 + rand() * 0.22;
@@ -432,6 +436,7 @@
                     const k = 0.5 + rand() * 0.4;
                     color.setRGB(k, k * 0.95, k * 0.9);
                 }
+                if (model) ExpeditionGround.settleRock(transform, model.geometry, heightAt);
                 transform.updateMatrix();
                 rocks.setMatrixAt(i, transform.matrix);
                 rocks.setColorAt(i, color);
@@ -452,16 +457,20 @@
                 rock.scale.setScalar(s);
                 rock.rotation.set((rand() - 0.5) * 0.5, rand() * 6, (rand() - 0.5) * 0.5);
                 const lift = -model.geometry.boundingBox.min.y * s;
-                rock.position.set(x, MercuryTerrain.sampleSurface(surface, x, z) + lift * 0.38, z);
+                rock.position.set(x, MercuryTerrain.sampleSurface(surface, x, z) + lift * 0.66, z);
             } else {
-                rock = new THREE.Mesh(rockGeometry(x + 100, 2), material);
+                rock = new THREE.Mesh(rockGeometry(x + 100, 5), material);
                 rock.scale.set(size * 1.35, size * 0.9, size);
                 rock.position.set(x, MercuryTerrain.sampleSurface(surface, x, z) + size * 0.2, z);
                 rock.rotation.set((rand() - 0.5) * 0.5, rand() * 6, (rand() - 0.5) * 0.5);
             }
+            ExpeditionGround.settleRock(rock, rock.geometry, heightAt);
             rock.castShadow = rock.receiveShadow = true;
             scene.add(rock);
-            if (x === -37 && z === -16) featuredRock = rock;
+            if (x === -37 && z === -16) {
+                featuredRock = rock;
+                ExpeditionGround.contactShadow(scene, x, z, size * 1.9, heightAt);
+            }
             obstacles.push({ x, z, radius: size * 1.45 });
         }
         // Gravel remains low-poly even on high: scan detail is invisible at
@@ -789,12 +798,12 @@
         $('motion-button').textContent = t(motionEnabled ? 'motionOn' : 'motionOff');
         $('motion-button').setAttribute('aria-pressed', String(motionEnabled));
     }
-    function enter() {
+    function enter(resuming = false) {
         if (!ready) return;
         exploring = true;
-        if (discoveryUI?.start) discoveryUI.start();
+        if (discoveryUI?.start) discoveryUI.start(resuming === true);
         $('visor').hidden = false;
-        if (audio) audio.start();
+        if (audio && resuming !== true) audio.start();
         $('arrival-card').hidden = true;
         $('field-card').hidden = false;
         $('reticle').hidden = false;
@@ -1060,6 +1069,17 @@
             $('loading-overlay').hidden = true;
             document.querySelectorAll('.station-button, #begin-button, #photo-button').forEach(button => { button.disabled = false; });
             bindInput();
+            window.ExpeditionResume?.mount({
+                terrain:MercuryTerrain, stations, discoveries:discoveryUI,
+                current:()=>({walker, yaw, pitch, stationIndex, exploring}),
+                restore(view) {
+                    position.x = view.x; position.z = view.z;
+                    walker = MercuryTerrain.createWalker(surface, position);
+                    yaw = view.yaw; pitch = view.pitch; stationIndex = view.stationIndex;
+                    updateNotes();
+                    enter(true);
+                }
+            });
             animationId = requestAnimationFrame(frame);
         } catch (error) { fail('error', error); }
     }

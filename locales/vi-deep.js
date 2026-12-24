@@ -917,6 +917,7 @@ SiteLanguage.pack("vi", {
     "d": " ngày",
     "day": "ngày",
     "days": " ngày",
+    "discovery": "khám phá",
     "estimated": "ước tính",
     "events": "sự kiện",
     "from the Sun": "từ Mặt Trời",

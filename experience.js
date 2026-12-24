@@ -1542,7 +1542,6 @@ function applyInterfaceLanguage(lang, manual) {
     setTxt('settings-name', 'Settings', '设置');
     setTxt('clean-name', 'Clean', '纯净');
     setTxt('clean-view-exit', 'Show UI · H', '显示界面 · H');
-    setTxt('nav-label-sky', 'Look into deep space', '仰望周围深空');
 
     const quickSearch = document.getElementById('quick-search-open');
     if (quickSearch) quickSearch.innerHTML = zh ? '⌕ 搜索 <kbd>/</kbd>' : '⌕ Search <kbd>/</kbd>';

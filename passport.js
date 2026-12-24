@@ -203,6 +203,7 @@
         const { total, complete } = snapshot;
         setText('total-found', `${total} / ${TOTAL_LANDMARKS}`);
         setText('worlds-complete', `${complete} / ${expeditions.length}`);
+        $('storage-note').toggleAttribute('data-blocked',!storageAvailable);
         setText('storage-note', storageAvailable ? format('localSaved') : format('storageBlocked'));
         setText('passport-status', complete === expeditions.length ? format('allComplete') : total ? format('progress', { count: complete }) : format('ready'));
         setText('passport-status-note', complete === expeditions.length ? format('makePostcard') : format('keepExploring'));
@@ -214,12 +215,14 @@
         const expedition = last || fallback;
         const current = snapshot.worlds.find(world => world.expedition.key === expedition.key);
         const complete = current.count >= LANDMARKS_PER_WORLD;
-        setText('resume-title', format('continueJourney'));
-        setText('resume-eyebrow', format('nextTransmission'));
         const returning = last || current.count;
-        setText('resume-copy', returning
-            ? format(complete ? 'completeCopy' : 'continueCopy', { world: worldName(expedition), count: current.count })
-            : format('firstCopy'));
+        const phrase = words => root.SiteLanguage?.phrase(words,language) || words[0];
+        const name = worldName(expedition);
+        setText('passport-title',phrase(['Exploration passport','探索护照','Passaporte de exploração','Pasaporte de exploración','Hộ chiếu khám phá','Passeport d’exploration']));
+        setText('resume-title',returning ? name : '');
+        setText('resume-copy',returning ? format('loggedInWorld',{count:current.count}) : '');
+        $('resume-panel').querySelector('.resume-copy').hidden=!returning;
+        $('log-planet').dataset.world=expedition.slug;
         setText('resume-button-label', returning ? format(complete ? 'revisit' : 'continueWith', { world: worldName(expedition) }) : format('startWith'));
         const button = $('resume-button');
         if (button) button.href = route(expedition);
@@ -240,7 +243,10 @@
             card.style.setProperty('--planet-color', expedition.color);
             card.setAttribute('aria-label', `${worldName(expedition)}: ${format('loggedInWorld', { count })}`);
             const top = makeElement('div', 'card-top');
-            top.append(makeElement('span', 'planet-badge', expedition.icon));
+            const portrait=makeElement('span','world-portrait');
+            portrait.dataset.world=expedition.slug;
+            portrait.setAttribute('aria-hidden','true');
+            top.append(portrait);
             const heading = makeElement('div');
             heading.append(makeElement('p', 'expedition-index', language === 'zh' ? '探索 00' + (index + 1) : language === 'pt' ? 'EXPEDIÇÃO 00' + (index + 1) : language === 'es' ? 'EXPEDICIÓN 00' + (index + 1) : root.SiteLanguage.t('EXPEDITION',language) + ' 00' + (index + 1)));
             const title = makeElement('h3', null, worldName(expedition));
@@ -248,11 +254,11 @@
             heading.append(title);
             top.append(heading);
             card.append(top);
-            if (complete) card.append(makeElement('span', 'completed-badge', format('completedBadge')));
+            card.classList.toggle('complete',complete);
             card.append(makeElement('p', 'expedition-tagline', tagline(expedition)));
             const countRow = makeElement('div', 'card-progress');
             countRow.append(makeElement('strong', null, `${count} / ${LANDMARKS_PER_WORLD}`));
-            countRow.append(makeElement('span', null, format('loggedInWorld', { count })));
+            if(complete)countRow.append(makeElement('span', null, format('completedBadge')));
             card.append(countRow);
             const trackElement = makeElement('div', 'progress-track');
             const fill = makeElement('span');

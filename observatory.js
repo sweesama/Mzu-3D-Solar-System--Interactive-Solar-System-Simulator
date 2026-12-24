@@ -249,7 +249,7 @@ function render(){
         const link=tag('a'),thumb=tag('img');
         link.href='observatory.html?'+new URLSearchParams({target:key,from,lang});
         if(key===id)link.setAttribute('aria-current','page');
-        thumb.src='textures/deep-sky/'+key+'.webp';thumb.alt=link.title=text(item.name);
+        thumb.src='textures/deep-sky/'+key+'.webp?v=2026122501';thumb.alt=link.title=text(item.name);
         link.append(thumb);$('targets').append(link);
     }
     if(image)image.alt=name+' · '+plate.camera;

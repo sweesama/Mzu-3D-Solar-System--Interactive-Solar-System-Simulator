@@ -13,6 +13,35 @@ function run(file) {
 run('vendor/three.min.js');
 run('expedition-ground.js');
 const {THREE, ExpeditionGround} = sandbox;
+// Coincident faces should light continuously, even across UV seams.
+const shape = new THREE.IcosahedronGeometry(1, 1);
+shape.scale(1.2, 0.7, 1);
+const before = shape.attributes.uv.array.slice();
+ExpeditionGround.weatherRock(shape);
+assert.deepEqual(shape.attributes.uv.array, before);
+const seen = new Map();
+const {position,normal} = shape.attributes;
+for (let i=0;i<position.count;i++) {
+    const key = new THREE.Vector3().fromBufferAttribute(position,i).toArray().join();
+    const n = new THREE.Vector3().fromBufferAttribute(normal,i);
+    assert.ok(Math.abs(n.length()-1) < 1e-5);
+    if (seen.has(key)) assert.ok(n.dot(seen.get(key)) > 0.95);
+    seen.set(key,n);
+}
+assert.ok(seen.size<position.count);
+// A tilted rock on a slope must have substantial contact, not a single tip.
+const tilted = new THREE.Object3D();
+tilted.position.set(4, 5, 3);
+tilted.rotation.set(0.38, 1.4, 0.29);
+const slope = (x,z) => 0.45*x + 0.2*z;
+ExpeditionGround.settleRock(tilted,shape,slope);
+tilted.updateMatrix();
+let below = 0;
+for(let i=0; i<position.count; i++) {
+    const point = new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(tilted.matrix);
+    if (point.y <= slope(point.x,point.z)) below++;
+}
+assert.ok(below > position.count*0.18 && below < position.count*0.5);
 const deliveries = new Map();
 THREE.TextureLoader.prototype.load = function (url, done) {
     const empty = new THREE.Texture();

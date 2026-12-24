@@ -89,7 +89,7 @@
             journal();
             update(0);
         }
-        function start() {
+        function start(resuming = false) {
             if (started) return;
             started = true;
             // Keep a tiny local-only resume pointer for the Space Passport.  It
@@ -104,6 +104,7 @@
                     language
                 }));
             } catch (error) { /* Progress remains usable without storage. */ }
+            if (resuming) return;
             root.gtag?.('event', 'expedition_start', { expedition_id: expeditionId, lang: language, found_count: found.length });
             root.OrbitProgress?.start?.('note', expeditionId.split('-')[1]);
         }
@@ -287,6 +288,7 @@
         });
         window.addEventListener('resize', renderSpecimen);
         setLanguage(initialLanguage);
-        return { update, select, start, setLanguage, interact, hitRock, isOpen };
+        return { update, select, start, setLanguage, interact, hitRock, isOpen,
+            get selected() { return selected; }, count:model.discoveries.length };
     };
 }(typeof globalThis !== 'undefined' ? globalThis : this));

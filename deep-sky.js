@@ -154,7 +154,7 @@ function preview(item) {
     img.loading='lazy';
     img.decoding='async';
     img.fetchPriority='low';
-    img.src='textures/deep-sky/'+item.id+'.webp';
+    img.src='textures/deep-sky/'+item.id+'.webp?v=2026122501';
     return img;
 }
 function launch(item) {
@@ -410,7 +410,7 @@ function mountTrail(){
     style.href='deep-log.css?v=2026122421';
     const script=document.createElement('script');
     script.id='trail-ui-script';
-    script.src='deep-log.js?v=2026122421';
+    script.src='deep-log.js?v=2026122501';
     script.onerror=()=>script.remove();
     document.head.append(style,script);
 }

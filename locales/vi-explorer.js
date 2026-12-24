@@ -289,6 +289,7 @@ SiteLanguage.pack("vi", {
     "Exit": "Thoát",
     "Exit calendar": "Thoát lịch",
     "Exit voyage": "Thoát hành trình",
+    "Experiment": "Thí nghiệm",
     "Explore": "Khám phá",
     "Explore & learn": "Khám phá & tìm hiểu",
     "Explore 8 worlds": "Khám phá 8 hành tinh",

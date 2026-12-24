@@ -67,7 +67,7 @@
         if(['G292','E0102'].includes(id))return 'models/remnants/'+id+'.webp';
         if(id==='group' && ['SMC','LMC','TriangulumGalaxy'].includes(params?.target))id=params.target;
         const base={galaxy:'GalacticCenter',group:'AndromedaGalaxy',cosmic:'AndromedaWide',nearby:'Pleiades'};
-        return 'textures/deep-sky/'+(base[id]||id)+'.webp';
+        return 'textures/deep-sky/'+(base[id]||id)+'.webp?v=2026122501';
     }
     function row(parent,v,summary=false){
         const a=node(parent,'a','trail-open');

@@ -634,6 +634,7 @@ SiteLanguage.pack("vi", {
     "Render quality": "Chất lượng kết xuất",
     "Render resolution reduced to keep exploring smoothly.": "Đã giảm độ phân giải kết xuất để khám phá mượt hơn.",
     "Reset": "Đặt lại",
+    "Resume": "Tiếp tục",
     "Retry": "Thử lại",
     "Return": "Quay lại",
     "Return to orbit": "Quay lại quỹ đạo",

@@ -2,6 +2,10 @@
     'use strict';
     // Move existing links so search engines, keyboard users and both layouts share one destination.
     const words={
+        planets:['Planets','行星','Planetas','Planetas','Hành tinh','Planètes'],
+        skyTargets:['Stars, constellations & deep sky','恒星、星座与深空','Estrelas, constelações e céu profundo','Estrellas, constelaciones y cielo profundo','Sao, chòm sao và bầu trời sâu','Étoiles, constellations et ciel profond'],
+        tools:['Tools & reference','工具与资料','Ferramentas e referências','Herramientas y referencias','Công cụ và tài liệu','Outils et ressources'],
+        routes:['Skywatching & activities','观测与活动','Observação e atividades','Observación y actividades','Quan sát và hoạt động','Observation et activités'],
         guide:['Explore','探索','Explorar','Explorar'],
         labs:['Lab','实验','Testar','Probar'],
         today:['Today','今日','Hoje','Hoy'],
@@ -18,7 +22,13 @@
         ifHint:['Compare four different orbits.','改变引力条件，对照四种轨道实验。','Compare quatro cenários de gravidade.','Compara cuatro escenarios de gravedad.'],
         sandboxHint:['Launch planets and save your system.','发射行星，保存你搭建的星系。','Lance planetas e salve seu sistema.','Lanza planetas y guarda tu sistema.'],
         lessonHint:['Three lessons and a printable worksheet.','三节互动课和可打印的学生问题单。','Três aulas e uma folha para imprimir.','Tres clases y una ficha para imprimir.'],
-        journeyHint:['Travel from Earth to Andromeda.','从地球一路走到仙女座星系。','Viaje da Terra até Andrômeda.','Viaja de la Tierra a Andrómeda.']
+        journeyHint:['Travel from Earth to Andromeda.','从地球一路走到仙女座星系。','Viaje da Terra até Andrômeda.','Viaja de la Tierra a Andrómeda.'],
+        groupTitleLabs:['Experiments and tools','实验与工具','Experimentos e ferramentas','Experimentos y herramientas','Thí nghiệm và công cụ','Expériences et outils'],
+        groupTitleToday:['Observe and plan','观测与计划','Observar e planejar','Observar y planificar','Quan sát và lên kế hoạch','Observer et planifier'],
+        groupTitleMine:['Your space','你的探索空间','Seu espaço','Tu espacio','Không gian của bạn','Votre espace'],
+        groupHintLabs:['Change a variable, test an idea, or start a guided journey.','改变变量、验证想法，或开启一段导览。','Mude uma variável, teste uma ideia ou inicie uma viagem guiada.','Cambia una variable, prueba una idea o inicia un viaje guiado.','Thay đổi biến số, kiểm chứng ý tưởng hoặc bắt đầu hành trình.','Modifiez une variable, testez une idée ou lancez un voyage guidé.'],
+        groupHintToday:['See what is visible and choose a time or place.','查看当前可见目标，按时间或地点探索。','Veja o que está visível e escolha uma hora ou lugar.','Mira lo visible y elige una hora o un lugar.','Xem những gì đang nhìn thấy và chọn thời gian hoặc địa điểm.','Voir ce qui est visible et choisir une heure ou un lieu.'],
+        groupHintMine:['Keep your views, favourites, and saved experiments together.','集中管理视角、收藏和保存的实验。','Reúna suas vistas, favoritos e experiências salvas.','Reúne tus vistas, favoritos y experimentos guardados.','Giữ góc nhìn, mục yêu thích và thí nghiệm đã lưu ở một nơi.','Conservez vues, favoris et expériences enregistrées au même endroit.']
     };
     const paths={
         guide:'M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM5 12c-8 9-1 10 8 4S25 3 18 7',
@@ -26,12 +36,21 @@
         today:'M4 5h16v15H4zM4 10h16M8 3v4m8-4v4m-8 7h2m4 0h2m-8 3h2',
         mine:'M5 4h14v17l-7-5-7 5Z'
     };
-    const label=key=>words[key][{en:0,zh:1,pt:2,es:3}[SiteLanguage.read()]] ?? SiteLanguage.t(words[key][0]);
+    const label=key=>SiteLanguage.phrase?.(words[key]) ?? words[key][{en:0,zh:1,pt:2,es:3}[SiteLanguage.read()]] ?? SiteLanguage.t(words[key][0]);
+    const groupCopy={
+        labs:['groupTitleLabs','groupHintLabs'],
+        today:['groupTitleToday','groupHintToday'],
+        mine:['groupTitleMine','groupHintMine']
+    };
     const el=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
     let tabs,deck,scene,guide,sandboxLink;
     function select(mode,track=false) {
         guide.dataset.section=mode;
-        for(const btn of tabs.children) btn.setAttribute('aria-pressed',String(btn.dataset.tab===mode));
+        for(const btn of tabs.children) {
+            const active=btn.dataset.tab===mode;
+            btn.setAttribute('aria-pressed',String(active));
+            btn.tabIndex=active?0:-1;
+        }
         for(const group of deck.children) group.hidden=group.dataset.group!==mode;
         deck.hidden=mode==='guide';
         guide.scrollTop=0;
@@ -47,6 +66,9 @@
             sandboxLink.title=label('sandboxHint');
             sandboxLink.setAttribute('aria-label',label('sandbox'));
         }
+        for(const button of guide.querySelectorAll('.primary-actions button:not(#tour-button)')) {
+            button.title=SiteLanguage.t(button.textContent.trim());
+        }
         scene.setAttribute('aria-label',label('camera'));
     }
     function setup() {
@@ -61,14 +83,35 @@
             const tab=el('button','guide-tab');
             tab.type='button';
             tab.dataset.tab=mode;
+            tab.id='guide-tab-'+mode;
+            if(mode!=='guide') tab.setAttribute('aria-controls','guide-group-'+mode);
             tab.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[mode]+'"/></svg><span data-guide-label="'+mode+'"></span>';
             tab.onclick=()=>select(mode,true);
             tabs.append(tab);
             if(mode==='guide') continue;
             const group=el('div','guide-group');
             group.dataset.group=mode;
+            group.id='guide-group-'+mode;
+            group.setAttribute('role','group');
+            group.setAttribute('aria-labelledby','guide-tab-'+mode);
+            if(groupCopy[mode]) {
+                const heading=el('div','guide-group-head');
+                heading.innerHTML='<strong data-guide-label="'+groupCopy[mode][0]+'"></strong><small data-guide-label="'+groupCopy[mode][1]+'"></small>';
+                group.append(heading);
+            }
             deck.append(group);
         }
+        tabs.addEventListener('keydown',event=>{
+            if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+            const buttons=[...tabs.querySelectorAll('.guide-tab')];
+            const current=buttons.indexOf(document.activeElement);
+            if(current<0) return;
+            event.preventDefault();
+            const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:
+                (current+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+            buttons[next].focus();
+            select(buttons[next].dataset.tab,true);
+        });
         // The journey already carries ?lang, departure and calendar state
         // by the time WebGL starts. Match the destination, retaining the
         // original link and its handlers when moving it between layouts.

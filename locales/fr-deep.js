@@ -917,6 +917,7 @@ SiteLanguage.pack("fr", {
     "d": " j",
     "day": "jour",
     "days": " jours",
+    "discovery": "découverte",
     "estimated": "estimé",
     "events": "événements",
     "from the Sun": "depuis le Soleil",

@@ -256,6 +256,7 @@ SiteLanguage.pack("fr", {
     "Replay": "Rejouer",
     "Reset": "Réinitialiser",
     "Restart from day zero": "Recommencer au jour zéro",
+    "Resume": "Reprendre",
     "Retry": "Réessayer",
     "Review today’s mission": "Revoir la mission du jour",
     "Rhea": "Rhéa",
