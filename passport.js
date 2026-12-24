@@ -368,8 +368,8 @@
 
         const zh = language === 'zh';
         context.fillStyle = '#ffffffe6';
-        context.font = '600 23px ui-monospace, Consolas, monospace';
-        context.fillText(zh ? 'MZU   /   太空探索护照' : language === 'pt' ? 'MZU   /   PASSAPORTE ESPACIAL' : language === 'es' ? 'MZU   /   PASAPORTE ESPACIAL' : 'MZU   /   ' + root.SiteLanguage.t('SPACE PASSPORT', language), 68, 87);
+        context.font = '600 21px system-ui, sans-serif';
+        context.fillText(zh ? '3D Solar System   /   太空探索护照' : language === 'pt' ? '3D Solar System   /   PASSAPORTE ESPACIAL' : language === 'es' ? '3D Solar System   /   PASAPORTE ESPACIAL' : '3D Solar System   /   ' + root.SiteLanguage.t('SPACE PASSPORT', language), 68, 87);
         context.strokeStyle = highlight + '80';
         context.lineWidth = 1;
         context.beginPath();
@@ -462,12 +462,12 @@
         const file = typeof root.File === 'function' ? new root.File([blob], name, { type: 'image/png' }) : null;
         try {
             if (file && root.navigator.share && root.navigator.canShare?.({ files: [file] })) {
-                await root.navigator.share({ title: `${worldName(expedition)} / MZU`, text: format('postcardUnlocked', { world: worldName(expedition) }), files: [file] });
+                await root.navigator.share({ title: `${worldName(expedition)} / 3D Solar System`, text: format('postcardUnlocked', { world: worldName(expedition) }), files: [file] });
                 setText('postcard-note', format('shared')); track('passport_postcard_share', { expedition_id: expedition.key, mode: 'file' });
                 return;
             }
             if (root.navigator.share) {
-                await root.navigator.share({ title: `${worldName(expedition)} / MZU`, text: format('invitation', { world: worldName(expedition) }), url: postcardURL(expedition).href });
+                await root.navigator.share({ title: `${worldName(expedition)} / 3D Solar System`, text: format('invitation', { world: worldName(expedition) }), url: postcardURL(expedition).href });
                 setText('postcard-note', format('sharedLink')); track('passport_postcard_share', { expedition_id: expedition.key, mode: 'link' });
                 return;
             }

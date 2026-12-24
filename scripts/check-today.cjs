@@ -4,6 +4,21 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { run, switchLanguage } = require('./browser-test-server.cjs');
 
+// Match the old rounded Moon-distance regression, but not a locale-formatted
+// thousands value such as Portuguese "357.384 km" or English "1,384 km".
+const rounded384Km = /(?:^|[\s(])384(?:[.,]0+)?\s+km(?:$|[\s),])/i;
+for (const [sample, expected] of [
+    ['384 km', true],
+    ['384.0 km', true],
+    ['384,00 km', true],
+    ['Moon · 384 km', true],
+    ['357.384 km', false],
+    ['1,384 km', false],
+    ['384.5 km', false]
+]) {
+    assert.equal(rounded384Km.test(sample), expected, `rounded Moon-distance matcher: ${sample}`);
+}
+
 run(async (browser, baseURL) => {
     const context = await browser.newContext({
         baseURL,
@@ -23,7 +38,7 @@ run(async (browser, baseURL) => {
     assert.ok(await page.locator('#event-list .event-card').count() >= 5);
     assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
     assert.equal(await page.inputValue('#date-input'), '2027-08-02');
-    assert.doesNotMatch(await page.locator('.planet-card').nth(1).innerText(), /\b384(?:\.0)? km\b/);
+    assert.doesNotMatch(await page.locator('.planet-card').nth(1).innerText(), rounded384Km);
     assert.ok(await page.locator('.planet-actions a').first().getAttribute('href').then(href => href.includes('T')));
     assert.ok((await page.textContent('#moon-phase-card')).length > 10);
     const fraction = () => page.evaluate(()=>{

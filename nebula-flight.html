@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#04070c">
 <title>Nebula flight · 3D Solar System</title>
 <link rel="stylesheet" href="site-language.css?v=2026122325">
-<link rel="stylesheet" href="nebula-flight.css?v=2026122219">
+<link rel="stylesheet" href="nebula-flight.css?v=2026122413">
 <link rel="stylesheet" href="flight-links.css?v=2026122220">
 </head>
 <body translate="no" data-state="loading">
@@ -30,7 +30,12 @@
 </svg>
 <canvas id="space" data-label="look" tabindex="0"></canvas>
 <header>
-    <a class="glass" id="back" href="./?deep=1" data-label="back"><svg><use href="#back-icon"/></svg><span data-word="back"></span></a>
+    <a class="glass" id="back" href="./?deep=1" aria-label="Back to the Solar System" data-label="back">
+        <svg><use href="#back-icon"/></svg>
+        <img class="brand-favicon" src="favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">
+        <span class="brand-name">3D Solar System</span><span class="brand-divider" aria-hidden="true">/</span>
+        <span class="back-label" data-word="back"></span>
+    </a>
     <nav id="cloud-nav" data-label="targets">
         <button data-id="Homunculus" data-word="Homunculus"></button>
         <button data-id="Orion" data-word="Orion"></button>
@@ -96,7 +101,7 @@
 </dialog>
 <noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
 <script data-locale-pack="deep" src="site-language.js?v=2026122325"></script>
-<script src="analytics.js?v=2026122351"></script>
+<script src="analytics.js?v=2026122413"></script>
 <script src="flight-links.js?v=2026122321"></script>
 <script type="module" src="nebula-flight.js?v=2026122407"></script>
 </body>

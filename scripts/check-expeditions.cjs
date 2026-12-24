@@ -119,6 +119,8 @@ run(async (browser,baseURL) => {
     await page.tap('#begin-button');
     const {results,events} = await page.evaluate(explore);
     assert.equal(results.length,5);
+    const opens=events.filter(e=>e[1]==='expedition_use'&&e[2].action==='open'&&e[2].world===world);
+    assert.equal(opens.length,1,world+' entrance should be counted once');
     assert.equal(events.filter(e=>e[1]==='expedition_start').length,1);
     assert.equal(events.filter(e=>e[1]==='expedition_complete').length,1);
     const found = events.filter(e=>e[1]==='expedition_discovery');

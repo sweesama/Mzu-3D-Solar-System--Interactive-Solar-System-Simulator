@@ -11,11 +11,11 @@ window.SolarJourney = (() => {
     const localeTag = () => SiteLanguage?.tag?.() || (language() === 'en' ? 'en-US' : language());
     const interfaceCopy = {
         en: { guide:'Open full guide', hideGuide:'Hide full guide', narration:'Narration', narrationOn:'Narration on', voiceLabel:'Voice', automatic:'Automatic', recorded:'Recorded narration', natural:'Natural browser voice', device:'Device voice · captions remain available', unavailable:'Voice unavailable · captions remain on', paused:'Narration paused', ready:'Choose narration to hear this guide', guideMissing:'No extended guide is available in this language.' },
-        zh: { guide:'展开完整解说', hideGuide:'收起完整解说', narration:'解说', narrationOn:'解说已开启', voiceLabel:'声音', automatic:'自动选择', recorded:'录制解说', natural:'自然浏览器声音', device:'设备声音 · 可继续使用字幕', unavailable:'声音不可用 · 已保留字幕', paused:'解说已暂停', ready:'打开解说即可听到这一站的引导', guideMissing:'当前语言暂时没有完整解说。' },
+        zh: { guide:'展开完整解说', hideGuide:'收起完整解说', narration:'AI 解说', narrationOn:'AI 解说已开启', voiceLabel:'声音', automatic:'自动选择', recorded:'AI 录音', natural:'自然浏览器声音', device:'设备声音 · 可继续使用字幕', unavailable:'声音不可用 · 已保留字幕', paused:'解说已暂停', ready:'打开解说即可听到这一站的引导', guideMissing:'当前语言暂时没有完整解说。' },
         es: { guide:'Abrir guía completa', hideGuide:'Ocultar guía completa', narration:'Narración', narrationOn:'Narración activada', voiceLabel:'Voz', automatic:'Automática', recorded:'Narración grabada', natural:'Voz natural del navegador', device:'Voz del dispositivo · los subtítulos siguen disponibles', unavailable:'Voz no disponible · se mantienen los subtítulos', paused:'Narración en pausa', ready:'Activa la narración para escuchar esta guía' },
         pt: { guide:'Abrir guia completa', hideGuide:'Ocultar guia completa', narration:'Narração', narrationOn:'Narração ativada', voiceLabel:'Voz', automatic:'Automática', recorded:'Narração gravada', natural:'Voz natural do navegador', device:'Voz do dispositivo · as legendas continuam disponíveis', unavailable:'Voz indisponível · as legendas continuam', paused:'Narração pausada', ready:'Ative a narração para ouvir esta orientação' },
         fr: { guide:'Ouvrir le guide complet', hideGuide:'Masquer le guide complet', narration:'Narration', narrationOn:'Narration activée', voiceLabel:'Voix', automatic:'Automatique', recorded:'Narration enregistrée', natural:'Voix naturelle du navigateur', device:'Voix de l’appareil · les sous-titres restent disponibles', unavailable:'Voix indisponible · les sous-titres restent visibles', paused:'Narration en pause', ready:'Activez la narration pour écouter ce guide' },
-        vi: { guide:'Mở hướng dẫn đầy đủ', hideGuide:'Thu gọn hướng dẫn', narration:'Thuyết minh', narrationOn:'Đã bật thuyết minh', voiceLabel:'Giọng đọc', automatic:'Tự động', recorded:'Bản thuyết minh đã thu', natural:'Giọng tự nhiên của trình duyệt', device:'Giọng của thiết bị · vẫn có phụ đề', unavailable:'Không có giọng đọc · vẫn giữ phụ đề', paused:'Đã tạm dừng thuyết minh', ready:'Bật thuyết minh để nghe hướng dẫn này' }
+        vi: { guide:'Mở hướng dẫn đầy đủ', hideGuide:'Thu gọn hướng dẫn', narration:'Giọng AI', narrationOn:'Đã bật thuyết minh AI', voiceLabel:'Giọng đọc', automatic:'Tự động', recorded:'Bản thu AI', natural:'Giọng tự nhiên của trình duyệt', device:'Giọng của thiết bị · vẫn có phụ đề', unavailable:'Không có giọng đọc · vẫn giữ phụ đề', paused:'Đã tạm dừng thuyết minh', ready:'Bật thuyết minh để nghe hướng dẫn này' }
     };
     const stationNames = {
         en: ['Earth', 'Mars', 'Asteroid belt', 'Jupiter', 'Saturn'],
@@ -93,7 +93,7 @@ window.SolarJourney = (() => {
         const picker = document.createElement('select');
         picker.id = 'journey-step';
         picker.className = 'journey-station-picker';
-        picker.addEventListener('change', event => seek(Number(event.target.value) * segment));
+        picker.addEventListener('change', event => visitStation(Number(event.target.value)));
         currentStep.replaceWith(picker);
         refreshStationPicker();
     }
@@ -131,6 +131,16 @@ window.SolarJourney = (() => {
         });
     }
 
+    // Count successful playback separately from a request to listen.
+    // Deduplicate resumes and replay per tab session, station, language and source.
+    function logVoyage(action, index, source) {
+        const params = {language:language()};
+        if (Number.isInteger(index) && index>=0 && index<stops.length) params.stop_index = index;
+        if (source) params.source = source;
+        const key = ['voyage',action,params.language,params.stop_index,source].join('-');
+        window.SiteAnalytics?.behaviorOnce?.(key,'voyage',action,params);
+    }
+
     function recordingFor(index) {
         const catalogue = window.VoyageGuides?.audio;
         const entries = catalogue && Array.isArray(catalogue[language()]) ? catalogue[language()] : null;
@@ -166,7 +176,8 @@ window.SolarJourney = (() => {
         const music = byId('background-music');
         if (!music || savedMusicVolume !== null) return;
         savedMusicVolume = Number.isFinite(music.volume) ? music.volume : 1;
-        music.volume = Math.max(0, savedMusicVolume * .24);
+        const level = ['zh','vi'].includes(language()) ? .15 : .24;
+        music.volume = Math.max(0, savedMusicVolume * level);
     }
 
     function restoreMusic() {
@@ -262,10 +273,10 @@ window.SolarJourney = (() => {
         const recording = recordingFor(current ?? 0);
         const phrase=(...values)=>SiteLanguage.phrase(values);
         select.add(new Option(recording
-            ?phrase('Short recording','短版录音','Áudio curto','Audio breve','Bản thu ngắn','Version courte')
+            ?phrase('Short recording','完整解说 · 录音','Áudio curto','Audio breve','Bản thu đầy đủ','Version courte')
             :copy('automatic'), 'auto'));
         const candidates = all.filter(languageMatches).sort((a,b)=>naturalScore(b)-naturalScore(a));
-        if(recording && candidates.length)select.add(new Option(phrase('Full guide · device','完整解说 · 设备优选','Guia completo · dispositivo','Guía completa · dispositivo','Thuyết minh đầy đủ','Guide complet · appareil'),'device'));
+        if(recording && candidates.length)select.add(new Option(phrase('Full guide · device','设备语音 · 优选','Guia completo · dispositivo','Guía completa · dispositivo','Giọng thiết bị','Guide complet · appareil'),'device'));
         for (const item of candidates) {
             select.add(new Option(`${item.name || 'Browser voice'} · ${item.lang || language()}`, voiceKey(item)));
         }
@@ -274,7 +285,6 @@ window.SolarJourney = (() => {
             try { saved=localStorage.getItem('voyage-voice-'+language()); }
             catch (_) { /* Selection still works for this visit. */ }
             if (saved && [...select.options].some(option=>option.value===saved)) voiceChoice=saved;
-            else if (recording && language()==='zh' && naturalScore(candidates[0])>=10) voiceChoice='device';
         }
         if (![...select.options].some(option => option.value === voiceChoice)) voiceChoice = 'auto';
         select.value = voiceChoice;
@@ -347,7 +357,7 @@ window.SolarJourney = (() => {
         showToast(pick('Voice unavailable. Captions remain on.', '当前设备无法朗读，已保留字幕。'));
     }
 
-    function speakWithBrowser(index, token) {
+    function speakWithBrowser(index, token, source='device') {
         const selected = selectedBrowserVoice();
         const text = guideFor(index,true);
         if (!text || !canSpeak || !selected) return showVoiceUnavailable();
@@ -358,7 +368,15 @@ window.SolarJourney = (() => {
         speech.lang = selected.lang || localeTag();
         speech.rate = language()==='zh' ? 1 : language()==='vi' ? .96 : .92;
         speech.pitch = 1;
-        speech.onend = () => { if (token === narrationToken) { spokenStop = index; restoreMusic(); } };
+        speech.onstart = () => {
+            if (token === narrationToken) logVoyage('listen_start',index,source);
+        };
+        speech.onend = () => {
+            if (token !== narrationToken) return;
+            spokenStop = index;
+            restoreMusic();
+            logVoyage('listen_complete',index,source);
+        };
         speech.onerror = event => {
             if (token !== narrationToken || ['canceled','interrupted'].includes(event.error)) return;
             showVoiceUnavailable();
@@ -393,10 +411,20 @@ window.SolarJourney = (() => {
             audio.removeAttribute('src');
             audio.load?.();
             if (activeAudio === audio) activeAudio = null;
-            speakWithBrowser(index, token);
+            speakWithBrowser(index, token, 'fallback');
         };
         updateVoiceStatus(copy('recorded'));
-        audio.onended = () => { if (token === narrationToken) { activeAudio = null; pausedNarration = null; spokenStop = index; restoreMusic(); } };
+        audio.onplaying = () => {
+            if (token === narrationToken && activeAudio === audio) logVoyage('listen_start',index,'recorded');
+        };
+        audio.onended = () => {
+            if (token !== narrationToken) return;
+            activeAudio = null;
+            pausedNarration = null;
+            spokenStop = index;
+            restoreMusic();
+            logVoyage('listen_complete',index,'recorded');
+        };
         audio.onerror = fallbackToBrowser;
         const pending = audio.play();
         if (pending?.catch) pending.catch(fallbackToBrowser);
@@ -455,6 +483,7 @@ window.SolarJourney = (() => {
     function toggle() {
         if (elapsed >= duration) { elapsed = 0; current = -1; duration = baseDuration; tailExtendedFor = 0; }
         playing = !playing;
+        logVoyage(playing ? 'resume' : 'pause');
         if (playing && current >= 0) resumeSpeaking();
         else pauseSpeaking();
         updatePlay();
@@ -477,7 +506,12 @@ window.SolarJourney = (() => {
                 elapsed = Math.max(elapsed,duration - .01);
             } else elapsed = next;
         }
-        if (elapsed >= duration && playing) { playing = false; updatePlay(); stopSpeaking(); }
+        if (elapsed >= duration && playing) {
+            playing = false;
+            if (!scrubbing && dt>0) logVoyage('complete');
+            updatePlay();
+            stopSpeaking();
+        }
         const i = Math.min(stops.length - 1, Math.floor(elapsed / segment));
         const a = route[i], b = route[Math.min(i + 1, route.length - 1)];
         const t = i === stops.length - 1 ? Math.min(dwell,elapsed - i*segment) : elapsed % segment;
@@ -542,7 +576,7 @@ window.SolarJourney = (() => {
         playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
         ensureNarrationUI();
         voiceButton.hidden = false;
-        window.SiteAnalytics?.trackOnce?.('journey_open','voyage_use',{action:'open'});
+        logVoyage('open');
         voiceButton.disabled = !canSpeak && !hasRecording();
         document.body.classList.add('journey-active');
         byId('journey').hidden = false;
@@ -556,6 +590,7 @@ window.SolarJourney = (() => {
         if (!snapshot) return;
         stopSpeaking();
         const old = snapshot;
+        logVoyage('exit',current);
         snapshot = null;
         voice = false;
         voiceButton.setAttribute('aria-pressed','false');
@@ -608,8 +643,12 @@ window.SolarJourney = (() => {
     }
     byId('journey-open').onclick = begin;
     byId('journey-exit').onclick = exit;
-    byId('journey-prev').onclick = () => seek((current - 1) * segment);
-    byId('journey-next').onclick = () => seek((current + 1) * segment);
+    function visitStation(index) {
+        if (index !== current) logVoyage('select',index);
+        seek(index * segment);
+    }
+    byId('journey-prev').onclick = () => visitStation(current - 1);
+    byId('journey-next').onclick = () => visitStation(current + 1);
     progress.oninput = () => {
         scrubbing = true;
         seek(Number(progress.value) * duration / 1000);
@@ -625,7 +664,7 @@ window.SolarJourney = (() => {
     voiceButton.onclick = () => {
         stopSpeaking();
         voice = !voice;
-        if(voice) window.SiteAnalytics?.trackOnce?.("journey_listen","voyage_use",{action:"listen",language:language()});
+        if(voice) logVoyage('listen');
         voiceButton.setAttribute('aria-pressed', String(voice));
         updateLabels();
         if (voice) narrate(current, true);

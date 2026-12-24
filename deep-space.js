@@ -40,7 +40,7 @@
             for(const [el,en] of labels)el.textContent=el.dataset[lang]||SiteLanguage.t(en);
             document.title=lang==='en'?title:document.querySelector('h1').textContent+' · '+SiteLanguage.t('3D Solar System');
             route(back,lang);
-            if(galaxy)back.querySelector('span').textContent=document.querySelector('aside a span').textContent;
+            if(galaxy)back.querySelector('.back-label').textContent=document.querySelector('aside a span').textContent;
             for(const a of cards)route(a,lang);
         });
         window.SiteAnalytics?.track('deep_guide',{language:SiteLanguage.read()});

@@ -7,11 +7,16 @@
 <meta name="theme-color" content="#03060f">
 <title>Cassiopeia A · Cas A</title>
 <link rel="stylesheet" href="site-language.css?v=2026122325">
-<link rel="stylesheet" href="nebula-viewer.css?v=2026122213">
+<link rel="stylesheet" href="nebula-viewer.css?v=2026122413">
 </head>
 <body data-target="CassiopeiaA" data-scene="loading" data-flight="idle">
 <header>
-  <a class="pill" id="home" hidden href="./"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span data-t="home"></span></a>
+  <a class="pill brand-link" id="home" href="./" aria-label="Back to 3D Solar System">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    <img class="brand-favicon" src="favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">
+    <span class="brand-name">3D Solar System</span><span class="brand-divider" aria-hidden="true">/</span>
+    <span class="return-label" data-t="home">Solar System</span>
+  </a>
   <div class="tools">
     <button type="button" class="pill" id="photo-toggle" aria-pressed="false">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1"/></svg><span></span>
@@ -75,10 +80,10 @@
   <p data-t="help"></p>
 </dialog>
 <noscript>JavaScript and WebGL are required. <a href="./">Solar System</a></noscript>
-<script data-late src="analytics.js?v=2026122351"></script>
+<script data-late src="analytics.js?v=2026122413"></script>
 <script data-locale-pack="deep" src="site-language.js?v=2026122325"></script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="cassiopeia-a.js?v=2026122120"></script>
-<script src="nebula-viewer.js?v=2026122351"></script>
+<script src="nebula-viewer.js?v=2026122413"></script>
 </body></html>

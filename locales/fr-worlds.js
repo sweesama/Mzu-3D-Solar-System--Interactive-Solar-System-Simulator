@@ -761,6 +761,7 @@ SiteLanguage.pack("fr", {
     "discoveries": "découvertes",
     "discovery": "découverte",
     "equatorial diurnal range).": "amplitude diurne équatoriale).",
+    "events": "événements",
     "from the Sun": "depuis le Soleil",
     "jump": " saut",
     "kg)": "kg)",

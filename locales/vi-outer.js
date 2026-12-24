@@ -1010,6 +1010,7 @@ SiteLanguage.pack("vi", {
     "discoveries": "khám phá",
     "discovery": "khám phá",
     "equatorial diurnal range).": "biên độ ngày đêm tại xích đạo).",
+    "events": "sự kiện",
     "from the Sun": "từ Mặt Trời",
     "jump": " cú nhảy",
     "kg)": "kg)",

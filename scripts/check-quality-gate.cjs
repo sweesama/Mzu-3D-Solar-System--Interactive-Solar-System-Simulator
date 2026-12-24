@@ -129,19 +129,24 @@ function checkVoyageGuides() {
     const recordings = new Set(tracked('audio/voyage/*.mp3'));
     for (const lang of ['en', 'zh', 'es', 'pt', 'fr', 'vi']) {
         if (guides[lang]?.length !== 5 || guides[lang].some(text => !text?.trim())) fail('Missing voyage text for ' + lang);
-        if (lang === 'vi') continue; // Narrated using a matching device voice.
+        const fullAudio = lang === 'zh' || lang === 'vi';
         const extended = guides.extended?.[lang];
-        if (extended?.length !== 5 || extended.some((text,i) => !text?.trim() || text === guides[lang][i])) {
+        if (!fullAudio && (extended?.length !== 5 || extended.some((text,i) => !text?.trim() || text === guides[lang][i]))) {
             fail('Missing independent full guide for ' + lang);
         }
         for (let i = 0; i < 5; i++) {
             const file = 'audio/voyage/' + lang + '-' + (i + 1) + '.mp3';
-            if (guides.audio[lang]?.[i] !== '/' + file || !recordings.has(file) || fs.statSync(path.join(root, file)).size < 1024) {
+            const src = guides.audio[lang]?.[i] || '';
+            if (src.split('?')[0] !== '/' + file || !recordings.has(file) || fs.statSync(path.join(root, file)).size < 1024) {
                 fail('Missing voyage recording ' + file);
+            }
+            if (fullAudio) {
+                const head = fs.readFileSync(path.join(root,file)).subarray(0,4096);
+                if (!head.includes('AIGC') || !head.includes('MiniMax')) fail('Missing narration provenance ' + file);
             }
         }
     }
-    console.log('[quality] all six voyage guides and 25 recording paths checked');
+    console.log('[quality] all six voyage guides and 30 recording paths checked');
 }
 
 function checkStarterPreview() {
@@ -153,6 +158,7 @@ if (staticMode) {
     checkLocalReferences();
     checkDataReferences();
     checkVoyageGuides();
+    runNode('interaction event privacy and duplicate guards', 'scripts/check-behavior.cjs');
     runNode('generated SEO and scientific data checks', 'validate_site.cjs');
     runNode('language pack parity', 'scripts/build-language-packs.cjs', ['--check']);
     runNode('localized page parity', 'scripts/generate-language-pages.cjs', ['--check']);

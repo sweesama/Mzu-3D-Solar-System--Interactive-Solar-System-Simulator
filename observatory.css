@@ -113,3 +113,6 @@ h2{font-size:20px}
 .expanded aside,.expanded #back,.expanded #options button:not(#expand){display:none}
 .expanded #expand{color:var(--gold)}
 @media(max-width:350px){#back svg{width:14px}#lang-toggle{padding-inline:8px}#options{gap:4px}}
+
+#back .brand-favicon{border-radius:50%;flex:none}
+@media(max-width:830px){#back .brand-favicon{display:none}}

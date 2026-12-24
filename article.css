@@ -224,3 +224,43 @@ body:is([data-sky="sizes"],[data-sky="body-distance"]) .lead {
     mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
 }
+
+/* Shared finish for the independent reference and utility pages. The class is
+   opt-in so the legacy sandbox can keep its own layout while article pages
+   share the same explorer identity. */
+.article-page {
+  background:
+    radial-gradient(circle at 82% -10%, rgba(34, 67, 111, .52), transparent 42%),
+    linear-gradient(180deg, #07101d 0, #05070d 45%, #05070d 100%);
+}
+.article-page .site-header {
+  max-width: 1080px;
+  padding: 13px max(20px, 3vw) 12px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  background: rgba(7, 13, 24, .78);
+  box-shadow: 0 16px 45px rgba(0,0,0,.16);
+  backdrop-filter: blur(18px);
+}
+.article-page .site-header .brand.has-mark::before { display: none; }
+.article-page .site-header .brand-mark {
+  width: 32px; height: 32px; flex: 0 0 32px; object-fit: cover;
+  border-radius: 50%; box-shadow: 0 0 18px rgba(255,202,75,.28);
+}
+.article-page .site-header > a:not(.brand) {
+  padding: 6px 10px; border: 1px solid transparent; border-radius: 999px;
+  color: var(--muted); text-decoration: none; transition: color .2s, border-color .2s, background .2s;
+}
+.article-page .site-header > a:not(.brand):hover,
+.article-page .site-header > a:not(.brand):focus-visible {
+  color: var(--text); border-color: rgba(255,202,75,.45); background: rgba(255,202,75,.08);
+}
+.article-page main { max-width: 920px; }
+.article-page .site-footer { max-width: 920px; }
+@media (max-width: 640px) {
+  .article-page .site-header { padding-inline: 14px; border-radius: 0 0 14px 14px; }
+  .article-page .site-header .brand { flex-basis: auto; margin-right: auto; }
+  .article-page .site-header > a:not(.brand) { padding-inline: 8px; }
+  .article-page .tool-header nav { margin-right: 0; flex-basis: 100%; }
+}

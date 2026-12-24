@@ -124,3 +124,6 @@ article a{display:block;color:#9ed4ff;overflow-wrap:anywhere;padding:3px 0}
   aside{display:none}
   .tools{top:54%}
 }
+
+#back .brand-favicon{border-radius:50%;flex:none}
+@media(max-width:830px){#back .brand-favicon{display:none}}

@@ -30,7 +30,11 @@ run(async (browser, baseURL) => {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/vi/?quality=low', {waitUntil:'domcontentloaded', timeout:90000});
     await page.waitForSelector('#loading-screen[hidden]', {state:'attached', timeout:90000});
-    assert.equal(await page.evaluate(() => !!window.VoyageGuides.audio.vi), false);
+    assert.equal(await page.evaluate(() => window.VoyageGuides.audio.vi.length),5);
+    await page.evaluate(() => {
+        // Test the text-only fallback on devices with no usable recording.
+        window.VoyageGuides.audio.vi = [];
+    });
     if (!(await page.locator('#journey-open').isVisible())) await page.click('#panel-open');
     await page.click('#journey-open');
     await page.waitForSelector('#journey-guide-toggle');
@@ -79,12 +83,12 @@ run(async (browser, baseURL) => {
         });
         await isolated.addInitScript(fails => {
             const spoken = [], played = [];
-            localStorage.setItem('voyage-voice-zh','auto'); // Explicitly choose the short track for the audio controls test.
+            window.__events=[];window.gtag=(...args)=>window.__events.push(args);
             class FakeUtterance { constructor(text) { this.text=text; this.rate=1; this.pitch=1; this.voice=null; this.lang=''; } }
             const fakeSynth = {getVoices:() => [{name:'Chinese Natural Online',lang:'zh-CN'}], speak:u => spoken.push(u), cancel:() => {}};
             class FakeAudio {
                 constructor(src) { this.src=src; this.currentSrc=src; this.currentTime=0; this.duration=8; this.readyState=1; this.paused=true; window.__journeyAudio=this; }
-                play() { this.paused=false; played.push({src:this.src,time:this.currentTime}); if (fails) { queueMicrotask(() => this.onerror?.({error:'network'})); return Promise.reject(new Error('network')); } return Promise.resolve(); }
+                play() { this.paused=false; if (!fails) this.onplaying?.(); played.push({src:this.src,time:this.currentTime}); if (fails) { queueMicrotask(() => this.onerror?.({error:'network'})); return Promise.reject(new Error('network')); } return Promise.resolve(); }
                 pause() { this.paused=true; }
                 removeAttribute(name) { if (name==='src') { this.src=''; this.currentSrc=''; } }
                 load() {}
@@ -109,11 +113,14 @@ run(async (browser, baseURL) => {
         assert.equal(result.volume < 1, true);
         assert.equal(result.spoken, failPlayback ? 1 : 0, failPlayback ? 'failed recording should fall back once' : 'recording should be preferred');
         if (!failPlayback) {
+            const countStarts = () => view.evaluate(() => window.__events.filter(e=>e[1]==='voyage_use' && e[2].action==='listen_start' && e[2].source==='recorded').length);
+            assert.equal(await countStarts(),1);
             await view.evaluate(() => { window.__journeyAudio.currentTime=3; });
             await view.click('#journey-play');
             await view.click('#journey-play');
             await view.waitForFunction(() => window.__journeyPlayed.length === 2);
             assert.equal(await view.evaluate(() => window.__journeyPlayed[1].time), 3, 'recording should resume from its paused time');
+            assert.equal(await countStarts(),1,'resuming the same station should not count a second impression');
             await view.evaluate(() => {
                 const range = document.getElementById('journey-progress');
                 for (const value of [30, 40, 50]) {
@@ -134,7 +141,8 @@ run(async (browser, baseURL) => {
         await view.click('#journey-open');
         assert.equal(await view.getAttribute('#journey-voice','aria-pressed'),'false');
         await view.click('#journey-guide-toggle');
-        assert.equal(await view.inputValue('#journey-voice-select'),'device');
+        assert.equal(await view.inputValue('#journey-voice-select'),'auto');
+        await view.selectOption('#journey-voice-select','device');
         await view.selectOption('#journey-step','3');
         const before = await view.evaluate(() => window.__journeySpoken.length);
         await view.click('#journey-voice');

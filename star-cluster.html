@@ -17,7 +17,7 @@
 <title>Star cluster flight · 3D Solar System</title>
 <link rel="stylesheet" href="site-language.css?v=2026122325">
 <link rel="stylesheet" href="flight-links.css?v=2026122220">
-<link rel="stylesheet" href="cluster-flight.css?v=2026122301">
+<link rel="stylesheet" href="cluster-flight.css?v=2026122413">
 </head>
 <body data-state="loading" data-flight="idle" data-cluster="Pleiades" translate="no">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -33,7 +33,12 @@
 </svg>
 <canvas id="space" tabindex="0" data-label="look"></canvas>
 <header>
-  <a id="back" class="glass" href="./?deep=1&group=clusters" data-label="back"><svg><use href="#back-icon"/></svg><span></span></a>
+  <a id="back" class="glass" href="./?deep=1&group=clusters" aria-label="Back to the Solar System" data-label="back">
+    <svg><use href="#back-icon"/></svg>
+    <img class="brand-favicon" src="favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">
+    <span class="brand-name">3D Solar System</span><span class="brand-divider" aria-hidden="true">/</span>
+    <span class="back-label"></span>
+  </a>
   <nav id="cluster-nav" data-label="trips">
     <button type="button" data-cluster="Pleiades"></button>
     <button type="button" data-cluster="Hyades"></button>
@@ -96,10 +101,10 @@
 </dialog>
 <noscript>JavaScript is required. <a href="./">Solar System</a></noscript>
 <script data-locale-pack="deep" src="site-language.js?v=2026122325"></script>
-<script src="analytics.js?v=2026122351"></script>
+<script src="analytics.js?v=2026122413"></script>
 <script src="flight-links.js?v=2026122321"></script>
 <script src="cluster-words.js?v=2026122301"></script>
 <script src="cluster-renderer.js?v=2026122301"></script>
-<script src="cluster-flight.js?v=2026122407"></script>
+<script src="cluster-flight.js?v=2026122413"></script>
 </body>
 </html>

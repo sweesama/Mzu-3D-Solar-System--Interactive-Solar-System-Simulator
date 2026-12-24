@@ -1,11 +1,11 @@
 // Spoken prompts complement the shorter visual labels. The text is also accessible without sound.
 window.VoyageGuides = {
     "zh": [
-        "看地球的边缘。视线擦过大气层，散射出的蓝光就更显眼了。",
-        "如果你站在火星上看日落，太阳周围的天空有时会变成蓝色。",
-        "飞船要一路躲开这些石头吗？其实，直接穿过小行星带，撞上它们的可能性也非常小。",
-        "看木星，找两条相邻的云带。想象一下，风朝着相反的方向吹，就有可能形成一个旋涡。",
-        "想象把两粒冰排成一条直线，一粒靠里，一粒靠外。再过一会儿，内侧那粒就跑到前面去了。"
+        "沿着地球的边缘看。那条蓝线，就是我们每天抬头看见的天空。光从侧面穿过更厚的一层空气，散射出的蓝光就更显眼。",
+        "你在地球上看惯了金红色的落日。换到火星，夕阳旁边有时会泛蓝。那里的细尘会把蓝光更多地留在靠近太阳的方向。",
+        "如果把这些岩石缩回真实比例，画面会突然空下来。小行星之间隔得很远，飞船横穿这里时，反而很难碰巧看清一颗。",
+        "看那些一明一暗的云带。想象把两只气球分别放进相邻的气流里，它们可能往相反的方向飘。木星上的风，就是这样让云层分成一条一条的。",
+        "想象在土星环上，从里到外画一条直线。内侧的冰块离土星更近，绕得也更快。过一会儿，这条线就会弯成一道弧。"
     ],
     "en": [
         "Look along the edge of Earth. You're looking through more air at that angle, so the scattered blue light stands out.",
@@ -44,11 +44,11 @@ window.VoyageGuides = {
     ],
     "audio": {
         "zh": [
-            "/audio/voyage/zh-1.mp3",
-            "/audio/voyage/zh-2.mp3",
-            "/audio/voyage/zh-3.mp3",
-            "/audio/voyage/zh-4.mp3",
-            "/audio/voyage/zh-5.mp3"
+            "/audio/voyage/zh-1.mp3?v=2026122413",
+            "/audio/voyage/zh-2.mp3?v=2026122413",
+            "/audio/voyage/zh-3.mp3?v=2026122413",
+            "/audio/voyage/zh-4.mp3?v=2026122413",
+            "/audio/voyage/zh-5.mp3?v=2026122413"
         ],
         "en": [
             "/audio/voyage/en-1.mp3",
@@ -77,16 +77,16 @@ window.VoyageGuides = {
             "/audio/voyage/pt-3.mp3",
             "/audio/voyage/pt-4.mp3",
             "/audio/voyage/pt-5.mp3"
+        ],
+        "vi": [
+            "/audio/voyage/vi-1.mp3?v=2026122413",
+            "/audio/voyage/vi-2.mp3?v=2026122413",
+            "/audio/voyage/vi-3.mp3?v=2026122413",
+            "/audio/voyage/vi-4.mp3?v=2026122413",
+            "/audio/voyage/vi-5.mp3?v=2026122413"
         ]
     },
     "extended": {
-        "zh": [
-            "沿着地球的边缘看。那条蓝线，就是我们每天抬头看见的天空。光从侧面穿过更厚的一层空气，散射出的蓝光就更显眼。",
-            "你在地球上看惯了金红色的落日。换到火星，夕阳旁边有时会泛蓝。那里的细尘会把蓝光更多地留在靠近太阳的方向。",
-            "如果把这些岩石缩回真实比例，画面会突然空下来。小行星之间隔得很远，飞船横穿这里时，反而很难碰巧看清一颗。",
-            "看那些一明一暗的云带。想象把两只气球分别放进相邻的气流里，它们可能往相反的方向飘。木星上的风，就是这样让云层分成一条一条的。",
-            "想象在土星环上，从里到外画一条直线。内侧的冰块离土星更近，绕得也更快。过一会儿，这条线就会弯成一道弧。"
-        ],
         "en": [
             "That blue line is the sky you see when you look up. Viewed edge-on, light passes through a longer stretch of air. That's where the blue glow really stands out.",
             "The setting Sun on Mars can have a blue halo. Fine dust scatters blue light mostly forward, keeping it close to the Sun in the sky. The rest of the sky can still look rusty.",

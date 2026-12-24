@@ -288,12 +288,16 @@
         const message=delta<=.0005 ? text(ui.speedCorrect).replace('{speed}',format(expected)).replace('{delta}',format(delta)) : text(ui.speedWrong).replace('{speed}',format(expected));
         setStatus($('flow-model-status'),message,delta<=.0005?'success':'error');
     }
+    let trackExperiment = () => false;
     async function copyLink() {
         saveInputs();
         const value=shareUrl();
         try {
             await navigator.clipboard.writeText(value);
             setStatus($('flow-share-status'),text(ui.copied));
+            // Count a share only after the browser confirms the copy. The
+            // value itself is deliberately never sent to analytics.
+            trackExperiment('share');
         } catch {
             const field=$('flow-address');
             field.value=value;
@@ -304,7 +308,17 @@
     }
     function setup() {
         readLocal(); restoreLink(); render();
-        const track = (action) => root.SiteAnalytics?.trackOnce?.('experiment_'+state.activity+'_'+action,'experiment_use',{activity:state.activity,action});
+        // Keep the classroom funnel on the shared allow-list. The fallback is
+        // retained for older cached analytics.js files during a deployment.
+        trackExperiment = (action) => {
+            const key = 'experiment_' + state.activity + '_' + action;
+            if (root.SiteAnalytics?.behaviorOnce) {
+                return root.SiteAnalytics.behaviorOnce(key, 'experiment', action, {activity:state.activity,language:language()});
+            }
+            return root.SiteAnalytics?.trackOnce?.(key, 'experiment_use', {activity:state.activity,action});
+        };
+        const track = action => trackExperiment(action);
+        track('open');
         function restoreView(){
             if (location.hash.startsWith('#classroom=')) {
                 root.ClassroomScenes?.refresh();
@@ -329,7 +343,7 @@
         for(const id of ['practice','teaching','handout']) $(id).addEventListener('toggle',e=>{if(e.currentTarget.open)track(id)});
         $('projector').addEventListener('click',()=>track('projector'));
         $('print-sheet').addEventListener('click',()=>track('print'));
-        $('flow-copy').addEventListener('click',()=>track('share'));
+        $('flow-copy').addEventListener('click',copyLink);
         function preset(mass,speed) {
             saveInputs(false);
             if(mass!==state.model.mass)activeState().prediction=activeState().observation='';
@@ -352,7 +366,11 @@
             track('reset');
         };
         $('class-controls').addEventListener('input',()=>{setStatus($('flow-share-status'),'');$('flow-address').hidden=true;});
-        document.querySelector('.instruments').addEventListener('change',()=>track('adjust'));
+        document.querySelector('.instruments').addEventListener('change',event=>{
+            // Prediction/observation text fields are classroom work, not an
+            // experiment adjustment. Only model controls enter this funnel.
+            if (event.target.closest('#class-controls,#flow-mass-model,.presets')) track('adjust');
+        });
         let wasOpen;
         root.addEventListener('beforeprint',()=>{wasOpen=$('handout').open;$('handout').open=true;});
         root.addEventListener('afterprint',()=>{$('handout').open=wasOpen;});
@@ -387,7 +405,6 @@
         $('flow-verify').addEventListener('click',()=>{saveInputs();const current=activeState();if(!current.observation){setStatus($('flow-status'),text(ui.chooseObservation),'error');return;}setStatus($('flow-status'),current.observation===activities[state.activity].answer?text(ui.agrees):text(ui.tryAgain),current.observation===activities[state.activity].answer?'success':'error');$('flow-status').dataset.keep='1';});
         $('flow-reveal').addEventListener('click',()=>{const activity=activities[state.activity];const answer=state.activity==='mass' ? text(ui.massReveal).replace('{mass}',number(state.model.mass)).replace('{speed}',number(Math.sqrt(state.model.mass))) : text(ui.revealText)+': '+optionLabel(activity,activity.answer)+' — '+text(activity.answerText);setStatus($('flow-status'),answer,'success');$('flow-status').dataset.keep='1';});
         $('flow-mass-check').addEventListener('click',verifyMass);
-        $('flow-copy').addEventListener('click',copyLink);
         $('flow-clear').addEventListener('click',()=>{
             state.activities={};
             try { localStorage.removeItem(STORAGE_KEY); } catch { /* in memory only */ }

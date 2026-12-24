@@ -44,6 +44,8 @@
   display: inline-flex; gap: 9px; align-items: center; min-height: 36px;
   font-size: 13px; font-weight: 500;
 }
+.sandbox-brand-icon{width:23px;height:23px;display:block;flex:none;border-radius:50%;filter:drop-shadow(0 0 9px #ffca4b44)}
+.sandbox-home{color:#f5f8ff!important;font-weight:650;letter-spacing:.01em}
 .sandbox-help { width: 36px; justify-content: center; margin-right: -6px; }
 .sandbox-help svg { width: 20px; height: 20px; }
 .sandbox-heading h1 {

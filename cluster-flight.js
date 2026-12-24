@@ -75,7 +75,7 @@ function renderText(){
     $('reference-link').textContent=SiteLanguage.phrase(["Sources & credits","来源与致谢","Fontes e créditos","Fuentes y créditos","Nguồn và ghi công","Sources et crédits"])+' ↗';
     formatter=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:1});
     const back=$('back');
-    back.querySelector('span').textContent=tr('back');
+    back.querySelector('.back-label').textContent=tr('back');
     back.href='./?deep=1&lang='+lang()+'&group=clusters';
     if(params.get('from')==='galaxy'){
         back.href='nearby-stars.html?view=galaxy&stop='+encodeURIComponent(params.get('stop')||'sun')+'&lang='+lang()+'&from=gallery';

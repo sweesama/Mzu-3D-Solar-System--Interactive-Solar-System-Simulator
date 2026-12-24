@@ -1,6 +1,11 @@
 /* The sky spans the canvas. Shade only the edges occupied by controls. */
 main::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#01040b94,transparent 23%,transparent 67%,#010612ab),linear-gradient(90deg,#02040d7a,transparent 42%);z-index:1}
 #space{background:#02040a}
+.brand-link{gap:8px}
+.brand-link .brand-favicon{width:23px;height:23px;display:block;flex:none;border-radius:50%;filter:drop-shadow(0 0 9px #ffca4b44)}
+.brand-link .brand-name{color:#f5f8ff;font-weight:650;letter-spacing:.01em;white-space:nowrap}
+.brand-link .brand-divider{color:#ffffff55;font-weight:300}
+.brand-link .return-label{white-space:nowrap}
 .zoom,.dock,.tip,#waiting,#notice{z-index:2}
 #notice{top:50%;pointer-events:none;z-index:4}
 .notes,.identity{max-width:min(36vw,430px)}
@@ -38,6 +43,8 @@ header>*{pointer-events:auto}
 @media(max-width:960px){
   #photo-toggle svg{display:none}
   header .pill{font-size:12px;padding-inline:9px}
+  .brand-link .brand-name,.brand-link .brand-divider{display:none}
+  .brand-link .brand-favicon{width:22px;height:22px}
   #bands button{padding:7px 9px;font-size:12px}
 }
 @media(max-width:820px) and (orientation:portrait){

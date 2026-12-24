@@ -9,6 +9,12 @@
     options.className = 'loading-options';
     const world = location.pathname.match(/(?:^|\/)(moon|mercury|venus|mars|jupiter|saturn|uranus|neptune)(?:-expedition)?\.html$/)?.[1] || 'moon';
     const initialLanguage = window.SiteLanguage?.read() || 'en';
+    // The existing expedition_start/discovery/complete events measure progress.
+    // Add the landing and explicit return without counting background tabs as exits.
+    const report = action => window.SiteAnalytics?.behaviorOnce?.('expedition-'+world+'-'+action,
+        'expedition',action,{world,language:window.SiteLanguage?.read() || initialLanguage});
+    report('open');
+    document.getElementById('return-orbit')?.addEventListener('click',()=>report('exit'));
     options.innerHTML = '<a href=""><span class="lang-en">Retry</span><span class="lang-zh">重新加载</span></a>' +
         '<a href="gravity-sandbox.html"><span class="lang-en">Open 2D sandbox</span><span class="lang-zh">打开二维引力沙盒</span></a>';
     label.after(options);

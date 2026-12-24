@@ -230,6 +230,105 @@
         return true;
     }
 
+    // A deliberately small vocabulary for the product funnels. Callers must
+    // choose one of these categories rather than constructing an event from a
+    // label, URL, answer, or device voice name. Keeping this list here makes
+    // the public integration API safe even when a page is only partially
+    // updated.
+    const behaviorActions = Object.freeze({
+        experiment: new Set([
+            'open', 'select', 'adjust', 'practice', 'teaching', 'handout',
+            'projector', 'print', 'share', 'preset', 'reset'
+        ]),
+        voyage: new Set([
+            'open', 'select', 'listen', 'listen_start', 'listen_complete',
+            'pause', 'resume', 'complete', 'exit'
+        ]),
+        expedition: new Set([
+            'open', 'start', 'select', 'discovery', 'complete', 'exit', 'resume'
+        ])
+    });
+    const behaviorEventNames = Object.freeze({
+        experiment: 'experiment_use',
+        voyage: 'voyage_use',
+        expedition: 'expedition_use'
+    });
+    const behaviorParamKeys = new Set([
+        'activity', 'language', 'source', 'world', 'station_index', 'stop_index',
+        'method', 'mode', 'count', 'duration_bucket', 'result'
+    ]);
+    const behaviorLanguages = new Set(['en', 'zh', 'pt', 'es', 'vi', 'fr']);
+    const behaviorSources = new Set(['recorded', 'device', 'browser', 'fallback', 'none']);
+    const behaviorActivities = new Set(['gravity', 'light', 'seasons', 'mass', 'eclipse', 'volume']);
+    const behaviorWorlds = new Set(['moon','mercury','venus','mars','jupiter','saturn','uranus','neptune']);
+    const behaviorMethods = new Set(['clipboard', 'native_share', 'download', 'link']);
+    const behaviorModes = new Set(['wide', 'compact', 'projector', 'normal', 'reduced']);
+    const behaviorDurations = new Set(['short', 'medium', 'long']);
+    const behaviorResults = new Set(['success', 'complete', 'error']);
+
+    function behaviorParams(funnel, action, params) {
+        const candidate = {};
+        if (params && typeof params === 'object') {
+            for (const [key, value] of Object.entries(params)) {
+                if (behaviorParamKeys.has(key)) candidate[key] = value;
+            }
+        }
+        // Keep dimensions categorical. Do not accept an arbitrary station,
+        // voice, text, query, hash, or answer value from a page integration.
+        if ('language' in candidate && !behaviorLanguages.has(String(candidate.language))) delete candidate.language;
+        if ('source' in candidate && !behaviorSources.has(String(candidate.source))) delete candidate.source;
+        if ('world' in candidate && (funnel !== 'expedition' || !behaviorWorlds.has(candidate.world))) delete candidate.world;
+        if ('activity' in candidate && !behaviorActivities.has(String(candidate.activity))) delete candidate.activity;
+        if ('method' in candidate && !behaviorMethods.has(String(candidate.method))) delete candidate.method;
+        if ('mode' in candidate && !behaviorModes.has(String(candidate.mode))) delete candidate.mode;
+        if ('duration_bucket' in candidate && !behaviorDurations.has(String(candidate.duration_bucket))) delete candidate.duration_bucket;
+        if ('result' in candidate && !behaviorResults.has(String(candidate.result))) delete candidate.result;
+        for (const key of ['station_index', 'stop_index', 'count']) {
+            if (key in candidate) {
+                const value = Number(candidate[key]);
+                if (!Number.isInteger(value) || value < 0 || value > 99) delete candidate[key];
+                else candidate[key] = value;
+            }
+        }
+        return candidate;
+    }
+
+    /**
+     * Record an allowed interaction without collecting user input.
+     *
+     * Examples
+     *   behavior('voyage', 'select', { stop_index: 2, language: 'en' })
+     *   behaviorOnce('voyage-stop-2', 'voyage', 'listen_start', { source: 'recorded' })
+     * No page URL, hash, free text, answer, or device voice identifier can be
+     * sent through this interface.
+     */
+    function behavior(funnel, action, params = {}) {
+        const safeFunnel = safeName(funnel);
+        const safeAction = safeName(action);
+        if (!Object.hasOwn(behaviorActions,safeFunnel) || !behaviorActions[safeFunnel].has(safeAction)) return false;
+        const dimensions = behaviorParams(safeFunnel, safeAction, params);
+        return track(behaviorEventNames[safeFunnel], {
+            ...dimensions,
+            funnel: safeFunnel,
+            action: safeAction
+        });
+    }
+
+    function behaviorOnce(key, funnel, action, params = {}) {
+        const safeFunnel = safeName(funnel);
+        const safeAction = safeName(action);
+        const markerKey = String(key || '').trim();
+        if (!Object.hasOwn(behaviorActions,safeFunnel) || !behaviorActions[safeFunnel].has(safeAction) ||
+            !/^[a-z0-9_.:-]{1,64}$/i.test(markerKey)) return false;
+        const dimensions = behaviorParams(safeFunnel, safeAction, params);
+        return trackOnce('behavior:' + safeFunnel + ':' + markerKey,
+            behaviorEventNames[safeFunnel], {
+                ...dimensions,
+                funnel: safeFunnel,
+                action: safeAction
+            });
+    }
+
     function trackOnce(key, name, params = {}) {
         const marker = 'mzu-analytics:' + String(key || '').slice(0, 100);
         let storage;
@@ -246,5 +345,12 @@
         return track(name, params);
     }
 
-    return { MEASUREMENT_ID, shouldLoad, install, track, trackOnce, monitor };
+    return {
+        MEASUREMENT_ID, shouldLoad, install, track, trackOnce, monitor,
+        behavior, behaviorOnce,
+        // Verbose aliases make the integration contract self-documenting for
+        // pages that already use the `track*` naming convention.
+        trackBehavior: behavior,
+        trackBehaviorOnce: behaviorOnce
+    };
 }));

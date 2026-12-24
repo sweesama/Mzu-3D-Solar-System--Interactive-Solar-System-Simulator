@@ -30,7 +30,11 @@ const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"
 const arrow=icon('M20 12H4m7-7-7 7 7 7');
 body.insertAdjacentHTML('afterbegin',`
 <header translate="no">
-  <a class="pill" id="home" href="${returnHref(SiteLanguage.read())}">${arrow}<span data-t="${homeLabel}"></span></a>
+  <a class="pill brand-link" id="home" href="${returnHref(SiteLanguage.read())}" aria-label="Back to 3D Solar System">
+    ${arrow}<img class="brand-favicon" src="favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">
+    <span class="brand-name">3D Solar System</span><span class="brand-divider" aria-hidden="true">/</span>
+    <span class="return-label" data-t="${homeLabel}"></span>
+  </a>
   <div id="bands" role="group" data-label="data">
     <button data-band="0" data-t="first" aria-pressed="true"></button>
     <button data-band="1" data-t="second" aria-pressed="false"></button>
