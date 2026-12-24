@@ -94,6 +94,19 @@ canvas {
     background: linear-gradient(90deg, #ff9f1c, #ffe08a);
     transition: width 0.25s ease;
 }
+/* While scripts are in flight there is no measurable percentage yet. */
+#loading-progress-bar:not([style]) {
+    width: 32%;
+    animation: loading-sweep 1.65s ease-in-out infinite alternate;
+}
+@keyframes loading-sweep { to { transform: translateX(212%); } }
+@media (prefers-reduced-motion: reduce) {
+    #loading-progress-bar:not([style]) { animation: none; width: 100%; opacity: .45; }
+}
+/* Avoid flashing the fallback links before the startup script takes over.
+   They remain available if JavaScript is blocked or never arrives. */
+#loading-screen:not(.starting) #loading-actions { animation: loading-links 5s step-end; }
+@keyframes loading-links { from { visibility: hidden; } to { visibility: visible; } }
 #loading-text { min-height: 24px; color: #c3cada; font-size: 14px; }
 #loading-screen { padding: 20px; text-align: center; overflow-y: auto; justify-content: safe center; }
 #loading-screen > * { max-width: 400px; }

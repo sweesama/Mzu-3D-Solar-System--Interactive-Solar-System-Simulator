@@ -20,34 +20,55 @@
         event.preventDefault();
         location.reload();
     });
-    // The links are visible by default in case this script itself cannot load.
+    // The initial dictionary can still be downloading on a weak connection.
+    // Keep this first message and the exits independent of any further request.
     actions.hidden = true;
-    function localizeScreen() {
-        if (!window.SiteLanguage || !['pt','es','vi','fr'].includes(SiteLanguage.read())) return;
-        screen.lang = document.documentElement.lang = SiteLanguage.tag();
-        for (const id of ['loading-title','loading-text','loading-help','loading-retry','loading-sandbox','loading-guide']) {
-            const item = document.getElementById(id);
-            item.textContent = SiteLanguage.t(item.textContent);
-        }
+    screen.classList.add('starting');
+    const status = document.getElementById('loading-text');
+    const help = document.getElementById('loading-help');
+    function copy(...values) {
+        const lang = window.SiteLanguage?.read() || document.documentElement.dataset.edition;
+        return values[['en','zh','pt','es','vi','fr'].indexOf(lang)] || values[0];
     }
-    localizeScreen();
-    if (window.SiteLanguage?.read() === 'zh') {
-        document.documentElement.lang = 'zh-CN';
-        screen.lang = 'zh-CN';
-        document.getElementById('loading-title').textContent = '三维太阳系';
-        document.getElementById('loading-text').textContent = '正在准备太阳系…';
-        document.getElementById('loading-help').textContent = '加载时间较长？可以刷新（Windows 按 Ctrl+F5），或打开无需 WebGL 的页面。';
-        retry.textContent = '重新加载';
-        document.getElementById('loading-sandbox').textContent = '打开二维引力沙盒';
-        document.getElementById('loading-guide').textContent = '阅读探索指南';
+    screen.lang = window.SiteLanguage?.tag() || document.documentElement.lang;
+    document.getElementById('loading-title').textContent = copy('3D Solar System','三维太阳系','Sistema Solar 3D','Sistema Solar 3D','Hệ Mặt Trời 3D','Système solaire 3D');
+    status.textContent = copy('Loading the 3D viewer…','正在加载三维场景…','Carregando o visualizador 3D…','Cargando el visor 3D…','Đang tải trình xem 3D…','Chargement de la vue 3D…');
+    retry.textContent = copy('Retry','重新加载','Tentar novamente','Reintentar','Thử lại','Réessayer');
+    document.getElementById('loading-sandbox').textContent = copy('Open 2D sandbox','打开二维引力沙盒','Abrir simulador 2D','Abrir simulador 2D','Mở mô phỏng 2D','Ouvrir le bac à sable 2D');
+    document.getElementById('loading-guide').textContent = copy('Read the guide','阅读探索指南','Ler o guia','Leer la guía','Đọc hướng dẫn','Lire le guide');
+    let slow = false;
+    function showOptions() {
+        const offline = navigator.onLine === false;
+        actions.hidden = !(slow || offline);
+        help.textContent = offline
+            ? copy('Offline. Reconnect, then retry if necessary.','网络已断开。恢复连接后如仍未加载，请重试。','Sem conexão. Reconecte-se e tente novamente se necessário.','Sin conexión. Vuelve a conectarte y reintenta si es necesario.','Mất kết nối. Hãy kết nối lại rồi thử lại nếu cần.','Hors connexion. Reconnectez-vous puis réessayez si nécessaire.')
+            : copy('Still loading. You can wait or open a lighter view.','仍在加载，可以继续等待或打开轻量版。','Ainda carregando. Aguarde ou abra uma opção mais leve.','La carga continúa. Espera o abre una vista más ligera.','Vẫn đang tải. Bạn có thể đợi hoặc mở chế độ nhẹ hơn.','Chargement en cours. Patientez ou ouvrez une vue plus légère.');
     }
+    showOptions();
+    window.addEventListener('offline', showOptions);
+    window.addEventListener('online', showOptions);
+
+    // Only download the small intermediate mip if the engine is taking
+    // time to arrive. A high server response time alone is not a slow link.
+    let starter;
+    const response = performance.getEntriesByType('navigation')[0]?.responseStart || 0;
+    function startPreview() {
+        starter = new Promise(resolve => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = () => resolve(null);
+            image.src = 'textures/system-starter.webp?v=1';
+        });
+    }
+    const previewTimer = setTimeout(startPreview, Math.max(0, 2200 - (performance.now() - response)));
     // A tab opened in the background can wait minutes for its first frame.
     // Preserve the ready count but exclude that wait from the startup metric.
     let interrupted = document.hidden;
     function recordInterruption() { if (document.hidden) interrupted = true; }
     document.addEventListener('visibilitychange', recordInterruption);
     const slowLoad = setTimeout(() => {
-        actions.hidden = false;
+        slow = true;
+        showOptions();
         if (!interrupted) track('solar_scene_slow');
     }, 15000);
     track('solar_scene_start');
@@ -65,9 +86,6 @@
         const lighter = lost && window.SOLAR_QUALITY?.active !== 'low';
         // Failure may precede the async dictionary or even the language
         // script itself. Keep the exits usable without another network request.
-        const language = window.SiteLanguage?.read() || document.documentElement.dataset.edition || 'en';
-        const index = ['en','zh','pt','es','vi','fr'].indexOf(language);
-        const copy = (...values) => values[index] || values[0];
         document.documentElement.lang = screen.lang = copy('en','zh-CN','pt-BR','es','vi','fr');
         screen.setAttribute('translate', 'no');
         screen.hidden = false;
@@ -115,13 +133,15 @@
     // All scene dependencies are parser-inserted scripts. Analytics and other
     // independent subresources must not hold up WebGL until window.load.
     document.addEventListener('DOMContentLoaded', async () => {
+        clearTimeout(previewTimer);
         try {
             if (!window.THREE?.OrbitControls || !window.TWEEN || !window.SolarQualityPolicy || !window.SkyGalaxy || !window.SiteLanguage ||
                 typeof init !== 'function' || typeof setupExperienceUi !== 'function') {
                 fail('dependency');
                 return;
             }
-            await init(() => fail('context_lost'));
+            if (!starter && performance.now() - response >= 2200) startPreview();
+            await init(() => fail('context_lost'), starter);
             if (failed) return;
             // A preview or background tab can cross the visibility boundary
             // more than once while assets are loading. Keep waiting until the
@@ -162,6 +182,8 @@
             console.error('Could not start the 3D explorer:', error);
             fail(/webgl/i.test(String(error)) ? 'webgl' : 'initialization');
         } finally {
+            window.removeEventListener('offline', showOptions);
+            window.removeEventListener('online', showOptions);
             document.removeEventListener('visibilitychange', recordInterruption);
             clearTimeout(slowLoad);
         }

@@ -578,13 +578,13 @@ self.onmessage = function(e) {
             }
         }
 
-        async function init(onContextLost) {
+        async function init(onContextLost, starter) {
             updateProgress(isZh() ? '正在初始化场景…' : 'Initializing environment…', 5);
             // Overlap network, star sampling and WebGL initialization. Only
             // the overview maps used by every scene are requested here.
-            const catalog = SkyGalaxy.loadCatalog();
+            const catalog = retrySmallAsset(() => SkyGalaxy.loadCatalog());
             const faintStars = SkyGalaxy.prepareFaintStars(faintCount, skyRadius);
-            startOverviewMaps();
+            startOverviewMaps(starter, catalog);
             await yieldThread();
 
             scene = new THREE.Scene();
@@ -1310,7 +1310,35 @@ self.onmessage = function(e) {
 
         // Share TextureLoader results even if the browser cache is disabled.
         const overviewMaps = new Map();
-        function startOverviewMaps() {
+        // Retry a failed small asset once, waiting for connectivity if needed.
+        // A preview failure must not trigger a much larger close-up download.
+        async function retrySmallAsset(load) {
+            const result = await load();
+            if (result) return result;
+            if (navigator.onLine !== false) await new Promise(resolve => setTimeout(resolve, 1200));
+            if (navigator.onLine === false) {
+                await new Promise(resolve => window.addEventListener('online', resolve, { once: true }));
+            }
+            return load();
+        }
+
+        function loadOverview(url) {
+            return retrySmallAsset(() => new Promise(resolve =>
+                surfaceLoader.load(url, resolve, undefined, () => resolve(null))));
+        }
+
+        function starterMap(image, index) {
+            if (!image || image.naturalWidth !== 512 || image.naturalHeight !== 256) return null;
+            const tile = document.createElement('canvas');
+            tile.width = 128;
+            tile.height = 64;
+            const ctx = tile.getContext('2d');
+            if (!ctx) return null;
+            ctx.drawImage(image, index % 4 * 128, Math.floor(index / 4) * 64, 128, 64, 0, 0, 128, 64);
+            return new THREE.CanvasTexture(tile);
+        }
+
+        function startOverviewMaps(starter, catalog) {
             const focus = pageParameters.get('focus') || window.INITIAL_PLANET;
             const sources = [];
             const planets = planetData.slice().sort((a, b) => Number(b.name === focus) - Number(a.name === focus));
@@ -1318,10 +1346,16 @@ self.onmessage = function(e) {
                 if (REAL_TEXTURES[name]) sources.push(REAL_TEXTURES[name]);
                 if (name === 'Earth') sources.push(EXTRA_TEXTURES.earthNight, EXTRA_TEXTURES.earthClouds);
             }
-            for (const source of sources) {
-                const url = overviewURL(source);
-                overviewMaps.set(url, new Promise(resolve =>
-                    surfaceLoader.load(url, resolve, undefined, () => resolve(null))));
+            const urls = sources.map(overviewURL);
+            if (urls.length !== 15) starter = null;
+            const tiles = urls.slice().sort(); // scripts/build-overview.cjs --starter
+            // Give the bright-star catalog a head start on a slow link. Never
+            // wait for it to draw, or hold up a planet opened by a direct link.
+            const lead = starter && Promise.race([catalog, new Promise(resolve => setTimeout(resolve, 1200))]);
+            for (const url of urls) {
+                const immediate = focus && (url === urls[0] || (focus === 'Earth' && url.includes('2k_earth_')));
+                const full = lead && !immediate ? lead.then(() => loadOverview(url)) : loadOverview(url);
+                overviewMaps.set(url, { full, starter, index: tiles.indexOf(url) });
             }
         }
         // Decode close-up maps concurrently, then let the existing render loop
@@ -1340,7 +1374,17 @@ self.onmessage = function(e) {
             const pending = overviewMaps.get(url);
             if (!pending) return surfaceLoader.load(url, loaded, undefined, failed);
             overviewMaps.delete(url);
-            pending.then(map => map ? loaded(map) : failed());
+            let received = false;
+            if (pending.starter) pending.starter.then(image => {
+                if (received) return;
+                const tile = starterMap(image, pending.index);
+                if (tile) loaded(tile);
+            });
+            pending.full.then(map => {
+                if (!map) return failed?.();
+                received = true;
+                loaded(map);
+            });
         }
 
         // Keep the browser's source images for instant return visits, but
@@ -1412,10 +1456,6 @@ self.onmessage = function(e) {
                 }
             }, () => {
                 if (preview && material.userData.fullMap) return;
-                if (preview && url.startsWith('textures/overview/')) {
-                    loadSurfaceMap(material, data, REAL_TEXTURES[data.name]);
-                    return;
-                }
                 console.warn(`Surface map unavailable, keeping fallback: ${url}`);
                 data.surfaceFallback = true;
                 refreshAssetNote();
@@ -1490,9 +1530,7 @@ self.onmessage = function(e) {
                         detailed = high;
                     }
                     decoded.dispose();
-                }, () => {
-                    if (!high && !detailed) load(url, true);
-                }, high);
+                }, undefined, high);
             }
             load(overviewURL(url),false);
             upgrades.push(() => { if (!detailed) load(url, true); });
