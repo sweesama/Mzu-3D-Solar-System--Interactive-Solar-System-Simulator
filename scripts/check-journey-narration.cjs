@@ -72,6 +72,59 @@ async function checkCameraRail(page) {
     assert(result.restored, 'return the parked camera and release the close-up rock');
 }
 
+// Station IDs are shared between routes even when their playback order changes.
+async function checkFullVoyage(page, context, baseURL) {
+    await page.goto('/vi/?quality=low&voyage=full', {waitUntil:'domcontentloaded', timeout:90000});
+    await page.waitForSelector('#journey-route', {timeout:90000});
+    assert.equal(await page.getAttribute('#journey-route button[value=full]', 'aria-pressed'), 'true');
+    assert.equal(await page.locator('#journey-step option').count(), 9);
+    await page.click('#journey-route button[value=short]');
+    assert.equal(await page.locator('#journey-step option').count(), 5);
+    assert.equal(await page.textContent('#journey-title'), 'Trái Đất');
+    await page.click('#journey-route button[value=full]');
+    assert.equal(await page.inputValue('#journey-step'), '0');
+
+    const names = ['Sao Thủy','Sao Kim','Trái Đất','Sao Hỏa','Vành đai tiểu hành tinh','Sao Mộc','Sao Thổ','Sao Thiên Vương','Sao Hải Vương'];
+    const paths = ['mercury-expedition.html','venus-expedition.html','moon.html','mars-expedition.html','',
+        'jupiter-expedition.html','saturn-expedition.html','uranus-expedition.html','neptune-expedition.html'];
+    const ids = [5,6,0,1,2,3,4,7,8];
+    // Check automatic transitions independently of manual station changes.
+    const automatic = await page.evaluate(() => {
+        const seen = [];
+        for (let frame = 0; frame <= 154 * 4; frame++) {
+            const href = document.getElementById('journey-explore').href;
+            const path = new URL(href).pathname;
+            if (path !== seen.at(-1)) seen.push(path);
+            SolarJourney.frame(.25);
+        }
+        return seen;
+    });
+    assert.deepEqual(automatic, paths.map(path => '/' + path));
+    await page.click('#journey-play');
+    for (let i = 0; i < names.length; ++i) {
+        await page.selectOption('#journey-step', String(i));
+        assert.equal(await page.textContent('#journey-title'), names[i]);
+        assert.equal(await page.textContent('#journey-guide-text'), await page.evaluate(id => window.VoyageGuides.vi[id], ids[i]));
+        const url = new URL(await page.getAttribute('#journey-explore', 'href'), baseURL);
+        assert.equal(url.origin, baseURL);
+        assert.equal(url.pathname, '/' + paths[i]);
+        assert.equal(url.searchParams.get('lang'), 'vi');
+        if (i === 4) assert.equal(url.searchParams.get('focus'), 'Ceres');
+    }
+    const playingLabel = await page.textContent('#journey-play');
+    const popup = context.waitForEvent('page');
+    await page.click('#journey-explore');
+    const opened = await popup;
+    await opened.close();
+    assert.equal(await page.textContent('#journey-title'), names[8]);
+    assert.notEqual(await page.textContent('#journey-play'), playingLabel);
+    const paused = await page.inputValue('#journey-progress');
+    await page.evaluate(() => SolarJourney.frame(.25));
+    assert.equal(await page.inputValue('#journey-progress'), paused);
+    await page.click('#journey-exit');
+    assert(!new URL(page.url()).searchParams.has('voyage'));
+}
+
 run(async (browser, baseURL) => {
     const context = await browser.newContext({baseURL, locale:'vi-VN', viewport:{width:390,height:844}});
     await context.route('**/*', route => {
@@ -98,7 +151,12 @@ run(async (browser, baseURL) => {
     await page.goto('/vi/?quality=low', {waitUntil:'domcontentloaded', timeout:90000});
     await page.waitForSelector('#loading-screen[hidden]', {state:'attached', timeout:90000});
     await checkCameraRail(page);
-    assert.equal(await page.evaluate(() => window.VoyageGuides.audio.vi.length),5);
+    assert.equal(await page.evaluate(() => window.VoyageGuides.audio.vi.length),9);
+    assert.deepEqual(await page.evaluate(() => window.VoyageGuides.audio.vi.slice(5).map(src => src.split('?')[0].split('/').pop())),
+        ['vi-6.mp3','vi-7.mp3','vi-8.mp3','vi-9.mp3']);
+    await checkFullVoyage(page, context, baseURL);
+    await page.goto('/vi/?quality=low', {waitUntil:'domcontentloaded', timeout:90000});
+    await page.waitForSelector('#loading-screen[hidden]', {state:'attached', timeout:90000});
     await page.evaluate(() => {
         // Test the text-only fallback on devices with no usable recording.
         window.VoyageGuides.audio.vi = [];

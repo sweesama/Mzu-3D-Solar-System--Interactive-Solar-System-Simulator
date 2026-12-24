@@ -671,6 +671,38 @@
     ". Bay từ Trái Đất tới Sao Thổ qua năm điểm dừng, có chú thích và thuyết minh tùy chọn.",
     ". Volez de la Terre à Saturne en cinq étapes, avec légendes et narration facultative."
   ],
+  "Fly from Mercury to Neptune": [
+    "Bay từ Sao Thủy đến Sao Hải Vương",
+    "Voler de Mercure à Neptune"
+  ],
+  "Nine stops cover all eight planets and the asteroid belt.": [
+    "Chín điểm dừng đưa bạn qua tám hành tinh và vành đai tiểu hành tinh.",
+    "Neuf étapes pour découvrir les huit planètes et la ceinture d’astéroïdes."
+  ],
+  "See the smallest and largest planets up close.": [
+    "Ngắm cận cảnh hành tinh nhỏ nhất và lớn nhất.",
+    "Découvrez de près la plus petite et la plus grande des planètes."
+  ],
+  "Walk across Mercury": [
+    "Đi bộ trên Sao Thủy",
+    "Marcher sur Mercure"
+  ],
+  "Dive into Jupiter’s clouds": [
+    "Bay vào tầng mây của Sao Mộc",
+    "Plonger dans les nuages de Jupiter"
+  ],
+  "Fly through Neptune’s storms": [
+    "Bay qua bão trên Sao Hải Vương",
+    "Traverser les tempêtes de Neptune"
+  ],
+  "Take the nine-stop voyage": [
+    "Bắt đầu hành trình chín điểm dừng",
+    "Commencer le voyage en neuf étapes"
+  ],
+  "The flight is a simulation. Distances are estimated at departure.": [
+    "Chuyến bay được mô phỏng. Khoảng cách được ước tính lúc khởi hành.",
+    "Le vol est simulé. Les distances sont estimées au départ."
+  ],
   "The default": [
     "Mặc định",
     "La"

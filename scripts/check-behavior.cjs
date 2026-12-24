@@ -58,6 +58,13 @@ assert.equal(analytics.trackBehaviorOnce('experiment-print', 'experiment', 'prin
 assert.equal(analytics.behavior('experiment', 'adjust', {activity: 'not-a-site-activity'}), true);
 assert.equal(events.at(-1)[2].activity, undefined, 'unknown activity must be discarded');
 assert.equal(analytics.behavior('voyage', 'unknown_action'), false);
+assert(analytics.behavior('voyage','route',{route:'short'}));
+assert.equal(events.at(-1)[2].route,'short');
+assert(analytics.behavior('voyage','explore',{route:'full',stop_index:8}));
+assert.equal(events.at(-1)[2].route,'full');
+assert.equal(events.at(-1)[2].stop_index,8);
+assert(analytics.behavior('voyage','explore',{route:'private_info'}));
+assert.equal(events.at(-1)[2].route,undefined);
 assert.equal(analytics.behavior('unknown_funnel', 'open'), false);
 assert.equal(analytics.behavior('constructor','open'),false);
 assert(analytics.behavior('expedition','open',{world:'moon'}));

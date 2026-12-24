@@ -147,10 +147,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="stylesheet" href="/style.css?v=2026122407">
-    <link rel="stylesheet" href="/explorer-tools.css?v=2026122415">
+    <link rel="stylesheet" href="/explorer-tools.css?v=2026122416">
     <link rel="stylesheet" href="/deep-sky.css?v=2026122305">
 
-    <script src="/analytics.js?v=2026122413"></script>
+    <script src="/analytics.js?v=2026122416"></script>
     <link rel="stylesheet" href="/site-language.css?v=2026122325">
     <link rel="stylesheet" href="/explorer-library.css?v=2026122102">
     <link rel="stylesheet" href="/explorer-guide.css?v=2026122321">
@@ -289,7 +289,7 @@
                         <li data-zh="点选行星、卫星或矮行星，查看半径和轨道信息。小行星带中的编号岩石由模型生成。" data-en="Select a planet, moon or dwarf planet for its radius and orbit. Numbered rocks in the main belt are simulated.">Chọn một hành tinh, mặt trăng hoặc hành tinh lùn để xem bán kính và quỹ đạo của nó. Các tiểu hành tinh được đánh số trong vành đai chính được mô phỏng.</li>
                         <li data-zh="比例菜单可以切换真实距离和大小。速度菜单可以按真实周期加速演示。小屏设备请打开设置。" data-en="Use Scale to compare real distances and sizes. Speed lets you accelerate orbital motion. On smaller screens, both menus are in Settings.">Dùng Tỷ lệ để so sánh khoảng cách và kích thước thật. Tốc độ cho phép tăng tốc chuyển động quỹ đạo. Trên màn hình nhỏ, cả hai menu nằm trong Cài đặt.</li>
                         <li data-zh="行星日历支持公元 1 至 3000 年的世界时日期。用滑块在一年中移动，或正放、倒放时间。行星位置为日心近似值，不能用于精密观测。" data-en="Calendar accepts UTC dates from year 1 to 3000. Scrub within a year or play time forward and backward. Heliocentric planet positions are approximate and intended for education.">Lịch chấp nhận ngày UTC từ năm 1 đến 3000. Kéo trong một năm hoặc phát thời gian tiến và lùi. Vị trí hành tinh theo nhật tâm là gần đúng và dành cho giáo dục.</li>
-                        <li data-zh="星际旅行带你从地球飞往土星。航程按出发时各站的直线间距估算，小行星带站是模拟位置。剩余时间按播放速度计算。" data-en="Take a voyage from Earth to Saturn. Route length sums straight-line distances at departure, including a simulated belt stop. Time left is playback time.">Thực hiện hành trình từ Trái Đất đến Sao Thổ. Độ dài tuyến đường cộng các khoảng cách đường thẳng tại thời điểm khởi hành, bao gồm một điểm dừng mô phỏng trong vành đai. Thời gian còn lại là thời gian phát.</li>
+                        <li data-zh="星际旅行可选从地球到土星的五站短途，或从水星到海王星的九站全程。航程按出发时各站的直线间距估算，小行星带站是模拟位置。剩余时间按播放速度计算。" data-en="Choose five stops from Earth to Saturn or nine from Mercury to Neptune. Route length sums straight-line distances at departure, including a simulated belt stop. Time left is playback time.">Chọn tuyến 5 điểm từ Trái Đất đến Sao Thổ hoặc 9 điểm từ Sao Thủy đến Sao Hải Vương. Độ dài tuyến đường cộng các khoảng cách đường thẳng tại thời điểm khởi hành, bao gồm một điểm dừng mô phỏng trong vành đai. Thời gian còn lại là thời gian phát.</li>
                         <li><a href="gravity-sandbox.html" data-zh="引力沙盒" data-en="Gravity Sandbox">Mô phỏng trọng lực</a> · <a href="experiments.html" data-zh="科学实验" data-en="Science lab">Phòng thí nghiệm khoa học</a> · <a href="passport.html" data-zh="探索护照与明信片" data-en="Passport and postcards">Hộ chiếu và bưu thiếp</a></li>
                     </ul>
                     <h2 data-zh="操作与分享" data-en="Controls and sharing">Điều khiển và chia sẻ</h2>
@@ -381,12 +381,18 @@
 
     <section id="journey" aria-labelledby="journey-title" hidden>
         <header class="journey-header">
-            <span id="journey-route" data-zh="地球 → 土星 · 模拟旅行" data-en="Earth → Saturn · Simulated voyage">Trái Đất → Sao Thổ · Hành trình mô phỏng</span>
+            <div id="journey-route" role="group" aria-label="Voyage route">
+                <button type="button" value="short" aria-pressed="true">5 stops</button>
+                <button type="button" value="full" aria-pressed="false">All 8 planets</button>
+            </div>
             <button type="button" id="journey-exit" data-zh="退出旅程" data-en="Exit voyage">Thoát hành trình</button>
         </header>
         <article class="journey-caption">
-            <p id="journey-step"></p>
             <h2 id="journey-title"></h2>
+            <div class="journey-destination">
+                <p id="journey-step"></p>
+                <a id="journey-explore" href="moon.html" target="_blank" rel="noopener">Walk on the Moon</a>
+            </div>
             <p id="journey-text"></p>
         </article>
         <footer class="journey-deck">
@@ -538,7 +544,7 @@
         <div class="noscript-message"><span data-zh="这个互动演示需要 JavaScript 和 WebGL。" data-en="This interactive visualization requires JavaScript and WebGL.">Hình ảnh tương tác này cần JavaScript và WebGL.</span> <a href="space-explorer-guide.html" data-zh="阅读无三维场景的指南" data-en="Read the guide without 3D">Đọc hướng dẫn không cần 3D</a></div>
     </noscript>
 
-    <script data-locale-pack="explorer" src="/site-language.js?v=2026122407"></script>
+    <script data-locale-pack="explorer" src="/site-language.js?v=2026122416"></script>
     <script src="/locales/search-names.js?v=2026122325"></script>
     <script src="/explorer-library.js?v=2026122321"></script>
     <script src="/explorer-guide.js?v=2026122311"></script>
@@ -551,12 +557,12 @@
     <script src="/sky-catalog.js?v=2026122215"></script>
     <script src="/sky-galaxy.js?v=2026122404"></script>
     <script src="/sky-ephemeris.js?v=20261220"></script>
-    <script src="/main.js?v=2026122415"></script>
+    <script src="/main.js?v=2026122416"></script>
     <script src="/experience.js?v=2026122321"></script>
     <script src="/passport-state.js?v=20261220"></script>
     <script src="/explorer-tools.js?v=2026122401"></script>
     <script src="/deep-sky.js?v=2026122401"></script>
-    <script src="/voyage-guides.js?v=2026122414"></script>
-    <script src="/solar-journey.js?v=2026122415"></script>
+    <script src="/voyage-guides.js?v=2026122416"></script>
+    <script src="/solar-journey.js?v=2026122416"></script>
 </body>
 </html>

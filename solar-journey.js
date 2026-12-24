@@ -18,19 +18,19 @@ window.SolarJourney = (() => {
         vi: { guide:'Mở hướng dẫn đầy đủ', hideGuide:'Thu gọn hướng dẫn', narration:'Giọng AI', narrationOn:'Đã bật thuyết minh AI', voiceLabel:'Giọng đọc', automatic:'Tự động', recorded:'Bản thu AI', natural:'Giọng tự nhiên của trình duyệt', device:'Giọng của thiết bị · vẫn có phụ đề', unavailable:'Không có giọng đọc · vẫn giữ phụ đề', paused:'Đã tạm dừng thuyết minh', ready:'Bật thuyết minh để nghe hướng dẫn này' }
     };
     const stationNames = {
-        en: ['Earth', 'Mars', 'Asteroid belt', 'Jupiter', 'Saturn'],
-        zh: ['地球', '火星', '小行星带', '木星', '土星'],
-        pt: ['Terra', 'Marte', 'Cinturão de asteroides', 'Júpiter', 'Saturno'],
-        es: ['Tierra', 'Marte', 'Cinturón de asteroides', 'Júpiter', 'Saturno'],
-        fr: ['Terre', 'Mars', 'Ceinture d’astéroïdes', 'Jupiter', 'Saturne'],
-        vi: ['Trái Đất', 'Sao Hỏa', 'Vành đai tiểu hành tinh', 'Sao Mộc', 'Sao Thổ']
+        en: ['Earth', 'Mars', 'Asteroid belt', 'Jupiter', 'Saturn', 'Mercury', 'Venus', 'Uranus', 'Neptune'],
+        zh: ['地球', '火星', '小行星带', '木星', '土星', '水星', '金星', '天王星', '海王星'],
+        pt: ['Terra', 'Marte', 'Cinturão de asteroides', 'Júpiter', 'Saturno', 'Mercúrio', 'Vênus', 'Urano', 'Netuno'],
+        es: ['Tierra', 'Marte', 'Cinturón de asteroides', 'Júpiter', 'Saturno', 'Mercurio', 'Venus', 'Urano', 'Neptuno'],
+        fr: ['Terre', 'Mars', 'Ceinture d’astéroïdes', 'Jupiter', 'Saturne', 'Mercure', 'Vénus', 'Uranus', 'Neptune'],
+        vi: ['Trái Đất', 'Sao Hỏa', 'Vành đai tiểu hành tinh', 'Sao Mộc', 'Sao Thổ', 'Sao Thủy', 'Sao Kim', 'Sao Thiên Vương', 'Sao Hải Vương']
     };
     const stationPickerLabels = {
         en: 'Choose a voyage stop', zh: '选择旅行站点', pt: 'Escolha uma parada',
         es: 'Elige una parada', fr: 'Choisir une étape', vi: 'Chọn điểm dừng'
     };
     const copy = key => (interfaceCopy[language()] || interfaceCopy.en)[key] || interfaceCopy.en[key];
-    const stops = [
+    const catalogue = [
         ['Earth', '地球',
             'Look back at the thin blue rim. Almost all the air we breathe lies close to this tiny world.',
             '回望地球边缘那圈蓝光。我们呼吸的空气，几乎都聚集在这颗小小星球的表面附近。'],
@@ -45,10 +45,78 @@ window.SolarJourney = (() => {
             '木星上深浅相间的条纹，是不同方向的强风带动的云带。这里没有能让飞船着陆的固体表面。'],
         ['Saturn', '土星',
             'The rings look solid from here. Up close, they resolve into countless pieces of ice orbiting independently.',
-            '远看连成一片的土星环，其实由无数冰粒组成。每一粒冰都沿着自己的轨道绕土星飞行。']
+            '远看连成一片的土星环，其实由无数冰粒组成。每一粒冰都沿着自己的轨道绕土星飞行。'],
+        ['Mercury', '水星',
+            'Long shadows trace the rims of impact craters. Mercury has almost no atmosphere to soften the sunlight.',
+            '光线斜穿过陨石坑，坑壁拉出长长的阴影。水星几乎没有大气来散射阳光。',
+            'Sombras longas contornam as crateras. Mercúrio quase não tem atmosfera para dispersar a luz solar.',
+            'Las sombras perfilan los cráteres. Mercurio apenas tiene atmósfera para dispersar la luz solar.',
+            'Bóng dài viền quanh các hố va chạm. Sao Thủy gần như không có khí quyển để tán xạ ánh nắng.',
+            'De longues ombres dessinent les cratères. Mercure n’a presque pas d’atmosphère pour diffuser la lumière.'],
+        ['Venus', '金星',
+            'These clouds hide a rocky planet. Beneath them, a dense atmosphere traps enough heat to melt lead.',
+            '云层下藏着一颗岩石行星。浓厚的大气留住热量，让金星地表热得足以熔化铅。',
+            'As nuvens escondem um planeta rochoso. A atmosfera densa retém calor suficiente para derreter chumbo.',
+            'Las nubes ocultan un planeta rocoso. Su densa atmósfera retiene suficiente calor para fundir el plomo.',
+            'Dưới lớp mây là một hành tinh đá. Bầu khí quyển dày đặc giữ nhiệt khiến bề mặt nóng đến mức làm tan chảy chì.',
+            'Ces nuages cachent un monde rocheux. Son atmosphère dense retient assez de chaleur pour faire fondre le plomb.'],
+        ['Uranus', '天王星',
+            'Follow the tilt of the dark rings. They circle the equator of a planet that spins almost on its side.',
+            '沿着暗环看过去，就能辨认出天王星赤道的倾角。这颗行星几乎是侧躺着自转的。',
+            'Repare na inclinação dos anéis escuros. Eles seguem o equador de um planeta que gira quase deitado.',
+            'Fíjate en los anillos oscuros. Siguen el ecuador de un planeta que gira casi tumbado.',
+            'Hãy nhìn độ nghiêng của các vành đai tối. Chúng bao quanh xích đạo của một hành tinh tự quay gần như nằm ngang.',
+            'Suivez l’inclinaison des anneaux sombres. Ils entourent l’équateur d’une planète qui tourne presque couchée.'],
+        ['Neptune', '海王星',
+            'Beyond these blue clouds, the Sun is about 30 times farther away than it is from Earth. Winds here can exceed 2,000 km/h.',
+            '海王星到太阳的距离约为日地距离的 30 倍。这片蓝色云层里，风速可以超过每小时 2,000 千米。',
+            'Netuno fica cerca de 30 vezes mais longe do Sol que a Terra. Os ventos podem passar de 2.000 km/h.',
+            'Neptuno está unas 30 veces más lejos del Sol que la Tierra. Los vientos pueden superar los 2.000 km/h.',
+            'Sao Hải Vương cách Mặt Trời xa gấp khoảng 30 lần Trái Đất. Gió ở đây có thể vượt 2.000 km/h.',
+            'Neptune est environ 30 fois plus loin du Soleil que la Terre. Les vents peuvent dépasser 2 000 km/h.']
     ];
+    // The first five IDs are shared with the existing recordings and analytics.
+    // Keep these stable when a route visits the same worlds in a different order.
+    const itineraries = { short:[0,1,2,3,4], full:[5,6,0,1,2,3,4,7,8] };
+    const routePicker = byId('journey-route');
+    const explore = byId('journey-explore');
+    const excursions = [
+        ['moon.html', 'Walk on the Moon', '漫步月球'],
+        ['mars-expedition.html', 'Walk on Mars', '漫步火星'],
+        ['./?focus=Ceres', 'Explore Ceres', '近看谷神星', 'Explorar Ceres', 'Explorar Ceres', 'Khám phá Ceres', 'Explorer Cérès'],
+        ['jupiter-expedition.html', 'Descend into Jupiter', '潜入木星云层'],
+        ['saturn-expedition.html', 'Fly Saturn’s rings', '穿越土星光环'],
+        ['mercury-expedition.html', 'Walk on Mercury', '漫步水星'],
+        ['venus-expedition.html', 'Walk on Venus', '漫步金星'],
+        ['uranus-expedition.html', 'Fly Uranus’s rings', '飞越天王星暗环'],
+        ['neptune-expedition.html', 'Fly Neptune’s storms', '飞入海王星风暴']
+    ];
+    let itinerary = 'short', ids = itineraries.short;
+    let stops, duration;
+    let distanceLabel;
+    function refreshRoutePicker() {
+        distanceLabel = SiteLanguage.phrase(['Route','航程','Rota','Ruta','Lộ trình','Trajet']);
+        routePicker.setAttribute('aria-label', SiteLanguage.phrase(['Voyage route','旅行路线','Roteiro','Itinerario','Lộ trình','Itinéraire']));
+        const [short, full] = routePicker.children;
+        const names = stationNames[language()] || stationNames.en;
+        short.textContent = SiteLanguage.phrase(['5 stops','短途 5 站','5 paradas','5 paradas','5 điểm','5 étapes']);
+        full.textContent = SiteLanguage.phrase(['All 8 planets','八大行星','8 planetas','8 planetas','8 hành tinh','8 planètes']);
+        short.title = [names[0], names[4]].join(' → ');
+        full.title = [names[5], names[8]].join(' → ');
+        for (const button of routePicker.children) {
+            button.setAttribute('aria-pressed', String(button.value === itinerary));
+        }
+    }
+    function stationLink(id) {
+        const [href, ...labels] = excursions[id];
+        const url = new URL(href, document.baseURI);
+        url.searchParams.set('lang', language());
+        explore.href = url.href;
+        explore.textContent = SiteLanguage.phrase(labels);
+        explore.title = SiteLanguage.phrase(['Pause and open in a new tab','暂停旅程，在新标签页打开','Pausar e abrir em nova aba','Pausar y abrir en otra pestaña','Tạm dừng và mở trong thẻ mới','Mettre en pause et ouvrir dans un nouvel onglet']);
+    }
     // Progress and seeks use a fixed rail. Only the pace along it changes with narration.
-    const segment = 18, dwell = 10, duration = segment * (stops.length - 1) + dwell;
+    const segment = 18, dwell = 10;
     let snapshot = null, route, elapsed, playing, current, voice = false;
     let narrationUI = null, guideExpanded = false, voiceChoice = 'auto';
     let activeAudio = null, narrationToken = 0, savedMusicVolume = null;
@@ -64,21 +132,23 @@ window.SolarJourney = (() => {
     const canSpeak = Boolean(synth && window.SpeechSynthesisUtterance);
     const ease = t => t * t * (3 - 2 * t);
     const vector = mesh => mesh.getWorldPosition(new THREE.Vector3());
-    const directEntry = new URLSearchParams(location.search).get('voyage') === '1';
+    const requested = new URLSearchParams(location.search).get('voyage');
+    const directEntry = requested === '1' || requested === 'full';
     let directEntryPending = directEntry;
     let directEntryTimer = null;
 
     function stationName(index) {
         const names = stationNames[language()] || stationNames.en;
-        return names[index] || stationNames.en[index] || '';
+        return names[ids[index]] || stationNames.en[ids[index]] || '';
     }
 
     function refreshStationPicker() {
+        refreshRoutePicker();
         const picker = byId('journey-step');
         if (!picker || picker.tagName !== 'SELECT') return;
         const value = picker.value;
         picker.replaceChildren(...stops.map((_, index) => {
-            const option = new Option(`${String(index + 1).padStart(2, '0')} / 05 · ${stationName(index)}`, String(index));
+            const option = new Option(`${index + 1}/${stops.length} · ${stationName(index)}`, String(index));
             return option;
         }));
         picker.value = value;
@@ -106,7 +176,11 @@ window.SolarJourney = (() => {
         { azimuth:[35, 74], elevation:[19, 5], range:[3.90, 3.14] }, // Mars, approach the evening limb
         { azimuth:[63, 25], elevation:[14, 28], range:[5.30, 3.30] }, // Main belt
         { azimuth:[57, 19], elevation:[15, 7], range:[3.77, 3.03] }, // Jupiter, drift along the bands
-        { azimuth:[54, 29], elevation:[12, 36], range:[7.60, 6.85] } // Saturn, rise above the rings
+        { azimuth:[54, 29], elevation:[12, 36], range:[7.60, 6.85] }, // Saturn, rise above the rings
+        { azimuth:[66, 32], elevation:[8, 18], range:[3.65, 3.13] }, // Mercury
+        { azimuth:[29, 69], elevation:[18, 6], range:[3.70, 3.12] }, // Venus
+        { azimuth:[55, 23], elevation:[17, 36], range:[6.60, 5.95] }, // Uranus
+        { azimuth:[58, 22], elevation:[19, 7], range:[3.87, 3.15] } // Neptune
     ];
     const rad = Math.PI / 180;
     const mix = (a, b, u) => a + (b - a) * u;
@@ -124,7 +198,7 @@ window.SolarJourney = (() => {
     // fill the foreground or even pass through the camera. Never move a moon.
     function chooseAngle(stop, bodies) {
         const {point, radius, shot} = stop;
-        const extent = radius * (shot === shots[4] ? 2.4 : 1);
+        const extent = radius * (shot === shots[4] ? 2.4 : shot === shots[7] ? 2.04 : 1);
         const candidates = [];
         for (const other of bodies) {
             if (other.body === stop.body) continue;
@@ -181,9 +255,9 @@ window.SolarJourney = (() => {
         if (body?.axialTiltGroup) pole.transformDirection(body.axialTiltGroup.matrixWorld);
         // Sweep across the terminator without letting seasonal declination
         // turn an Earth or Mars close-up into a view of the unlit hemisphere.
-        if (index < 2) pole.projectOnPlane(sunward).normalize();
+        if (index < 2 || index === 5 || index === 6) pole.projectOnPlane(sunward).normalize();
         const noon = sunward.clone().projectOnPlane(pole).normalize();
-        const face = index === 4 && pole.dot(sunward) < 0 ? -1 : 1;
+        const face = (index === 4 || index >= 7) && pole.dot(sunward) < 0 ? -1 : 1;
         return {body, point, radius, total, pole, noon, face, sense:-1, shot:shots[index]};
     }
 
@@ -206,7 +280,8 @@ window.SolarJourney = (() => {
         }
         if (rock) snapshot.releaseRock = focusVoyageRock(rock);
         const path = stops.map(([name], i) => {
-            const belt = i === 2;
+            const id = ids[i];
+            const belt = id === 2;
             const body = belt ? rock : findCelestialObject(name);
             const point = body ? vector(body.mesh) : mid;
             const radius = body ? getWorldRadius(body.mesh, body.radius) : 1;
@@ -219,7 +294,7 @@ window.SolarJourney = (() => {
             }
             if (last) total += physical.distanceTo(last) * SkyEphemeris.AU_KM;
             last = physical;
-            const stop = configureStop(body, point, radius, total, i);
+            const stop = configureStop(body, point, radius, total, id);
             chooseAngle(stop, bodies);
             return stop;
         });
@@ -293,17 +368,17 @@ window.SolarJourney = (() => {
     // Count successful playback separately from a request to listen.
     // Deduplicate resumes and replay per tab session, station, language and source.
     function logVoyage(action, index, source) {
-        const params = {language:language()};
-        if (Number.isInteger(index) && index>=0 && index<stops.length) params.stop_index = index;
+        const params = {language:language(), route:itinerary};
+        if (Number.isInteger(index) && index>=0 && index<stops.length) params.stop_index = ids[index];
         if (source) params.source = source;
-        const key = ['voyage',action,params.language,params.stop_index,source].join('-');
+        const key = ['voyage',itinerary,action,params.language,params.stop_index,source].join('-');
         window.SiteAnalytics?.behaviorOnce?.(key,'voyage',action,params);
     }
 
     function recordingFor(index) {
         const catalogue = window.VoyageGuides?.audio;
         const entries = catalogue && Array.isArray(catalogue[language()]) ? catalogue[language()] : null;
-        const source = entries?.[index];
+        const source = entries?.[ids[index]];
         return typeof source === 'string' && source.trim() ? source.trim() : null;
     }
 
@@ -313,7 +388,7 @@ window.SolarJourney = (() => {
     }
 
     function guideFor(index) {
-        const text = window.VoyageGuides?.[language()]?.[index];
+        const text = window.VoyageGuides?.[language()]?.[ids[index]];
         return typeof text === 'string' && text.trim() ? text.trim() : '';
     }
 
@@ -394,7 +469,7 @@ window.SolarJourney = (() => {
     }
 
     function recordingStatus() {
-        const seconds = window.VoyageGuides?.seconds?.[language()]?.[current];
+        const seconds = window.VoyageGuides?.seconds?.[language()]?.[ids[current]];
         if (!seconds) return copy('recorded');
         return Math.round(seconds) + ' ' + SiteLanguage.phrase(['s','秒','s','s','giây','s']);
     }
@@ -480,7 +555,7 @@ window.SolarJourney = (() => {
         if (![...select.options].some(option => option.value === voiceChoice)) voiceChoice = 'auto';
         select.value = voiceChoice;
         const timings = voiceChoice === 'auto' && window.VoyageGuides?.seconds?.[language()];
-        stationSeconds = stops.map((_, i) => (timings && recordingFor(i) && timings[i]) || estimateNarrationSeconds(i));
+        stationSeconds = stops.map((_, i) => (timings && recordingFor(i) && timings[ids[i]]) || estimateNarrationSeconds(i));
         if (current >= 0) byId('journey-guide-text').textContent = guideFor(current) || copy('guideMissing');
         select.hidden = !canSpeak || candidates.length < (recording?1:2) || !guideExpanded;
         byId('journey-voice-label').hidden = select.hidden;
@@ -641,11 +716,10 @@ window.SolarJourney = (() => {
     function caption(index, speak = true) {
         current = index;
         const line = stops[index];
-        const stationPicker = byId('journey-step');
-        if (stationPicker?.tagName === 'SELECT') stationPicker.value = String(index);
-        else if (stationPicker) stationPicker.textContent = String(index + 1).padStart(2,'0') + ' / 05';
-        byId('journey-title').textContent = pick(line[0], line[1]);
-        byId('journey-text').textContent = pick(line[2], line[3]);
+        byId('journey-step').value = String(index);
+        byId('journey-title').textContent = stationName(index);
+        byId('journey-text').textContent = SiteLanguage.phrase(line.slice(2));
+        stationLink(ids[index]);
         if (narrationUI) {
             byId('journey-guide-panel').scrollTop = 0;
             refreshVoiceOptions();
@@ -748,8 +822,21 @@ window.SolarJourney = (() => {
         }
         const seconds = Math.ceil(remaining);
         byId('journey-distance').textContent = isZh() ? '示意航程 ≈ ' + (km / 1e8).toFixed(2) + ' 亿千米'
-            : 'Route ≈ ' + (km / 1e6).toFixed(1) + ' M km';
+            : distanceLabel + ' ≈ ' + (km / 1e6).toFixed(1) + ' M km';
         byId('journey-eta').textContent = pick('Time left ', '剩余 ') + Math.floor(seconds/60) + ':' + String(seconds % 60).padStart(2,'0');
+    }
+
+    function setRoute(name) {
+        snapshot.releaseRock?.();
+        snapshot.releaseRock = null;
+        itinerary = name;
+        ids = itineraries[name];
+        stops = ids.map(id => catalogue[id]);
+        duration = segment * (stops.length - 1) + dwell;
+        elapsed = 0;
+        current = spokenStop = -1;
+        route = buildRoute();
+        if (narrationUI) refreshStationPicker();
     }
 
     function begin() {
@@ -770,8 +857,7 @@ window.SolarJourney = (() => {
         scaleMode = 'artistic';
         SolarTimeline.set(snapshot.instant ?? Date.now());
         applyScaleMode();
-        route = buildRoute();
-        elapsed = 0; current = -1;
+        setRoute(new URLSearchParams(location.search).get('voyage') === 'full' ? 'full' : 'short');
         playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
         ensureNarrationUI();
         voiceButton.hidden = false;
@@ -825,7 +911,7 @@ window.SolarJourney = (() => {
             flyCameraToSkyItem(lastInspected.data, 350);
         }
         frameExplorerView();
-        if (new URLSearchParams(location.search).get('voyage') === '1') {
+        if (new URLSearchParams(location.search).has('voyage')) {
             const cleanUrl = new URL(location.href);
             cleanUrl.searchParams.delete('voyage');
             history.replaceState(history.state, '', cleanUrl.href);
@@ -843,6 +929,28 @@ window.SolarJourney = (() => {
         updatePlay();
         if (voice && (!playing || previous === current) && !scrubbing && elapsed < duration) narrate(current, true);
     }
+    routePicker.onclick = event => {
+        const next = event.target.closest('button')?.value;
+        if (!active() || !Object.hasOwn(itineraries, next) || itinerary === next) return;
+        stopSpeaking();
+        setRoute(next);
+        const url = new URL(location.href);
+        url.searchParams.set('voyage', itinerary === 'full' ? 'full' : '1');
+        history.replaceState(history.state, '', url);
+        logVoyage('route');
+        updatePlay();
+        frame(0);
+    };
+    function pauseForExcursion() {
+        playing = false;
+        pauseSpeaking();
+        updatePlay();
+        logVoyage('explore', current);
+    }
+    explore.addEventListener('click', pauseForExcursion);
+    explore.addEventListener('auxclick', event => {
+        if (event.button === 1) pauseForExcursion();
+    });
     byId('journey-open').onclick = begin;
     byId('journey-exit').onclick = exit;
     function visitStation(index) {
@@ -880,7 +988,7 @@ window.SolarJourney = (() => {
     document.addEventListener('keydown', event => {
         if (!active()) return;
         if (event.key === 'Escape') { event.preventDefault(); exit(); }
-        else if (event.code === 'Space' && !event.target.closest('button,input,select')) { event.preventDefault(); toggle(); }
+        else if (event.code === 'Space' && !event.target.closest('button,input,select,a')) { event.preventDefault(); toggle(); }
     });
     function refreshLocale() {
         if (!snapshot) return;

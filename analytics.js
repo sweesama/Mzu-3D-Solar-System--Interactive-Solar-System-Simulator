@@ -242,7 +242,7 @@
         ]),
         voyage: new Set([
             'open', 'select', 'listen', 'listen_start', 'listen_complete',
-            'pause', 'resume', 'complete', 'exit'
+            'pause', 'resume', 'complete', 'exit', 'route', 'explore'
         ]),
         expedition: new Set([
             'open', 'start', 'select', 'discovery', 'complete', 'exit', 'resume'
@@ -255,7 +255,7 @@
     });
     const behaviorParamKeys = new Set([
         'activity', 'language', 'source', 'world', 'station_index', 'stop_index',
-        'method', 'mode', 'count', 'duration_bucket', 'result'
+        'method', 'mode', 'count', 'duration_bucket', 'result', 'route'
     ]);
     const behaviorLanguages = new Set(['en', 'zh', 'pt', 'es', 'vi', 'fr']);
     const behaviorSources = new Set(['recorded', 'device', 'browser', 'fallback', 'none']);
@@ -277,6 +277,7 @@
         // voice, text, query, hash, or answer value from a page integration.
         if ('language' in candidate && !behaviorLanguages.has(String(candidate.language))) delete candidate.language;
         if ('source' in candidate && !behaviorSources.has(String(candidate.source))) delete candidate.source;
+        if ('route' in candidate && (funnel !== 'voyage' || !['short','full'].includes(candidate.route))) delete candidate.route;
         if ('world' in candidate && (funnel !== 'expedition' || !behaviorWorlds.has(candidate.world))) delete candidate.world;
         if ('activity' in candidate && !behaviorActivities.has(String(candidate.activity))) delete candidate.activity;
         if ('method' in candidate && !behaviorMethods.has(String(candidate.method))) delete candidate.method;

@@ -128,9 +128,9 @@ function checkVoyageGuides() {
     const guides = context.window.VoyageGuides;
     const recordings = new Set(tracked('audio/voyage/*.mp3'));
     for (const lang of ['en', 'zh', 'es', 'pt', 'fr', 'vi']) {
-        if (guides[lang]?.length !== 5 || guides[lang].some(text => !text?.trim())) fail('Missing voyage text for ' + lang);
-        if (guides.seconds?.[lang]?.length !== 5 || guides.audio?.[lang]?.length !== 5) fail('Incomplete guide timing for ' + lang);
-        for (let i = 0; i < 5; i++) {
+        if (guides[lang]?.length !== 9 || guides[lang].some(text => !text?.trim())) fail('Missing nine-stop voyage text for ' + lang);
+        if (guides.seconds?.[lang]?.length !== 9 || guides.audio?.[lang]?.length !== 9) fail('Incomplete nine-stop guide timing for ' + lang);
+        for (let i = 0; i < 9; i++) {
             const file = 'audio/voyage/' + lang + '-' + (i + 1) + '.mp3';
             const src = guides.audio[lang]?.[i] || '';
             if (src.split('?')[0] !== '/' + file || !recordings.has(file) || fs.statSync(path.join(root, file)).size < 1024) {
@@ -144,7 +144,7 @@ function checkVoyageGuides() {
             if (!Number.isFinite(seconds) || seconds <= 0 || Math.abs(estimated - seconds) > .5) fail('Incorrect timing for ' + file);
         }
     }
-    console.log('[quality] all six voyage guides and 30 recording paths checked');
+    console.log('[quality] all six nine-stop voyage guides and 54 recording paths checked');
 }
 
 function checkStarterPreview() {

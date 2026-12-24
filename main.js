@@ -856,7 +856,11 @@ self.onmessage = function(e) {
                     ringCenter: { value: new THREE.Vector3() },
                     ringAxis: { value: new THREE.Vector3() },
                     ringRange: { value: new THREE.Vector2() },
-                    ringMask: { value: null }
+                    ringMask: { value: null },
+                    // Use the physical angular size of the Sun for Saturn's
+                    // ring penumbra. Artistic mode enlarges the displayed
+                    // Sun and must not enlarge this shadow with it.
+                    ringSunAngularRadius: { value: 0 }
                 };
             }
             lightSystems.push(light);
@@ -877,6 +881,8 @@ self.onmessage = function(e) {
                 const overview = THREE.MathUtils.clamp(0.86 * Math.pow(system.solarFlux, 0.085), 0.38, 1.08);
                 system.display.value = THREE.MathUtils.lerp(0.76, overview, THREE.MathUtils.smoothstep(range, 6, 24));
                 if (shadow && system.ring) {
+                    shadow.ringSunAngularRadius.value =
+                        (SUN_RADIUS_KM / KM_PER_AU) / Math.max(distanceAU, 0.01);
                     shadow.ringMask.value = system.ring.material.map;
                     shadow.ringCenter.value.copy(position);
                     shadow.ringAxis.value.copy(sceneNorth).applyQuaternion(mesh.parent.quaternion);
@@ -895,20 +901,35 @@ self.onmessage = function(e) {
             float ringTransmission(vec3 p) {
                 vec3 towardSun = normalize(-p);
                 float slope = dot(towardSun, ringAxis);
+                // When the ray is almost parallel to the ring plane, the
+                // intersection is numerically unstable and the physical
+                // shadow is effectively absent from the visible surface.
                 if (abs(slope) < 0.001) return 1.0;
+                float visibility = smoothstep(0.001, 0.02, abs(slope));
                 vec3 localPos = p - ringCenter;
                 float alongRay = -dot(localPos, ringAxis) / slope;
                 float r = length(localPos + alongRay * towardSun);
                 if (alongRay <= 0.0 || r < ringRange.x || r > ringRange.y) return 1.0;
                 float u = (r - ringRange.x) / (ringRange.y - ringRange.x);
-                return 1.0 - 0.82 * texture2D(ringMask, vec2(u, 0.5)).a;
+                // The 2048x125 Saturn map is a radial alpha profile. A
+                // three-tap radial average gives the Sun's small physical
+                // penumbra without inventing a large blur in artistic scale.
+                float penumbra = abs(alongRay) * ringSunAngularRadius /
+                    max(abs(slope), 0.02) / max(ringRange.y - ringRange.x, 1e-4);
+                penumbra = clamp(penumbra, 0.0, 0.04);
+                float centerAlpha = texture2D(ringMask, vec2(clamp(u, 0.0, 1.0), 0.5)).a;
+                if (penumbra < 0.0001) return 1.0 - 0.82 * visibility * centerAlpha;
+                float leftAlpha = texture2D(ringMask, vec2(clamp(u - penumbra, 0.0, 1.0), 0.5)).a;
+                float rightAlpha = texture2D(ringMask, vec2(clamp(u + penumbra, 0.0, 1.0), 0.5)).a;
+                float alpha = centerAlpha * 0.5 + (leftAlpha + rightAlpha) * 0.25;
+                return 1.0 - 0.82 * visibility * alpha;
             }`;
 
         const eclipseReceivers = [];
         const ECLIPSE_MAX_OCCLUDERS = 7;
         const ECLIPSE_GLSL = `
             uniform vec4 uOccluders[${ECLIPSE_MAX_OCCLUDERS}];
-            uniform float uSunRadius, uSolarLight;
+            uniform float uSunRadius, uSolarLight, ringSunAngularRadius;
             varying vec3 vEclipseWorld;
             float eclipseShadow(vec3 p) {
                 vec3 toSun = -p;
@@ -922,25 +943,33 @@ self.onmessage = function(e) {
                     float t = dot(oc, dir);
                     if (t <= 0.0 || t >= dSun) continue;
                     float miss = length(oc - dir * t);
-                    float pen = min(uSunRadius * t / dSun, r * 0.6);
+                    // Saturn's ring receiver uses the physical solar angle;
+                    // all other receivers retain the displayed-Sun fallback
+                    // with ringSunAngularRadius == 0.
+                    float sourceRadius = ringSunAngularRadius > 0.0
+                        ? dSun * ringSunAngularRadius : uSunRadius;
+                    float pen = min(sourceRadius * t / dSun, r * 0.6);
                     lit *= mix(0.06, 1.0, smoothstep(r - pen, r + pen, miss));
                 }
                 return lit;
             }`;
         // 给材质注入日食阴影；occluders 是一个可以后续继续 push 的 Mesh 数组（例如行星的卫星）
-        function addEclipseShadows(material, occluders, system, surface = false) {
+        function addEclipseShadows(material, occluders, system, surface = false, saturnRingReceiver = false) {
             const ringShadow = surface && system.shadow;
             const uniforms = {
                 uSolarLight: system.display,
                 uOccluders: { value: Array.from({ length: ECLIPSE_MAX_OCCLUDERS }, () => new THREE.Vector4()) },
-                uSunRadius: { value: 1 }
+                uSunRadius: { value: 1 },
+                ringSunAngularRadius: { value: 0 }
             };
             const previous = material.onBeforeCompile;
             material.onBeforeCompile = (shader, rendererRef) => {
                 if (previous) previous(shader, rendererRef);
                 Object.assign(shader.uniforms, uniforms);
-                if (ringShadow) {
+                if (ringShadow || saturnRingReceiver) {
                     Object.assign(shader.uniforms, system.shadow);
+                }
+                if (ringShadow) {
                     shader.fragmentShader = RING_SHADOW_GLSL + '\n' + shader.fragmentShader;
                 }
                 shader.vertexShader = 'varying vec3 vEclipseWorld;\n' + shader.vertexShader.replace(
@@ -963,7 +992,7 @@ self.onmessage = function(e) {
                 }
             };
             // 地球材质还有昼夜着色器，缓存键必须区分，否则不同材质会错用同一个编译结果
-            const cacheKey = (ringShadow ? 'rings|' : 'eclipse|') + (previous ? previous.toString() : '');
+            const cacheKey = (ringShadow ? 'rings|' : saturnRingReceiver ? 'saturn-ring|' : 'eclipse|') + (previous ? previous.toString() : '');
             material.customProgramCacheKey = () => cacheKey;
             material.needsUpdate = true;
             eclipseReceivers.push({ uniforms, occluders });
@@ -1647,9 +1676,12 @@ self.onmessage = function(e) {
                             vec3 sunDirDN = normalize(-vWorldPosDN);
                             float facingDN = dot(vWorldNormalDN, sunDirDN);
                             // facingDN > 0 = 白天，< 0 = 夜晚；用 smoothstep 平滑过渡（晨昏线）
-                            float nightMixDN = 1.0 - smoothstep(-0.16, 0.02, facingDN);
-                            vec3 nightColDN = texture2D(nightMap, vUvDN).rgb;
-                            totalEmissiveRadiance += nightColDN * nightMixDN * 1.25;`
+                            float nightMixDN = 1.0 - smoothstep(-0.24, 0.03, facingDN);
+                            // This auxiliary sampler bypasses Three's built-in map decoding.
+                            // Blend in linear light so the dark ocean doesn't glow at midnight.
+                            vec3 nightColDN = sRGBToLinear(texture2D(nightMap, vUvDN)).rgb;
+                            diffuseColor.rgb *= mix(1.0, 0.22, nightMixDN);
+                            totalEmissiveRadiance += nightColDN * nightMixDN * 1.6;`
                         );
                     };
                 }
@@ -3009,6 +3041,23 @@ self.onmessage = function(e) {
             // 行星表面接收自己卫星的影子（如木卫一投在木星上的黑点）；卫星创建时会加入这个数组
             const planetOccluders = [];
             planetMesh.userData.eclipseOccluders = planetOccluders;
+            if (planetData.isJupiter) {
+                // Preserve detail in the bright zones. Extract only local structure
+                // already in the cloud map, fading it out as texels become subpixel.
+                planetMaterial.onBeforeCompile = shader => {
+                    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                        #ifdef USE_MAP
+                            vec2 offset = vec2(1.5 / 2048.0, 1.5 / 1024.0);
+                            vec3 neighbors = texture2D(map, vUv + offset).rgb + texture2D(map, vUv - offset).rgb
+                                + texture2D(map, vUv + vec2(offset.x, -offset.y)).rgb
+                                + texture2D(map, vUv + vec2(-offset.x, offset.y)).rgb;
+                            vec3 nearby = mapTexelToLinear(vec4(0.25 * neighbors, 1.0)).rgb;
+                            float detail = dot(diffuseColor.rgb - nearby, vec3(0.2126, 0.7152, 0.0722));
+                            float strength = 1.0 - smoothstep(0.002, 0.008, fwidth(vUv.y));
+                            diffuseColor.rgb *= 0.83 + strength * clamp(detail * 0.8, -0.12, 0.10);
+                        #endif`);
+                };
+            }
             // Use the same surface map for both views. The approximate natural
             // palette retains some chroma from the bands as well as luminance.
             // Enhanced mode uses the original map with no colour remapping.
@@ -3358,10 +3407,10 @@ self.onmessage = function(e) {
             }
 
 
-            if (planetData.hasAtmosphere) { /* ... NO CHANGE IN ATMOSPHERE SHADER/LOGIC ... */
+            if (planetData.hasAtmosphere) {
                 const atmosphereMaterial = new THREE.ShaderMaterial({
                     uniforms: {
-                        glowColor: { value: new THREE.Color(planetData.atmosphereColor) },
+                        glowColor: { value: new THREE.Color(planetData.isEarth ? 0x469eff : planetData.atmosphereColor) },
                         viewVector: { value: camera.position }
                     },
                     vertexShader: `
@@ -3386,6 +3435,10 @@ self.onmessage = function(e) {
                             float rim = pow(1.0 - cosine, 3.6);
                             float sunlit = smoothstep(-0.18, 0.28, dot(outward, sunward));
                             float intensity = rim * mix(0.015, 0.68, sunlit);
+                            ${planetData.isEarth ? `
+                            // A narrow airglow along the sunlit limb and a softer inner veil.
+                            float horizon = 1.0 - cosine;
+                            intensity += sunlit * (0.16 * horizon * horizon + 0.22 * pow(horizon, 12.0));` : ''}
                             gl_FragColor = vec4(glowColor, intensity);
                         }
                     `,
@@ -3461,7 +3514,7 @@ self.onmessage = function(e) {
                 
                 const ringMesh = new THREE.Mesh(ringGeometry, ringMaterial);
                 // 行星投在自己环上的影子（土星照片里最经典的那块暗区）
-                addEclipseShadows(ringMaterial, [planetMesh], systemLight);
+                addEclipseShadows(ringMaterial, [planetMesh], systemLight, false, planetData.isSaturn);
                 systemLight.ring = ringMesh;
                 ringMesh.rotation.x = Math.PI / 2;
                 // 光环挂在 axialTiltGroup 上（已随行星赤道倾角倾斜，与规则卫星轨道严格共面，且不会随行星表面高速自转而乱甩）
