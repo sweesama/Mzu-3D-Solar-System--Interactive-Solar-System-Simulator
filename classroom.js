@@ -79,7 +79,7 @@
             document.body.classList.toggle('projector');
             const active = document.body.classList.contains('projector');
             $('projector').setAttribute('aria-pressed', String(active));
-            $('classroom-flow').scrollIntoView({ block:'start', behavior:'instant' });
+            root.scrollTo({top:0,behavior:'instant'});
         });
         document.addEventListener('keydown',event=>{
             if(event.key==='Escape' && document.body.classList.contains('projector')) $('projector').click();
@@ -117,7 +117,7 @@
         evidencePlaceholder: copy('Write one measured value or observation.', '写下一个测量值或观察结果。', 'Escreva um valor medido ou uma observação.', 'Escribe un valor medido u observación.', 'Viết một giá trị đo được hoặc quan sát.', 'Écrivez une valeur mesurée ou une observation.'),
         record: copy('Record prediction', '记录预测', 'Registrar previsão', 'Guardar predicción', 'Lưu dự đoán', 'Enregistrer la prévision'),
         verify: copy('Verify observation', '核对观察结果', 'Verificar observação', 'Verificar observación', 'Kiểm tra quan sát', 'Vérifier l’observation'),
-        reveal: copy('Teacher reveal', '教师揭晓', 'Resposta do professor', 'Respuesta del docente', 'Đáp án cho giáo viên', 'Réponse pour l’enseignant'),
+        reveal: copy('See explanation','查看解释','Ver explicação','Ver explicación','Xem giải thích','Voir l’explication'),
         open: copy('Open the matching experiment ↗', '打开对应实验 ↗', 'Abrir o experimento correspondente ↗', 'Abrir el experimento correspondiente ↗', 'Mở thí nghiệm tương ứng ↗', 'Ouvrir l’expérience correspondante ↗'),
         copyLink: copy('Copy class link', '复制课堂链接', 'Copiar link da aula', 'Copiar enlace de clase', 'Sao chép liên kết lớp học', 'Copier le lien de classe'),
         clear: copy('Clear this board', '清除本活动记录', 'Limpar este quadro', 'Borrar este tablero', 'Xóa bảng này', 'Effacer ce tableau'),
@@ -170,7 +170,23 @@
         }
     };
     const STORAGE_KEY = 'solar-classroom-board-v2';
-    const state = { activity:'gravity', activities:{}, model:{ mass:2, speed:1 } };
+    const labels = {"lessons":["Lesson plans","备课资料","Planos de aula","Planes de clase","Kế hoạch bài học","Fiches de cours"],
+        "practice":["Try a question","试一道题","Tentar uma questão","Prueba una pregunta","Thử trả lời","Une question"],
+        "exercise":["Optional challenge","选做练习","Desafio opcional","Reto opcional","Thử thách tự chọn","Défi facultatif"],
+        "share":["Copy link","复制链接","Copiar link","Copiar enlace","Sao chép liên kết","Copier le lien"],
+        "reset":["Reset","重置","Redefinir","Restablecer","Đặt lại","Réinitialiser"],
+        "circle":["Make circular","调成圆轨道","Circularizar","Órbita circular","Quỹ đạo tròn","Orbite circulaire"],
+        "compare":["Original orbit","原始轨道","Órbita inicial","Órbita inicial","Quỹ đạo gốc","Orbite initiale"],
+        "original":["Today","当前太阳","Hoje","Hoy","Hiện tại","Actuel"],
+        "double":["2× mass","质量翻倍","Massa ×2","Masa ×2","Khối lượng ×2","Masse ×2"],
+        "escape":["Escape","逃逸速度","Escape","Escape","Thoát ly","Évasion"],
+        "numbers":["Orbital data","轨道数据","Dados da órbita","Datos orbitales","Dữ liệu quỹ đạo","Données orbitales"],
+        "gravity":["Jump height","跳跃高度","Altura do salto","Altura del salto","Độ cao khi nhảy","Hauteur du saut"],
+        "light":["Light travel time","光的旅行时间","Tempo de viagem da luz","Tiempo de viaje de la luz","Thời gian ánh sáng truyền đi","Trajet de la lumière"],
+        "seasons":["Hours of daylight","白昼时长","Horas de luz","Horas de luz","Số giờ ban ngày","Durée du jour"],
+        "mass":["Earth’s orbit","地球轨道","Órbita da Terra","Órbita de la Tierra","Quỹ đạo Trái Đất","Orbite de la Terre"]};
+    const label = name => root.SiteLanguage.phrase(labels[name]);
+    const state = { activity:'mass', activities:{}, model:{ mass:2, speed:1 } };
     function readLocal() {
         try {
             const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -178,8 +194,8 @@
             if (saved.activities && typeof saved.activities === 'object') for (const key of Object.keys(activities)) if (saved.activities[key]) state.activities[key] = {
                 prediction:String(saved.activities[key].prediction || ''), observation:String(saved.activities[key].observation || ''), evidence:String(saved.activities[key].evidence || '').slice(0,500)
             };
-            if (Number.isFinite(saved.model?.mass)) state.model.mass=Math.min(3,Math.max(.5,saved.model.mass));
-            if (Number.isFinite(saved.model?.speed)) state.model.speed=Math.min(2.5,Math.max(.5,saved.model.speed));
+            if (Number.isFinite(saved.model?.mass)) state.model.mass=Math.min(3,Math.max(.1,saved.model.mass));
+            if (Number.isFinite(saved.model?.speed)) state.model.speed=Math.min(2.5,Math.max(.3,saved.model.speed));
         } catch (_) { /* Storage may be disabled in private contexts. */ }
     }
     function saveLocal() {
@@ -192,8 +208,8 @@
         state.activity=params.get('activity');
         if (state.activity==='mass') {
             const mass=Number(params.get('mass') || 2), speed=Number(params.get('speed') || 1);
-            if (Number.isFinite(mass)) state.model.mass=Math.round(Math.min(3,Math.max(.5,mass))*20)/20;
-            if (Number.isFinite(speed)) state.model.speed=Math.round(Math.min(2.5,Math.max(.5,speed))*100)/100;
+            if (Number.isFinite(mass)) state.model.mass=Math.round(Math.min(3,Math.max(.1,mass))*20)/20;
+            if (Number.isFinite(speed)) state.model.speed=Math.round(Math.min(2.5,Math.max(.3,speed))*1000)/1000;
         }
     }
     function activeState() { return state.activities[state.activity] || (state.activities[state.activity] = {prediction:'',observation:'',evidence:''}); }
@@ -201,7 +217,8 @@
         const url=new URL(location.href); url.search='';
         url.searchParams.set('lang',language());
         const params=new URLSearchParams({activity:state.activity});
-        if (state.activity==='mass') { params.set('mass',state.model.mass.toFixed(2)); params.set('speed',state.model.speed.toFixed(2)); }
+        if (state.activity==='mass') { params.set('mass',state.model.mass.toFixed(2)); params.set('speed',state.model.speed.toFixed(3).replace(/0$/,'')); }
+        else for (const [key,value] of Object.entries(root.ClassroomScenes?.serialize?.() || {})) params.set(key,value);
         url.hash='classroom='+params.toString(); return url.href;
     }
     function setStatus(node, value, kind='notice') { node.textContent=value; node.dataset.state=kind; }
@@ -227,7 +244,11 @@
         $('flow-step').textContent=activity.step; $('flow-label').textContent=text(activity.label,lang); $('flow-question').textContent=text(activity.question,lang).replace('{mass}',number(state.model.mass));
         for (const [id,label] of [['flow-prediction-label',ui.prediction],['flow-observation-label',ui.observation],['flow-evidence-label',ui.evidence]]) $(id).textContent=text(label,lang);
         $('flow-evidence').placeholder=text(ui.evidencePlaceholder,lang); $('flow-record').textContent=text(ui.record,lang); $('flow-verify').textContent=text(ui.verify,lang); $('flow-reveal').textContent=text(ui.reveal,lang); $('flow-experiment').textContent=text(ui.open,lang); $('flow-experiment').href='/experiments.html'+activity.experiment.slice(activity.experiment.indexOf('#'));
-        $('flow-copy').textContent=text(ui.copyLink,lang); $('flow-clear').textContent=text(ui.clear,lang); document.querySelector('.flow-share-card small').textContent=text(ui.classLinkOnly,lang);
+        document.querySelectorAll('[data-lab]').forEach(node=>node.textContent=label(node.dataset.lab));
+        $('lab-name').textContent=label(key);
+        $('class-controls').hidden = key==='mass';
+        $('mass-stage').hidden = key!=='mass';
+         $('flow-clear').textContent=text(ui.clear,lang); document.querySelector('.flow-share-card small').textContent=text(ui.classLinkOnly,lang);
         $('record-title').textContent=text(copy('Experiment notes','实验记录','Anotações do experimento','Notas del experimento','Ghi chép thí nghiệm','Carnet d’expérience'),lang);
         $('class-scene').hidden = key==='mass';
         $('classroom-flow').dataset.activity=key;
@@ -242,7 +263,7 @@
         $('flow-mass-factor-label').textContent=text(ui.sunMass,lang); $('flow-mass-speed-label').textContent=text(ui.planetSpeed,lang);
         $('flow-mass-note').textContent=text(ui.massNote,lang); $('flow-mass-check').textContent=text(ui.checkSpeed,lang);
         $('flow-mass-factor').value=state.model.mass; $('flow-mass-speed').value=state.model.speed;
-        $('flow-mass-factor-value').textContent=state.model.mass.toFixed(2)+'×'; $('flow-mass-speed-value').textContent=state.model.speed.toFixed(2)+'×';
+        $('flow-mass-factor-value').textContent=state.model.mass.toFixed(2)+'×'; $('flow-mass-speed-value').textContent=state.model.speed.toFixed(3).replace(/0$/,'')+'×';
         massPanel.querySelector('.flow-label').textContent=text(ui.modelParameters,lang);
         if ($('worksheet-mass-label')) {
             $('worksheet-mass-label').textContent=text(ui.massWorksheetLabel,lang); $('worksheet-mass-prompt').textContent=text(ui.massWorksheetPrompt,lang); $('worksheet-mass-hint').textContent=text(ui.massWorksheetHint,lang);
@@ -253,6 +274,7 @@
         $('flow-share-status').textContent='';
         $('flow-address').hidden=true;
         $('flow-address').value='';
+        root.ClassroomOrbitView?.render();
     }
     function saveInputs(persist = true) {
         const current=activeState(); current.prediction=$('flow-prediction').value; current.observation=$('flow-observation').value; current.evidence=$('flow-evidence').value.slice(0,500);
@@ -263,8 +285,8 @@
         saveInputs();
         const expected=Math.sqrt(state.model.mass), delta=Math.abs(state.model.speed-expected);
         const format=number;
-        const message=delta<=.025 ? text(ui.speedCorrect).replace('{speed}',format(expected)).replace('{delta}',format(delta)) : text(ui.speedWrong).replace('{speed}',format(expected));
-        setStatus($('flow-model-status'),message,delta<=.025?'success':'error');
+        const message=delta<=.0005 ? text(ui.speedCorrect).replace('{speed}',format(expected)).replace('{delta}',format(delta)) : text(ui.speedWrong).replace('{speed}',format(expected));
+        setStatus($('flow-model-status'),message,delta<=.0005?'success':'error');
     }
     async function copyLink() {
         saveInputs();
@@ -282,9 +304,61 @@
     }
     function setup() {
         readLocal(); restoreLink(); render();
-        if (location.hash.startsWith('#classroom=')) $('classroom-flow').scrollIntoView({behavior:'instant'});
+        const track = (action) => root.SiteAnalytics?.trackOnce?.('experiment_'+state.activity+'_'+action,'experiment_use',{activity:state.activity,action});
+        function restoreView(){
+            if (location.hash.startsWith('#classroom=')) {
+                root.ClassroomScenes?.refresh();
+                root.ClassroomScenes?.restore?.(new URLSearchParams(location.hash.slice(11)));
+            }
+            const target = location.hash.slice(1);
+            if (['lessons','gravity','light','seasons','worksheet','practice'].includes(target)) {
+                const node=$(target);
+                const group = node.closest('details');
+                if(group)group.open=true;
+                node.scrollIntoView({block:'start'});
+            }
+        }
+        restoreView();
+        const expand = node => {
+            node.open=true;
+            node.scrollIntoView({block:'start'});
+            node.querySelector('summary')?.focus({preventScroll:true});
+        };
+        $('notes-open').onclick=()=>expand($('practice'));
+        $('teaching-open').onclick=()=>expand($('teaching'));
+        for(const id of ['practice','teaching','handout']) $(id).addEventListener('toggle',e=>{if(e.currentTarget.open)track(id)});
+        $('projector').addEventListener('click',()=>track('projector'));
+        $('print-sheet').addEventListener('click',()=>track('print'));
+        $('flow-copy').addEventListener('click',()=>track('share'));
+        function preset(mass,speed) {
+            saveInputs(false);
+            if(mass!==state.model.mass)activeState().prediction=activeState().observation='';
+            state.model={mass,speed:Math.round(speed*1000)/1000};
+            $('flow-status').dataset.keep='';
+            render();
+            saveLocal();
+            track('preset');
+        }
+        for(const b of document.querySelectorAll('[data-case]'))b.onclick=()=>{
+            if(b.dataset.case==='original')preset(1,1);
+            else if(b.dataset.case==='double')preset(2,1);
+            else preset(state.model.mass,Math.ceil(Math.sqrt(2*state.model.mass)*1000)/1000);
+        };
+        $('lab-circle').onclick=()=>preset(state.model.mass,Math.sqrt(state.model.mass));
+        $('lab-reset').onclick=()=>{
+            if(state.activity==='mass')preset(2,1);
+            else root.ClassroomScenes?.reset?.();
+            setStatus($('flow-share-status'),'');$('flow-address').hidden=true;
+            track('reset');
+        };
+        $('class-controls').addEventListener('input',()=>{setStatus($('flow-share-status'),'');$('flow-address').hidden=true;});
+        document.querySelector('.instruments').addEventListener('change',()=>track('adjust'));
+        let wasOpen;
+        root.addEventListener('beforeprint',()=>{wasOpen=$('handout').open;$('handout').open=true;});
+        root.addEventListener('afterprint',()=>{$('handout').open=wasOpen;});
+        document.querySelector('a[href="#worksheet"]').addEventListener('click',()=>{$('handout').open=true;});
         const tabs=[...document.querySelectorAll('[data-flow-activity]')];
-        tabs.forEach(button=>button.addEventListener('click',()=>{saveInputs();state.activity=button.dataset.flowActivity;$('flow-status').dataset.keep='';render();}));
+        tabs.forEach(button=>button.addEventListener('click',()=>{saveInputs();state.activity=button.dataset.flowActivity;$('flow-status').dataset.keep='';render();track('select');}));
         document.querySelector('.flow-tabs').addEventListener('keydown',event=>{
             if (!['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'].includes(event.key)) return;
             event.preventDefault(); const current=tabs.indexOf(document.activeElement); let next=current;
@@ -315,16 +389,14 @@
         $('flow-mass-check').addEventListener('click',verifyMass);
         $('flow-copy').addEventListener('click',copyLink);
         $('flow-clear').addEventListener('click',()=>{
-            state.activity='gravity';
             state.activities={};
-            state.model={mass:2,speed:1};
             try { localStorage.removeItem(STORAGE_KEY); } catch { /* in memory only */ }
             history.replaceState(null,'',location.pathname+location.search);
             $('flow-status').dataset.keep='';
             render();
             setStatus($('flow-share-status'),text(ui.cleared));
         });
-        root.addEventListener('site-language-change',()=>{$('flow-status').dataset.keep='';render();}); root.addEventListener('popstate',()=>{readLocal();restoreLink();$('flow-status').dataset.keep='';render();});
+        root.addEventListener('site-language-change',()=>{$('flow-status').dataset.keep='';render();}); root.addEventListener('popstate',()=>{readLocal();restoreLink();$('flow-status').dataset.keep='';render();restoreView();});
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',setup,{once:true}); else setup();
     root.ClassroomFlow={activities,state,shareUrl};

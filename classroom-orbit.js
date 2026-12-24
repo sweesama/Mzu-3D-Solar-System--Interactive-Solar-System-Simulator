@@ -24,102 +24,190 @@ function classroomOrbit(mass, speed) {
     return { points, e, open, near:p/(1+e), far:open ? Infinity : p/(1-e) };
 }
 
-if (typeof document !== 'undefined') (() => {
-    const panel = document.getElementById('flow-mass-model');
-    const byId = id => document.getElementById(id);
-    const t = (...labels) => SiteLanguage.phrase(labels);
-    const figure = document.createElement('figure');
-    figure.id = 'mass-diagram';
-    figure.setAttribute('translate','no');
-    figure.innerHTML = `
-        <svg viewBox="0 0 440 238" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="mass-legend mass-apsides">
-            <defs>
-                <linearGradient id="orbit-sky" x1="0" y1="0" x2="1" y2="1">
-                    <stop stop-color="#050b16"/>
-                    <stop offset=".55" stop-color="#091729"/>
-                    <stop offset="1" stop-color="#050a14"/>
-                </linearGradient>
-                <radialGradient id="orbit-vignette" cx="55%" cy="48%" r="72%">
-                    <stop offset=".55" stop-color="#071327" stop-opacity="0"/>
-                    <stop offset="1" stop-color="#02050b" stop-opacity=".68"/>
-                </radialGradient>
-                <radialGradient id="orbit-sun" cx="42%" cy="38%">
-                    <stop stop-color="#fffbe0"/>
-                    <stop offset=".2" stop-color="#ffe9a1"/>
-                    <stop offset=".55" stop-color="#ffad36" stop-opacity=".78"/>
-                    <stop offset="1" stop-color="#e66818" stop-opacity="0"/>
-                </radialGradient>
-                <linearGradient id="orbit-path" x1="0" y1="1" x2="1" y2="0">
-                    <stop stop-color="#4bb8e8"/>
-                    <stop offset=".48" stop-color="#8cecff"/>
-                    <stop offset="1" stop-color="#53c4e4"/>
-                </linearGradient>
-                <linearGradient id="orbit-planet" x1=".2" y1=".1" x2=".85" y2=".9">
-                    <stop stop-color="#e6fbff"/>
-                    <stop offset=".22" stop-color="#79dcec"/>
-                    <stop offset=".72" stop-color="#2389bc"/>
-                    <stop offset="1" stop-color="#104565"/>
-                </linearGradient>
-                <filter id="orbit-soft-glow" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">
-                    <feGaussianBlur stdDeviation="5"/>
-                </filter>
-                <filter id="orbit-path-glow" x="-20%" y="-40%" width="140%" height="180%" color-interpolation-filters="sRGB">
-                    <feGaussianBlur stdDeviation="3.2"/>
-                </filter>
-                <pattern id="orbit-grid" width="22" height="22" patternUnits="userSpaceOnUse">
-                    <path d="M22 0H0V22" stroke="#35506c" stroke-width=".62" fill="none" opacity=".62"/>
-                </pattern>
-            </defs>
-            <rect width="440" height="238" rx="10" fill="url(#orbit-sky)"/>
-            <g id="orbit-stars" fill="#d6efff" aria-hidden="true">
-                <circle cx="26" cy="29" r=".75" opacity=".62"/><circle cx="72" cy="184" r=".55" opacity=".42"/>
-                <circle cx="111" cy="34" r=".42" opacity=".38"/><circle cx="142" cy="208" r=".7" opacity=".5"/>
-                <circle cx="188" cy="24" r=".52" opacity=".45"/><circle cx="211" cy="189" r=".36" opacity=".35"/>
-                <circle cx="286" cy="26" r=".58" opacity=".46"/><circle cx="319" cy="203" r=".72" opacity=".58"/>
-                <circle cx="353" cy="42" r=".43" opacity=".38"/><circle cx="387" cy="181" r=".55" opacity=".45"/>
-                <circle cx="413" cy="82" r=".7" opacity=".55"/><circle cx="18" cy="133" r=".38" opacity=".36"/>
-            </g>
-            <rect width="440" height="238" rx="10" fill="url(#orbit-grid)" opacity=".48"/>
-            <rect width="440" height="238" rx="10" fill="url(#orbit-vignette)"/>
-            <circle cx="242" cy="119" r="88" fill="none" stroke="#b7c8da" stroke-opacity=".58" stroke-dasharray="3 6" stroke-width="1.45"/>
-            <circle cx="242" cy="119" r="88" fill="none" stroke="#8fa8c0" stroke-opacity=".12" stroke-width="5"/>
-            <path id="mass-path-glow" fill="none" stroke="#54d8f4" stroke-opacity=".32" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" filter="url(#orbit-path-glow)"/>
-            <path id="mass-path" fill="none" stroke="url(#orbit-path)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-            <circle cx="242" cy="119" r="26" fill="#ffad36" opacity=".18" filter="url(#orbit-soft-glow)"/>
-            <circle cx="242" cy="119" r="17" fill="url(#orbit-sun)"/>
-            <circle cx="238.5" cy="115.5" r="3.3" fill="#fffbe0" opacity=".86"/>
-            <circle cx="242" cy="119" r="3.8" fill="#ffd77c"/>
-            <circle cx="330" cy="119" r="10" fill="#43c9ed" opacity=".16" filter="url(#orbit-soft-glow)"/>
-            <circle cx="330" cy="119" r="6" fill="url(#orbit-planet)" stroke="#e6fcff" stroke-width="1.25"/>
-            <path id="mass-velocity" fill="none" stroke="#e7fbff" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".94"/>
-        </svg>
-        <figcaption><div id="mass-legend"><span></span><strong></strong></div><div id="mass-apsides"></div></figcaption>`;
-    panel.prepend(figure);
-    function render() {
-        if (panel.hidden) return;
-        const speed = byId('flow-mass-speed').valueAsNumber;
-        const curve = classroomOrbit(byId('flow-mass-factor').valueAsNumber, speed);
-        const num = new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:3});
-        const shape = curve.open ? t('Escape','逃逸轨道','Escape','Escape','Thoát ly','Échappement') :
-            curve.e < .000001 ? t('Circle','圆形轨道','Círculo','Círculo','Đường tròn','Cercle') :
-            t('Ellipse','椭圆轨道','Elipse','Elipse','Elip','Ellipse');
-        const pathData = curve.points.map((point,i,list) => point ?
-            (list[i-1] ? 'L' : 'M') + (242+88*point[0]).toFixed(2) + ' ' + (119-88*point[1]).toFixed(2) : '').join('');
-        byId('mass-path').setAttribute('d', pathData);
-        byId('mass-path-glow').setAttribute('d', pathData);
-        const tip = 109 - speed * 25;
-        byId('mass-velocity').setAttribute('d','M330 111V'+tip+'m-4 6 4-6 4 6');
-        byId('mass-legend').firstElementChild.textContent = '┄ 1 AU';
-        byId('mass-legend').lastElementChild.textContent = '━ '+ shape + ' · e = ' + num.format(curve.e);
-        byId('mass-apsides').textContent =
-            t('Closest','近日点','Periélio','Perihelio','Cận nhật','Périhélie')+' '+num.format(curve.near)+' AU  ·  '+
-            t('Farthest','远日点','Afélio','Afelio','Viễn nhật','Aphélie')+' '+num.format(curve.far)+' AU';
+// Orbital time is measured in years. Kepler's equation for bound trajectories,
+// Barker's equation at escape velocity and hyperbolic anomaly above it.
+function planetPosition(mass, speed, years) {
+    const p=speed*speed/mass, signed=p-1;
+    const t=2*Math.PI*years*Math.sqrt(mass);
+    if (Math.abs(p-2)<1e-8) {
+        const d=2*Math.sinh(Math.asinh(1.5*t/Math.SQRT2)/3);
+        return [1-d*d,2*d];
     }
-    // The activity can change via a tab, restored link or history navigation.
-    new MutationObserver(render).observe(panel, {attributes:true,attributeFilter:['hidden']});
-    panel.addEventListener('input',render);
-    window.addEventListener('site-language-change',render);
+    const a=1/Math.abs(2-p), mean=t/(a*Math.sqrt(a));
+    if (p<2) {
+        const m=(mean+Math.PI)%(2*Math.PI)-Math.PI;
+        let lo=-Math.PI,hi=Math.PI;
+        // Bisection stays stable for nearly radial, highly eccentric paths.
+        for(let i=0;i<33;i++){
+            const u=(lo+hi)/2;
+            if(u-signed*Math.sin(u)<m)lo=u;
+            else hi=u;
+        }
+        const u=(lo+hi)/2;
+        return [a*(Math.cos(u)-signed), Math.sqrt(a*p)*Math.sin(u)];
+    }
+    let lo=0,hi=Math.asinh(mean/signed)+3;
+    for(let i=0;i<33;i++){
+        const h=(lo+hi)/2;
+        if(signed*Math.sinh(h)-h<mean)lo=h;
+        else hi=h;
+    }
+    const h=(lo+hi)/2;
+    return [a*(signed-Math.cosh(h)),Math.sqrt(a*p)*Math.sinh(h)];
+}
+
+if (typeof document !== 'undefined') (() => {
+    const $=id=>document.getElementById(id);
+    const panel=$('flow-mass-model');
+    const t=(...labels)=>SiteLanguage.phrase(labels);
+    const figure=document.createElement('figure');
+    figure.id='mass-diagram';
+    figure.setAttribute('translate','no');
+    figure.innerHTML=`
+    <svg viewBox="0 0 680 480" role="img" aria-labelledby="mass-legend mass-apsides">
+        <defs>
+            <radialGradient id="solar-corona">
+                <stop offset=".13" stop-color="#ffffca"/>
+                <stop offset=".22" stop-color="#ffb037" stop-opacity=".68"/>
+                <stop offset=".4" stop-color="#ff9114" stop-opacity=".23"/>
+                <stop offset=".7" stop-color="#ea5f0a" stop-opacity=".052"/>
+                <stop offset="1" stop-color="#f04b02" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="daylight" cx=".3" cy=".45" r=".69">
+                <stop stop-color="#b7deff" stop-opacity="0"/>
+                <stop offset=".32" stop-color="#17395b" stop-opacity=".06"/>
+                <stop offset=".54" stop-color="#020617" stop-opacity=".7"/>
+                <stop offset=".84" stop-color="#000211" stop-opacity=".97"/>
+                <stop offset="1" stop-color="#498bd3" stop-opacity=".7"/>
+            </radialGradient>
+            <clipPath id="solar-disc"><circle r="28"/></clipPath>
+            <clipPath id="world-disc"><circle r="15"/></clipPath>
+            <filter id="soft-light" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+        </defs>
+        <circle id="original-path" fill="none" stroke="#c6d7ee" stroke-width="1.2" stroke-opacity=".54" stroke-dasharray="5 6"/>
+        <path id="mass-path-glow" stroke="#49b7ff" fill="none" stroke-width="6" opacity=".19" filter="url(#soft-light)"/>
+        <path id="mass-path" stroke="#8cd9ff" fill="none" stroke-width="2"/>
+        <g id="model-sun">
+            <circle r="146" fill="url(#solar-corona)"/>
+            <circle r="30" fill="#ffcd53"/>
+            <image href="/textures/sandbox/sun.webp" x="-28" y="-28" width="56" height="56" clip-path="url(#solar-disc)" preserveAspectRatio="xMidYMid slice"/>
+            <circle r="28" fill="#ffbb24" opacity=".28" stroke="#fff5b6" stroke-width="2"/>
+        </g>
+        <g id="launch"><circle r="4" fill="#fff"/><path id="mass-velocity" stroke="#dceaf8" stroke-width="1.8" stroke-linecap="round" fill="none"/></g>
+        <g id="model-earth">
+            <circle r="16" fill="#439bec" opacity=".65" filter="url(#soft-light)"/>
+            <circle r="15.8" fill="#5d9bc8"/>
+            <image href="/textures/overview/2k_earth_daymap.webp" x="-31" y="-15" width="60" height="30" clip-path="url(#world-disc)"/>
+            <image href="/textures/overview/2k_earth_clouds.webp" x="-31" y="-15" width="60" height="30" opacity=".45" clip-path="url(#world-disc)" style="mix-blend-mode:screen"/>
+            <circle r="15" fill="url(#daylight)"/>
+        </g>
+    </svg>
+    <figcaption>
+      <div id="mass-legend"><span></span><span></span></div>
+      <div class="transport"><button type="button" id="orbit-play"></button><button type="button" id="orbit-rewind">↺</button><button type="button" id="orbit-rate">1×</button></div>
+    </figcaption>`;
+    $('mass-stage').append(figure);
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    let running=!motion.matches, visible=true, last=0, raf, years=0, rate=1, model;
+    let outside=false;
+    const play=$('orbit-play');
+    function playback(){
+        const label=outside?t('Replay','重播','Repetir','Repetir','Phát lại','Rejouer'):running?t('Pause','暂停','Pausar','Pausa','Tạm dừng','Pause'):t('Play','播放','Reproduzir','Reproducir','Phát','Lire');
+        play.title=label;play.setAttribute('aria-label',label);
+        play.innerHTML='<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="'+(running?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2L18 10 5 18Z')+'"/></svg>';
+        $('orbit-rewind').title=t('Restart','从起点重播','Reiniciar','Reiniciar','Phát lại','Recommencer');
+        $('orbit-rewind').setAttribute('aria-label',$('orbit-rewind').title);
+        $('orbit-rate').title=t('Playback speed','播放速度','Velocidade','Velocidad','Tốc độ','Vitesse');
+        cancelAnimationFrame(raf);last=0;
+        if (running && visible && !panel.hidden && !document.hidden)raf=requestAnimationFrame(frame);
+    }
+    function draw(){
+        if (!model)return;
+        const {mass,speed,scale,cx}=model;
+        const [x,y]=planetPosition(mass,speed,years);
+        const px=cx+x*scale,py=240-y*scale;
+        // Never teleport a departing planet back to the launch point.
+        if (px<15||px>665||py<14||py>466) {
+            outside=true;
+            running=false;
+            playback();
+            return;
+        }
+        const r=scale*Math.hypot(x,y);
+        $('model-earth').setAttribute('transform','translate('+(years===0?cx+scale:px)+' '+(years===0?240:py)+') rotate('+(-Math.atan2(y,x)*180/Math.PI)+') scale('+Math.min(1,r/40)+')');
+    }
+    function frame(now){
+        if(!running||!visible||panel.hidden||document.hidden)return;
+        if(last)years+=Math.min(now-last,64)*rate/24000;
+        last=now;draw();if(running)raf=requestAnimationFrame(frame);
+    }
+    function rewind() {
+        years=0;
+        outside=false;
+        draw();
+        playback();
+    }
+    play.onclick=()=>{
+        if(outside)rewind();
+        running=!running;
+        playback();
+    };
+    $('orbit-rewind').onclick=rewind;
+    $('orbit-rate').onclick=()=>{rate=rate===4?.5:rate*2;$('orbit-rate').textContent=rate+'×'};
+    $('show-reference').onchange=()=>render();
+    motion.addEventListener?.('change',()=>{if(motion.matches){running=false;playback()}});
+    document.addEventListener('visibilitychange',playback);
+    if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;playback()}).observe(figure);
+    function render() {
+        if(panel.hidden){playback();return}
+        const mass=$('flow-mass-factor').valueAsNumber;
+        const input=$('flow-mass-speed').valueAsNumber;
+        // Snap to the exact circular solution within half a displayed increment.
+        const speed=Math.abs(input-Math.sqrt(mass))<.0005?Math.sqrt(mass):input;
+        const curve=classroomOrbit(mass,speed), circular=curve.e<1e-8;
+        // For outward ellipses the semiminor axis is sqrt(aphelion).
+        // Fit both apsides up to the 8 AU sampling limit. Use a local view
+        // beyond that so escape and nearly parabolic paths remain legible.
+        const fit=curve.far<=8;
+        const scale=fit?Math.min(202/Math.sqrt(curve.far),602/(1+curve.far)):106;
+        const cx=fit?340+(curve.far-1)*scale/2:426;
+        if (!model||speed!==model.speed||mass!==model.mass){
+            if(outside&&!motion.matches)running=true;
+            years=0;
+            outside=false;
+        }
+        model={mass,speed,scale,cx};
+        const num=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:3});
+        const shape=curve.open?t('Escape','逃逸轨道','Escape','Escape','Thoát ly','Échappement'):
+          circular?t('Circle','圆形轨道','Círculo','Círculo','Đường tròn','Cercle'):t('Ellipse','椭圆轨道','Elipse','Elipse','Elip','Ellipse');
+        const path=curve.points.map((pt,i,list)=>pt?(list[i-1]?'L':'M')+(cx+scale*pt[0]).toFixed(2)+' '+(240-scale*pt[1]).toFixed(2):'').join('');
+        for(const id of ['mass-path','mass-path-glow'])$(id).setAttribute('d',path);
+        $('original-path').setAttribute('cx',cx);
+        $('original-path').setAttribute('cy',240);
+        $('original-path').setAttribute('r',scale);
+        $('original-path').style.display=$('show-reference').checked?'':'none';
+        $('model-sun').setAttribute('transform','translate('+cx+' 240) scale('+Math.min(1.15,scale*curve.near/39,.88+.1*mass)+')');
+        $('launch').setAttribute('transform','translate('+(cx+scale)+' 240)');
+        $('mass-velocity').setAttribute('d','M0 -13V'+(-29-speed*24)+'m-5 7 5-7 5 7');
+        const legend=$('mass-legend');legend.firstElementChild.textContent=$('show-reference').checked?'┄ 1 AU':'';
+        legend.lastElementChild.textContent='━ '+shape+' · e = '+num.format(curve.e);
+        $('mass-apsides').textContent=t('Closest','近日点','Periélio','Perihelio','Cận nhật','Périhélie')+' '+num.format(curve.near)+' AU · '+
+            t('Farthest','远日点','Afélio','Afelio','Viễn nhật','Aphélie')+' '+num.format(curve.far)+' AU';
+        const days=num.format(365.256*Math.sqrt(((curve.near+curve.far)/2)**3/mass));
+        $('mass-period').textContent=curve.open?'':t('Period','公转周期','Período','Período','Chu kỳ','Période')+' '+days+' '+t('days','天','dias','días','ngày','jours');
+        const near=num.format(curve.near),far=num.format(curve.far);
+        $('orbit-insight').textContent=curve.open?
+            t('At this speed Earth escapes. It won’t return to the starting point.','地球达到逃逸速度，会一直远离太阳，不再回到起点。','A Terra escapa e não volta ao ponto de partida.','La Tierra escapa y no vuelve al punto de partida.','Trái Đất thoát ra và không quay lại điểm xuất phát.','La Terre s’échappe sans revenir au point de départ.'):
+            circular?t('Earth stays 1 AU from the Sun. One orbit takes '+days+' days.','地球始终与太阳相距 1 天文单位。绕一圈需要 '+days+' 天。','A distância é de 1 UA. Uma volta leva '+days+' dias.','La distancia es de 1 UA. Una vuelta tarda '+days+' días.','Khoảng cách luôn là 1 AU. Một vòng mất '+days+' ngày.','La Terre reste à 1 UA du Soleil. Un tour dure '+days+' jours.'):
+            speed<Math.sqrt(mass)?
+            t('Earth falls inward to '+near+' AU, then swings back out.','地球会向太阳靠近，最近时相距 '+near+' 天文单位，然后重新向外飞。','A Terra chega a '+near+' UA do Sol e volta a se afastar.','La Tierra se acerca hasta '+near+' UA del Sol y vuelve a alejarse.','Trái Đất đến gần Mặt Trời nhất ở '+near+' AU rồi lại đi xa.','La Terre se rapproche à '+near+' UA du Soleil, puis s’en éloigne.'):
+            t('Earth swings out to '+far+' AU before falling back.','地球向外飞到 '+far+' 天文单位，随后回落。','A Terra chega a '+far+' UA antes de voltar.','La Tierra se aleja hasta '+far+' UA antes de volver.','Trái Đất đi xa tới '+far+' AU rồi quay lại.','La Terre s’éloigne jusqu’à '+far+' UA avant de revenir.');
+        const example=input===1&&mass===1?'original':input===1&&mass===2?'double':input===Math.ceil(Math.sqrt(2*mass)*1000)/1000?'escape':'';
+        document.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.case===example)));
+        draw();playback();
+    }
+    window.ClassroomOrbitView={render};
     window.addEventListener('pageshow',render);
-    window.addEventListener('popstate',render);
-    render();
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});
+    else render();
 })();

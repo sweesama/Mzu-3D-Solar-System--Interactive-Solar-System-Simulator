@@ -250,6 +250,15 @@ body.journey-active #action-toast { z-index: 1505; }
 #journey-route { color: #d3dbed; font-size: 13px; letter-spacing: .025em; }
 .journey-caption { width: min(560px, 100%); margin: 0 auto 16px; text-align: center; text-shadow: 0 1px 8px #000, 0 1px 12px #000; }
 #journey-step { color: var(--accent); font-size: 12px; letter-spacing: .13em; margin: 0; text-transform: uppercase; }
+#journey-step.journey-station-picker {
+    appearance: auto; width: min(100%, 300px); min-height: 32px; margin: 0 auto;
+    padding: 4px 28px 4px 8px; border: 1px solid #d9b66b55; border-radius: 7px;
+    background: #0a1422d9; color: var(--accent); font: inherit; letter-spacing: .055em;
+    text-transform: none; text-align: center; text-align-last: center; cursor: pointer;
+}
+#journey-step.journey-station-picker:hover { border-color: #ffca4b99; background: #111f33e8; }
+#journey-step.journey-station-picker:focus-visible { outline: 2px solid #8bd5ff; outline-offset: 2px; }
+#journey-step.journey-station-picker option { background: #0a1422; color: #eff5ff; }
 .journey-caption h2 { margin: 4px 0 8px; font-size: clamp(23px, 3vw, 38px); line-height: 1.1; }
 #journey-text { margin: 0; color: #dce4ef; font-size: clamp(14px, 1.5vw, 17px); line-height: 1.5; }
 .journey-deck { width: min(540px, 100%); margin-inline: auto; }
@@ -300,6 +309,7 @@ body.journey-active #action-toast { z-index: 1505; }
     #journey .journey-voice-tools{gap:4px}
     #journey .journey-voice-tools select{min-height:32px!important}
     #journey .journey-caption h2{margin-bottom:4px}
+    #journey-step.journey-station-picker{width:min(100%,260px);font-size:11px;padding-inline:5px}
     #journey .journey-controls button,#journey .journey-controls select{font-size:13px;padding:5px 7px}
 }
 @media(max-width:380px){

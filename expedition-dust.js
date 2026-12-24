@@ -25,11 +25,12 @@
         function texture() {
             if (state.texture) return state.texture;
             const canvas = document.createElement('canvas');
-            canvas.width = canvas.height = 32;
+            canvas.width = canvas.height = 48;
             const context = canvas.getContext('2d');
-            const gradient = context.createRadialGradient(16, 16, 0, 16, 16, 16);
-            gradient.addColorStop(0, 'rgba(255,255,255,0.85)');
-            gradient.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+            const gradient = context.createRadialGradient(24, 24, 0, 24, 24, 24);
+            gradient.addColorStop(0, 'rgba(255,255,255,0.72)');
+            gradient.addColorStop(0.32, 'rgba(255,255,255,0.32)');
+            gradient.addColorStop(0.7, 'rgba(255,255,255,0.08)');
             gradient.addColorStop(1, 'rgba(255,255,255,0)');
             context.fillStyle = gradient;
             context.fillRect(0, 0, 32, 32);

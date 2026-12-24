@@ -25,11 +25,29 @@ run(async (browser, baseURL) => {
     assert.deepEqual(await page.locator('[data-flow-activity]').evaluateAll(nodes => nodes.map(node => node.dataset.flowActivity)), ['gravity','light','seasons','mass']);
     assert.deepEqual(await page.evaluate(() => Object.keys(window.ClassroomFlow.activities)), ['gravity','light','seasons','mass']);
     assert.equal(await page.locator('#worksheet-mass').count(),1);
+    assert(await page.locator('#flow-mass-model').isVisible());
+    assert(await page.locator('#flow-prediction').isHidden());
+    assert(await page.locator('#mass-diagram').isVisible());
+    await page.click('#lab-circle');
+    assert.match(await page.textContent('#mass-legend'), /Circle/);
+    await page.click('[data-case="escape"]');
+    assert.match(await page.textContent('#mass-legend'), /Escape/);
+    await page.click('#lab-reset');
+    assert.equal(await page.inputValue('#flow-mass-speed'),'1');
     await page.focus('[data-flow-activity="gravity"]');
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('[data-flow-activity="light"]').getAttribute('aria-selected'),'true');
 
     await page.click('[data-flow-activity="light"]');
+    await page.selectOption('#instrument-light-body','neptune');
+    const setupLink=await page.evaluate(()=>ClassroomFlow.shareUrl());
+    assert.match(setupLink,/target=neptune/);
+    const restored=await context.newPage();
+    await restored.goto(setupLink,{waitUntil:'domcontentloaded'});
+    assert.equal(await restored.inputValue('#instrument-light-body'),'neptune');
+    assert.equal(await restored.inputValue('#instrument-light-distance'),'30.07');
+    await restored.close();
+    await page.click('#notes-open');
     await page.selectOption('#flow-prediction','neptune');
     await page.selectOption('#flow-observation','neptune');
     await page.fill('#flow-evidence','The pulse takes longer to reach the farther planet.');
@@ -47,6 +65,7 @@ run(async (browser, baseURL) => {
     assert.match(await page.textContent('#flow-question'), /1\.5/);
     assert.equal(await page.inputValue('#flow-mass-factor'),'1.5');
     await page.locator('#flow-mass-speed').evaluate((node) => { node.value='1.225'; node.dispatchEvent(new Event('input',{bubbles:true})); });
+    await page.click('.math-detail summary');
     await page.click('#flow-mass-check');
     assert.match(await page.textContent('#flow-model-status'), /1\.225/);
     await page.locator('#flow-mass-factor').evaluate((node) => { node.value='2'; node.dispatchEvent(new Event('input',{bubbles:true})); });
@@ -59,7 +78,7 @@ run(async (browser, baseURL) => {
     const shared = await page.evaluate(() => window.ClassroomFlow.shareUrl());
     const sharedUrl = new URL(shared);
     assert.match(sharedUrl.search, /^\?lang=en$/);
-    assert.match(sharedUrl.hash, /^#classroom=activity=mass&mass=2\.00&speed=1\.41$/);
+    assert.match(sharedUrl.hash, /^#classroom=activity=mass&mass=2\.00&speed=1\.414$/);
     assert(!shared.includes('evidence') && !shared.includes('prediction') && !shared.includes('Team'));
     await page.click('#flow-copy');
     assert.equal(await page.evaluate(() => window.__classClipboard?.()), shared);
@@ -70,7 +89,7 @@ run(async (browser, baseURL) => {
     await reloaded.waitForSelector('#classroom-flow');
     assert.equal(await reloaded.locator('[data-flow-activity="mass"]').getAttribute('aria-selected'),'true');
     assert.equal(await reloaded.inputValue('#flow-mass-factor'),'2');
-    assert.equal(await reloaded.inputValue('#flow-mass-speed'),'1.41');
+    assert.equal(await reloaded.inputValue('#flow-mass-speed'),'1.414');
     await reloaded.close();
 
     await page.click('[data-flow-activity="light"]');
@@ -87,7 +106,8 @@ run(async (browser, baseURL) => {
     await page.click('#flow-clear');
     assert.equal(new URL(page.url()).hash,'');
     assert.equal(await page.inputValue('#flow-prediction'),'');
-    assert.equal(await page.locator('[data-flow-activity="gravity"]').getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('[data-flow-activity="light"]').getAttribute('aria-selected'),'true');
+    assert.equal(await page.inputValue('#instrument-light-body'),'neptune','clearing notes should preserve the active experiment');
     assert.equal(await page.evaluate(() => localStorage.getItem('solar-classroom-board-v2')),null);
     assert.deepEqual(errors,[]);
     for (const width of [320,390,768,1180]) {

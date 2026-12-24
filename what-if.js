@@ -83,6 +83,7 @@
     function build() {
         nextModel=0;
         value=param.valueAsNumber;
+        syncClassroomBridge(key,value);
         const params={
             sun:{durationDays:value,parameter:1},
             moons:{durationDays:90,parameter:value/model.AU_KM,maxFrames:1801},
@@ -167,7 +168,24 @@
     }
     root.addEventListener('pageshow',event=>{if(event.persisted) updateChallenge();});
     root.addEventListener('storage',event=>{if(!event.key || event.key===root.OrbitProgress?.key) updateChallenge();});
+    function syncClassroomBridge(key, parameter) {
+        const link = $('classroom-mass-link');
+        if (!link) return;
+        const language = root.SiteLanguage?.read?.() || 'en';
+        const copy = {
+            en: 'Open the classroom version: adjust mass and speed together ↗',
+            zh: '打开课堂版：同时调整太阳质量与轨道速度 ↗',
+            pt: 'Abrir a versão de aula: ajuste massa e velocidade juntas ↗',
+            es: 'Abrir la versión de clase: ajusta masa y velocidad juntas ↗',
+            fr: 'Ouvrir la version classe : ajustez masse et vitesse ensemble ↗',
+            vi: 'Mở phiên bản lớp học: điều chỉnh khối lượng và vận tốc cùng nhau ↗'
+        };
+        link.hidden=key!=='mass';
+        if(key==='mass')link.href='classroom.html#classroom=activity=mass&mass='+(parameter/100).toFixed(2)+'&speed=1.00';
+        link.textContent = copy[language] || copy.en;
+    }
     function labels() {
+        syncClassroomBridge(key,param.valueAsNumber);
         updateChallenge();
         $('count').textContent='0'+(keys.indexOf(key)+1)+' / 04';
         $('result').textContent=t('r'+key);

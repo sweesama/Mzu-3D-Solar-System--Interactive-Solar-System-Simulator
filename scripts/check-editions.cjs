@@ -60,7 +60,9 @@ run(async (browser,baseURL)=>{
         assert.equal(new URL(destination).searchParams.get('lang'),'en','Return from '+dir+' should keep the manual language');
         await switchLanguage(p,lang);
         assert.equal(await p.textContent('h1'),initial);
-        await p.tap('.header-links a[href="#worksheet"]');
+        await p.tap('#teaching > summary');
+        await p.tap('.teaching-links a[href="#worksheet"]');
+        assert.ok(await p.isVisible('#worksheet'));
         assert.ok(p.url().endsWith('#worksheet'));
     }
     // A language URL wins over the saved preference, which is unchanged until a manual choice.
@@ -78,6 +80,8 @@ run(async (browser,baseURL)=>{
     await p.tap('#panel-open');
     await p.tap('[data-tab="labs"]');
     await p.tap('.guide-destination a[href*="classroom.html"]');
+    await p.waitForSelector('#mass-diagram');
+    await p.tap('#teaching > summary');
     await p.waitForSelector('.lesson-card');
     assert.equal(new URL(p.url()).pathname,'/zh-cn/classroom.html');
     assert.equal(await p.getAttribute('html','lang'),'zh-CN');

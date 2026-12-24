@@ -50,7 +50,7 @@ run(async (browser, baseURL) => {
         status:document.getElementById('journey-voice-status').textContent
     }));
     assert.equal(spoken.text, guide);
-    assert.equal(spoken.rate, .92);
+    assert.equal(spoken.rate, .96);
     assert(spoken.volume < 1, 'music should duck during narration');
     assert.equal(spoken.voice,'Lan Premium');
     assert.match(spoken.status, /tự nhiên/iu);
@@ -79,6 +79,7 @@ run(async (browser, baseURL) => {
         });
         await isolated.addInitScript(fails => {
             const spoken = [], played = [];
+            localStorage.setItem('voyage-voice-zh','auto'); // Explicitly choose the short track for the audio controls test.
             class FakeUtterance { constructor(text) { this.text=text; this.rate=1; this.pitch=1; this.voice=null; this.lang=''; } }
             const fakeSynth = {getVoices:() => [{name:'Chinese Natural Online',lang:'zh-CN'}], speak:u => spoken.push(u), cancel:() => {}};
             class FakeAudio {
@@ -99,6 +100,8 @@ run(async (browser, baseURL) => {
         await view.waitForSelector('#loading-screen[hidden]', {state:'attached', timeout:90000});
         if (!(await view.locator('#journey-open').isVisible())) await view.click('#panel-open');
         await view.click('#journey-open');
+        await view.click('#journey-guide-toggle');
+        assert.equal(await view.inputValue('#journey-voice-select'),'auto');
         await view.click('#journey-voice');
         await view.waitForFunction(() => window.__journeyPlayed.length === 1);
         const result = await view.evaluate(() => ({played:window.__journeyPlayed.length, spoken:window.__journeySpoken.length, volume:document.getElementById('background-music').volume}));
@@ -126,6 +129,17 @@ run(async (browser, baseURL) => {
             const remaining = Number(eta.match(/(\d+):(\d{2})$/)?.[1] || 0) * 60 + Number(eta.match(/(\d+):(\d{2})$/)?.[2] || 0);
             assert(remaining > 5, 'last stop should extend for a recording at 2x');
         }
+        await view.click('#journey-exit');
+        await view.evaluate(() => localStorage.removeItem('voyage-voice-zh'));
+        await view.click('#journey-open');
+        assert.equal(await view.getAttribute('#journey-voice','aria-pressed'),'false');
+        await view.click('#journey-guide-toggle');
+        assert.equal(await view.inputValue('#journey-voice-select'),'device');
+        await view.selectOption('#journey-step','3');
+        const before = await view.evaluate(() => window.__journeySpoken.length);
+        await view.click('#journey-voice');
+        await view.waitForFunction(count=>window.__journeySpoken.length===count+1,before);
+        assert.match(await view.evaluate(() => window.__journeySpoken.at(-1).text),/木星/);
         await isolated.close();
     }
     await recordingCase(false);

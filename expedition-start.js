@@ -24,6 +24,55 @@
         });
     }
     updateOverlay(initialLanguage);
+    const route = document.getElementById('field-card');
+    if (route) {
+        const toggle=document.createElement('button');
+        toggle.type='button';
+        toggle.id='route-toggle';
+        toggle.setAttribute('aria-controls','station-description route-instruction');
+        const labelToggle=()=>{
+            const open=route.classList.contains('reading-route');
+            toggle.setAttribute('aria-expanded',String(open));
+            toggle.setAttribute('aria-label',open
+              ?SiteLanguage.phrase(['Collapse route','收起路线说明','Recolher rota','Cerrar ruta','Thu gọn lộ trình','Réduire le parcours'])
+              :SiteLanguage.phrase(['Route details','展开路线说明','Detalhes da rota','Detalles de la ruta','Chi tiết lộ trình','Détails du parcours']));
+        };
+        toggle.onclick=()=>{route.classList.toggle('reading-route');labelToggle()};
+        route.append(toggle);
+        labelToggle();
+        window.addEventListener('site-language-change',labelToggle);
+    }
+    // Releasing a look gesture must not release a different finger on the
+    // direction pad. Stop only on real focus loss or a mouse leaving the page.
+    let suspended = false;
+    window.ExpeditionInput = {
+        get suspended() { return suspended; },
+        bind(clearMovement, pressed) {
+            const pause = () => { suspended = true; clearMovement(); };
+            const resume = () => { suspended = false; };
+            window.addEventListener('blur', pause);
+            window.addEventListener('pagehide', pause);
+            window.addEventListener('focus', resume);
+            window.addEventListener('pageshow', resume);
+            document.documentElement.addEventListener('pointerleave', event => {
+                if (event.pointerType === 'mouse') clearMovement();
+            });
+            // Touch pad controls also work when focused from a keyboard.
+            const hold = (button, action) => {
+                button.addEventListener('keydown', event => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    pressed.add(action);
+                });
+                button.addEventListener('keyup', event => {
+                    if (event.key === 'Enter' || event.key === ' ') pressed.delete(action);
+                });
+                button.addEventListener('blur', () => pressed.delete(action));
+            };
+            for (const button of document.querySelectorAll('[data-move]')) hold(button, button.dataset.move);
+            if (['jupiter','saturn','uranus','neptune'].includes(world)) hold(document.getElementById('jump-button'), 'burn');
+        }
+    };
     window.addEventListener('site-language-change', event => updateOverlay(event.detail));
     if (['pt','es','vi','fr'].includes(initialLanguage)) {
         for (const el of overlay.querySelectorAll('[data-i18n]')) el.textContent = SiteLanguage.t(el.textContent);

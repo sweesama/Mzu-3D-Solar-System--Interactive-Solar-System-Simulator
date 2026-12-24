@@ -132,3 +132,20 @@ footer small { margin-left:auto }
     .legend { font-size:10px }
     #key::before,#baseline::before { width:12px }
 }
+
+/* Shared explorer identity and a quieter classroom bridge. */
+:root { --panel:#0d1625; --line:rgba(255,255,255,.14); --gold:#ffca4b; }
+body { background: radial-gradient(ellipse 80% 56% at 38% -12%,#1a2c49 0,transparent 72%),#080d14; }
+header { background: rgba(7,11,19,.58); backdrop-filter: blur(16px); }
+.brand { gap: 11px; }
+.brand img { display:block; width:32px; height:32px; border-radius:50%; box-shadow:0 0 18px #ffca4b3b; }
+.lab-link { border:1px solid var(--line); border-radius:999px; padding:8px 12px; }
+.experiment { gap: 18px; }
+.stage, aside { border-color:#ffffff22; box-shadow:0 20px 70px #0004; }
+.stage { background:#0d1625; }
+aside { background:linear-gradient(160deg,#14233a,#0a111d 80%); }
+#classroom-mass-link {
+    display:block; padding:11px 13px; border:1px solid #ffca4b66; border-radius:10px;
+    color:#ffcf70; background:#ffca4b0c; font-size:13px; line-height:1.45;
+}
+#classroom-mass-link:hover { border-color:#ffca4b; background:#ffca4b18; }

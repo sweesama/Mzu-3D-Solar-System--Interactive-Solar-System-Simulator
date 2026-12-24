@@ -89,3 +89,34 @@ footer a { text-decoration: underline; text-underline-offset: 3px; }
     nav a { font-size: 12px; }
     #readout strong { font-size: 16px; }
 }
+
+/* Match the main explorer and classroom surface. */
+:root { --panel: #0d1625; --line: rgba(255,255,255,.14); --gold: #ffca4b; }
+body { background: radial-gradient(ellipse 82% 58% at 40% -12%, #1a2c49 0, transparent 72%), #070b13; }
+header {
+    min-height: 72px; border-bottom: 1px solid var(--line);
+    background: rgba(7,11,19,.62); backdrop-filter: blur(16px);
+}
+.home { gap: 11px; font-size: 16px; letter-spacing: -.015em; }
+.home img { display: block; width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 0 18px #ffca4b3b; }
+#lang-toggle { border-radius: 999px; padding-inline: 13px; }
+.lab-title { margin-top: 26px; }
+.lab-title p { color: #b8c0d1; }
+nav a { background: rgba(255,255,255,.045); border-color: rgba(255,255,255,.06); }
+nav a[aria-current] { background: #ffca4b1a; border-color: #ffca4b80; }
+.lab { border-color: #ffffff22; border-radius: 18px; background: #0d1625; box-shadow: 0 20px 70px #0004; }
+.stage { background: radial-gradient(ellipse at 30% 25%, #182d4d99, transparent 72%), #030611; }
+.stage-heading { padding-top: 26px; }
+.settings { background: linear-gradient(160deg,#14233a,#0a111d 80%); }
+select { border-color: #ffffff22; border-radius: 9px; }
+#run { box-shadow: 0 7px 18px #0004; border-radius: 9px; }
+#reset { border-radius: 9px; }
+.under { padding-top: 20px; }
+.mass-classroom-link { color: var(--gold); }
+.mass-classroom-link::before { content: "✦ "; }
+@media (max-width: 800px) {
+    header { min-height: 64px; }
+    .lab-title { margin-top: 18px; }
+    .lab { border-radius: 14px; }
+    .settings { background: linear-gradient(160deg,#14233a,#0d1625 80%); }
+}

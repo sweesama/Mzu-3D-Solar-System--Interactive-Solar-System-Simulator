@@ -51,7 +51,9 @@
         const ang = Math.atan2(dz, dx);
         const arm = Math.sin(ang * 3 + dist * 0.006);
         const band = Math.max(0, arm) * Math.max(0, 1 - Math.abs(dist - 700) / 900);
-        return 0.08 + band * 0.5 + noise(x * 0.01, z * 0.01) * 0.15;
+        const streak = 0.5 + 0.5 * Math.sin(ang * 18 + dist * 0.035);
+        const fine = noise(x * 0.024 + 9, z * 0.024 - 4) * 0.12;
+        return Math.max(0, Math.min(1, 0.06 + band * (0.42 + streak * 0.16) + fine));
     }
 
     function createWalker(position) {
@@ -79,7 +81,7 @@
         for (let i = 0; i < steps; i++) {
             const dx = targetX - body.vx, dz = targetZ - body.vz;
             const difference = Math.hypot(dx, dz);
-            const blend = difference ? Math.min(1, 1.5 * step / difference) : 1;
+            const blend = difference < 0.001 ? 1 : 1 - Math.exp(-5.8 * step);
             body.vx += dx * blend; body.vz += dz * blend;
             body.vy += (targetVy - body.vy) * Math.min(1, 2.2 * step);
             body.thrusting = !!input.jump;
@@ -91,7 +93,7 @@
             body.speed = Math.hypot(body.vx, body.vz);
             body.cruise += (CRUISE_SPEED - body.cruise) * Math.min(1, step);
             body.stride += Math.hypot(body.vx * step, body.vz * step) * Math.PI * 2 / 2.1;
-            const targetBob = (Math.cos(body.stride * 2) - 1) * 0.01 * Math.min(1, body.speed / DRIFT_SPEED);
+            const targetBob = Math.sin(body.stride) * 0.006 * Math.min(1, body.speed / DRIFT_SPEED);
             body.bob += (targetBob - body.bob) * (1 - Math.exp(-12 * step));
             body.landing *= Math.exp(-9 * step);
         }

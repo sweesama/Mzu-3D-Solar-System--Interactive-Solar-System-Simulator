@@ -22,7 +22,8 @@
     <meta property="og:image" content="https://www.3dsolarsystem.net/og/home.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon_io/favicon-32x32.png">
-    <link rel="stylesheet" href="/classroom.css?v=2026122410">
+    <link rel="stylesheet" href="/classroom.css?v=2026122412">
+    <link rel="stylesheet" href="/classroom-instruments.css?v=2026122412">
     <link rel="stylesheet" href="/site-language.css?v=2026122325">
     <script type="application/ld+json">
     {
@@ -55,58 +56,79 @@
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="/vi/"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="7" fill="#ffc16a"/><ellipse cx="16" cy="16" rx="16" ry="5.5" transform="rotate(-32 16 16)" stroke="currentColor" stroke-width="1.4"/></svg><span translate="no">3D Solar System</span></a>
-        <nav class="header-links" aria-label="Điều hướng lớp học" data-zh-label="课堂导航" data-en-label="Classroom navigation">
-            <a href="/experiments.html" data-zh="科学实验室" data-en="Science lab">Phòng thí nghiệm khoa học</a>
-            <a href="/embed.html" data-zh="嵌入课堂" data-en="Embed">Nhúng</a>
-            <a href="#worksheet" data-zh="学生问题单" data-en="Worksheet">Phiếu học tập</a>
-        </nav>
+        <a class="brand" href="/vi/"><img src="/favicon_io/android-chrome-192x192.png" width="32" height="32" alt=""><span translate="no">3D Solar System</span></a>
         <div class="header-actions">
+            <a href="/experiments.html" class="to-lab" data-zh="科学实验室" data-en="Science lab">Phòng thí nghiệm khoa học</a>
+            <button type="button" id="teaching-open"><span data-lab="lessons">Lesson plans</span></button>
             <button id="projector" type="button" aria-pressed="false"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v4m-4 0h8M8 9l3 3 5-5"/></svg><span data-zh="投影模式" data-en="Projector mode">Chế độ máy chiếu</span></button>
-            <button id="print-sheet" type="button"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/></svg><span data-zh="打印问题单" data-en="Print worksheet">In phiếu học tập</span></button>
             <button id="lang-toggle" type="button">VI</button>
         </div>
     </header>
-
     <main>
-        <section class="hero" aria-labelledby="page-title">
-            <div>
-                <p class="eyebrow" data-zh="课堂活动 · 45 分钟" data-en="CLASSROOM ACTIVITIES · 45 MINUTES">HOẠT ĐỘNG TRÊN LỚP · 45 PHÚT</p>
-                <h1 id="page-title" data-zh="太阳系互动课堂" data-en="Solar System classroom">Lớp học Hệ Mặt Trời</h1>
+        <section class="classroom-flow" id="classroom-flow" aria-labelledby="page-title">
+            <div class="lab-heading">
+                <div class="semantic-title">
+                    <h1 id="page-title" data-zh="太阳系互动课堂" data-en="Solar System classroom">Lớp học Hệ Mặt Trời</h1>
                 <p class="lead" data-zh="在月球上起跳，追踪一束阳光，或改变太阳的质量。用四个实验验证你的猜想。" data-en="Jump on the Moon, follow a ray of sunlight or change the Sun’s mass. Try four experiments and explain what you see.">Nhảy trên Mặt Trăng, theo chân một tia sáng hoặc thay đổi khối lượng Mặt Trời. Kiểm chứng dự đoán qua bốn thí nghiệm.</p>
-            </div>
-        </section>
-        <section class="classroom-flow" id="classroom-flow" aria-labelledby="flow-title">
-            <div class="flow-heading">
-                <h2 id="flow-title" data-zh="预测、实验与解释" data-en="Predict, test and explain">Dự đoán, thử nghiệm và giải thích</h2>
-                <a class="sheet-link" href="#lessons"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h15v17H5zM3 8h4m-4 4h4m-4 4h4M11 9h5m-5 4h5"/></svg><span data-zh="三节短课" data-en="THREE SHORT LESSONS">BA BÀI HỌC NGẮN</span></a>
-            </div>
+                </div>
             <div class="flow-tabs" role="tablist" aria-label="Chọn một hoạt động" data-zh-label="选择课堂活动" data-en-label="Choose a classroom activity">
-                <button type="button" role="tab" aria-selected="true" data-flow-activity="gravity" data-zh="01 · 重力" data-en="01 · Gravity">01 · Trọng lực</button>
-                <button type="button" role="tab" aria-selected="false" data-flow-activity="light" data-zh="02 · 光速" data-en="02 · Light speed">02 · Tốc độ ánh sáng</button>
-                <button type="button" role="tab" aria-selected="false" data-flow-activity="seasons" data-zh="03 · 四季" data-en="03 · Seasons">03 · Các mùa</button>
-                <button type="button" role="tab" aria-selected="false" data-flow-activity="mass" data-zh="04 · 太阳质量" data-en="04 · Solar mass">04 · Khối lượng Mặt Trời</button>
+                <button type="button" role="tab" aria-selected="true" data-flow-activity="gravity" data-zh="重力" data-en="Gravity">Trọng lực</button>
+                <button type="button" role="tab" aria-selected="false" data-flow-activity="light" data-zh="光速" data-en="Light speed">Tốc độ ánh sáng</button>
+                <button type="button" role="tab" aria-selected="false" data-flow-activity="seasons" data-zh="四季" data-en="Seasons">Các mùa</button>
+                <button type="button" role="tab" aria-selected="false" data-flow-activity="mass" data-zh="太阳质量" data-en="Solar mass">Khối lượng Mặt Trời</button>
             </div>
-            <div class="flow-grid" role="tabpanel" aria-labelledby="flow-question">
-                <div class="flow-side">
-                    <div class="flow-card-top"><span class="flow-step" id="flow-step">01</span><div><p class="flow-label" id="flow-label">GRAVITY · MOTION</p><h3 id="flow-question">Where would the same jump go highest?</h3></div></div>
-                    <div id="class-scene" aria-hidden="true"></div>
+            </div>
+            <div class="flow-grid" role="tabpanel" aria-labelledby="lab-name">
+                <div class="stage">
+                    <div id="class-scene"></div>
+                    <div id="mass-stage"></div>
+                </div>
+                <div class="instruments">
+                    <div class="instruments-header"><h2 id="lab-name"></h2><button type="button" id="lab-reset"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg><span data-lab="reset">Reset</span></button></div>
+                    <div id="class-controls"></div>
                     <div class="flow-model-panel" id="flow-mass-model" hidden>
                         <p class="flow-label" data-zh="直接操作模型参数" data-en="MODEL PARAMETERS · DIRECT CONTROL">MODEL PARAMETERS · DIRECT CONTROL</p>
+                        <div class="presets" role="group" aria-labelledby="lab-name">
+                            <button type="button" data-case="original" data-lab="original">Today</button>
+                            <button type="button" data-case="double" data-lab="double">Double mass</button>
+                            <button type="button" data-case="escape" data-lab="escape">Escape</button>
+                        </div>
                         <div class="flow-model-grid">
                             <label for="flow-mass-factor" id="flow-mass-factor-label">Sun mass</label>
                             <output id="flow-mass-factor-value" for="flow-mass-factor">2.00×</output>
-                            <input id="flow-mass-factor" type="range" min="0.5" max="3" step="0.05" value="2" aria-describedby="flow-mass-note">
+                            <input id="flow-mass-factor" type="range" min="0.1" max="3" step="0.05" value="2" aria-describedby="flow-mass-note">
                             <label for="flow-mass-speed" id="flow-mass-speed-label">Planet speed</label>
                             <output id="flow-mass-speed-value" for="flow-mass-speed">1.00×</output>
-                            <input id="flow-mass-speed" type="range" min="0.5" max="2.5" step="0.01" value="1" aria-describedby="flow-mass-note">
+                            <input id="flow-mass-speed" type="range" min="0.3" max="2.5" step="0.001" value="1" aria-describedby="flow-mass-note">
                         </div>
+                        <div class="mass-actions">
+                            <button type="button" id="lab-circle" data-lab="circle">Make circular</button>
+                            <label class="reference"><input type="checkbox" id="show-reference" checked><span data-lab="compare">Original orbit</span></label>
+                        </div>
+                        <p id="orbit-insight"></p>
+                        <details class="math-detail">
+                            <summary data-lab="numbers">Orbital data</summary>
+                            <p id="mass-apsides"></p><p id="mass-period"></p>
                         <p id="flow-mass-note" class="flow-model-note"></p>
                         <button type="button" id="flow-mass-check" data-zh="核对圆轨道速度" data-en="Check circular-orbit speed">Check circular-orbit speed</button>
                         <p class="flow-status" id="flow-model-status" role="status" aria-live="polite"></p>
+                        </details>
                     </div>
-                    <a class="flow-experiment" id="flow-experiment" target="_blank" rel="noopener noreferrer" href="/experiments.html#jump">Open the matching experiment ↗</a>
+                    <div class="quick-actions">
+                        <button type="button" id="flow-copy"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg><span data-lab="share">Copy link</span></button>
+                        <button type="button" id="notes-open"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18H5zM9 3v18M12 9h4m-4 4h3"/></svg><span data-lab="practice">Try a question</span></button>
+                    </div>
+                    <input id="flow-address" type="text" readonly hidden aria-labelledby="flow-copy">
+                    <p class="flow-status" id="flow-share-status" role="status" aria-live="polite"></p>
                 </div>
+            </div>
+            <details class="practice" id="practice">
+                <summary data-lab="exercise">Optional challenge</summary>
+                <div class="practice-columns">
+                    <div>
+                    <div class="flow-card-top"><span class="flow-step" id="flow-step">01</span><div><p class="flow-label" id="flow-label">GRAVITY · MOTION</p><h3 id="flow-question">Where would the same jump go highest?</h3></div></div>
+                    <a class="flow-experiment" id="flow-experiment" target="_blank" rel="noopener noreferrer" href="/experiments.html#jump">Open the matching experiment ↗</a>
+                    </div>
                 <article class="flow-card flow-checker" aria-labelledby="record-title">
                     <div class="notes-label"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h15v17H5zM3 8h4m-4 4h4m-4 4h4M11 9h5m-5 4h5"/></svg><h3 id="record-title"></h3></div>
                     <div class="flow-form">
@@ -125,21 +147,20 @@
                         <button type="button" id="flow-reveal">Teacher reveal</button>
                     </div>
                     <p class="flow-status" id="flow-status" role="status" aria-live="polite"></p>
-                </article>
-            </div>
-                <aside class="flow-card flow-share-card">
-                    <div class="share-intro">
-                        <h3><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3M7 12h10"/></svg><span data-zh="分享课堂活动" data-en="Share an activity">Chia sẻ hoạt động</span></h3>
-                        <p data-zh="只分享题目、实验参数和语言。学生无需登录，打开链接即可独立完成。" data-en="Share just the activity, model settings and language. Students open their own copy without signing in.">Chỉ chia sẻ bài tập, tham số và ngôn ngữ. Mỗi học sinh mở bản riêng mà không cần đăng nhập.</p>
-                    </div>
-                    <div class="flow-actions flow-share-actions">
-                        <button type="button" id="flow-copy" class="flow-primary" data-zh="复制课堂链接" data-en="Copy class link">Copy class link</button>
-                        <button type="button" id="flow-clear" data-zh="清除本机记录" data-en="Clear this board">Clear this board</button>
-                    </div>
-                    <input id="flow-address" type="text" readonly hidden aria-labelledby="flow-copy">
-                    <p class="flow-status" id="flow-share-status" role="status" aria-live="polite"></p>
+                    <aside class="flow-share-card">
                     <small data-zh="预测、观察和证据只保存在本机浏览器。请不要在证据栏写入学生姓名、联系方式或其他个人信息。" data-en="Predictions, observations and evidence stay in this browser. Do not put student names, contact details or other personal information in the evidence field.">Predictions, observations and evidence stay in this browser. Do not put student names, contact details or other personal information in the evidence field.</small>
-                </aside>
+                        <button type="button" id="flow-clear" data-zh="清除本机记录" data-en="Clear this board">Clear this board</button>
+                    </aside>
+                    </article>
+                </div>
+            </details>
+        </section>
+        <details id="teaching" class="resource">
+            <summary data-lab="lessons">Lesson plans</summary>
+            <div class="teaching-links">
+                <a href="/embed.html" data-zh="嵌入课堂" data-en="Embed">Nhúng</a>
+                <a href="#worksheet" data-zh="学生问题单" data-en="Worksheet">Phiếu học tập</a>
+            </div>
             <details class="flow-guide">
                 <summary data-zh="教师演示流程" data-en="Teacher demo flow">Hướng dẫn giáo viên</summary>
                 <ol>
@@ -149,7 +170,6 @@
                     <li data-zh="最后揭晓答案，比较预测与证据，讨论模型的适用范围。" data-en="Reveal the teacher answer last, then compare the prediction, evidence and model boundary.">Cuối cùng, hiển thị đáp án và thảo luận về dự đoán, bằng chứng và giới hạn mô hình.</li>
                 </ol>
             </details>
-        </section>
         <section id="lessons" class="lesson-list" aria-labelledby="lessons-title">
             <div class="section-heading"><p class="eyebrow" data-zh="三节短课" data-en="THREE SHORT LESSONS">BA BÀI HỌC NGẮN</p><h2 id="lessons-title" data-zh="从问题开始" data-en="Start with a question">Bắt đầu bằng một câu hỏi</h2></div>
         <aside class="teacher-intro">
@@ -175,7 +195,7 @@
                         <div><h4 data-zh="讨论" data-en="Discuss">Thảo luận</h4><p data-zh="实验忽略了哪些现实因素？这些因素会怎样改变结果？" data-en="Which real-world factors are omitted? How would they change the result?">Mô hình bỏ qua những yếu tố thực tế nào? Chúng sẽ thay đổi kết quả ra sao?</p></div>
                     </div>
                     <a class="lesson-link" href="/experiments.html#jump" data-zh="打开重力实验 →" data-en="Open the gravity experiment →">Mở thí nghiệm trọng lực →</a>
-                    <details class="answer"><summary data-zh="教师揭晓答案" data-en="Teacher reveal">Lời giải cho giáo viên</summary><p data-zh="在相同起跳速度下，重力越弱，最高点越高，滞空时间越长。空气阻力和人体姿态没有包含在模型中。" data-en="At the same launch speed, weaker gravity gives a higher peak and longer flight. Air resistance and body posture are not included in this model.">Với cùng vận tốc ban đầu, trọng lực yếu hơn cho cú nhảy cao hơn và lâu hơn. Mô hình bỏ qua lực cản không khí và tư thế cơ thể.</p></details>
+                    <details class="answer"><summary data-zh="参考解释答案" data-en="Teacher reveal">Lời giải cho giáo viên</summary><p data-zh="在相同起跳速度下，重力越弱，最高点越高，滞空时间越长。空气阻力和人体姿态没有包含在模型中。" data-en="At the same launch speed, weaker gravity gives a higher peak and longer flight. Air resistance and body posture are not included in this model.">Với cùng vận tốc ban đầu, trọng lực yếu hơn cho cú nhảy cao hơn và lâu hơn. Mô hình bỏ qua lực cản không khí và tư thế cơ thể.</p></details>
                 </div>
             </article>
 
@@ -192,7 +212,7 @@
                         <div><h4 data-zh="讨论" data-en="Discuss">Thảo luận</h4><p data-zh="为什么动画中的天体大小被放大？这会不会改变光的时间？" data-en="Why are bodies enlarged in the animation? Does that change the light-travel time?">Vì sao các thiên thể được phóng to? Việc này có thay đổi thời gian truyền ánh sáng không?</p></div>
                     </div>
                     <a class="lesson-link" href="/experiments.html#light" data-zh="打开光速实验 →" data-en="Open the light-speed experiment →">Mở thí nghiệm tốc độ ánh sáng →</a>
-                    <details class="answer"><summary data-zh="教师揭晓答案" data-en="Teacher reveal">Lời giải cho giáo viên</summary><p data-zh="在这个近似模型中，海王星的光程最长，因此延迟最大。天体被放大只是为了看清，不改变距离计算。" data-en="In this simplified model, Neptune has the longest path and the largest delay. Enlarged bodies improve visibility and do not change the distance calculation.">Trong mô hình đơn giản này, đường tới Sao Hải Vương dài nhất nên độ trễ lớn nhất. Phóng to thiên thể giúp dễ nhìn mà không thay đổi phép tính khoảng cách.</p></details>
+                    <details class="answer"><summary data-zh="参考解释答案" data-en="Teacher reveal">Lời giải cho giáo viên</summary><p data-zh="在这个近似模型中，海王星的光程最长，因此延迟最大。天体被放大只是为了看清，不改变距离计算。" data-en="In this simplified model, Neptune has the longest path and the largest delay. Enlarged bodies improve visibility and do not change the distance calculation.">Trong mô hình đơn giản này, đường tới Sao Hải Vương dài nhất nên độ trễ lớn nhất. Phóng to thiên thể giúp dễ nhìn mà không thay đổi phép tính khoảng cách.</p></details>
                 </div>
             </article>
 
@@ -209,7 +229,7 @@
                         <div><h4 data-zh="讨论" data-en="Discuss">Thảo luận</h4><p data-zh="为什么南北半球的季节相反？模型省略了哪些因素？" data-en="Why are the seasons opposite in the two hemispheres? Which factors are omitted?">Vì sao hai bán cầu có các mùa trái ngược nhau? Mô hình bỏ qua yếu tố nào?</p></div>
                     </div>
                     <div class="link-row"><a class="lesson-link" href="/experiments.html#seasons" data-zh="打开四季实验 →" data-en="Open the seasons experiment →">Mở thí nghiệm các mùa →</a><a class="lesson-link secondary-link" href="/experiments.html#eclipse" data-zh="延伸：日食实验 →" data-en="Extension: eclipse experiment →">Mở rộng với thí nghiệm nhật thực và nguyệt thực →</a><a class="lesson-link secondary-link" href="/deep-space.html" data-zh="延伸：从太阳系走向深空 →" data-en="Extension: from the Solar System into deep space →">Mở rộng từ Hệ Mặt Trời ra không gian sâu →</a></div>
-                    <details class="answer"><summary data-zh="教师揭晓答案" data-en="Teacher reveal">Lời giải cho giáo viên</summary><p data-zh="轴倾角改变太阳光的入射角和白昼长度，造成季节。日地距离的变化不是主要原因。这个模型忽略大气折射和复杂地形。" data-en="Axial tilt changes the angle of sunlight and the length of daylight. It drives the seasons in this lesson. The model omits atmospheric refraction and complex terrain.">Độ nghiêng trục thay đổi góc chiếu và độ dài ban ngày, tạo nên các mùa trong bài học này. Mô hình bỏ qua khúc xạ khí quyển và địa hình phức tạp.</p></details>
+                    <details class="answer"><summary data-zh="参考解释答案" data-en="Teacher reveal">Lời giải cho giáo viên</summary><p data-zh="轴倾角改变太阳光的入射角和白昼长度，造成季节。日地距离的变化不是主要原因。这个模型忽略大气折射和复杂地形。" data-en="Axial tilt changes the angle of sunlight and the length of daylight. It drives the seasons in this lesson. The model omits atmospheric refraction and complex terrain.">Độ nghiêng trục thay đổi góc chiếu và độ dài ban ngày, tạo nên các mùa trong bài học này. Mô hình bỏ qua khúc xạ khí quyển và địa hình phức tạp.</p></details>
                 </div>
             </article>
         </section>
@@ -219,8 +239,11 @@
             <small class="scale-example" data-zh="参考数值  地球到太阳的平均距离约 1.496 亿千米，地球直径约 12,742 千米。" data-en="For reference, Earth’s mean distance from the Sun is about 149.6 million km and Earth’s diameter is about 12,742 km.">Để tham khảo, khoảng cách trung bình từ Trái Đất đến Mặt Trời là khoảng 149,6 triệu km và đường kính Trái Đất khoảng 12.742 km.</small>
             <a href="/planet-sizes-and-distances.html" data-zh="查看真实尺寸与距离 →" data-en="View real sizes &amp; distances →">Xem kích thước và khoảng cách thực →</a>
         </section>
+        </details>
+        <details id="handout" class="resource">
+            <summary data-zh="学生问题单" data-en="Worksheet">Phiếu học tập</summary>
         <section class="worksheet" id="worksheet" aria-labelledby="worksheet-title">
-            <div class="worksheet-head"><div><p class="eyebrow" data-zh="学生问题单" data-en="STUDENT WORKSHEET">PHIẾU HỌC TẬP</p><h2 id="worksheet-title" data-zh="预测 · 证据 · 解释" data-en="Predict · record · explain">Dự đoán · Ghi lại · Giải thích</h2></div><button id="show-answers" type="button" aria-expanded="false" data-zh="显示教师提示" data-en="Show teacher hints">Hiện gợi ý của giáo viên</button></div>
+            <div class="worksheet-head"><button id="print-sheet" type="button"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/></svg><span data-zh="打印问题单" data-en="Print worksheet">In phiếu học tập</span></button><div><p class="eyebrow" data-zh="学生问题单" data-en="STUDENT WORKSHEET">PHIẾU HỌC TẬP</p><h2 id="worksheet-title" data-zh="预测 · 证据 · 解释" data-en="Predict · record · explain">Dự đoán · Ghi lại · Giải thích</h2></div><button id="show-answers" type="button" aria-expanded="false" data-zh="显示教师提示" data-en="Show teacher hints">Hiện gợi ý của giáo viên</button></div>
             <div class="worksheet-scale-note" role="note"><strong data-zh="比例提醒" data-en="Scale warning">Lưu ý về tỉ lệ</strong><span data-zh="天体为可见性放大，距离为屏幕压缩。这个教学视图优先保证清晰观察。请使用页面读数或尺寸与距离表格。屏幕长度没有测量意义。" data-en="Bodies are enlarged and distances are compressed for visibility. This teaching view prioritizes clear observation. Use the displayed values or the sizes-and-distances table. Screen lengths have no measurement value.">Các thiên thể được phóng to và khoảng cách được nén để dễ quan sát. Dùng các giá trị hiển thị hoặc bảng kích thước và khoảng cách. Không dùng chiều dài trên màn hình để đo.</span><small data-zh="参考数值  地球到太阳的平均距离约 1.496 亿千米，地球直径约 12,742 千米。" data-en="For reference, Earth’s mean distance from the Sun is about 149.6 million km and Earth’s diameter is about 12,742 km.">Để tham khảo, khoảng cách trung bình từ Trái Đất đến Mặt Trời là khoảng 149,6 triệu km và đường kính Trái Đất khoảng 12.742 km.</small></div>
             <p class="worksheet-instructions" data-zh="姓名：________________　小组：________________　日期：________________" data-en="Name: ____________________　Group: ____________________　Date: ____________________">Họ tên ____________________　Nhóm ____________________　Ngày ____________________</p>
             <ol class="questions">
@@ -232,7 +255,7 @@
             </ol>
             <p class="worksheet-foot" data-zh="教师可以用打印按钮隐藏提示，打印空白问题单。" data-en="Use the print button with hints hidden to print a blank worksheet.">Ẩn gợi ý rồi nhấn nút in để có phiếu học tập trống.</p>
         </section>
-
+        </details>
         <footer>
             <span data-zh="科学依据与模型说明" data-en="Science notes and model limits">Chú giải khoa học và giới hạn của mô hình</span>
             <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener" data-zh="JPL 行星参数" data-en="JPL planet data">Dữ liệu hành tinh của JPL</a>
@@ -242,9 +265,9 @@
     </main>
     <noscript data-zh="启用 JavaScript 后可以使用投影和打印按钮。" data-en="Enable JavaScript for projector and print controls.">Bật JavaScript để sử dụng máy chiếu và chức năng in.</noscript>
     <script src="/analytics.js?v=2026122351"></script>
-    <script data-locale-pack="classroom" src="/site-language.js?v=2026122411"></script>
-    <script src="/classroom.js?v=2026122411"></script>
-    <script src="/classroom-orbit.js?v=2026122410"></script>
-    <script src="/classroom-scenes.js?v=2026122410"></script>
+    <script data-locale-pack="classroom" src="/site-language.js?v=2026122412"></script>
+    <script src="/classroom.js?v=2026122412"></script>
+    <script src="/classroom-orbit.js?v=2026122412"></script>
+    <script src="/classroom-scenes.js?v=2026122412"></script>
 </body>
 </html>

@@ -105,7 +105,7 @@ dialog .asset-note { font-size: 11px; border-top: 1px solid var(--line); padding
 .feature-list strong { color: #e7c7a2; font-weight: 500; }
 .dialog-close { position: absolute; right: 15px; top: 12px; color: #bbb; background: none; border: none; font-size: 25px; padding: 0 8px; }
 #photo-controls { position: absolute; bottom: max(30px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 20px; white-space: nowrap; }
-.photo-mode .expedition-header, .photo-mode .location-label, .photo-mode .compass, .photo-mode .arrival-card, .photo-mode .field-card, .photo-mode .telemetry, .photo-mode .expedition-footer, .photo-mode .art-note, .photo-mode .walking-hint, .photo-mode #reticle, .photo-mode .touch-pad, .photo-mode .scene-shade, .photo-mode .visor { display: none !important; }
+.photo-mode .expedition-header, .photo-mode .location-label, .photo-mode .compass, .photo-mode .arrival-card, .photo-mode .field-card, .photo-mode .telemetry, .photo-mode .expedition-footer, .photo-mode .art-note, .photo-mode .walking-hint, .photo-mode .locomotion-state, .photo-mode #reticle, .photo-mode #notice, .photo-mode .touch-pad, .photo-mode .scene-shade, .photo-mode .visor { display: none !important; }
 .no-script { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; background: #080909; padding: 25px; }
 .no-script a { text-decoration: underline; }
 .touch-pad { position: absolute; bottom: 160px; right: 25px; display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 42px); gap: 3px; touch-action: none; }
@@ -235,3 +235,171 @@ html[lang="zh-CN"] .about-world h2 { font-family: "Songti SC", SimSun, "Noto Ser
 html[lang="zh-CN"] .about-world p, html[lang="zh-CN"] .about-world li { line-height: 1.9; }
 @media (max-width: 720px) { .about-world { padding: 90px 22px 60px; } .about-world p, .about-world li { font-size: 14px; } .about-cue { margin-top: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html.can-read { scroll-behavior: auto; } }
+
+/* Shared first-person expedition polish. Keep the scene dominant while bringing
+   the HUD into the same navy, gold and cool-text system used by the main explorer. */
+:root {
+    --ink: #f7f8fb;
+    --muted: #b8c0d1;
+    --accent: #ffca4b;
+    --accent-strong: #ffb82e;
+    --line: rgba(255,255,255,.14);
+    --exp-panel: rgba(7,10,18,.82);
+}
+body { background: #000; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.scene-shade {
+    background: linear-gradient(90deg, rgba(0,0,0,.74), transparent 42%, transparent 82%, rgba(0,0,0,.48)),
+        linear-gradient(180deg, rgba(4,8,18,.76), transparent 24%, transparent 56%, rgba(3,5,11,.9) 100%);
+}
+.expedition-header { top: max(24px, env(safe-area-inset-top)); }
+.brand { letter-spacing: .02em; font-weight: 650; text-shadow: 0 2px 18px #000; }
+.brand-name { white-space: nowrap; }
+.brand-favicon {
+    width: 25px; height: 25px; flex: 0 0 25px; object-fit: cover;
+    border-radius: 50%; box-shadow: 0 0 18px #ffca4b44;
+}
+.brand-orbit { border-color: var(--accent); }
+.brand-orbit::after { border-color: var(--accent); }
+.brand-divider { color: #ffffff55; }
+.brand-sub { color: #c7cfdf; letter-spacing: .15em; }
+.header-actions { gap: 9px; }
+.header-actions > :is(button, a) {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: rgba(7,10,18,.56);
+    padding: 9px 12px;
+    backdrop-filter: blur(14px);
+}
+.header-actions > :is(button, a):hover { border-color: #ffca4b88; background: rgba(7,10,18,.78); }
+.header-actions .return-link { border-color: var(--line); }
+.location-label { top: 104px; color: #e0e6f2; }
+.live-dot { background: var(--accent); box-shadow: 0 0 14px #ffca4b88; }
+.compass { top: 96px; color: #b8c0d1; }
+.compass #heading { color: var(--accent); }
+.arrival-card {
+    width: min(590px, 48vw);
+    padding: 24px 28px 24px 25px;
+    border-left: 1px solid #ffca4b99;
+    border-radius: 0 14px 14px 0;
+    background: linear-gradient(90deg, rgba(7,10,18,.84), rgba(7,10,18,.44) 78%, transparent);
+    box-shadow: 0 18px 55px rgba(0,0,0,.18);
+    backdrop-filter: blur(6px);
+}
+.arrival-card h1 { margin: 18px 0; color: #fff; text-shadow: 0 8px 32px #000; }
+.arrival-description { color: #d6dbe6; }
+.primary-button {
+    min-height: 46px; border-radius: 8px; border-color: #ffca4b;
+    background: var(--accent); color: #111522; box-shadow: 0 8px 24px #0006;
+}
+.primary-button:hover { background: #ffd56c; border-color: #ffd56c; }
+.arrival-hint { color: #b8c0d1; }
+.telemetry > div {
+    min-width: 122px; padding: 12px 15px; border: 1px solid #ffffff1c;
+    border-left-color: #ffca4b80; border-radius: 10px;
+    background: rgba(7,10,18,.58); backdrop-filter: blur(12px);
+}
+.telemetry { gap: 12px; }
+.telemetry span { color: #b8c0d1; }
+.telemetry strong { color: #f7f8fb; }
+.expedition-footer {
+    left: 32px; right: 32px; bottom: max(30px, calc(env(safe-area-inset-bottom) + 22px));
+    padding: 10px; border: 1px solid #ffffff16; border-radius: 14px;
+    background: rgba(7,10,18,.52); backdrop-filter: blur(16px);
+}
+.station-button {
+    border-color: #ffffff1c; border-radius: 9px; background: rgba(7,10,18,.62);
+    padding: 12px 15px;
+}
+.station-button.selected { border-color: #ffca4b99; background: rgba(43,38,20,.84); }
+.station-button:hover { border-color: #ffca4b; }
+.footer-tools { gap: 10px; }
+.footer-tools > button, .quality-label {
+    border: 1px solid #ffffff1c; border-radius: 999px; padding: 8px 11px;
+    background: rgba(7,10,18,.62);
+}
+.quality-label select { padding-left: 5px; }
+.field-card {
+    border-color: #ffffff22; border-top-color: #ffca4b99; border-radius: 12px;
+    background: rgba(7,10,18,.82); box-shadow: 0 14px 40px #0007;
+}
+.route-actions button { border-radius: 8px; border-color: #ffffff22; background: #111b2b; }
+.route-actions button:hover { border-color: #ffca4b99; }
+.walking-hint, .locomotion-state {
+    padding: 7px 11px; border: 1px solid #ffffff1c; border-radius: 999px;
+    background: rgba(7,10,18,.6); backdrop-filter: blur(10px);
+}
+.locomotion-state { bottom: 135px; color: var(--accent); }
+#notice {
+    top: 126px; border-color: #ffca4b88; border-radius: 999px;
+    background: rgba(7,10,18,.9); box-shadow: 0 10px 30px #0008; backdrop-filter: blur(14px);
+}
+#loading-overlay {
+    background: radial-gradient(ellipse at 50% 45%, #101a2c 0, #070b14 48%, #020308 100%);
+}
+.loading-orbit { border-top-color: var(--accent); border-right-color: #8cb4ff66; }
+dialog {
+    border-color: #ffffff26; border-radius: 16px; background: #0a0e18;
+    box-shadow: 0 24px 100px #000c;
+}
+dialog h2 { color: #fff; }
+.touch-pad button {
+    border-color: #ffffff30; border-radius: 11px; background: rgba(7,10,18,.78);
+    box-shadow: 0 8px 22px #0006;
+}
+.touch-pad button:active { border-color: var(--accent); background: #413719; }
+#jump-button { border-color: #ffca4b88; color: #ffcf67; }
+
+@media (max-width: 720px) {
+    .brand { font-size: 14px; }
+    .brand-name { letter-spacing: -.02em; }
+    .header-actions { gap: 5px; }
+    .header-actions > :is(button, a) { padding: 8px 9px; }
+    .arrival-card {
+        left: 16px; bottom: 208px; width: min(360px, calc(100vw - 32px));
+        padding: 17px 18px 18px; background: linear-gradient(90deg, rgba(7,10,18,.88), rgba(7,10,18,.55));
+    }
+    .arrival-card h1 { font-size: clamp(42px, 12vw, 56px); }
+    .expedition-footer {
+        left: 12px; right: 12px; bottom: max(17px, env(safe-area-inset-bottom));
+        padding: 7px; border-radius: 12px; gap: 10px;
+    }
+    .station-button { padding: 10px 7px; }
+    .footer-tools > button, .quality-label { padding: 7px 9px; }
+    .field-card { left: 12px; bottom: 232px; }
+    .walking-hint { bottom: 202px; left: 12px; transform: none; }
+    .locomotion-state { bottom: 178px; left: 12px; }
+}
+/* Keep the route bearing and discovery actions within reach while walking. */
+#route-toggle { display:none }
+.header-actions #return-orbit { white-space:nowrap }
+@media(max-width:720px),(max-height:540px){
+    .route-card #route-toggle { display:flex;position:absolute;top:4px;right:3px;align-items:center;justify-content:center;
+        width:36px;height:36px;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer }
+    .route-card #route-toggle::before {content:"";width:8px;height:8px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0}
+    .route-card #route-toggle[aria-expanded="false"]::before{transform:rotate(225deg)}
+    .route-card .eyebrow {padding-right:26px}
+    .route-card:not(.reading-route) {padding:12px;max-height:calc(100svh - 345px)}
+    .route-card:not(.reading-route) :is(#station-number,#station-description,#progress-storage,#route-instruction,progress) {display:none!important}
+    .route-card:not(.reading-route) h2 {font-size:17px;line-height:1.35;margin:8px 0 0}
+    .route-card:not(.reading-route) .route-bearing {padding:8px 0;gap:8px}
+    .route-actions button {min-height:38px}
+    .route-card.reading-route #station-description {display:block}
+    #return-orbit span:first-child {margin-right:2px}
+    .expedition-header {left:14px;right:14px;top:max(11px,env(safe-area-inset-top))}
+    .expedition-header .brand{gap:7px}
+    .expedition-header .header-actions > :is(button,a){padding-inline:8px;min-height:38px}
+    .header-actions #return-orbit {display:inline-flex;align-items:center}
+    .header-actions #return-orbit span:last-child{font-size:11px}
+}
+@media(max-width:375px),(max-width:500px) and (orientation:portrait){
+    html:not([lang^="zh"]) .brand-name {display:none}
+}
+@media(max-width:374px){.brand-name{display:none}.header-actions #return-orbit span:first-child{display:none}}
+@media(max-height:660px) and (orientation:portrait){
+    .field-card{bottom:182px}
+    .walking-hint,.locomotion-state{display:none!important}
+    .touch-pad{bottom:176px}
+}
+@media(max-height:540px) and (orientation:landscape){
+    .route-card:not(.reading-route){max-height:calc(100svh - 160px)}
+}

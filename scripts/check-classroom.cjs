@@ -24,6 +24,8 @@ run(async (browser, baseURL) => {
     assert.equal(await page.getAttribute('#projector','aria-pressed'),'true');
     assert.ok(await page.locator('body.projector').count());
     await page.tap('#projector');
+    assert.equal(await page.isVisible('#show-answers'),false);
+    await page.tap('#handout > summary');
     await page.tap('#show-answers');
     assert.equal(await page.getAttribute('#show-answers','aria-expanded'),'true');
     assert.match(await page.textContent('#show-answers'),/Ocultar/);
@@ -42,6 +44,7 @@ run(async (browser, baseURL) => {
     assert.match(await page.textContent('.scale-note'),/enlarges bodies/);
     await page.setViewportSize({ width:320, height:568 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.click('#handout > summary');
     await page.emulateMedia({media:'print'});
     assert.ok(await page.locator('.lesson-list').evaluate(el=>getComputedStyle(el).display==='none'));
     assert.ok(await page.locator('.worksheet-scale-note').evaluate(el=>getComputedStyle(el).display!=='none'));

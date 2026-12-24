@@ -16,7 +16,7 @@
     <meta property="og:image:alt" content="Earth’s straight path compared with its original orbit around the Sun">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon_io/favicon-32x32.png">
-    <link rel="stylesheet" href="what-if.css?v=2026122102">
+    <link rel="stylesheet" href="what-if.css?v=2026122412">
     <link rel="stylesheet" href="site-language.css?v=2026122325">
     <link rel="stylesheet" href="orbit-progress.css">
     <link rel="stylesheet" href="explorer-library.css?v=2026122102">
@@ -25,11 +25,8 @@
 <body>
 <header>
     <a class="brand" href="./">
-        <svg viewBox="0 0 40 40" width="35" height="35" fill="none" aria-hidden="true">
-            <circle cx="20" cy="20" r="6.5" fill="#ffbf76"/><ellipse cx="20" cy="20" rx="20" ry="9" transform="rotate(-38 20 20)" stroke="currentColor" stroke-width="1.4"/>
-            <circle cx="35" cy="7" r="3" fill="#95dafa"/>
-        </svg>
-        <span data-t="brand">3D Solar System</span>
+        <img src="/favicon_io/android-chrome-192x192.png" width="32" height="32" alt="">
+        <span translate="no">3D Solar System</span>
     </a>
     <a href="experiments.html" class="lab-link" data-t="lab">Science lab</a>
     <button id="lang-toggle" type="button">EN</button>
@@ -99,6 +96,7 @@
                 <p id="result">At Earth, the change arrives after about 8 minutes and 19 seconds. With no solar pull, Earth continues along the tangent to its orbit.</p>
             </div>
             <label class="comparison"><input id="compare" type="checkbox" checked><span data-t="compare">Show original orbit</span></label>
+            <a id="classroom-mass-link" class="classroom-mass-link" hidden href="classroom.html#classroom=activity=mass&amp;mass=0.50&amp;speed=1.00">Open the classroom version: adjust mass and speed together ↗</a>
         </aside>
     </section>
     <div id="feedback" role="status" hidden></div>
@@ -138,7 +136,7 @@
 <script src="explorer-library.js?v=2026122321"></script>
 <script src="locales/what-if.js?v=2026122321"></script>
 <script src="what-if-model.js?v=2026122101"></script>
-<script src="what-if-view.js?v=2026122101"></script>
-<script src="what-if.js?v=2026122102"></script>
+<script src="what-if-view.js?v=2026122412"></script>
+<script src="what-if.js?v=2026122412"></script>
 </body>
 </html>

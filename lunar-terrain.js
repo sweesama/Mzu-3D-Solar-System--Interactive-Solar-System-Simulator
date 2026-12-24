@@ -117,8 +117,8 @@
             if (body.grounded) {
                 const dx = targetX - body.vx, dz = targetZ - body.vz;
                 const difference = Math.hypot(dx, dz);
-                const acceleration = magnitude ? 3.2 : 5;
-                const blend = difference ? Math.min(1, acceleration * step / difference) : 1;
+                const acceleration = magnitude ? 8.4 : 10;
+                const blend = difference < 0.001 ? 1 : 1 - Math.exp(-acceleration * step);
                 body.vx += dx * blend; body.vz += dz * blend;
             }
             const dx = body.vx * step, dz = body.vz * step;
@@ -144,7 +144,7 @@
             }
             body.speed = travel / step;
             if (body.grounded) body.stride += travel * Math.PI * 2 / 2.1;
-            const targetBob = body.grounded ? (Math.cos(body.stride * 2) - 1) * 0.018 * Math.min(1, body.speed / WALK_SPEED) : 0;
+            const targetBob = body.grounded ? Math.sin(body.stride) * 0.007 * Math.min(1, body.speed / WALK_SPEED) : 0;
             body.bob += (targetBob - body.bob) * (1 - Math.exp(-14 * step));
             body.landing *= Math.exp(-9 * step);
         }

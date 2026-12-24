@@ -41,6 +41,10 @@
         let h = (noise(x * 0.008 + 3, z * 0.008 - 8) - 0.5) * 9;
         h += (noise(x * 0.032 - 5, z * 0.032 + 11) - 0.5) * 4;
         h += (noise(x * 0.11, z * 0.11) - 0.5) * 3;
+        // Broad zonal waves give the cloud deck a sense of scale while the
+        // smaller noise layers keep the nearby surface from looking tiled.
+        const bandPhase = z * 0.021 + noise(x * 0.004 + 12, z * 0.004 - 6) * 2.1;
+        h += Math.sin(bandPhase) * (0.45 + noise(x * 0.018, z * 0.018) * 0.45);
         const s = stormDistance(x, z);
         if (s < 2.6) {
             const bowl = s < 1 ? -storm.depth * Math.pow(1 - s * s, 1.4) : 0;
@@ -92,7 +96,7 @@
         for (let i = 0; i < steps; i++) {
             const dx = targetX - body.vx, dz = targetZ - body.vz;
             const difference = Math.hypot(dx, dz);
-            const blend = difference ? Math.min(1, 1.6 * step / difference) : 1;
+            const blend = difference < 0.001 ? 1 : 1 - Math.exp(-5.8 * step);
             body.vx += dx * blend; body.vz += dz * blend;
             // Terminal-velocity descent: the probe eases toward its sink rate; Space fires the ascent thruster.
             // The gravity compare button scales the sink rate with g so Earth's gentler pull can be felt.
@@ -107,7 +111,7 @@
             if (body.y < MIN_ALTITUDE) { body.y = MIN_ALTITUDE; body.vy = Math.max(0, body.vy); }
             body.speed = Math.hypot(body.vx, body.vz);
             body.stride += Math.hypot(body.vx * step, body.vz * step) * Math.PI * 2 / 2.1;
-            const targetBob = (Math.cos(body.stride * 2) - 1) * 0.014 * Math.min(1, body.speed / DRIFT_SPEED);
+            const targetBob = Math.sin(body.stride) * 0.008 * Math.min(1, body.speed / DRIFT_SPEED);
             body.bob += (targetBob - body.bob) * (1 - Math.exp(-14 * step));
             body.landing *= Math.exp(-9 * step);
         }

@@ -17,7 +17,9 @@
         }
         material.map = maps.color;
         material.normalMap = maps.normal;
-        material.normalScale = new THREE.Vector2(1.2, 1.2);
+        // The scan already carries fine grain. Keep the normal response subtle
+        // so close ground remains detailed without becoming noisy at the horizon.
+        material.normalScale = new THREE.Vector2(0.82, 0.82);
         material.roughnessMap = maps.rough;
         material.bumpMap = null;
         material.color = new THREE.Color(tint);

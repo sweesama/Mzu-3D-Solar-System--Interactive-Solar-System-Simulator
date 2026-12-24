@@ -9,6 +9,14 @@
         en: tab.textContent.trim(),
         zh: tab.getAttribute('data-zh') || tab.textContent.trim()
     }]));
+    const massClassroomCopy = {
+        en: 'Classroom: adjust solar mass and orbit speed together ↗',
+        zh: '课堂：同时调节太阳质量与轨道速度 ↗',
+        pt: 'Aula: ajuste a massa solar e a velocidade orbital juntas ↗',
+        es: 'Clase: ajusta la masa solar y la velocidad orbital juntas ↗',
+        fr: 'Classe : ajustez ensemble la masse solaire et la vitesse orbitale ↗',
+        vi: 'Lớp học: điều chỉnh khối lượng Mặt Trời và vận tốc quỹ đạo cùng nhau ↗'
+    };
     const gold = '#ffcd63', blue = '#8acaff', white = '#e8eef9';
     const originalTitle = document.title;
     const labels = {
@@ -152,6 +160,7 @@
         partialMoon: ['Partial lunar','月偏食'], penumbral: ['Penumbral','半影月食']
     };
     function refresh() {
+        if(key==='mass')byId('mass-classroom-link').href='classroom.html#classroom=activity=mass&mass='+state.mass.toFixed(2)+'&speed=1.00';
         const s = state;
         if (key === 'jump') {
             const jump = lab.jump(s.height,s.world);
@@ -452,6 +461,11 @@
         byId('next').href = next.hash;
         const nextLabel = tabLabels.get(next) || { en: next.textContent.trim(), zh: next.textContent.trim() };
         byId('next').textContent = tr('Next · ','下一项 · ') + tr(nextLabel.en, nextLabel.zh) + ' →';
+        const massClassroom = byId('mass-classroom-link');
+        if (massClassroom) {
+            massClassroom.hidden = key !== 'mass';
+            massClassroom.textContent = massClassroomCopy[language] || massClassroomCopy.en;
+        }
         byId('number').textContent = tr('Experiment 0','实验 0') + (index+1) + ' / 06';
         const [question, explanation, method] = labels[key];
         byId('question').textContent = tr(...question);

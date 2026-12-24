@@ -723,7 +723,7 @@
         animationId = requestAnimationFrame(frame);
         const dt = Math.min((now - (lastTime || now)) / 1000, 0.1);
         lastTime = now;
-        const activeFrame = exploring && !photoMode && !isDialogOpen() && dt > 0;
+        const activeFrame = exploring && !window.ExpeditionInput.suspended && !photoMode && !isDialogOpen() && dt > 0;
         if (activeFrame) {
             const forward = Number(keys.has('KeyW') || keys.has('ArrowUp') || touchKeys.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touchKeys.has('back'));
             const right = Number(keys.has('KeyD') || keys.has('ArrowRight') || touchKeys.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touchKeys.has('left'));
@@ -905,7 +905,7 @@
             });
             for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(name, () => touchKeys.delete(button.dataset.move));
         });
-        window.addEventListener('blur', clearMovement);
+        window.ExpeditionInput.bind(clearMovement, touchKeys);
         document.addEventListener('visibilitychange', () => {
             clearMovement();
             if (document.hidden) {

@@ -130,6 +130,10 @@ function checkVoyageGuides() {
     for (const lang of ['en', 'zh', 'es', 'pt', 'fr', 'vi']) {
         if (guides[lang]?.length !== 5 || guides[lang].some(text => !text?.trim())) fail('Missing voyage text for ' + lang);
         if (lang === 'vi') continue; // Narrated using a matching device voice.
+        const extended = guides.extended?.[lang];
+        if (extended?.length !== 5 || extended.some((text,i) => !text?.trim() || text === guides[lang][i])) {
+            fail('Missing independent full guide for ' + lang);
+        }
         for (let i = 0; i < 5; i++) {
             const file = 'audio/voyage/' + lang + '-' + (i + 1) + '.mp3';
             if (guides.audio[lang]?.[i] !== '/' + file || !recordings.has(file) || fs.statSync(path.join(root, file)).size < 1024) {
