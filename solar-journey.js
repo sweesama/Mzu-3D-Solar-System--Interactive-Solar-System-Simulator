@@ -4,6 +4,20 @@ window.SolarJourney = (() => {
     'use strict';
     const byId = id => document.getElementById(id);
     const pick = (en, zh) => isZh() ? zh : SiteLanguage.t(en);
+    const language = () => {
+        const value = SiteLanguage?.read?.() || document.documentElement.dataset.edition || 'en';
+        return value === 'zh-CN' ? 'zh' : value.split('-')[0].toLowerCase();
+    };
+    const localeTag = () => SiteLanguage?.tag?.() || (language() === 'en' ? 'en-US' : language());
+    const interfaceCopy = {
+        en: { guide:'Open full guide', hideGuide:'Hide full guide', narration:'Narration', narrationOn:'Narration on', voiceLabel:'Voice', automatic:'Automatic', recorded:'Recorded narration', natural:'Natural browser voice', device:'Device voice · captions remain available', unavailable:'Voice unavailable · captions remain on', paused:'Narration paused', ready:'Choose narration to hear this guide', guideMissing:'No extended guide is available in this language.' },
+        zh: { guide:'展开完整解说', hideGuide:'收起完整解说', narration:'解说', narrationOn:'解说已开启', voiceLabel:'声音', automatic:'自动选择', recorded:'录制解说', natural:'自然浏览器声音', device:'设备声音 · 可继续使用字幕', unavailable:'声音不可用 · 已保留字幕', paused:'解说已暂停', ready:'打开解说即可听到这一站的引导', guideMissing:'当前语言暂时没有完整解说。' },
+        es: { guide:'Abrir guía completa', hideGuide:'Ocultar guía completa', narration:'Narración', narrationOn:'Narración activada', voiceLabel:'Voz', automatic:'Automática', recorded:'Narración grabada', natural:'Voz natural del navegador', device:'Voz del dispositivo · los subtítulos siguen disponibles', unavailable:'Voz no disponible · se mantienen los subtítulos', paused:'Narración en pausa', ready:'Activa la narración para escuchar esta guía' },
+        pt: { guide:'Abrir guia completa', hideGuide:'Ocultar guia completa', narration:'Narração', narrationOn:'Narração ativada', voiceLabel:'Voz', automatic:'Automática', recorded:'Narração gravada', natural:'Voz natural do navegador', device:'Voz do dispositivo · as legendas continuam disponíveis', unavailable:'Voz indisponível · as legendas continuam', paused:'Narração pausada', ready:'Ative a narração para ouvir esta orientação' },
+        fr: { guide:'Ouvrir le guide complet', hideGuide:'Masquer le guide complet', narration:'Narration', narrationOn:'Narration activée', voiceLabel:'Voix', automatic:'Automatique', recorded:'Narration enregistrée', natural:'Voix naturelle du navigateur', device:'Voix de l’appareil · les sous-titres restent disponibles', unavailable:'Voix indisponible · les sous-titres restent visibles', paused:'Narration en pause', ready:'Activez la narration pour écouter ce guide' },
+        vi: { guide:'Mở hướng dẫn đầy đủ', hideGuide:'Thu gọn hướng dẫn', narration:'Thuyết minh', narrationOn:'Đã bật thuyết minh', voiceLabel:'Giọng đọc', automatic:'Tự động', recorded:'Bản thuyết minh đã thu', natural:'Giọng tự nhiên của trình duyệt', device:'Giọng của thiết bị · vẫn có phụ đề', unavailable:'Không có giọng đọc · vẫn giữ phụ đề', paused:'Đã tạm dừng thuyết minh', ready:'Bật thuyết minh để nghe hướng dẫn này' }
+    };
+    const copy = key => (interfaceCopy[language()] || interfaceCopy.en)[key] || interfaceCopy.en[key];
     const stops = [
         ['Earth', '地球',
             'Look back at the thin blue rim. Almost all the air we breathe lies close to this tiny world.',
@@ -21,8 +35,12 @@ window.SolarJourney = (() => {
             'The rings look solid from here. Up close, they resolve into countless pieces of ice orbiting independently.',
             '远看连成一片的土星环，其实由无数冰粒组成。每一粒冰都沿着自己的轨道绕土星飞行。']
     ];
-    const segment = 18, dwell = 10, duration = segment * (stops.length - 1) + dwell;
+    const segment = 18, dwell = 10, baseDuration = segment * (stops.length - 1) + dwell;
+    let duration = baseDuration;
     let snapshot = null, route, elapsed, playing, current, voice = false;
+    let narrationUI = null, guideExpanded = false, voiceChoice = 'auto';
+    let activeAudio = null, narrationToken = 0, savedMusicVolume = null, pausedNarration = null, tailExtendedFor = 0;
+    let voiceElapsed = 0, spokenStop = -1, viewTop = 0, viewBottom = 0;
     const active = () => Boolean(snapshot);
     const progress = byId('journey-progress');
     const speed = byId('journey-speed');
@@ -67,24 +85,266 @@ window.SolarJourney = (() => {
         });
     }
 
-    function stopSpeaking() {
-        if (voice && synth) synth.cancel();
+    function recordingFor(index) {
+        const catalogue = window.VoyageGuides?.audio;
+        const entries = catalogue && Array.isArray(catalogue[language()]) ? catalogue[language()] : null;
+        const source = entries?.[index];
+        return typeof source === 'string' && source.trim() ? source.trim() : null;
     }
 
-    function narrate(index) {
-        if (!canSpeak || !voice || !playing || document.hidden) return;
-        stopSpeaking();
-        const line = stops[index];
-        const speech = new SpeechSynthesisUtterance(pick(line[2], line[3]));
-        speech.lang = SiteLanguage.read() === 'en' ? 'en-US' : SiteLanguage.tag();
-        speech.rate = Math.min(1.5, Math.max(1, Number(speed.value)));
-        speech.onerror = event => {
-            if (!active() || !voice || ['canceled','interrupted'].includes(event.error)) return;
-            voice = false;
-            voiceButton.setAttribute('aria-pressed', 'false');
-            showToast(pick('Voice unavailable. Captions remain on.', '当前设备无法朗读，已保留字幕。'));
+    function hasRecording() {
+        const entries = window.VoyageGuides?.audio?.[language()];
+        return Array.isArray(entries) && entries.some(source => typeof source === 'string' && source.trim());
+    }
+
+    function guideFor(index) {
+        const entries = Array.isArray(window.VoyageGuides?.[language()]) ? window.VoyageGuides[language()] : null;
+        const text = entries?.[index];
+        return typeof text === 'string' && text.trim() ? text.trim() : '';
+    }
+
+    function stopAudioAndSpeech() {
+        if (activeAudio) {
+            activeAudio.onended = null;
+            activeAudio.onerror = null;
+            activeAudio.pause();
+            activeAudio.removeAttribute('src');
+            activeAudio.load?.();
+            activeAudio = null;
+        }
+        if (synth) synth.cancel();
+    }
+
+    function duckMusic() {
+        const music = byId('background-music');
+        if (!music || savedMusicVolume !== null) return;
+        savedMusicVolume = Number.isFinite(music.volume) ? music.volume : 1;
+        music.volume = Math.max(0, savedMusicVolume * .24);
+    }
+
+    function restoreMusic() {
+        const music = byId('background-music');
+        if (!music || savedMusicVolume === null) return;
+        music.volume = savedMusicVolume;
+        savedMusicVolume = null;
+    }
+
+    function stopSpeaking({restore = true, preserveAudio = false} = {}) {
+        narrationToken += 1;
+        if (preserveAudio && activeAudio && current >= 0 && !activeAudio.paused) {
+            pausedNarration = {index:current, source:activeAudio.currentSrc || activeAudio.src, time:Math.max(0, Number(activeAudio.currentTime) || 0)};
+        } else if (!preserveAudio) pausedNarration = null;
+        stopAudioAndSpeech();
+        if (restore) restoreMusic();
+    }
+
+    function voiceList() {
+        return canSpeak ? (synth.getVoices?.() || []) : [];
+    }
+
+    function languageMatches(voiceItem) {
+        const wanted = language();
+        return String(voiceItem?.lang || '').toLowerCase().split(/[-_]/)[0] === wanted;
+    }
+
+    function naturalScore(voiceItem) {
+        const name = String(voiceItem?.name || '').toLowerCase();
+        // Explicit quality tiers take precedence over vendor names.
+        if (/natural|neural|premium/.test(name)) return 4;
+        if (/enhanced/.test(name)) return 3;
+        if (/online/.test(name)) return 2;
+        return /google/.test(name) ? 1 : 0;
+    }
+
+    function bestVoice() {
+        const all = voiceList();
+        const matching = all.filter(languageMatches);
+        return matching.slice().sort((a, b) => naturalScore(b) - naturalScore(a))[0] || null;
+    }
+
+    function selectedBrowserVoice() {
+        const all = voiceList();
+        if (voiceChoice.startsWith('browser:')) {
+            const selected = all[Number(voiceChoice.slice(8))];
+            if (languageMatches(selected)) return selected;
+        }
+        return bestVoice();
+    }
+
+    function updateVoiceStatus(message = '') {
+        const status = byId('journey-voice-status');
+        if (status) status.textContent = message || copy('ready');
+    }
+
+    function estimateNarrationSeconds(index) {
+        const text = guideFor(index);
+        if (!text) return 0;
+        const count = language() === 'zh' ? text.replace(/\s/g, '').length / 4 : text.trim().split(/\s+/).length / 2.15;
+        return Math.max(6, Math.min(28, count));
+    }
+
+    function extendForNarration(seconds, token) {
+        if (current !== stops.length - 1 || token === tailExtendedFor || !Number.isFinite(seconds) || seconds <= 0) return;
+        tailExtendedFor = token;
+        const rate = Math.max(.5, Number(speed.value) || 1);
+        duration = Math.max(duration, elapsed + (seconds + 1.2) * rate);
+    }
+
+    function pauseSpeaking() {
+        if (!voice) return;
+        stopSpeaking({preserveAudio:true});
+    }
+
+    function resumeSpeaking() {
+        if (!voice || current < 0 || spokenStop === current || activeAudio) return;
+        const saved = pausedNarration && pausedNarration.index === current ? pausedNarration : null;
+        pausedNarration = null;
+        narrate(current, true, saved);
+    }
+
+    function refreshVoiceOptions() {
+        if (!narrationUI) return;
+        const select = byId('journey-voice-select');
+        const all = voiceList();
+        select.replaceChildren();
+        const recording = recordingFor(current ?? 0);
+        select.add(new Option(copy('automatic') + (recording ? ' · ' + copy('recorded') : ''), 'auto'));
+        const candidates = all.map((item, index) => ({item, index})).filter(({item}) => languageMatches(item));
+        for (const {item, index} of candidates) {
+            select.add(new Option(`${item.name || 'Browser voice'} · ${item.lang || language()}`, 'browser:' + index));
+        }
+        if (![...select.options].some(option => option.value === voiceChoice)) voiceChoice = 'auto';
+        select.value = voiceChoice;
+        // Keep the standard journey quiet. Only offer device voices when needed.
+        select.hidden = !canSpeak || candidates.length < 2 || !guideExpanded;
+        byId('journey-voice-label').hidden = select.hidden;
+        select.closest('.journey-voice-tools').hidden = !!recording || (!guideExpanded && candidates.length>0);
+        const chosen = selectedBrowserVoice();
+        if (recording && voiceChoice === 'auto') updateVoiceStatus(copy('recorded'));
+        else if (!canSpeak || !chosen) updateVoiceStatus(copy('unavailable'));
+        else if (naturalScore(chosen) > 0) updateVoiceStatus(copy('natural'));
+        else updateVoiceStatus(copy('device'));
+        if (voiceButton && active()) {
+            voiceButton.disabled = !recording && !chosen;
+            if (voiceButton.disabled && voice) {
+                voice = false;
+                stopSpeaking();
+                voiceButton.setAttribute('aria-pressed', 'false');
+                voiceButton.title = copy('unavailable');
+            }
+        }
+    }
+
+    function ensureNarrationUI() {
+        if (narrationUI) return;
+        const journey = byId('journey');
+        const deck = journey.querySelector('.journey-deck');
+        narrationUI = document.createElement('section');
+        narrationUI.className = 'journey-narration';
+        narrationUI.innerHTML = `<button type="button" id="journey-guide-toggle" class="journey-guide-toggle" aria-expanded="false" aria-controls="journey-guide-panel"></button>
+            <div id="journey-guide-panel" class="journey-guide-panel" hidden role="region" aria-labelledby="journey-guide-toggle"><p id="journey-guide-text"></p></div>
+            <div class="journey-voice-tools"><label for="journey-voice-select" id="journey-voice-label"></label><select id="journey-voice-select"></select><span id="journey-voice-status" role="status" aria-live="polite"></span></div>`;
+        journey.insertBefore(narrationUI, deck);
+        // Measure only on a layout change, never in the WebGL render loop.
+        const measure = () => {
+            if (!active() || journey.hidden) return;
+            viewTop = journey.querySelector('.journey-header').getBoundingClientRect().bottom;
+            viewBottom = journey.querySelector('.journey-caption').getBoundingClientRect().top;
         };
-        synth.speak(speech);
+        if (window.ResizeObserver) {
+            const observer = new ResizeObserver(measure);
+            for (const item of journey.children) observer.observe(item);
+        }
+        window.addEventListener('resize', measure);
+        byId('journey-guide-toggle').addEventListener('click', () => {
+            guideExpanded = !guideExpanded;
+            byId('journey-guide-panel').hidden = !guideExpanded;
+            journey.classList.toggle('reading-guide',guideExpanded);
+            byId('journey-guide-toggle').setAttribute('aria-expanded', String(guideExpanded));
+            updateLabels();
+        });
+        byId('journey-voice-select').addEventListener('change', event => {
+            voiceChoice = event.target.value;
+            refreshVoiceOptions();
+            if (voice) narrate(current, true);
+        });
+        if (synth?.addEventListener) synth.addEventListener('voiceschanged', refreshVoiceOptions);
+        updateLabels();
+    }
+
+    function showVoiceUnavailable() {
+        voice = false;
+        voiceButton.setAttribute('aria-pressed', 'false');
+        updateLabels();
+        updateVoiceStatus(copy('unavailable'));
+        restoreMusic();
+        showToast(pick('Voice unavailable. Captions remain on.', '当前设备无法朗读，已保留字幕。'));
+    }
+
+    function speakWithBrowser(index, token) {
+        const selected = selectedBrowserVoice();
+        const text = guideFor(index);
+        if (!text || !canSpeak || !selected) return showVoiceUnavailable();
+        extendForNarration(estimateNarrationSeconds(index), token);
+        const speech = new SpeechSynthesisUtterance(text);
+        speech.voice = selected;
+        speech.lang = selected.lang || localeTag();
+        speech.rate = .92;
+        speech.pitch = 1;
+        speech.onend = () => { if (token === narrationToken) { spokenStop = index; restoreMusic(); } };
+        speech.onerror = event => {
+            if (token !== narrationToken || ['canceled','interrupted'].includes(event.error)) return;
+            showVoiceUnavailable();
+            restoreMusic();
+        };
+        updateVoiceStatus(naturalScore(selected) > 0 ? copy('natural') : copy('device'));
+        try { synth.speak(speech); }
+        catch (_) { showVoiceUnavailable(); restoreMusic(); }
+    }
+
+    function playRecording(index, source, token, resumeAt = 0) {
+        const audio = new Audio(source);
+        audio.preload = 'none';
+        audio.playsInline = true;
+        activeAudio = audio;
+        let failed = false;
+        const setResumeTime = () => {
+            if (resumeAt > 0) {
+                try { audio.currentTime = resumeAt; } catch (_) { /* Metadata may not be ready yet. */ }
+            }
+            if (token !== narrationToken) return;
+            if (Number.isFinite(audio.duration) && audio.duration > 0) extendForNarration(audio.duration - (Number(audio.currentTime) || 0), token);
+        };
+        if (audio.readyState >= 1) setResumeTime();
+        else audio.addEventListener?.('loadedmetadata', setResumeTime, {once:true});
+        const fallbackToBrowser = () => {
+            if (failed || token !== narrationToken) return;
+            failed = true;
+            audio.onended = null;
+            audio.onerror = null;
+            audio.pause();
+            audio.removeAttribute('src');
+            audio.load?.();
+            if (activeAudio === audio) activeAudio = null;
+            speakWithBrowser(index, token);
+        };
+        updateVoiceStatus(copy('recorded'));
+        audio.onended = () => { if (token === narrationToken) { activeAudio = null; pausedNarration = null; spokenStop = index; restoreMusic(); } };
+        audio.onerror = fallbackToBrowser;
+        const pending = audio.play();
+        if (pending?.catch) pending.catch(fallbackToBrowser);
+    }
+
+    function narrate(index, force = false, resume = null) {
+        if (!voice || !active() || (!playing && !force) || document.hidden || scrubbing) return;
+        stopSpeaking({restore:false});
+        const token = narrationToken;
+        voiceElapsed = 0;
+        spokenStop = -1;
+        duckMusic();
+        const source = voiceChoice === 'auto' ? recordingFor(index) : null;
+        if (source) playRecording(index, source, token, resume?.time || 0);
+        else speakWithBrowser(index, token);
     }
 
     function caption(index, speak = true) {
@@ -93,6 +353,10 @@ window.SolarJourney = (() => {
         byId('journey-step').textContent = String(index + 1).padStart(2,'0') + ' / 05';
         byId('journey-title').textContent = pick(line[0], line[1]);
         byId('journey-text').textContent = pick(line[2], line[3]);
+        if (narrationUI) {
+            byId('journey-guide-text').textContent = guideFor(index) || copy('guideMissing');
+            refreshVoiceOptions();
+        }
         byId('journey-prev').disabled = index === 0;
         byId('journey-next').disabled = index === stops.length - 1;
         if (speak) narrate(index);
@@ -100,23 +364,50 @@ window.SolarJourney = (() => {
 
     function updatePlay() {
         play.textContent = elapsed >= duration ? pick('Replay','重播') : playing ? pick('Pause','暂停') : pick('Play','播放');
+        if (!playing && voice) updateVoiceStatus(copy('paused'));
+    }
+
+    function updateLabels() {
+        if (!narrationUI) return;
+        const toggle = byId('journey-guide-toggle');
+        toggle.textContent = guideExpanded ? copy('hideGuide') : copy('guide');
+        byId('journey-voice-label').textContent = copy('voiceLabel');
+        if (voiceButton) {
+            voiceButton.textContent = copy('narration');
+            voiceButton.title = voice ? copy('narrationOn') : copy('narration');
+        }
+        refreshVoiceOptions();
     }
 
     function toggle() {
-        if (elapsed >= duration) { elapsed = 0; current = -1; }
+        if (elapsed >= duration) { elapsed = 0; current = -1; duration = baseDuration; tailExtendedFor = 0; }
         playing = !playing;
-        if (playing && current >= 0) narrate(current);
-        else stopSpeaking();
+        if (playing && current >= 0) resumeSpeaking();
+        else pauseSpeaking();
         updatePlay();
     }
 
     function frame(dt) {
         if (!snapshot) return;
-        if (playing) elapsed = Math.min(duration, elapsed + dt * Number(speed.value));
+        if (playing && !document.hidden && !scrubbing) {
+            const rate = Number(speed.value);
+            const next = Math.min(duration, elapsed + dt * rate);
+            const inProgress = voice && current >= 0 && spokenStop !== current && (activeAudio || synth?.speaking);
+            // At high camera speeds let a sentence finish before flying away.
+            // Explicit seeks always win. Bound waiting for a stalled media request.
+            if (inProgress) voiceElapsed += dt;
+            const holdUntil = current * segment + dwell;
+            const withinLimit = inProgress && voiceElapsed < (activeAudio ? 14 : 24);
+            if (withinLimit && current < stops.length - 1 && elapsed <= holdUntil) {
+                elapsed = Math.min(next,holdUntil);
+            } else if (withinLimit && next >= duration) {
+                elapsed = Math.max(elapsed,duration - .01);
+            } else elapsed = next;
+        }
         if (elapsed >= duration && playing) { playing = false; updatePlay(); stopSpeaking(); }
         const i = Math.min(stops.length - 1, Math.floor(elapsed / segment));
         const a = route[i], b = route[Math.min(i + 1, route.length - 1)];
-        const t = elapsed % segment;
+        const t = i === stops.length - 1 ? Math.min(dwell,elapsed - i*segment) : elapsed % segment;
         const flight = ease(Math.max(0, (t - dwell) / (segment - dwell)));
         const arc = Math.sin(Math.PI * flight);
         const offset = a.offset.clone().applyAxisAngle(up, .72 * Math.min(t / dwell, 1));
@@ -127,14 +418,26 @@ window.SolarJourney = (() => {
         camera.lookAt(controls.target);
         // Place the horizon above the captions, or to their left on a short phone.
         const side = innerHeight <= 540 && innerWidth > innerHeight;
-        const portrait = innerWidth < innerHeight;
-        camera.zoom = Math.min(1, camera.aspect) * (side ? .62 : .93);
+        const bottom = viewBottom || innerHeight * .63;
+        const space = Math.max(70,bottom - viewTop - 30);
+        const center = Math.min(innerHeight*.40, (viewTop + bottom) / 2);
+        const zoom = Math.min(Math.min(1, camera.aspect) * .93, space / (innerHeight * .51));
+        camera.zoom = side ? .59 : zoom;
         camera.setViewOffset(innerWidth, innerHeight, side ? innerWidth * .245 : 0,
-            side ? 0 : innerHeight * (portrait ? .165 : .135), innerWidth, innerHeight);
+            side ? 0 : innerHeight * .5 - center, innerWidth, innerHeight);
         if (i !== current) caption(i);
         progress.value = String(Math.round(elapsed * 1000 / duration));
         const km = a.total + (b.total - a.total) * flight;
-        const seconds = Math.ceil((duration - elapsed) / Number(speed.value));
+        const rate = Number(speed.value);
+        let remaining = (duration - elapsed) / rate;
+        if (voice && current >= 0 && current < stops.length - 1) {
+            const dwellLeft = Math.max(0,(current * segment + dwell - elapsed) / rate);
+            if (activeAudio && Number.isFinite(activeAudio.duration)) {
+                remaining += Math.max(0,activeAudio.duration - activeAudio.currentTime - dwellLeft);
+            }
+            remaining += (stops.length - 1 - current) * Math.max(0,9 - dwell / rate);
+        }
+        const seconds = Math.ceil(remaining);
         byId('journey-distance').textContent = isZh() ? '示意航程 ≈ ' + (km / 1e8).toFixed(2) + ' 亿千米'
             : 'Route ≈ ' + (km / 1e6).toFixed(1) + ' M km';
         byId('journey-eta').textContent = pick('Time left ', '剩余 ') + Math.floor(seconds/60) + ':' + String(seconds % 60).padStart(2,'0');
@@ -142,6 +445,12 @@ window.SolarJourney = (() => {
 
     function begin() {
         if (active()) return;
+        scrubbing = false;
+        viewTop = viewBottom = 0;
+        spokenStop = -1;
+        duration = baseDuration;
+        tailExtendedFor = 0;
+        pausedNarration = null;
         snapshot = {
             mode: SolarTimeline.mode(), instant: SolarTimeline.time(), scale: scaleMode,
             position: camera.position.clone(), target: controls.target.clone(), tracked: trackedObject,
@@ -158,11 +467,14 @@ window.SolarJourney = (() => {
         route = buildRoute();
         elapsed = 0; current = -1;
         playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-        voiceButton.hidden = !canSpeak;
+        ensureNarrationUI();
+        voiceButton.hidden = false;
+        voiceButton.disabled = !canSpeak && !hasRecording();
         document.body.classList.add('journey-active');
         byId('journey').hidden = false;
         updatePlay();
         frame(0);
+        refreshVoiceOptions();
         play.focus({preventScroll:true});
     }
 
@@ -173,6 +485,12 @@ window.SolarJourney = (() => {
         snapshot = null;
         byId('journey').hidden = true;
         document.body.classList.remove('journey-active');
+        guideExpanded = false;
+        byId('journey').classList.remove('reading-guide');
+        if (narrationUI) {
+            byId('journey-guide-panel').hidden = true;
+            byId('journey-guide-toggle').setAttribute('aria-expanded', 'false');
+        }
         old.lines.forEach(line => { line.visible = true; });
         scaleMode = old.scale;
         if (old.mode === 'off') SolarTimeline.clear();
@@ -199,27 +517,41 @@ window.SolarJourney = (() => {
         byId('journey-open').focus({preventScroll:true});
     }
 
+    let scrubbing = false;
     function seek(value) {
+        stopSpeaking();
         elapsed = Math.min(duration, Math.max(0, value));
         frame(0);
         updatePlay();
+        if (voice && !playing && current >= 0 && elapsed < duration) narrate(current, true);
     }
     byId('journey-open').onclick = begin;
     byId('journey-exit').onclick = exit;
     byId('journey-prev').onclick = () => seek((current - 1) * segment);
     byId('journey-next').onclick = () => seek((current + 1) * segment);
-    progress.oninput = () => seek(Number(progress.value) * duration / 1000);
+    progress.oninput = () => {
+        scrubbing = true;
+        seek(Number(progress.value) * duration / 1000);
+    };
+    progress.onchange = () => {
+        scrubbing = false;
+        if (voice && current >= 0 && elapsed < duration) narrate(current, true);
+    };
+    progress.onpointercancel = progress.onblur = () => {
+        if (scrubbing) progress.onchange();
+    };
     play.onclick = toggle;
     voiceButton.onclick = () => {
         stopSpeaking();
         voice = !voice;
         voiceButton.setAttribute('aria-pressed', String(voice));
-        if (voice) narrate(current);
+        updateLabels();
+        if (voice) narrate(current, true);
     };
     document.addEventListener('visibilitychange', () => {
         if (!active()) return;
-        if (document.hidden) stopSpeaking();
-        else narrate(current);
+        if (document.hidden) pauseSpeaking();
+        else if (playing) resumeSpeaking();
     });
     window.addEventListener('pagehide', () => { if (active()) stopSpeaking(); });
     document.addEventListener('keydown', event => {
@@ -229,8 +561,12 @@ window.SolarJourney = (() => {
     });
     function refreshLocale() {
         if (!snapshot) return;
+        stopSpeaking();
+        voiceChoice = 'auto';
+        spokenStop = -1;
         if (current >= 0) caption(current, voice && playing);
         updatePlay();
+        updateLabels();
         frame(0);
     }
 

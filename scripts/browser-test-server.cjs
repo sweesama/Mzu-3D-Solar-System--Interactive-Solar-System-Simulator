@@ -6,7 +6,7 @@ const { once } = require('node:events');
 const { chromium, webkit } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const mime = { '.html':'text/html; charset=utf-8', '.js':'application/javascript', '.css':'text/css', '.webp':'image/webp',
-  '.png':'image/png', '.jpg':'image/jpeg', '.wasm':'application/wasm', '.json':'application/json', '.glb':'model/gltf-binary' };
+  '.mp3':'audio/mpeg', '.png':'image/png', '.jpg':'image/jpeg', '.wasm':'application/wasm', '.json':'application/json', '.glb':'model/gltf-binary' };
 const server = http.createServer((req,res) => {
   const url = new URL(req.url,'http://localhost');
   const file = path.resolve(root,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));

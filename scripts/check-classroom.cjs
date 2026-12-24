@@ -46,6 +46,9 @@ run(async (browser, baseURL) => {
     assert.ok(await page.locator('.lesson-list').evaluate(el=>getComputedStyle(el).display==='none'));
     assert.ok(await page.locator('.worksheet-scale-note').evaluate(el=>getComputedStyle(el).display!=='none'));
     assert.ok(await page.locator('.scale-note').evaluate(el=>getComputedStyle(el).display==='none'));
+    assert.equal(await page.locator('.classroom-flow').evaluate(el=>getComputedStyle(el).display),'none');
+    assert.ok(await page.locator('#worksheet').evaluate(el=>getComputedStyle(el).display!=='none'));
+    assert.equal(await page.locator('#show-answers').evaluate(el=>getComputedStyle(el).display),'none');
     const lab = await ctx.newPage();
     for (const [key, title] of [['jump','How high could you jump?'],['light','When would sunlight arrive?'],['seasons','Why does daylight change?']]) {
         await lab.goto('/experiments.html?lang=en#'+key,{waitUntil:'domcontentloaded'});

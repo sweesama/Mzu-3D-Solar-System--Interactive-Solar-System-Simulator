@@ -1,0 +1,134 @@
+'use strict';
+
+// Exercise the optional guide and narration layer without requesting external
+// audio. The fake browser voice lets CI verify the exact VoyageGuides script.
+const assert = require('node:assert/strict');
+const { run } = require('./browser-test-server.cjs');
+
+run(async (browser, baseURL) => {
+    const context = await browser.newContext({baseURL, locale:'vi-VN', viewport:{width:390,height:844}});
+    await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        return url.origin === baseURL ? route.continue() : route.abort();
+    });
+    await context.addInitScript(() => {
+        const spoken = [];
+        class FakeUtterance {
+            constructor(text) { this.text=text; this.rate=1; this.pitch=1; this.voice=null; this.lang=''; }
+        }
+        const fakeSynth = Object.assign(new EventTarget(), {
+            getVoices: () => [{name:'English Natural', lang:'en-US'}, {name:'Microsoft Vietnamese',lang:'vi-VN'}, {name:'Lan Premium', lang:'vi-VN'}],
+            speak: utterance => spoken.push(utterance),
+            cancel: () => {}
+        });
+        Object.defineProperty(window, 'speechSynthesis', {configurable:true, value:fakeSynth});
+        Object.defineProperty(window, 'SpeechSynthesisUtterance', {configurable:true, value:FakeUtterance});
+        window.__journeySpoken = spoken;
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/vi/?quality=low', {waitUntil:'domcontentloaded', timeout:90000});
+    await page.waitForSelector('#loading-screen[hidden]', {state:'attached', timeout:90000});
+    assert.equal(await page.evaluate(() => !!window.VoyageGuides.audio.vi), false);
+    if (!(await page.locator('#journey-open').isVisible())) await page.click('#panel-open');
+    await page.click('#journey-open');
+    await page.waitForSelector('#journey-guide-toggle');
+    const guide = await page.evaluate(() => window.VoyageGuides.vi[0]);
+    assert.equal(await page.locator('#journey-guide-panel').isHidden(), true);
+    await page.click('#journey-guide-toggle');
+    assert.equal(await page.locator('#journey-guide-panel').isHidden(), false);
+    assert.equal(await page.textContent('#journey-guide-text'), guide);
+    assert.notEqual(await page.textContent('#journey-text'), guide);
+    await page.click('#journey-voice');
+    await page.waitForFunction(() => window.__journeySpoken.length === 1);
+    const spoken = await page.evaluate(() => ({
+        text:window.__journeySpoken[0].text,
+        rate:window.__journeySpoken[0].rate,
+        voice:window.__journeySpoken[0].voice.name,
+        volume:document.getElementById('background-music').volume,
+        status:document.getElementById('journey-voice-status').textContent
+    }));
+    assert.equal(spoken.text, guide);
+    assert.equal(spoken.rate, .92);
+    assert(spoken.volume < 1, 'music should duck during narration');
+    assert.equal(spoken.voice,'Lan Premium');
+    assert.match(spoken.status, /tự nhiên/iu);
+    await page.click('#journey-play');
+    assert.equal(await page.evaluate(() => document.getElementById('background-music').volume), 1);
+    await page.click('#journey-next');
+    assert.equal(await page.textContent('#journey-guide-text'), await page.evaluate(() => window.VoyageGuides.vi[1]));
+    await page.evaluate(() => {
+        speechSynthesis.getVoices = () => [{name:'English Natural',lang:'en-US'}];
+        speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    });
+    assert(await page.isDisabled('#journey-voice'));
+    assert.equal(await page.getAttribute('#journey-voice','aria-pressed'), 'false');
+    assert.equal(await page.evaluate(() => document.getElementById('background-music').volume), 1);
+    assert(await page.isVisible('#journey-guide-text'));
+    assert.deepEqual(errors, []);
+    await context.close();
+
+    const guideBody = `window.VoyageGuides={zh:['录音版地球解说。','录音版火星解说。','录音版小行星带解说。','录音版木星解说。','录音版土星解说。'],en:['Recorded Earth guide.','Recorded Mars guide.','Recorded belt guide.','Recorded Jupiter guide.','Recorded Saturn guide.'],audio:{zh:['/mock/earth.mp3','/mock/mars.mp3','/mock/belt.mp3','/mock/jupiter.mp3','/mock/saturn.mp3']}};`;
+    async function recordingCase(failPlayback) {
+        const isolated = await browser.newContext({baseURL, locale:'zh-CN', viewport:{width:1180,height:760}});
+        await isolated.route('**/*', route => {
+            const url = new URL(route.request().url());
+            if (url.pathname.endsWith('/voyage-guides.js')) return route.fulfill({contentType:'application/javascript', body:guideBody});
+            return url.origin === baseURL ? route.continue() : route.abort();
+        });
+        await isolated.addInitScript(fails => {
+            const spoken = [], played = [];
+            class FakeUtterance { constructor(text) { this.text=text; this.rate=1; this.pitch=1; this.voice=null; this.lang=''; } }
+            const fakeSynth = {getVoices:() => [{name:'Chinese Natural Online',lang:'zh-CN'}], speak:u => spoken.push(u), cancel:() => {}};
+            class FakeAudio {
+                constructor(src) { this.src=src; this.currentSrc=src; this.currentTime=0; this.duration=8; this.readyState=1; this.paused=true; window.__journeyAudio=this; }
+                play() { this.paused=false; played.push({src:this.src,time:this.currentTime}); if (fails) { queueMicrotask(() => this.onerror?.({error:'network'})); return Promise.reject(new Error('network')); } return Promise.resolve(); }
+                pause() { this.paused=true; }
+                removeAttribute(name) { if (name==='src') { this.src=''; this.currentSrc=''; } }
+                load() {}
+                addEventListener() {}
+            }
+            Object.defineProperty(window,'speechSynthesis',{configurable:true,value:fakeSynth});
+            Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:FakeUtterance});
+            Object.defineProperty(window,'Audio',{configurable:true,value:FakeAudio});
+            window.__journeySpoken=spoken; window.__journeyPlayed=played;
+        }, failPlayback);
+        const view = await isolated.newPage();
+        await view.goto('/zh-cn/?quality=low', {waitUntil:'domcontentloaded', timeout:90000});
+        await view.waitForSelector('#loading-screen[hidden]', {state:'attached', timeout:90000});
+        if (!(await view.locator('#journey-open').isVisible())) await view.click('#panel-open');
+        await view.click('#journey-open');
+        await view.click('#journey-voice');
+        await view.waitForFunction(() => window.__journeyPlayed.length === 1);
+        const result = await view.evaluate(() => ({played:window.__journeyPlayed.length, spoken:window.__journeySpoken.length, volume:document.getElementById('background-music').volume}));
+        assert.equal(result.played, 1);
+        assert.equal(result.volume < 1, true);
+        assert.equal(result.spoken, failPlayback ? 1 : 0, failPlayback ? 'failed recording should fall back once' : 'recording should be preferred');
+        if (!failPlayback) {
+            await view.evaluate(() => { window.__journeyAudio.currentTime=3; });
+            await view.click('#journey-play');
+            await view.click('#journey-play');
+            await view.waitForFunction(() => window.__journeyPlayed.length === 2);
+            assert.equal(await view.evaluate(() => window.__journeyPlayed[1].time), 3, 'recording should resume from its paused time');
+            await view.evaluate(() => {
+                const range = document.getElementById('journey-progress');
+                for (const value of [30, 40, 50]) {
+                    range.value = value;
+                    range.dispatchEvent(new Event('input'));
+                }
+                range.dispatchEvent(new Event('change'));
+            });
+            assert.equal(await view.evaluate(() => window.__journeyPlayed.length), 3, 'one replay on release, not per input');
+            await view.selectOption('#journey-speed', '2');
+            for (let i=0; i<4; i++) await view.click('#journey-next');
+            const eta = await view.textContent('#journey-eta');
+            const remaining = Number(eta.match(/(\d+):(\d{2})$/)?.[1] || 0) * 60 + Number(eta.match(/(\d+):(\d{2})$/)?.[2] || 0);
+            assert(remaining > 5, 'last stop should extend for a recording at 2x');
+        }
+        await isolated.close();
+    }
+    await recordingCase(false);
+    await recordingCase(true);
+    console.log('Passed Voyage guide panel, recording preference, single fallback, browser voice, music ducking and pause restore');
+});

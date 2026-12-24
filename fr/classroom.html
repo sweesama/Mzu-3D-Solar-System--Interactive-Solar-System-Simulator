@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Le Système solaire en classe | Trois activités interactives</title>
-    <meta name="description" content="Trois courtes séances associent prévision, observation et explication. Les élèves réalisent les expériences dans le navigateur puis justifient leurs réponses à l’aide des résultats.">
+    <meta name="description" content="Sautez sur la Lune, suivez un rayon de lumière ou changez la masse du Soleil. Testez vos idées avec quatre expériences.">
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#080c16">
     <link rel="canonical" href="https://www.3dsolarsystem.net/fr/classroom.html">
@@ -17,19 +17,19 @@
     <link rel="alternate" hreflang="x-default" href="https://www.3dsolarsystem.net/classroom.html">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Le Système solaire en classe | Trois activités interactives">
-    <meta property="og:description" content="Trois courtes séances associent prévision, observation et explication. Les élèves réalisent les expériences dans le navigateur puis justifient leurs réponses à l’aide des résultats.">
+    <meta property="og:description" content="Sautez sur la Lune, suivez un rayon de lumière ou changez la masse du Soleil. Testez vos idées avec quatre expériences.">
     <meta property="og:url" content="https://www.3dsolarsystem.net/fr/classroom.html">
     <meta property="og:image" content="https://www.3dsolarsystem.net/og/home.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon_io/favicon-32x32.png">
-    <link rel="stylesheet" href="/classroom.css?v=2026122407">
+    <link rel="stylesheet" href="/classroom.css?v=2026122410">
     <link rel="stylesheet" href="/site-language.css?v=2026122325">
     <script type="application/ld+json">
     {
   "@context": "https://schema.org",
   "@type": "HowTo",
   "name": "Le Système solaire en classe | Trois activités interactives",
-  "description": "Trois courtes séances associent prévision, observation et explication. Les élèves réalisent les expériences dans le navigateur puis justifient leurs réponses à l’aide des résultats.",
+  "description": "Sautez sur la Lune, suivez un rayon de lumière ou changez la masse du Soleil. Testez vos idées avec quatre expériences.",
   "totalTime": "PT45M",
   "step": [
     {
@@ -55,15 +55,15 @@
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="/fr/"><span aria-hidden="true">←</span> <span data-zh="三维太阳系" data-en="3D Solar System">Système solaire 3D</span></a>
+        <a class="brand" href="/fr/"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="7" fill="#ffc16a"/><ellipse cx="16" cy="16" rx="16" ry="5.5" transform="rotate(-32 16 16)" stroke="currentColor" stroke-width="1.4"/></svg><span translate="no">3D Solar System</span></a>
         <nav class="header-links" aria-label="Navigation de la classe" data-zh-label="课堂导航" data-en-label="Classroom navigation">
             <a href="/experiments.html" data-zh="科学实验室" data-en="Science lab">Laboratoire scientifique</a>
             <a href="/embed.html" data-zh="嵌入课堂" data-en="Embed">Intégrer</a>
             <a href="#worksheet" data-zh="学生问题单" data-en="Worksheet">Fiche d’activité</a>
         </nav>
         <div class="header-actions">
-            <button id="projector" type="button" aria-pressed="false" data-zh="投影模式" data-en="Projector mode">Mode projection</button>
-            <button id="print-sheet" type="button" data-zh="打印问题单" data-en="Print worksheet">Imprimer la fiche</button>
+            <button id="projector" type="button" aria-pressed="false"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v4m-4 0h8M8 9l3 3 5-5"/></svg><span data-zh="投影模式" data-en="Projector mode">Mode projection</span></button>
+            <button id="print-sheet" type="button"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/></svg><span data-zh="打印问题单" data-en="Print worksheet">Imprimer la fiche</span></button>
             <button id="lang-toggle" type="button">FR</button>
         </div>
     </header>
@@ -72,40 +72,14 @@
         <section class="hero" aria-labelledby="page-title">
             <div>
                 <p class="eyebrow" data-zh="课堂活动 · 45 分钟" data-en="CLASSROOM ACTIVITIES · 45 MINUTES">ACTIVITÉS EN CLASSE · 45 MINUTES</p>
-                <h1 id="page-title" data-zh="用三维太阳系上一堂可操作的科学课" data-en="Teach a hands-on Solar System lesson in 3D">Enseigner le Système solaire en manipulant un modèle 3D</h1>
-                <p class="lead" data-zh="三节短课把预测、观察和解释连在一起。学生使用浏览器中的互动实验，再用证据回答问题。" data-en="Three short lessons connect prediction, observation and explanation. Students use the browser experiments, then answer questions with evidence.">Trois courtes séances associent prévision, observation et explication. Les élèves réalisent les expériences dans le navigateur puis justifient leurs réponses à l’aide des résultats.</p>
+                <h1 id="page-title" data-zh="太阳系互动课堂" data-en="Solar System classroom">Le Système solaire en classe</h1>
+                <p class="lead" data-zh="在月球上起跳，追踪一束阳光，或改变太阳的质量。用四个实验验证你的猜想。" data-en="Jump on the Moon, follow a ray of sunlight or change the Sun’s mass. Try four experiments and explain what you see.">Sautez sur la Lune, suivez un rayon de lumière ou changez la masse du Soleil. Testez vos idées avec quatre expériences.</p>
             </div>
-            <aside class="hero-note">
-                <strong data-zh="适合" data-en="Designed for">Public</strong>
-                <span data-zh="小组或全班投影" data-en="Small groups or whole-class projection">Petits groupes ou projection devant toute la classe</span>
-                <span data-zh="无需登录，不收集学生位置" data-en="No login. No student location collected.">Aucune connexion requise. La position des élèves n’est pas collectée.</span>
-            </aside>
         </section>
-
-        <section class="teacher-strip" aria-label="Préparation pour l’enseignant" data-zh-label="教师准备" data-en-label="Teacher setup">
-            <div><strong data-zh="课前准备" data-en="Before class">Avant le cours</strong><span data-zh="打开每节实验链接，确认设备能播放动画。" data-en="Open each experiment link and check that the animation plays.">Ouvrez chaque expérience et vérifiez que l’animation démarre.</span></div>
-            <div><strong data-zh="课堂节奏" data-en="Lesson rhythm">Déroulement</strong><span data-zh="先让学生写预测，再运行实验，最后解释差异。" data-en="Ask for a prediction, run the experiment, then explain the difference.">Demandez une prévision, lancez l’expérience puis expliquez les écarts.</span></div>
-            <div><strong data-zh="模型边界" data-en="Model boundary">Limites du modèle</strong><span data-zh="这些是可视化的简化模型，不是精密预报。" data-en="These are visual teaching models, not precision forecasts.">Ces modèles visuels servent à enseigner. Ils ne permettent pas de prévisions précises.</span></div>
-        </section>
-
-        <section class="scale-note" aria-label="Attention à l’échelle" data-zh-label="比例提醒" data-en-label="Scale warning">
-            <strong data-zh="看图时先确认比例" data-en="Read the picture carefully">Bien lire le schéma</strong>
-            <span data-zh="课堂动画为了让太阳系同屏，会放大天体并压缩距离。这个教学视图优先保证可见性。真实数值请看页面读数或“行星大小与距离”表格。屏幕长度不能用来测量。" data-en="The classroom animation enlarges bodies and compresses distances so the system fits on screen. This teaching view prioritizes visibility. Read real numbers from the page or the sizes-and-distances table. Screen lengths have no measurement value.">L’animation agrandit les astres et réduit les distances pour que tout le système reste visible. Consultez les valeurs sur la page ou dans le tableau des tailles et distances. Les longueurs à l’écran ne servent pas à mesurer.</span>
-            <small class="scale-example" data-zh="参考数值  地球到太阳的平均距离约 1.496 亿千米，地球直径约 12,742 千米。" data-en="For reference, Earth’s mean distance from the Sun is about 149.6 million km and Earth’s diameter is about 12,742 km.">À titre de repère, la Terre se trouve en moyenne à environ 149,6 millions de km du Soleil et son diamètre est d’environ 12 742 km.</small>
-            <a href="/planet-sizes-and-distances.html" data-zh="查看真实尺寸与距离 →" data-en="View real sizes &amp; distances →">Voir les tailles et distances réelles →</a>
-        </section>
-
         <section class="classroom-flow" id="classroom-flow" aria-labelledby="flow-title">
             <div class="flow-heading">
-                <div>
-                    <p class="eyebrow" data-zh="课堂活动" data-en="CLASSROOM ACTIVITIES">ACTIVITÉS EN CLASSE</p>
-                    <h2 id="flow-title" data-zh="预测、实验与解释" data-en="Predict, test and explain">Prévoir, tester et expliquer</h2>
-                    <p class="flow-intro" data-zh="先预测，再做实验，用观察到的现象解释结果。记录只保存在当前浏览器。" data-en="Record a prediction, try the experiment and explain your observations. Your notes stay in this browser.">Notez une prévision, réalisez l’expérience et expliquez vos observations. Vos notes restent dans ce navigateur.</p>
-                </div>
-                <div class="flow-badge" aria-label="Sans compte" data-zh-label="无需账户" data-en-label="No account required">
-                    <strong data-zh="无需账户" data-en="NO ACCOUNT">NO ACCOUNT</strong>
-                    <span data-zh="适合投影与小组活动" data-en="Works for projection and small groups">Works for projection and small groups</span>
-                </div>
+                <h2 id="flow-title" data-zh="预测、实验与解释" data-en="Predict, test and explain">Prévoir, tester et expliquer</h2>
+                <a class="sheet-link" href="#lessons"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h15v17H5zM3 8h4m-4 4h4m-4 4h4M11 9h5m-5 4h5"/></svg><span data-zh="三节短课" data-en="THREE SHORT LESSONS">TROIS COURTES SÉANCES</span></a>
             </div>
             <div class="flow-tabs" role="tablist" aria-label="Choisir une activité" data-zh-label="选择课堂活动" data-en-label="Choose a classroom activity">
                 <button type="button" role="tab" aria-selected="true" data-flow-activity="gravity" data-zh="01 · 重力" data-en="01 · Gravity">01 · Gravité</button>
@@ -113,26 +87,10 @@
                 <button type="button" role="tab" aria-selected="false" data-flow-activity="seasons" data-zh="03 · 四季" data-en="03 · Seasons">03 · Saisons</button>
                 <button type="button" role="tab" aria-selected="false" data-flow-activity="mass" data-zh="04 · 太阳质量" data-en="04 · Solar mass">04 · Masse solaire</button>
             </div>
-            <div class="flow-grid">
-                <article class="flow-card flow-checker" role="tabpanel" aria-labelledby="flow-question">
-                    <div class="flow-card-top"><span class="flow-step" id="flow-step">01</span><div><p class="flow-label" id="flow-label">GRAVITY · MOTION</p><h3 id="flow-question">Where would the same jump go highest?</h3></div></div>
-                    <div class="flow-form">
-                        <label for="flow-prediction" id="flow-prediction-label">My prediction</label>
-                        <select id="flow-prediction"></select>
-                        <label for="flow-observation" id="flow-observation-label">After the experiment, I observed</label>
-                        <select id="flow-observation"></select>
-                        <label for="flow-evidence" id="flow-evidence-label">Evidence or reasoning</label>
-                        <textarea id="flow-evidence" rows="3" maxlength="500" placeholder="Write one measured value or observation."></textarea>
-                    </div>
-                    <div class="flow-actions">
-                        <button type="button" id="flow-record" class="flow-primary">Record prediction</button>
-                        <button type="button" id="flow-verify">Verify observation</button>
-                        <button type="button" id="flow-reveal">Teacher reveal</button>
-                    </div>
-                    <p class="flow-status" id="flow-status" role="status" aria-live="polite"></p>
-                    <a class="flow-experiment" id="flow-experiment" target="_blank" rel="noopener noreferrer" href="/experiments.html#jump">Open the matching experiment ↗</a>
-                </article>
+            <div class="flow-grid" role="tabpanel" aria-labelledby="flow-question">
                 <div class="flow-side">
+                    <div class="flow-card-top"><span class="flow-step" id="flow-step">01</span><div><p class="flow-label" id="flow-label">GRAVITY · MOTION</p><h3 id="flow-question">Where would the same jump go highest?</h3></div></div>
+                    <div id="class-scene" aria-hidden="true"></div>
                     <div class="flow-model-panel" id="flow-mass-model" hidden>
                         <p class="flow-label" data-zh="直接操作模型参数" data-en="MODEL PARAMETERS · DIRECT CONTROL">MODEL PARAMETERS · DIRECT CONTROL</p>
                         <div class="flow-model-grid">
@@ -147,10 +105,33 @@
                         <button type="button" id="flow-mass-check" data-zh="核对圆轨道速度" data-en="Check circular-orbit speed">Check circular-orbit speed</button>
                         <p class="flow-status" id="flow-model-status" role="status" aria-live="polite"></p>
                     </div>
+                    <a class="flow-experiment" id="flow-experiment" target="_blank" rel="noopener noreferrer" href="/experiments.html#jump">Open the matching experiment ↗</a>
+                </div>
+                <article class="flow-card flow-checker" aria-labelledby="record-title">
+                    <div class="notes-label"><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h15v17H5zM3 8h4m-4 4h4m-4 4h4M11 9h5m-5 4h5"/></svg><h3 id="record-title"></h3></div>
+                    <div class="flow-form">
+                        <label for="flow-prediction" id="flow-prediction-label">My prediction</label>
+                        <div class="record-line">
+                            <select id="flow-prediction"></select>
+                            <button type="button" id="flow-record">Record prediction</button>
+                        </div>
+                        <label for="flow-observation" id="flow-observation-label">After the experiment, I observed</label>
+                        <select id="flow-observation"></select>
+                        <label for="flow-evidence" id="flow-evidence-label">Evidence or reasoning</label>
+                        <textarea id="flow-evidence" rows="2" maxlength="500" placeholder="Write one measured value or observation."></textarea>
+                    </div>
+                    <div class="flow-actions">
+                        <button type="button" id="flow-verify" class="flow-primary">Verify observation</button>
+                        <button type="button" id="flow-reveal">Teacher reveal</button>
+                    </div>
+                    <p class="flow-status" id="flow-status" role="status" aria-live="polite"></p>
+                </article>
+            </div>
                 <aside class="flow-card flow-share-card">
-                    <p class="flow-label" data-zh="课堂链接" data-en="CLASS LINK">LIEN DU COURS</p>
-                    <h3 data-zh="分享课堂活动" data-en="Share an activity">Partager une activité</h3>
-                    <p data-zh="只分享题目、实验参数和语言。学生无需登录，打开链接即可独立完成。" data-en="Share just the activity, model settings and language. Students open their own copy without signing in.">Seuls l’activité, les réglages et la langue sont partagés. Chaque élève ouvre sa propre copie sans se connecter.</p>
+                    <div class="share-intro">
+                        <h3><svg class="lab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3M7 12h10"/></svg><span data-zh="分享课堂活动" data-en="Share an activity">Partager une activité</span></h3>
+                        <p data-zh="只分享题目、实验参数和语言。学生无需登录，打开链接即可独立完成。" data-en="Share just the activity, model settings and language. Students open their own copy without signing in.">Seuls l’activité, les réglages et la langue sont partagés. Chaque élève ouvre sa propre copie sans se connecter.</p>
+                    </div>
                     <div class="flow-actions flow-share-actions">
                         <button type="button" id="flow-copy" class="flow-primary" data-zh="复制课堂链接" data-en="Copy class link">Copy class link</button>
                         <button type="button" id="flow-clear" data-zh="清除本机记录" data-en="Clear this board">Clear this board</button>
@@ -159,8 +140,6 @@
                     <p class="flow-status" id="flow-share-status" role="status" aria-live="polite"></p>
                     <small data-zh="预测、观察和证据只保存在本机浏览器。请不要在证据栏写入学生姓名、联系方式或其他个人信息。" data-en="Predictions, observations and evidence stay in this browser. Do not put student names, contact details or other personal information in the evidence field.">Predictions, observations and evidence stay in this browser. Do not put student names, contact details or other personal information in the evidence field.</small>
                 </aside>
-                </div>
-            </div>
             <details class="flow-guide">
                 <summary data-zh="教师演示流程" data-en="Teacher demo flow">Guide de démonstration</summary>
                 <ol>
@@ -171,10 +150,18 @@
                 </ol>
             </details>
         </section>
-
-        <section class="lesson-list" aria-labelledby="lessons-title">
+        <section id="lessons" class="lesson-list" aria-labelledby="lessons-title">
             <div class="section-heading"><p class="eyebrow" data-zh="三节短课" data-en="THREE SHORT LESSONS">TROIS COURTES SÉANCES</p><h2 id="lessons-title" data-zh="从问题开始" data-en="Start with a question">Commencer par une question</h2></div>
-
+        <aside class="teacher-intro">
+                <strong data-zh="适合" data-en="Designed for">Public</strong>
+                <span data-zh="小组或全班投影" data-en="Small groups or whole-class projection">Petits groupes ou projection devant toute la classe</span>
+                <span data-zh="无需登录，不收集学生位置" data-en="No login. No student location collected.">Aucune connexion requise. La position des élèves n’est pas collectée.</span>
+        </aside>
+        <section class="teacher-strip" aria-label="Préparation pour l’enseignant" data-zh-label="教师准备" data-en-label="Teacher setup">
+            <div><strong data-zh="课前准备" data-en="Before class">Avant le cours</strong><span data-zh="打开每节实验链接，确认设备能播放动画。" data-en="Open each experiment link and check that the animation plays.">Ouvrez chaque expérience et vérifiez que l’animation démarre.</span></div>
+            <div><strong data-zh="课堂节奏" data-en="Lesson rhythm">Déroulement</strong><span data-zh="先让学生写预测，再运行实验，最后解释差异。" data-en="Ask for a prediction, run the experiment, then explain the difference.">Demandez une prévision, lancez l’expérience puis expliquez les écarts.</span></div>
+            <div><strong data-zh="模型边界" data-en="Model boundary">Limites du modèle</strong><span data-zh="这些是可视化的简化模型，不是精密预报。" data-en="These are visual teaching models, not precision forecasts.">Ces modèles visuels servent à enseigner. Ils ne permettent pas de prévisions précises.</span></div>
+        </section>
             <article class="lesson-card" id="gravity">
                 <div class="lesson-number">01</div>
                 <div class="lesson-main">
@@ -226,7 +213,12 @@
                 </div>
             </article>
         </section>
-
+        <section class="scale-note" aria-label="Attention à l’échelle" data-zh-label="比例提醒" data-en-label="Scale warning">
+            <strong data-zh="看图时先确认比例" data-en="Read the picture carefully">Bien lire le schéma</strong>
+            <span data-zh="课堂动画为了让太阳系同屏，会放大天体并压缩距离。这个教学视图优先保证可见性。真实数值请看页面读数或“行星大小与距离”表格。屏幕长度不能用来测量。" data-en="The classroom animation enlarges bodies and compresses distances so the system fits on screen. This teaching view prioritizes visibility. Read real numbers from the page or the sizes-and-distances table. Screen lengths have no measurement value.">L’animation agrandit les astres et réduit les distances pour que tout le système reste visible. Consultez les valeurs sur la page ou dans le tableau des tailles et distances. Les longueurs à l’écran ne servent pas à mesurer.</span>
+            <small class="scale-example" data-zh="参考数值  地球到太阳的平均距离约 1.496 亿千米，地球直径约 12,742 千米。" data-en="For reference, Earth’s mean distance from the Sun is about 149.6 million km and Earth’s diameter is about 12,742 km.">À titre de repère, la Terre se trouve en moyenne à environ 149,6 millions de km du Soleil et son diamètre est d’environ 12 742 km.</small>
+            <a href="/planet-sizes-and-distances.html" data-zh="查看真实尺寸与距离 →" data-en="View real sizes &amp; distances →">Voir les tailles et distances réelles →</a>
+        </section>
         <section class="worksheet" id="worksheet" aria-labelledby="worksheet-title">
             <div class="worksheet-head"><div><p class="eyebrow" data-zh="学生问题单" data-en="STUDENT WORKSHEET">FICHE ÉLÈVE</p><h2 id="worksheet-title" data-zh="预测 · 证据 · 解释" data-en="Predict · record · explain">Prévoir · Noter · Expliquer</h2></div><button id="show-answers" type="button" aria-expanded="false" data-zh="显示教师提示" data-en="Show teacher hints">Afficher les indices</button></div>
             <div class="worksheet-scale-note" role="note"><strong data-zh="比例提醒" data-en="Scale warning">Attention à l’échelle</strong><span data-zh="天体为可见性放大，距离为屏幕压缩。这个教学视图优先保证清晰观察。请使用页面读数或尺寸与距离表格。屏幕长度没有测量意义。" data-en="Bodies are enlarged and distances are compressed for visibility. This teaching view prioritizes clear observation. Use the displayed values or the sizes-and-distances table. Screen lengths have no measurement value.">Les astres sont agrandis et les distances réduites pour faciliter l’observation. Utilisez les valeurs affichées ou le tableau des tailles et distances. Les longueurs à l’écran ne servent pas à mesurer.</span><small data-zh="参考数值  地球到太阳的平均距离约 1.496 亿千米，地球直径约 12,742 千米。" data-en="For reference, Earth’s mean distance from the Sun is about 149.6 million km and Earth’s diameter is about 12,742 km.">À titre de repère, la Terre se trouve en moyenne à environ 149,6 millions de km du Soleil et son diamètre est d’environ 12 742 km.</small></div>
@@ -250,8 +242,9 @@
     </main>
     <noscript data-zh="启用 JavaScript 后可以使用投影和打印按钮。" data-en="Enable JavaScript for projector and print controls.">Activez JavaScript pour la projection et l’impression.</noscript>
     <script src="/analytics.js?v=2026122351"></script>
-    <script data-locale-pack="classroom" src="/site-language.js?v=2026122407"></script>
-    <script src="/classroom.js?v=2026122407"></script>
-    <script src="/classroom-orbit.js?v=2026122407"></script>
+    <script data-locale-pack="classroom" src="/site-language.js?v=2026122410"></script>
+    <script src="/classroom.js?v=2026122410"></script>
+    <script src="/classroom-orbit.js?v=2026122410"></script>
+    <script src="/classroom-scenes.js?v=2026122410"></script>
 </body>
 </html>

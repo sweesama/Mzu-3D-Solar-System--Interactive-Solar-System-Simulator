@@ -122,6 +122,24 @@ function checkDataReferences() {
     console.log('[quality] checked literal model and texture references');
 }
 
+function checkVoyageGuides() {
+    const context = { window: {} };
+    new vm.Script(read('voyage-guides.js')).runInNewContext(context, { timeout: 1000 });
+    const guides = context.window.VoyageGuides;
+    const recordings = new Set(tracked('audio/voyage/*.mp3'));
+    for (const lang of ['en', 'zh', 'es', 'pt', 'fr', 'vi']) {
+        if (guides[lang]?.length !== 5 || guides[lang].some(text => !text?.trim())) fail('Missing voyage text for ' + lang);
+        if (lang === 'vi') continue; // Narrated using a matching device voice.
+        for (let i = 0; i < 5; i++) {
+            const file = 'audio/voyage/' + lang + '-' + (i + 1) + '.mp3';
+            if (guides.audio[lang]?.[i] !== '/' + file || !recordings.has(file) || fs.statSync(path.join(root, file)).size < 1024) {
+                fail('Missing voyage recording ' + file);
+            }
+        }
+    }
+    console.log('[quality] all six voyage guides and 25 recording paths checked');
+}
+
 function checkStarterPreview() {
     runNode('weak-network starter preview freshness', 'scripts/build-overview.cjs', ['--starter-check']);
 }
@@ -130,6 +148,7 @@ if (staticMode) {
     checkSyntax();
     checkLocalReferences();
     checkDataReferences();
+    checkVoyageGuides();
     runNode('generated SEO and scientific data checks', 'validate_site.cjs');
     runNode('language pack parity', 'scripts/build-language-packs.cjs', ['--check']);
     runNode('localized page parity', 'scripts/generate-language-pages.cjs', ['--check']);
@@ -149,7 +168,8 @@ if (browserMode) {
         ['weak-link preview and recovery', 'scripts/check-weak-start.cjs'],
         ['sources guide and local feedback', 'scripts/check-sources.cjs'],
         ['existing classroom activities and print layout', 'scripts/check-classroom.cjs'],
-        ['classroom activity board', 'scripts/check-classroom-flow.cjs']
+        ['classroom activity board', 'scripts/check-classroom-flow.cjs'],
+        ['voyage narration and music recovery', 'scripts/check-journey-narration.cjs']
     ];
     // Each scenario uses its own local server and browser. Report all failures
     // in one CI run even if an earlier, unrelated check fails.
