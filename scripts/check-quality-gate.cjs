@@ -155,6 +155,7 @@ if (staticMode) {
     checkSyntax();
     checkLocalReferences();
     runNode('internal HTML links and crawl paths', 'scripts/check-internal-links.cjs');
+    runNode('expedition surface loading and rock budgets', 'scripts/check-expedition-ground.cjs');
     checkDataReferences();
     checkVoyageGuides();
     runNode('interaction event privacy and duplicate guards', 'scripts/check-behavior.cjs');
