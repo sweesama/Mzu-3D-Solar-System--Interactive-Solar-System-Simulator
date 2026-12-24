@@ -100,6 +100,14 @@
 }
 .sandbox-library { font-size: 14px; min-height: 32px; }
 .sandbox-library svg:last-child { margin-left: auto; width: 16px; }
+.sandbox-page .sandbox-resume {
+  width: 100%; min-height: 3em; margin-top: 10px; padding: 5px 10px;
+  border-color: #a9c7ed2e; background: #111a28; color: #e7eefb; text-align: left;
+  justify-content: flex-start;
+}
+.sandbox-page .sandbox-resume svg { width: 17px; color: var(--accent-soft); }
+.sandbox-page .sandbox-resume span { min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.sandbox-page .sandbox-resume:hover { border-color: #d8e5ff66; background: #172337; }
 .sandbox-canvas-shell {
   position: relative; grid-area: 1/2; min-width: 0; min-height: 0;
   background: #020308; isolation: isolate;
@@ -458,6 +466,7 @@
   .sandbox-switches button { font-size: 13px; }
   .sandbox-share-group { grid-area: actions; margin: 0 var(--pad); justify-self: stretch; justify-content: space-around; box-shadow: none; }
   .sandbox-library { grid-area: library; margin: 8px var(--pad); min-height: 44px; }
+  .sandbox-page .sandbox-resume { margin-top: 0; }
   .sandbox-cards-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .sandbox-saves-body { grid-template-columns: 1fr 1fr; }
   .sandbox-save-actions, .sandbox-save-note { grid-column: 1/-1; }

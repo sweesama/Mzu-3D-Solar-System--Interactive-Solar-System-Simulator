@@ -22,6 +22,94 @@ async function openSandbox(context, baseURL, query, failures) {
   return page;
 }
 
+async function exerciseResumePrompt(browser, baseURL) {
+  const monitored = await monitoredContext(browser, baseURL, {
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true
+  });
+  const { context, failures } = monitored;
+  const first = await openSandbox(context, baseURL, '', failures);
+  assert.ok(await first.locator('#sandbox-resume').isHidden(), 'no resume cue without a named save');
+  await first.click('#sandbox-saves summary');
+  await first.fill('#sandbox-save-name', 'Private resume test');
+  await first.click('#sandbox-save-new');
+  await waitToast(first);
+  await first.close();
+
+  // A new visit starts at the top, unlike a reload at the save form.
+  const page = await openSandbox(context, baseURL, '', failures);
+  assert.ok(await page.locator('#sandbox-resume').isVisible(), 'default entry offers the latest named save');
+  assert.doesNotMatch(await page.textContent('#sandbox-resume'), /Private resume test/, 'resume cue never exposes the save name');
+  const canvasBox = await page.locator('#sandbox').boundingBox();
+  const resumeBox = await page.locator('#sandbox-resume').boundingBox();
+  assert.ok(canvasBox && resumeBox &&
+    resumeBox.y >= 0 && resumeBox.y + resumeBox.height <= canvasBox.y + 1 && resumeBox.y < page.viewportSize().height,
+    'mobile resume cue should be immediately visible above the canvas');
+
+  // A different tab may create a draft while this page still offers the old save.
+  const second = await openSandbox(context, baseURL, '', failures);
+  await second.click('[data-preset="binary"]');
+  await second.waitForFunction(() => localStorage.getItem('mzu-gravity-draft') !== null);
+  await second.close();
+  const otherDraft = await page.evaluate(() => localStorage.getItem('mzu-gravity-draft'));
+  await page.click('#sandbox-resume');
+  await waitToast(page);
+  assert.match(await page.textContent('#sandbox-toast'), /draft/i);
+  assert.equal(await page.evaluate(() => localStorage.getItem('mzu-gravity-draft')), otherDraft);
+  await page.evaluate(() => localStorage.removeItem('mzu-gravity-draft'));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#sandbox-resume');
+  // A real user operation dismisses the cue before it can replace their work.
+  await page.click('#sandbox-pause');
+  await page.waitForFunction(() => localStorage.getItem('mzu-gravity-draft') !== null);
+  assert.ok(await page.locator('#sandbox-resume').isHidden(), 'new operation dismisses the cue');
+
+  // A pending draft takes priority over a named save on a fresh default entry.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#sandbox-hud');
+  assert.ok(await page.locator('#sandbox-resume').isHidden(), 'draft recovery suppresses resume cue');
+  await page.evaluate(() => localStorage.removeItem('mzu-gravity-draft'));
+
+  // Pure language selection is not an experiment URL and may still offer resume.
+  for (const [lang, label] of [['en', 'Continue last saved system'], ['zh', '继续上次保存的星系'], ['pt', 'Continuar o último sistema salvo'], ['es', 'Continuar el último sistema guardado'], ['vi', 'Tiếp tục hệ sao đã lưu gần đây'], ['fr', 'Reprendre le dernier système enregistré']]) {
+    await page.goto('/gravity-sandbox.html?lang=' + lang, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#sandbox-hud');
+    assert.ok(await page.locator('#sandbox-resume').isVisible(), lang + ' resume cue');
+    assert.match(await page.textContent('#sandbox-resume'), new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    await page.click('#sandbox-resume');
+    await waitToast(page);
+    assert.match(await page.textContent('#sandbox-toast'), /saved|salvo|guardado|đã|enregistré|载入|已载入/i, lang + ' load feedback');
+  }
+
+  // Share/experiment parameters are explicit destinations, so never show it.
+  const sharedQuery = await page.evaluate(() => {
+    const records = JSON.parse(localStorage.getItem('mzu-gravity-systems'));
+    return '?sys=' + encodeURIComponent(records[0].snapshot);
+  });
+  await page.goto('/gravity-sandbox.html' + sharedQuery, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#sandbox-hud');
+  assert.ok(await page.locator('#sandbox-resume').isHidden(), 'shared URL suppresses resume cue');
+  await page.goto('/gravity-sandbox.html#sandbox-saves', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#sandbox-hud');
+  assert.ok(await page.locator('#sandbox-resume').isHidden(), 'explicit saves hash suppresses resume cue');
+
+  // The saved record can disappear between rendering and clicking without
+  // replacing the current system or throwing a page error.
+  await page.goto('/gravity-sandbox.html?lang=en', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#sandbox-hud');
+  assert.ok(await page.locator('#sandbox-resume').isVisible(), 'resume cue returns on a clean default entry');
+  await page.evaluate(() => localStorage.removeItem('mzu-gravity-systems'));
+  await page.click('#sandbox-resume');
+  await waitToast(page);
+  assert.match(await page.textContent('#sandbox-toast'), /no longer|不可用|disponível|disponible|khả dụng|disponible/i);
+  assert.ok(await page.locator('#sandbox-resume').isHidden(), 'stale cue closes safely');
+
+  await page.close();
+  assert.deepEqual(failures, []);
+  await context.close();
+}
+
 async function monitoredContext(browser, baseURL, options) {
   const context = await browser.newContext(Object.assign({ baseURL, locale: 'en-US', acceptDownloads: true }, options || {}));
   const sameOrigin = new URL(baseURL).origin;
@@ -384,6 +472,8 @@ async function exerciseDraftAndQuota(browser,baseURL) {
 }
 
 run(async (browser, baseURL) => {
+  await exerciseResumePrompt(browser, baseURL);
+  console.log('Passed named-save resume cue, six-language labels and safe exclusions');
   await exercisePrecision(browser,baseURL);
   await exerciseDraftAndQuota(browser,baseURL);
   console.log('Passed draft recovery, quota limits, all five snapshot presets and 40-body sharing');

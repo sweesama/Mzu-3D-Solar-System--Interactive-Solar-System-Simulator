@@ -102,6 +102,8 @@
     const toastEl = document.getElementById('sandbox-toast');
     const status = document.getElementById('sandbox-status');
     const keepButton = document.getElementById('sandbox-keep');
+    const resumeButton = document.getElementById('sandbox-resume');
+    const resumeLabel = document.getElementById('sandbox-resume-label');
     if (!canvas || !pauseButton || !resetButton || !trailsButton || !status || !window.GravitySandbox) return;
 
     const pageTitle = document.title;
@@ -123,10 +125,13 @@
     let statusCopy;
     let toastTimer = null;
     let toastCopy;
+    function toastText() {
+        return Array.isArray(toastCopy) ? copy(...toastCopy) : (toastCopy[SiteLanguage.read()] || toastCopy.en);
+    }
     function showToast(en, zh) {
         if (!toastEl) return;
-        toastCopy = [en, zh];
-        toastEl.textContent = copy(...toastCopy);
+        toastCopy = typeof en === 'string' ? [en, zh] : en;
+        toastEl.textContent = toastText();
         toastEl.classList.add('visible');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { toastEl.classList.remove('visible'); }, 2600);
@@ -279,6 +284,43 @@
             note: 'El enlace se genera en este dispositivo. No necesitas una cuenta.', copied: 'Enlace para compartir copiado.', downloaded: 'Tarjeta para compartir descargada.'
         }
     };
+    const RESUME_COPY = {
+        en: { label: 'Continue last saved system', note: 'Open the latest named system on this browser.' },
+        zh: { label: '继续上次保存的星系', note: '打开此浏览器中最近保存的命名星系。' },
+        pt: { label: 'Continuar o último sistema salvo', note: 'Abrir o sistema nomeado mais recente neste navegador.' },
+        es: { label: 'Continuar el último sistema guardado', note: 'Abrir el sistema guardado más reciente en este navegador.' },
+        vi: { label: 'Tiếp tục hệ sao đã lưu gần đây', note: 'Mở hệ sao được lưu gần đây nhất trên trình duyệt này.' },
+        fr: { label: 'Reprendre le dernier système enregistré', note: 'Ouvrir le système nommé le plus récent dans ce navigateur.' }
+    };
+    const SAVED_LOAD_COPY = {
+        success: {
+            en: 'Saved system loaded.', zh: '已载入本机星系存档。', pt: 'Sistema salvo carregado.',
+            es: 'Sistema guardado cargado.', vi: 'Đã mở hệ sao đã lưu.', fr: 'Système enregistré chargé.'
+        },
+        missing: {
+            en: 'Choose a saved system first.', zh: '请先选择一个已保存的星系。', pt: 'Escolha primeiro um sistema salvo.',
+            es: 'Elige primero un sistema guardado.', vi: 'Hãy chọn một hệ sao đã lưu trước.', fr: 'Choisissez d’abord un système enregistré.'
+        },
+        unavailable: {
+            en: 'That saved system is no longer available.', zh: '这个星系存档已不可用。', pt: 'Esse sistema salvo não está mais disponível.',
+            es: 'Ese sistema guardado ya no está disponible.', vi: 'Hệ sao đã lưu này không còn khả dụng.', fr: 'Ce système enregistré n’est plus disponible.'
+        },
+        invalid: {
+            en: 'That saved system could not be opened.', zh: '无法打开这个星系存档。', pt: 'Não foi possível abrir esse sistema salvo.',
+            es: 'No se pudo abrir ese sistema guardado.', vi: 'Không thể mở hệ sao đã lưu này.', fr: 'Ce système enregistré ne peut pas être ouvert.'
+        },
+        newerDraft: {
+            en: 'A newer draft is already available. Open My systems to choose what to load.',
+            zh: '已有更新的草稿。请打开“我的星系”选择要读取的内容。',
+            pt: 'Já existe um rascunho mais recente. Abra Meus sistemas para escolher o que carregar.',
+            es: 'Ya hay un borrador más reciente. Abre Mis sistemas para elegir qué cargar.',
+            vi: 'Đã có bản nháp mới hơn. Mở Hệ sao của tôi để chọn nội dung cần tải.',
+            fr: 'Un brouillon plus récent existe déjà. Ouvrez Mes systèmes pour choisir quoi charger.'
+        }
+    };
+    function resumeLocale() {
+        return RESUME_COPY[SiteLanguage.read()] || RESUME_COPY.en;
+    }
     function shareCardLocale() {
         return SHARE_CARD_COPY[SiteLanguage.read()] || Object.fromEntries(
             Object.entries(SHARE_CARD_COPY.en).map(([key, text]) => [key, SiteLanguage.t(text)])
@@ -360,6 +402,7 @@
     let draftTimer = null;
     // Simply opening a shared URL or a fresh tab must not overwrite another draft.
     let draftChanged = false;
+    let resumePromptRecordId = '';
     // A share-card edit is a presentation change, not a new simulation state.
     // Keep the encoded system and pixels captured when the card opened stable
     // while the author is typing a title or the animation continues.
@@ -579,6 +622,7 @@
     }
 
     function loadPreset(presetName, announce) {
+        if (announce) hideResumePrompt();
         initialSnapshot = null;
         currentPreset = presetName || 'demo';
         viewRadius = currentPreset === 'harmonic' || currentPreset === 'binary' ? 350 : 310;
@@ -737,6 +781,7 @@
     }
     tryButton.addEventListener('click', () => {
         if (drag) return;
+        hideResumePrompt();
         enterFlatView();
         setTrial(1);
         ratios[1].focus({preventScroll:true});
@@ -744,6 +789,7 @@
     });
     ratios.forEach(button => button.addEventListener('click', () => {
         if (!trial) return;
+        hideResumePrompt();
         const ratio = +button.dataset.ratio;
         setTrial(ratio);
         sendEvent('sandbox_trial_speed',{percent:Math.round(100*ratio)});
@@ -751,12 +797,14 @@
     cancelTrial.addEventListener('click', () => finishTrial(true));
     fireTrial.addEventListener('click', () => {
         if (!trial) return;
+        hideResumePrompt();
         const {origin,release,ratio} = trial;
         finishTrial(true);
         launch(origin, release, false, ratio);
     });
     undoButton.addEventListener('click', () => {
         if (drag || trial || !checkpoints.length) return;
+        hideResumePrompt();
         const previous = checkpoints.pop();
         bodies = previous.list;
         closeShareCard();
@@ -1243,6 +1291,7 @@
     }
 
     function launch(origin, release, useCircular, ratio = 0) {
+        hideResumePrompt();
         const sun = sunBody();
         const dist = Math.hypot(origin.x - sun.x, origin.y - sun.y);
         if (dist < MIN_SUN_DISTANCE) {
@@ -1310,6 +1359,7 @@
     canvas.addEventListener('pointerdown', function (event) {
         if (event.button != null && event.button !== 0) return;
         if (drag || event.isPrimary === false || trial) return;
+        hideResumePrompt();
         enterFlatView();
         canvas.setPointerCapture(event.pointerId);
         const point = eventToWorld(event);
@@ -1546,6 +1596,7 @@
     }
 
     function scheduleDraft() {
+        hideResumePrompt();
         needsFrame = true;
         draftChanged = true;
         clearTimeout(draftTimer);
@@ -1564,6 +1615,71 @@
             return null;
         }
     }
+
+    function renderResumePrompt() {
+        if (!resumeButton) return;
+        const locale = resumeLocale();
+        if (resumeLabel) resumeLabel.textContent = locale.label;
+        resumeButton.setAttribute('aria-label', locale.label);
+        resumeButton.title = locale.note;
+        if (resumePromptRecordId && observation) {
+            const minHeight = Math.max(observation.getBoundingClientRect().height,
+                parseFloat(getComputedStyle(observation).minHeight) || 0);
+            if (minHeight > 0) resumeButton.style.minHeight = minHeight + 'px';
+            observation.hidden = true;
+        } else if (observation) {
+            observation.hidden = false;
+            resumeButton.style.removeProperty('min-height');
+            observePreset();
+        }
+        resumeButton.hidden = !resumePromptRecordId;
+    }
+
+    function hideResumePrompt() {
+        if (!resumePromptRecordId) return;
+        resumePromptRecordId = '';
+        renderResumePrompt();
+    }
+
+    function defaultResumeEntry() {
+        const params = new URLSearchParams(window.location.search);
+        for (const key of params.keys()) if (key !== 'lang') return false;
+        return !window.location.hash && currentPreset === 'demo' && !draftChanged && !trial;
+    }
+
+    function loadSaveRecord(record, source) {
+        if (!record) return false;
+        const snapshot = decode(record.snapshot);
+        if (!snapshot) return false;
+        selectedSaveId = record.id;
+        restoreSystem(snapshot, 'saved', { perspectiveMode: record.viewMode, perspectiveTilt: record.tilt });
+        clearDraft();
+        showSaveControls();
+        showToast(SAVED_LOAD_COPY.success);
+        sendEvent('sandbox_saved_load', { source: source || 'manual' });
+        return true;
+    }
+
+    function loadResumeSystem() {
+        const id = resumePromptRecordId;
+        if (!id) return;
+        // A draft created in another tab is a newer, explicit piece of work;
+        // never replace it with the older named record.
+        if (readDraft()) {
+            hideResumePrompt();
+            showToast(SAVED_LOAD_COPY.newerDraft);
+            return;
+        }
+        const record = readSaveRecords().find(function (item) { return item.id === id; });
+        hideResumePrompt();
+        if (!record) {
+            showToast(SAVED_LOAD_COPY.unavailable);
+            return;
+        }
+        if (!loadSaveRecord(record, 'resume')) showToast(SAVED_LOAD_COPY.invalid);
+    }
+
+    if (resumeButton) resumeButton.addEventListener('click', loadResumeSystem);
 
     function restoreSystem(snapshot, source, options) {
         if (!snapshot || !Array.isArray(snapshot.bodies)) return;
@@ -1589,8 +1705,13 @@
         return legacySave();
     }
 
-    function showSaveControls() {
+    function showSaveControls(offerResume = false) {
         const records = readSaveRecords();
+        // Use the already validated and date-sorted records on initial load.
+        if (offerResume && resumeButton && records.length && defaultResumeEntry()) {
+            resumePromptRecordId = records[0].id;
+            renderResumePrompt();
+        }
         renderSaveList(records);
         const legacy = legacySave();
         if (saveButton) {
@@ -1611,6 +1732,7 @@
     }
 
     function saveCurrentSystem(asNew, suggestedName) {
+        hideResumePrompt();
         const records = readSaveRecords();
         const snapshot = encodeSystem();
         const now = Date.now();
@@ -1651,21 +1773,15 @@
     }
 
     function loadSelectedSystem() {
+        hideResumePrompt();
         const records = readSaveRecords();
         const record = records.find(function (item) { return item.id === selectedSaveId; });
-        if (record) {
-            const snapshot = decode(record.snapshot);
-            if (snapshot) {
-                restoreSystem(snapshot, 'saved', { perspectiveMode: record.viewMode, perspectiveTilt: record.tilt });
-                clearDraft();
-                showToast('Saved system loaded.', '已载入本机星系存档。');
-                return;
-            }
-        }
-        showToast('Choose a saved system first.', '请先选择一个已保存的星系。');
+        if (record && loadSaveRecord(record, 'manual')) return;
+        showToast(record ? SAVED_LOAD_COPY.invalid : SAVED_LOAD_COPY.missing);
     }
 
     function loadLegacySystem() {
+        hideResumePrompt();
         const legacy = readSave();
         if (legacy) {
             selectedSaveId = '';
@@ -1677,6 +1793,7 @@
     }
 
     function deleteSelectedSystem() {
+        hideResumePrompt();
         const records = readSaveRecords();
         const record = records.find(function (item) { return item.id === selectedSaveId; });
         if (!record) return;
@@ -1733,6 +1850,7 @@
 
     async function importSystems(file) {
         if (!file) return;
+        hideResumePrompt();
         try {
             if (file.size > MAX_IMPORT_BYTES) throw new Error('large');
             const text = typeof file.text === 'function' ? await file.text() : await new Promise(function (resolve, reject) {
@@ -1786,6 +1904,7 @@
         saveCurrentSystem(true);
     });
     if (saveList) saveList.addEventListener('change', function () {
+        hideResumePrompt();
         selectedSaveId = saveList.value;
         const record = readSaveRecords().find(function (item) { return item.id === selectedSaveId; });
         if (saveNameInput && record) saveNameInput.value = record.name;
@@ -1801,6 +1920,7 @@
 
     if (viewButton) viewButton.addEventListener('click', function () {
         if (drag || trial) return;
+        hideResumePrompt();
         perspectiveMode = !perspectiveMode;
         updateControls();
         setStatus(perspectiveMode ? '2.5D observation enabled. Physics remains in the flat simulation plane.' : 'Flat 2D observation restored.',
@@ -1864,6 +1984,7 @@
 
     function openShareCard() {
         if (!shareCard) return;
+        hideResumePrompt();
         window.SiteAnalytics?.trackOnce?.('sandbox-card-open','sandbox_share_card_open');
         const name = currentCreationName();
         shareCardSnapshot = encodeSystem();
@@ -1978,6 +2099,7 @@
     }
 
     function remixSharedSystem() {
+        hideResumePrompt();
         sharedBannerDismissed = true;
         if (sharedBanner) sharedBanner.hidden = true;
         canvas.focus({ preventScroll: true });
@@ -1986,6 +2108,7 @@
     }
 
     async function shareSystem() {
+        hideResumePrompt();
         const name = enteredCreationName();
         const href = shareURL(name);
         linkField.hidden = true;
@@ -2022,6 +2145,7 @@
     }
 
     function saveSandboxImage() {
+        hideResumePrompt();
         try {
             renderFrame();
             const link = document.createElement('a');
@@ -2062,6 +2186,7 @@
     });
     document.querySelectorAll('[data-body-kind]').forEach(function (btn) {
         btn.addEventListener('click', function () {
+            hideResumePrompt();
             keepButton.hidden = true;
             selectedKind = btn.getAttribute('data-body-kind') || 'rocky';
             if (trial) setTrial(trial.ratio);
@@ -2157,7 +2282,7 @@
         loadPreset('demo', false);
         setStatus('Incomplete or invalid system link. Showing the starter system instead.', '星系链接不完整或无效，已显示入门星系。');
     }
-    showSaveControls();
+    showSaveControls(true);
     if(location.hash==='#sandbox-saves') document.getElementById('sandbox-saves').open=true;
     // Entering the sandbox is the start of the save mission; saving itself is
     // recorded only after the browser accepted the named system.
@@ -2165,7 +2290,7 @@
     if (!snapshot && !initialSnapshot && perspectiveMode) activateThreePerspective();
     SiteLanguage.bind('lang-toggle', () => {
         document.title = copy(pageTitle, '引力沙盒 | 三维太阳系');
-        if (toastCopy) toastEl.textContent = copy(...toastCopy);
+        if (toastCopy) toastEl.textContent = toastText();
         status.textContent = copy(...statusCopy);
         updateControls();
         showSaveControls();
@@ -2174,6 +2299,7 @@
             updateShareCardSummary();
             if (shareCardNote) shareCardNote.textContent = shareCardLocale().note;
         }
+        renderResumePrompt();
         resize();
     });
     if (snapshot && sharedName) window.setTimeout(() => updateSharedLabel(sharedName), 0);

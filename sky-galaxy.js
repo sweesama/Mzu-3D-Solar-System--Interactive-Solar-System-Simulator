@@ -369,7 +369,7 @@
             for (const cell of cells) cell.indices = new Index(cell.indices);
             const index = new THREE.BufferAttribute(new Index(positions.count), 1).setUsage(THREE.DynamicDrawUsage);
             geometry.setIndex(index);
-            const state = { cells, index, clip:new THREE.Matrix4(), initialized:false };
+            const state = { cells, index, clip:new THREE.Matrix4(), budget:null };
             skyCells.set(geometry, state);
             return state;
         }
@@ -391,10 +391,13 @@
                         !renderer.extensions.has('OES_element_index_uint')) continue;
                     state = indexStarCells(geometry);
                 }
-                if (state.initialized && state.clip.equals(skyClip)) continue;
+                // A stationary camera can change quality. Catalog layers have
+                // no point limit, so their cached selection stays intact.
+                const budget = points.userData.starLimit ?? Infinity;
+                let changed = state.budget !== budget;
+                if (!changed && state.clip.equals(skyClip)) continue;
+                state.budget = budget;
                 state.clip.copy(skyClip);
-                let changed = !state.initialized;
-                state.initialized = true;
                 for (const cell of state.cells) {
                     const visible = skyFrustum.intersectsSphere(cell.sphere);
                     if (cell.visible !== visible) changed = true;
@@ -404,8 +407,17 @@
                 let count = 0;
                 for (const cell of state.cells) {
                     if (!cell.visible) continue;
-                    state.index.array.set(cell.indices, count);
-                    count += cell.indices.length;
+                    const indices = cell.indices;
+                    if (indices[indices.length - 1] < budget) {
+                        state.index.array.set(indices, count);
+                        count += indices.length;
+                    } else {
+                        // Each cell is sorted by original vertex ID. Restrict
+                        // the same prefix in every cell, preserving coverage.
+                        for (let i = 0; i < indices.length && indices[i] < budget; i++) {
+                            state.index.array[count++] = indices[i];
+                        }
+                    }
                 }
                 geometry.setDrawRange(0, count);
                 if (count) {
@@ -595,9 +607,21 @@
         const dir = new THREE.Vector3();
 
         const count = o.faintStars === undefined ? 30000 : o.faintStars;
+        let faintPoints;
+        let starLimit = Infinity;
+        group.userData.setStarBudget = budget => {
+            starLimit = budget >= count ? Infinity : Math.max(0, Math.floor(budget));
+            if (!faintPoints) return;
+            faintPoints.userData.starLimit = starLimit;
+            // Desktop and WebGL1 without 32-bit indices draw the original
+            // buffer directly. The indexed path applies the cap per sky cell.
+            if (!faintPoints.geometry.index) faintPoints.geometry.setDrawRange(0, Math.min(count, starLimit));
+        };
         const addFaint = data => {
             const faint = data || sampleFaintStars(count, starRadius, GAL_X, GAL_Y, GAL_Z);
-            group.add(makeStarPoints(faint.positions, faint.mags, faint.colors, uniforms, additive));
+            faintPoints = makeStarPoints(faint.positions, faint.mags, faint.colors, uniforms, additive);
+            if (Number.isFinite(starLimit)) group.userData.setStarBudget(starLimit);
+            group.add(faintPoints);
         };
         if (o.faintData) group.userData.faintReady = o.faintData.then(addFaint);
         else addFaint();

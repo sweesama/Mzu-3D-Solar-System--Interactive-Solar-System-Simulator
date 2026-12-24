@@ -546,7 +546,11 @@ self.onmessage = function(e) {
         const workerBlob = new Blob([workerCode], { type: 'application/javascript' });
         const WORKER_URL = URL.createObjectURL(workerBlob);
 
-        const yieldThread = () => new Promise(resolve => setTimeout(resolve, 0));
+        let sceneStopped = false;
+        async function yieldThread() {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            if (sceneStopped) throw new Error('WebGL context lost during startup');
+        }
         function updateProgress(text, pct) {
             const screen = document.getElementById('loading-screen');
             if (!screen || screen.hidden || screen.classList.contains('failed')) return;
@@ -558,7 +562,23 @@ self.onmessage = function(e) {
 
         const skyRadius = 9500;
         const faintCount = Math.round(renderProfile.stars * 2.5);
-        async function init() {
+        function createExplorerRenderer() {
+            try {
+                return new THREE.WebGLRenderer({
+                    antialias: !lowDetailMode,
+                    powerPreference: lowDetailMode ? 'low-power' : 'high-performance'
+                });
+            } catch (error) {
+                // Three also tries a context with default attributes. Only
+                // retry if those work and our preferred attributes failed.
+                if (!/creating WebGL context with your selected attributes/i.test(String(error))) throw error;
+                const compatible = new THREE.WebGLRenderer({ antialias: false });
+                window.SOLAR_QUALITY.compatibleContext = true;
+                return compatible;
+            }
+        }
+
+        async function init(onContextLost) {
             updateProgress(isZh() ? '正在初始化场景…' : 'Initializing environment…', 5);
             // Overlap network, star sampling and WebGL initialization. Only
             // the overview maps used by every scene are requested here.
@@ -572,10 +592,16 @@ self.onmessage = function(e) {
             camera.position.set(0, 130, 182);
             frameExplorerView();
 
-            renderer = new THREE.WebGLRenderer({
-                antialias: !lowDetailMode,
-                powerPreference: lowDetailMode ? 'low-power' : 'high-performance'
-            });
+            renderer = createExplorerRenderer();
+            // Install before the first upload. A lost context can otherwise
+            // be reported as ready while the first frame is still pending.
+            renderer.domElement.addEventListener('webglcontextlost', () => {
+                sceneStopped = true;
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+                solarRuntime?.pause();
+                onContextLost?.();
+            }, { once: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
             applyRendererPixelRatio();
             // Also cover devices without instancing.
@@ -3723,6 +3749,30 @@ self.onmessage = function(e) {
         // Retain each orbit pivot and mesh as a queryable object. Only rendering
         // is batched, so camera tracking, calendar and shared IDs stay unchanged.
         const beltGroups = [];
+        const simulatedAsteroidByMesh = new WeakMap();
+        let runtimeAsteroidBudget = Infinity;
+        let asteroidBatching = false;
+
+        function setRuntimeAsteroidRelief(active, level) {
+            const profile = SolarQualityPolicy.RENDER_PROFILES[active];
+            // WebGL1 without ANGLE instancing keeps one real mesh per rock.
+            // Leave that fallback untouched rather than hiding pivots without
+            // an equivalent batch draw path.
+            if (!asteroidBatching || !beltGroups.length || !profile || level <= 0) {
+                runtimeAsteroidBudget = Infinity;
+                return;
+            }
+            runtimeAsteroidBudget = profile.asteroids;
+        }
+
+        function isRuntimeAsteroidVisible(obj) {
+            if (!Number.isFinite(runtimeAsteroidBudget)) return true;
+            const mesh = obj?.mesh || obj;
+            if (!mesh) return false;
+            if (mesh === trackedObject || mesh.userData?.runtimePriority) return true;
+            return Number(mesh.userData?.simulatedIndex || 0) <= runtimeAsteroidBudget;
+        }
+
         function batchBelt() {
             const pools = new Map();
             for (const {mesh,pivot} of celestialObjects) {
@@ -3768,6 +3818,7 @@ self.onmessage = function(e) {
                     // member is enough to switch its entire batch to full detail.
                     const threshold = full.boundingSphere.radius * 1.2 * projectionHeight / 3;
                     for (const mesh of members) {
+                        if (!isRuntimeAsteroidVisible(mesh)) continue;
                         mesh.updateMatrixWorld();
                         if (!frustum.intersectsObject(mesh)) continue;
                         if (!near) near = mesh === trackedObject ||
@@ -3817,6 +3868,7 @@ self.onmessage = function(e) {
             // a dedicated worker. Keep float32 rounding for shared orbits.
             const count = Math.max(asteroidCount, requested);
             const batched = renderer.capabilities.isWebGL2 || renderer.extensions.has('ANGLE_instanced_arrays');
+            asteroidBatching = batched;
             const orbitRandom = beltRandom(1731);
             const dataArray = new Float32Array(count * 10);
             for (let i = 0; i < count; i++) {
@@ -3883,6 +3935,11 @@ self.onmessage = function(e) {
                     asteroid.userData = {
                         displayName: `Asteroid ${number}`,
                         simulated: true,
+                        simulatedIndex: number,
+                        // A high-detail shared link may add one asteroid that
+                        // is outside the current startup profile. Keep it in
+                        // the runtime budget and update it every frame.
+                        runtimePriority: number === requested,
                         type: "Asteroid",
                         radius: asteroidVisualSize,
                         orbitRadius: parseFloat(a.toFixed(1)),
@@ -3890,7 +3947,7 @@ self.onmessage = function(e) {
                         eccentricity: parseFloat(e_val.toFixed(3))
                     };
 
-                    celestialObjects.push({
+                    const asteroidObject = {
                         isAsteroid: true,
                         mesh: asteroid,
                         pivot: orbitPivot,
@@ -3903,7 +3960,9 @@ self.onmessage = function(e) {
                         displayName: asteroid.userData.displayName,
                         type: asteroid.userData.type,
                         radius: asteroid.userData.radius,
-                    });
+                    };
+                    celestialObjects.push(asteroidObject);
+                    simulatedAsteroidByMesh.set(asteroid, asteroidObject);
                 }
                 const fraction = Math.min(1, (i + batchSize) / asteroidCount);
                 const pct = 50 + fraction * 18;
@@ -4649,6 +4708,12 @@ self.onmessage = function(e) {
 
                     // Initialize or update _lastPos
                     const targetPosition = new THREE.Vector3();
+                    // A hidden runtime-tier asteroid still keeps its phase
+                    // clock. Recompute its local position immediately before
+                    // a search/link focus so the camera never flies to stale
+                    // coordinates; tracking then makes it a render exception.
+                    const simulatedAsteroid = simulatedAsteroidByMesh.get(tempObj);
+                    if (simulatedAsteroid) updateOrbitalPosition(simulatedAsteroid);
                     tempObj.getWorldPosition(targetPosition);
                     if (!tempObj.userData._lastPos) {
                         tempObj.userData._lastPos = targetPosition.clone();
@@ -4751,7 +4816,8 @@ self.onmessage = function(e) {
             if (sun) consider(sun, sunRadiusVisual * sun.matrixWorld.getMaxScaleOnAxis());
             for (const obj of celestialObjects) {
                 const mesh = obj.mesh;
-                if (!mesh?.visible || !mesh.userData.displayName) continue;
+                if (!mesh?.visible || !mesh.userData.displayName ||
+                    (obj.isAsteroid && mesh.userData.simulated && !isRuntimeAsteroidVisible(obj))) continue;
                 const scale = mesh.matrixWorld.getMaxScaleOnAxis();
                 const data = mesh.userData;
                 if (obj.isMoon || obj.isPlanet) {
@@ -4809,8 +4875,15 @@ self.onmessage = function(e) {
             window.SOLAR_QUALITY.runtimeReliefLevel = level;
             window.SOLAR_QUALITY.active = active;
             document.body.classList.toggle('low-detail-mode', active === 'low');
+            const profile = SolarQualityPolicy.RENDER_PROFILES[active];
+            if (profile) {
+                // The startup profile remains untouched. Only automatic
+                // runtime relief changes the generated faint-star budget.
+                skyGalaxyObject?.userData.setStarBudget?.(Math.round(profile.stars * 2.5));
+                setRuntimeAsteroidRelief(active, level);
+            }
             if (kuiperBeltObject) {
-                kuiperBeltObject.geometry.setDrawRange(0, SolarQualityPolicy.RENDER_PROFILES[active].kuiperObjects);
+                if (profile) kuiperBeltObject.geometry.setDrawRange(0, profile.kuiperObjects);
             }
             applyRendererPixelRatio();
             window.dispatchEvent(new CustomEvent('solar-quality-adjusted', {detail: change}));
@@ -4941,7 +5014,7 @@ self.onmessage = function(e) {
         }
 
         function resumeCoveredScene() {
-            if (document.hidden || activeScaleFlight || document.getElementById('deep-sky')?.open ||
+            if (sceneStopped || document.hidden || activeScaleFlight || document.getElementById('deep-sky')?.open ||
                 animationFrameId !== null || !renderer || renderer.getContext().isContextLost()) return;
             clock.getDelta();
             frameMonitor.reset();
@@ -4950,7 +5023,7 @@ self.onmessage = function(e) {
         }
 
         function animate(frameTimestamp = performance.now()) {
-            if (document.hidden) {
+            if (sceneStopped || document.hidden) {
                 solarRuntime?.pause();
                 animationFrameId = null;
                 return;
@@ -5021,11 +5094,17 @@ self.onmessage = function(e) {
             celestialObjects.forEach(obj => {
                 if (obj.meanAnomaly === undefined) obj.meanAnomaly = 0;
                 obj.meanAnomaly += orbitRateFor(obj) * delta;
-                updateOrbitalPosition(obj);
                 if (obj.isAsteroid && obj.mesh.userData.simulated) {
+                    // Keep every rock's phase clock continuous, but during
+                    // automatic relief skip the expensive Kepler solve for
+                    // stable, non-drawn rocks. A focused/shared-link rock is
+                    // included by isRuntimeAsteroidVisible().
                     obj.mesh.rotation.y += obj.rotationSpeed * ARTISTIC_SPIN_MULTIPLIER * delta;
+                    if (!isRuntimeAsteroidVisible(obj)) return;
+                    updateOrbitalPosition(obj);
                     return;
                 }
+                updateOrbitalPosition(obj);
 
                 if (obj.mesh) { // Self-rotation
                     const rates = realRates(obj);
