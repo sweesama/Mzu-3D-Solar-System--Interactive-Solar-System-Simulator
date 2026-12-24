@@ -34,7 +34,22 @@
             return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
                        mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
         }
-        float fbm(vec3 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s / 0.97; }
+        // Keep all five octaves. On WebGL2 a runtime loop bound avoids
+        // expanding the noise lattice at each call during shader compilation.
+        #if __VERSION__ >= 300
+        uniform int uBandOctaves;
+        #else
+        const int uBandOctaves = 5;
+        #endif
+        float fbm(vec3 p) {
+            float s = 0.0, a = 0.5;
+            for (int i = 0; i < uBandOctaves; i++) {
+                s += a * vnoise(p);
+                p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+                a *= 0.5;
+            }
+            return s / 0.97;
+        }
     `;
 
     const bandVertex = 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -531,7 +546,7 @@
         // 在行星表面时：把整个天球转一下，让银心出现在指定方向（真实天空中银心的位置随地点和时间变化）
         if (o.centerToward) group.quaternion.setFromUnitVectors(GAL_X, o.centerToward.clone().normalize());
 
-        const bandUniforms = { uIntensity: { value: 0.13 * (o.intensity === undefined ? 1 : o.intensity) }, uGx: { value: GAL_X }, uGy: { value: GAL_Y }, uGz: { value: GAL_Z } };
+        const bandUniforms = { uBandOctaves: { value: 5 }, uIntensity: { value: 0.13 * (o.intensity === undefined ? 1 : o.intensity) }, uGx: { value: GAL_X }, uGy: { value: GAL_Y }, uGz: { value: GAL_Z } };
         const bakeSize = o.bakeSize || 1024;
         let cube = null;
         if (o.renderer) {
