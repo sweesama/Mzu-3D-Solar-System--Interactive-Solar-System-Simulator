@@ -1046,6 +1046,8 @@ self.onmessage = function(e) {
             const sunMaterial = new THREE.ShaderMaterial({ /* ... NO CHANGE ... */
                 uniforms: {
                     time: shaderUniforms.time,
+                    uFieldCount: { value: 4 },
+                    uTurbulenceOctaves: { value: 4 },
                     uExtremeUV: shaderUniforms.extremeUV
                 },
                 // ✨ 太阳表面：用球面三维坐标采样噪声（没有贴图接缝、两极不挤压），叠加
@@ -1069,22 +1071,58 @@ self.onmessage = function(e) {
                     varying vec3 vSunNormal;
                     varying vec3 vSunView;
                     ${const_shader_noise_functions}
+                    // Reuse the simplex code for the four fields instead of
+                    // compiling one expanded copy per sample. GLSL ES 1.00
+                    // needs a constant loop bound for vector/array indexing.
+                    #if __VERSION__ >= 300
+                    uniform int uFieldCount, uTurbulenceOctaves;
+                    #else
+                    const int uTurbulenceOctaves = 4;
+                    #endif
                     float noise2(vec3 p) { return snoise(p) * 0.62 + snoise(p * 2.1) * 0.38; }
-                    float noise4(vec3 p) { return snoise(p) * 0.5 + snoise(p * 2.0) * 0.27 + snoise(p * 4.1) * 0.15 + snoise(p * 8.3) * 0.08; }
+                    float noise4(vec3 p) {
+                        const vec4 scales = vec4(1.0, 2.0, 4.1, 8.3);
+                        const vec4 weights = vec4(0.5, 0.27, 0.15, 0.08);
+                        float sum = 0.0;
+                        for (int i = 0; i < uTurbulenceOctaves; i++) sum += snoise(p * scales[i]) * weights[i];
+                        return sum;
+                    }
 
                     void main() {
                         // 风格参照 NASA SDO 卫星 304Å 波段影像：橙红色、纤维状翻滚的色球层，
                         // 明亮的活动区斑块，暗色细丝，边缘一圈更亮的辉光。
                         vec3 p = vSunPos;
                         float t = time;
+                        vec3 domains[4];
+                        if (uExtremeUV) {
+                            // Three warp components and one active-region field.
+                            domains[0] = p * 1.7 + vec3(0.0, 0.0, t * 0.020);
+                            domains[1] = p * 1.7 + vec3(5.2, 1.3, 2.8 + t * 0.020);
+                            domains[2] = p * 1.7 + vec3(2.1, 7.7, 4.4 - t * 0.015);
+                            domains[3] = p * 1.25 + vec3(9.0, 2.0, t * 0.004);
+                        } else {
+                            // Convection and sunspots.
+                            domains[0] = normalize(p) * 9.0 + t * 0.003;
+                            domains[1] = normalize(p) * 5.0;
+                        }
+                        vec4 fields = vec4(0.0);
+                        #if __VERSION__ >= 300
+                        for (int i = 0; i < uFieldCount; i++) {
+                            if (!uExtremeUV && i == 2) break;
+                            fields[i] = noise2(domains[i]);
+                        }
+                        #else
+                        fields.xy = vec2(noise2(domains[0]), noise2(domains[1]));
+                        if (uExtremeUV) fields.zw = vec2(noise2(domains[2]), noise2(domains[3]));
+                        #endif
                         if (!uExtremeUV) {
                             // Visible-light illustration. A photospheric disk has
                             // limb darkening. Keep granulation subtle.
                             vec3 n = normalize(p);
                             float mu = clamp(dot(normalize(vSunNormal), normalize(vSunView)), 0.0, 1.0);
-                            float convection = noise2(n * 9.0 + t * 0.003);
+                            float convection = fields.x;
                             float grain = snoise(n * 72.0 + convection + t * 0.014);
-                            float spots = smoothstep(0.65, 0.85, noise2(n * 5.0) + 0.12 * grain);
+                            float spots = smoothstep(0.65, 0.85, fields.y + 0.12 * grain);
                             float textureLight = 1.0 + 0.047 * convection + 0.029 * grain - 0.48 * spots;
                             vec3 disk = vec3(1.0, 0.977, 0.924) * textureLight;
                             disk *= sqrt(0.40 + 0.60 * mu);
@@ -1093,17 +1131,13 @@ self.onmessage = function(e) {
                         }
                         // 扭曲噪声（domain warping）：先用一层噪声把坐标"拧"一下，再采样，得到被拉扯、翻卷的流体纹理
                         // （这里用 2–4 层的轻量噪声叠加，完整 6 层 fbm 叠太多次会让部分显卡编译失败）
-                        vec3 warp = vec3(
-                            noise2(p * 1.7 + vec3(0.0, 0.0, t * 0.020)),
-                            noise2(p * 1.7 + vec3(5.2, 1.3, 2.8 + t * 0.020)),
-                            noise2(p * 1.7 + vec3(2.1, 7.7, 4.4 - t * 0.015))
-                        );
+                        vec3 warp = fields.xyz;
                         float turbulence = noise4(p * 3.2 + warp * 1.8 + vec3(t * 0.03)) * 0.5 + 0.5;
                         // 细密纤维（类似针状体的毛绒质感）：沿扭曲方向拉长的山脊噪声
                         float fibre = 1.0 - abs(snoise(p * 19.0 + warp * 3.5 + vec3(t * 0.05)));
                         fibre = pow(fibre, 4.0);
                         // 活动区：大块明亮区域，内部再叠一层更亮的核心
-                        float activeField = noise2(p * 1.25 + vec3(9.0, 2.0, t * 0.004)) * 0.5 + 0.5;
+                        float activeField = fields.w * 0.5 + 0.5;
                         float plage = smoothstep(0.58, 0.78, activeField); // 注意：active 是 GLSL 保留字，不能当变量名
                         float plageCore = smoothstep(0.72, 0.86, activeField);
                         // 暗色细丝：低频噪声里很细的一条条"零线"
@@ -1172,7 +1206,12 @@ self.onmessage = function(e) {
             // 并沿径向加入缓慢流动的噪声"冕流"，替代原来静止的渐变贴图。
             const CORONA_EXTENT = 4.0; // 平面半宽 = 4 倍太阳半径
             const coronaMaterial = new THREE.ShaderMaterial({
-                uniforms: { time: shaderUniforms.time, uExtremeUV: shaderUniforms.extremeUV, uExtent: { value: CORONA_EXTENT } },
+                uniforms: {
+                    time: shaderUniforms.time,
+                    uExtremeUV: shaderUniforms.extremeUV,
+                    uExtent: { value: CORONA_EXTENT },
+                    uCoronaFields: { value: 3 }
+                },
                 vertexShader: `
                     varying vec2 vCoronaUv;
                     void main() {
@@ -1183,6 +1222,9 @@ self.onmessage = function(e) {
                 fragmentShader: `
                     uniform float time;
                     uniform float uExtent;
+                    #if __VERSION__ >= 300
+                    uniform int uCoronaFields;
+                    #endif
                     uniform bool uExtremeUV;
                     varying vec2 vCoronaUv;
                     ${const_shader_noise_functions}
@@ -1199,7 +1241,19 @@ self.onmessage = function(e) {
                             return;
                         }
                         // 冕流：沿径向拉长的噪声，缓慢向外流动
-                        float streamer = fbm(vec3(dir * 2.6, h * 0.9 - time * 0.06)) * 0.5 + 0.5;
+                        // Share the same six-octave function across the streamer,
+                        // prominence height and fine wisps.
+                        vec3 domains[3];
+                        domains[0] = vec3(dir * 2.6, h * 0.9 - time * 0.06);
+                        domains[1] = vec3(dir * 5.0, time * 0.03);
+                        domains[2] = vec3(dir * 16.0, h * 7.0 - time * 0.1);
+                        #if __VERSION__ >= 300
+                        vec3 fields = vec3(0.0);
+                        for (int i = 0; i < uCoronaFields; i++) fields[i] = fbm(domains[i]);
+                        #else
+                        vec3 fields = vec3(fbm(domains[0]), fbm(domains[1]), fbm(domains[2]));
+                        #endif
+                        float streamer = fields.x * 0.5 + 0.5;
                         streamer = mix(0.55, 1.35, smoothstep(0.35, 0.8, streamer));
                         float inner = exp(-h * 5.5);
                         float outer = exp(-h * 0.95) * 0.45 * streamer;
@@ -1214,8 +1268,8 @@ self.onmessage = function(e) {
 
                         // 日珥：只在少数几个方位冒出的火焰状弧/羽，内部是向外飘动的丝缕
                         float promSite = smoothstep(0.62, 0.82, snoise(vec3(dir * 1.6, 4.0 + time * 0.008)) * 0.5 + 0.5);
-                        float promHeight = 0.1 + 0.22 * (fbm(vec3(dir * 5.0, time * 0.03)) * 0.5 + 0.5);
-                        float wisps = smoothstep(0.38, 0.72, fbm(vec3(dir * 16.0, h * 7.0 - time * 0.1)) * 0.5 + 0.5);
+                        float promHeight = 0.1 + 0.22 * (fields.y * 0.5 + 0.5);
+                        float wisps = smoothstep(0.38, 0.72, fields.z * 0.5 + 0.5);
                         float prominence = promSite * (1.0 - smoothstep(promHeight * 0.55, promHeight, h)) * wisps;
                         color += vec3(1.0, 0.32, 0.05) * prominence * 1.2;
 

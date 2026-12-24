@@ -159,6 +159,7 @@
 
 			const scale = new THREE.Vector2();
 			const screenPositionPixels = new THREE.Vector2();
+			const maskPosition = new THREE.Vector3();
 			const validArea = new THREE.Box2();
 			const viewport = new THREE.Vector4();
 
@@ -177,26 +178,35 @@
 				positionView.applyMatrix4( camera.matrixWorldInverse );
 				if ( positionView.z > 0 ) return; // lensflare is behind the camera
 
-				positionScreen.copy( positionView ).applyMatrix4( camera.projectionMatrix ); // horizontal and vertical coordinate of the lower left corner of the pixels to copy
+				positionScreen.copy( positionView ).applyMatrix4( camera.projectionMatrix );
 
-				screenPositionPixels.x = viewport.x + positionScreen.x * halfViewportWidth + halfViewportWidth - 8;
-				screenPositionPixels.y = viewport.y + positionScreen.y * halfViewportHeight + halfViewportHeight - 8; // screen cull
+				// Framebuffer copies take integer pixels. Use exactly that same
+				// rectangle for the occlusion mask and restore, even at fractional
+				// projections. Keep the actual flare at its subpixel position.
+				screenPositionPixels.x = Math.round( viewport.x + ( positionScreen.x + 1 ) * halfViewportWidth ) - 8;
+				screenPositionPixels.y = Math.round( viewport.y + ( positionScreen.y + 1 ) * halfViewportHeight ) - 8;
 
 				if ( validArea.containsPoint( screenPositionPixels ) ) {
+
+					maskPosition.set(
+						( screenPositionPixels.x + 8 - viewport.x ) / halfViewportWidth - 1,
+						( screenPositionPixels.y + 8 - viewport.y ) / halfViewportHeight - 1,
+						positionScreen.z
+					);
 
 					// save current RGB to temp texture
 					renderer.copyFramebufferToTexture( screenPositionPixels, tempMap ); // render pink quad
 
 					let uniforms = material1a.uniforms;
 					uniforms[ 'scale' ].value = scale;
-					uniforms[ 'screenPosition' ].value = positionScreen;
+					uniforms[ 'screenPosition' ].value = maskPosition;
 					renderer.renderBufferDirect( camera, null, geometry, material1a, mesh1, null ); // copy result to occlusionMap
 
 					renderer.copyFramebufferToTexture( screenPositionPixels, occlusionMap ); // restore graphics
 
 					uniforms = material1b.uniforms;
 					uniforms[ 'scale' ].value = scale;
-					uniforms[ 'screenPosition' ].value = positionScreen;
+					uniforms[ 'screenPosition' ].value = maskPosition;
 					renderer.renderBufferDirect( camera, null, geometry, material1b, mesh1, null ); // render elements
 
 					const vecX = - positionScreen.x * 2;
