@@ -179,7 +179,8 @@ if (browserMode) {
         ['sources guide and local feedback', 'scripts/check-sources.cjs'],
         ['existing classroom activities and print layout', 'scripts/check-classroom.cjs'],
         ['classroom activity board', 'scripts/check-classroom-flow.cjs'],
-        ['voyage narration and music recovery', 'scripts/check-journey-narration.cjs']
+        ['voyage narration and music recovery', 'scripts/check-journey-narration.cjs'],
+        ['deep space return views and personal log', 'scripts/check-deep-trail.cjs']
     ];
     // Each scenario uses its own local server and browser. Report all failures
     // in one CI run even if an earlier, unrelated check fails.

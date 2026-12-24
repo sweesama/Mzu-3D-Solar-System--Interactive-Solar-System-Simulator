@@ -705,10 +705,25 @@ import {t} from './zoom-words.js?v=2026122321';
                         }
                     };
                 },
-                suspend(){stopMotion();journeyExit('return')}
+                suspend(){window.DeepTrail?.save();stopMotion();journeyExit('return')}
             };
         }
         window.SiteLanguage.bind('lang-toggle',()=>{render(true);resizeCanvas();publish()});
+        const saved=window.DeepTrail?.read('cosmic');
+        if(saved && Number.isFinite(saved.progress)){
+            progress=clamp(saved.progress);
+            direction=saved.direction===-1?-1:1;
+            if([...ui('speed').options].some(o=>o.value===saved.speed))
+                ui('speed').value=byId('cosmic-speed').value=saved.speed;
+            render(true);
+        }
+        window.DeepTrail?.watch(()=>{
+            const u=new URL(location.href);
+            scene.save(u);
+            u.searchParams.set('stop',stops[activeIndex()].id);
+            if(zoomed)u.searchParams.set('view','zoom');else u.searchParams.delete('view');
+            return {id:'cosmic',params:Object.fromEntries(u.searchParams),data:{progress,direction,speed:ui('speed').value}};
+        });
         document.body.dataset.scene='ready';
     }
 

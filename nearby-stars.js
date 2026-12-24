@@ -11,6 +11,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const cap=(x,a,b)=>Math.min(b,Math.max(a,x));
 const ease=t=>t*t*(3-2*t);
 const centerEntry=params.get('focus')==='GalacticCenter'&&params.get('from')==='sky';
+const trail=window.DeepTrail;
 function syncZoomJourney(){
     const link=$('zoom-journey');
     if(!link)return;
@@ -78,6 +79,15 @@ let visible=markers.filter(s=>s.ly<=range),grid=true,hover=null,flight='idle',ar
 const distanceFormatter=()=>new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:2});
 let formatter=distanceFormatter(),frame=0,animation=null,elapsed=0,last=0,progress=0,blocked=[],measure=true;
 let tripStart=null,tripEnd=null,resumedAt=0;
+function trailData(){
+    if(body.dataset.scene!=='ready')return null;
+    if(body.dataset.view==='galaxy')return galaxy?.trailData?.()||null;
+    const focus=arrived?origin:target;
+    return {id:'nearby',data:{origin:origin.id,target:target.id,range,grid,arrived,
+        names:[focus.en,focus.zh,focus.pt,focus.es],
+        flight:flight==='running'?'paused':flight,progress,elapsed,
+        camera:{yaw:camera.yaw,pitch:camera.pitch,zoom:camera.zoom,center:Array.isArray(camera.center)?camera.center.slice():null}}};
+}
 const number=n=>formatter.format(n);
 const ly=d=>t('ly',number(d));
 const gap=(a,b)=>separation(a.p,b.p);
@@ -173,6 +183,31 @@ function update(){
     $('fly').querySelector('use').setAttribute('href',flight==='running'?'#pause':'#ship');
     measure=true;redraw();
     syncZoomJourney();
+}
+function restoreNearbyTrail(){
+    const d=trail?.read('nearby');
+    if(!d||params.get('view')==='galaxy')return;
+    const nextOrigin=markers.find(item=>item.id===d.origin)||solar;
+    const nextTarget=markers.find(item=>item.id===d.target)||initial;
+    if(nextOrigin===nextTarget)return;
+    origin=nextOrigin;target=nextTarget;
+    const nextRange=Number(d.range);
+    range=Math.max(ranges.includes(nextRange)?nextRange:range,rangeFor(target.ly),rangeFor(origin.ly));
+    arrived=Boolean(d.arrived);
+    flight=d.flight==='paused'||d.flight==='running'?'paused':'idle';
+    progress=cap(Number(d.progress)||0,0,1);
+    elapsed=cap(Number(d.elapsed)||progress*6000,0,6000);
+    grid=typeof d.grid==='boolean'?d.grid:true;
+    const c=d.camera||{};
+    const validCenter=Array.isArray(c.center)&&c.center.length===3&&c.center.every(n=>Number.isFinite(n)&&Math.abs(n)<=30);
+    const view=viewFor(origin,target);
+    if(Number.isFinite(c.yaw))view.yaw=c.yaw%(2*Math.PI);
+    if(Number.isFinite(c.pitch))view.pitch=cap(c.pitch,-1.5,1.5);
+    if(Number.isFinite(c.zoom))view.zoom=cap(c.zoom,.24,28);
+    if(validCenter)view.center=c.center.slice();
+    Object.assign(camera,view);
+    update();
+    if(flight==='paused')$('meter').firstElementChild.style.transform='scaleX('+progress+')';
 }
 function select(s){
     if(!s||s===origin)return;
@@ -374,7 +409,10 @@ function setAddress(isGalaxy,push=false,stop='overview',band='combo',compare='')
 }
 async function changeScale(large,push=false){
     const ticket=++scaleRequest;
-    if(push)setAddress(large,true);
+    if(push){
+        trail?.save();
+        setAddress(large,true);
+    }
     const url=new URL(location.href);
     if(!large){
         galaxy?.suspend();
@@ -395,7 +433,7 @@ async function changeScale(large,push=false){
     $('mw-loading').hidden=!!galaxy;
     scaleLabels();
     try{
-        loading??=import('./galaxy-view.js?v=2026122321');
+        loading??=import('./galaxy-view.js?v=2026122421');
         const api=await loading;
         if(ticket!==scaleRequest)return;
         galaxy??=api.createGalaxy($('milky'),(stop,band,compare)=>{
@@ -428,5 +466,7 @@ SiteLanguage.bind('lang-toggle',()=>{
     scaleLabels();
 });
 body.dataset.scene='ready';
+trail?.watch?.(trailData);
+restoreNearbyTrail();
 changeScale(params.get('view')==='galaxy');
 })();

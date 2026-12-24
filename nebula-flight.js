@@ -49,6 +49,9 @@ function syncURL(){
     if(section)next.searchParams.set('cut',Math.round(section*100));
     else next.searchParams.delete('cut');
     history.replaceState(history.state,'',next);
+    // Browsers may snapshot history before pagehide on a reload. Keep the
+    // camera and the public rail/cut parameters on the same revision.
+    if(state==='ready')window.DeepTrail?.save();
 }
 function setState(value){
     state=value;
@@ -188,6 +191,9 @@ function pause(){
     stopMotion();
     if(state==='ready'){draw();syncURL()}
 }
+let trailBound=false;
+const priorViews=new Map();
+const view=()=>({progress,section,free,pose});
 async function load(){
     stopMotion();
     request?.abort();
@@ -206,8 +212,25 @@ async function load(){
         volume=next;
         route=pathFor(id,next);
         drawMap=locator($('map'),next,route);
+        const saved=priorViews.get(id) || (!trailBound && window.DeepTrail?.read(id));
+        if(saved && Number.isFinite(saved.progress)){
+            progress=clamp(saved.progress);
+            section=remnant&&Number.isFinite(saved.section)?clamp(saved.section,0,cutLimit/100):0;
+        }
         pose=poseAt(route,progress);
         free=false;
+        const prev=saved?.pose;
+        if(saved?.free && Array.isArray(prev?.eye) && prev.eye.length===3 &&
+            prev.eye.every(Number.isFinite) && Math.hypot(...prev.eye)<=3.301 &&
+            Number.isFinite(prev.yaw)&&Number.isFinite(prev.pitch)){
+            pose={eye:prev.eye.slice(),yaw:prev.yaw,pitch:clamp(prev.pitch,-1.53,1.53)};
+            free=true;
+        }
+        if(!trailBound){
+            window.DeepTrail?.watch(()=>state==='ready'?{id,data:view()}:null);
+            trailBound=true;
+        }
+        if(saved)syncURL();
         setState('ready');
         FlightLinks.once('ready');
         render();
@@ -300,6 +323,10 @@ for(let i=0;i<=4;i++){
 for(const tab of document.querySelectorAll('nav button')){
     tab.onclick=()=>{
         if(tab.dataset.id===id)return;
+        if(state==='ready'){
+            priorViews.set(id,view());
+            window.DeepTrail?.save();
+        }
         id=tab.dataset.id;
         progress=section=0;
         syncURL();

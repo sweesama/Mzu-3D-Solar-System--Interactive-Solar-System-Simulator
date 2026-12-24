@@ -338,6 +338,7 @@ function state(value){
     $('retry').hidden=value!=='error';
     $('status').querySelector('p').textContent=tr(value==='error'?'error':'loading');
 }
+let trailBound=false;
 async function load(){
     state('loading');
     try{
@@ -348,6 +349,25 @@ async function load(){
         }
         renderer??=ClusterRenderer.create(canvas);
         renderer.setData(data);
+        if(!trailBound){
+            const saved=window.DeepTrail?.read(target);
+            if(saved && Number.isFinite(saved.progress)){
+                progress=clamp(saved.progress,0,1);
+                camera=pose(progress);
+                flight=progress>0&&progress<1?'paused':'idle';
+                const prev=saved.camera;
+                if(saved.free && Array.isArray(prev?.pos) && prev.pos.length===3 &&
+                    prev.pos.every(v=>Number.isFinite(v)&&Math.abs(v)<=8) &&
+                    Number.isFinite(prev.yaw)&&Number.isFinite(prev.pitch)){
+                    camera={pos:prev.pos.slice(),yaw:prev.yaw,pitch:clamp(prev.pitch,-1.48,1.48)};
+                    flight='free';
+                }
+                if(saved.star!=null)selected=renderer.points().findIndex(p=>p.id===saved.star);
+            }
+            window.DeepTrail?.watch(()=>body.dataset.state==='ready'?{id:target,
+                data:{progress,free:flight==='free',camera,star:renderer.points()[selected]?.id}}:null);
+            trailBound=true;
+        }
         renderText();
         state('ready');
         requestDraw();

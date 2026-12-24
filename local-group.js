@@ -1,6 +1,6 @@
 import {words} from './group-words.js?v=2026122216';
 import {fieldPosition} from './group-fields.js?v=2026122216';
-import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026122216';
+import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026122421';
 
 const $=id=>document.getElementById(id);
 const t=(id,n)=>SiteLanguage.phrase(words[id]).replace('{0}',()=>n);
@@ -56,7 +56,9 @@ for(const item of catalogs)$('refs').append(link(...item));
 for(const pair of Object.values(images))for(const image of pair)
     $('refs').append(link(source(image),image[0]+' · '+image[3]));
 const body=document.body,viewer=$('viewer'),frame=$('photo-frame');
+const trail=window.DeepTrail;
 let total=0,formatter,flight='idle',lastTravel=0,revision=0,field=0;
+let trailPhotoRestore=null;
 function ly(n,key='ly'){
     const unit=n>=1000000?10000:1000;
     const rounded=Math.round(n/unit)*unit;
@@ -77,6 +79,7 @@ const map=createMap({
     arrive:openImages,
     step:gap=>t('step',ly(gap,'short'))
 });
+const restoreTravel=value=>clamp(Number(value)||0,0,1);
 
 function links(){
     const lang=SiteLanguage.read();
@@ -242,7 +245,7 @@ function pan(dx,dy,factor,x,y){
     panY=(panY+dy)*k+y0*(1-k);
     zoom=next;fit();
 }
-function resetImage(){zoom=1;panX=panY=0;fit()}
+function resetImage(){zoom=1;panX=panY=0;fit();trail?.save?.()}
 function centreOn(x,y,level){
     if(!image)return;
     panX=(.5-x)*frameWidth*level/zoom;
@@ -338,6 +341,13 @@ async function showPlate(index,high=false){
         if(field&&dest()==='AndromedaGalaxy'&&frame.clientHeight>frame.clientWidth*.78){
             centreOn(.54,.5,Math.min(3.6,frame.clientHeight/frameHeight));
         }
+        if(trailPhotoRestore&&trailPhotoRestore.field===field){
+            zoom=clamp(Number(trailPhotoRestore.zoom)||1,1,8);
+            panX=Number(trailPhotoRestore.panX)||0;
+            panY=Number(trailPhotoRestore.panY)||0;
+            fit();
+            trailPhotoRestore=null;
+        }
     }
     caption();viewer.dataset.state='ready';
 }
@@ -401,7 +411,28 @@ SiteLanguage.bind('lang-toggle',()=>{
     links();status();
     if(viewer.open){caption();fit()}
 });
-choose(target,reversed);
-const initial=params.get('photo');
-if(!returning()&&(initial==='detail'||initial==='wide'))openImages(initial==='detail'?1:0);
+function trailData(){
+    if(body.dataset.scene!=='ready')return null;
+    return {id:'group',data:{target,reversed,flight:flight==='running'?'paused':flight,
+        lastTravel,field,viewerOpen:viewer.open,zoom,panX,panY,map:map.snapshot()}};
+}
+const saved=trail?.read('group');
+if(saved && Object.hasOwn(paths,saved.target)){
+    choose(saved.target,!!saved.reversed);
+    map.restore(saved.map);
+    if(saved.viewerOpen&&!returning()){
+        const index=saved.field===1?1:0;
+        trailPhotoRestore={field:index,zoom:saved.zoom,panX:saved.panX,panY:saved.panY};
+        openImages(index);
+    }else if(saved.flight==='paused'){
+        map.seek(restoreTravel(saved.lastTravel));
+        flight='paused';
+        status();
+    }
+}else{
+    choose(target,reversed);
+    const initial=params.get('photo');
+    if(!returning()&&(initial==='detail'||initial==='wide'))openImages(initial==='detail'?1:0);
+}
 body.dataset.scene='ready';
+trail?.watch(trailData);

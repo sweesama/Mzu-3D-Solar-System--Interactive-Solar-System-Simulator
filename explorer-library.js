@@ -169,7 +169,8 @@
             const a = event.target.closest?.('a[href]');
             if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
             const target = new URL(a.href);
-            if (target.origin !== location.origin || !/^\/(moon|(?:mercury|venus|mars|jupiter|saturn|uranus|neptune)-expedition)\.html$/.test(target.pathname)) return;
+            const deep = !!a.closest('#deep-sky');
+            if (target.origin !== location.origin || (!deep && !/^\/(moon|(?:mercury|venus|mars|jupiter|saturn|uranus|neptune)-expedition)\.html$/.test(target.pathname))) return;
             const view = readView(a);
             const from = location.pathname;
             const trip = {from, hash:location.hash, to:target.pathname, at:Date.now(),
@@ -177,6 +178,7 @@
             try {
                 history.replaceState({...history.state, expeditionView:{from, hash:location.hash, view}}, '');
             } catch { /* The Back button can still use the in-memory page. */ }
+            if (deep) return;
             try {
                 sessionStorage.setItem(transitKey, JSON.stringify(trip));
             } catch { /* Referrer and history still work without storage. */ }

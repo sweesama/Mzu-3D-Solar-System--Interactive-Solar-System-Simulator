@@ -44,6 +44,49 @@ let width,height,iw,ih,dx,dy,zoom=1,fx=.5,fy=.5;
 let image,frame,request=0,hdState='idle',showPins=true;
 const touches=new Map();
 let format;
+let deepTrailRead=false;
+
+function trailData(){
+    if(!image||document.body.dataset.scene!=='ready')return null;
+    return {
+        id,
+        data:{
+            band, detail, zoom, fx, fy, showPins,
+            expanded:document.body.classList.contains('expanded')
+        }
+    };
+}
+window.DeepTrail?.watch?.(trailData);
+function readTrail(){
+    if(deepTrailRead)return null;
+    deepTrailRead=true;
+    const saved=window.DeepTrail?.read?.(id);
+    return saved?.data||saved||null;
+}
+function validTrail(raw){
+    if(!raw||typeof raw!=='object')return null;
+    const nextBand=Number(raw.band);
+    const nextDetail=Number(raw.detail);
+    const nextZoom=Number(raw.zoom),nextFx=Number(raw.fx),nextFy=Number(raw.fy);
+    if(!Number.isInteger(nextBand)||!target.plates[nextBand])return null;
+    if(!Number.isInteger(nextDetail)||nextDetail<-1||nextDetail>=0&&!target.plates[nextBand].details[nextDetail])return null;
+    if(!Number.isFinite(nextZoom)||!Number.isFinite(nextFx)||!Number.isFinite(nextFy))return null;
+    return {
+        band:nextBand, detail:nextDetail, zoom:clamp(nextZoom,1,8),
+        fx:clamp(nextFx,0,1), fy:clamp(nextFy,0,1), showPins:raw.showPins!==false,
+        expanded:raw.expanded===true
+    };
+}
+function restoreTrail(raw){
+    const next=validTrail(raw);
+    if(!next)return;
+    // The public URL owns the plate and hotspot, even during a quick reload.
+    if(next.band!==band||next.detail!==detail)return;
+    if(detail===-1){zoom=next.zoom;fx=next.fx;fy=next.fy}
+    showPins=next.showPins;
+    if(next.expanded!==document.body.classList.contains('expanded'))expand();
+    draw();buttons();
+}
 function label(button,title){button.title=title;button.setAttribute('aria-label',title)}
 function save(){
     const url=new URL(location.href);
@@ -143,6 +186,7 @@ async function load(high=false){
     resize();
     if(!high)focus(detail,false);
     hdButton();document.body.dataset.scene='ready';
+    if(!deepTrailRead)restoreTrail(readTrail());
 }
 function render(){
     const name=text(target.name),lang=SiteLanguage.read();

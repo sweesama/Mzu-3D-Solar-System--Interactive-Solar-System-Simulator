@@ -108,13 +108,99 @@ const orbit=ring?[
     [16,5,77,2.52,.47,.21],[25,-56,50,2.95,-.34,-.11]
 ];
 const pose=([x,y,zoom,yaw,pitch])=>({x,y,zoom,yaw,pitch});
-let modelDraw,modelPending=false,pivot=false;
+let modelDraw,toggleOrbit,modelPending=false,pivot=false;
 let lastOrbit,lastPlate;
 let state=pose(poses[0]), stop=0, mode=0, wanted=0, divider=.5;
 let flat=orbital,manualFlat=orbital,ready=false,engine3d=false;
 let draw,workerField,frame=0,transition=null,tour=null,elapsed=0,last=0,settle=0,dragging=false;
 let secondRequest,noticeTimer,quality=small?.75:1;
 const pointers=new Map();
+let deepTrailRead=false;
+
+const cloneView=view=>view&&typeof view==='object'
+    ?Object.fromEntries(Object.entries(view).filter(([,value])=>Number.isFinite(value))) : null;
+function trailData(){
+    if(!ready||modelPending)return null;
+    return {
+        id:viewerId,
+        data:{
+            stop,mode,flat,manualFlat,pivot,divider,
+            state:cloneView(state),lastOrbit:cloneView(lastOrbit),lastPlate:cloneView(lastPlate),
+            flight:body.dataset.flight==='running'?'paused':body.dataset.flight,
+            elapsed:Math.max(0,Math.min(24800,Number(elapsed)||0)),
+            tour:Array.isArray(tour)?tour.map(cloneView).filter(Boolean):null
+        }
+    };
+}
+window.DeepTrail?.watch?.(trailData);
+function finiteView(value){
+    if(!value||typeof value!=='object')return null;
+    const copy=cloneView(value);
+    return copy&&Object.keys(copy).length>=3?copy:null;
+}
+function stateView(value,isFlat){
+    const copy=finiteView(value);
+    const keys=(isFlat||!orbital)?['x','y']:['tx','ty','tz'];
+    return copy&&['zoom','yaw','pitch',...keys].every(key=>Number.isFinite(copy[key]))?copy:null;
+}
+async function restoreTrail(raw){
+    if(!raw||typeof raw!=='object')return;
+    const nextStop=Number(raw.stop),nextMode=Number(raw.mode);
+    if(!Number.isInteger(nextStop)||nextStop<0||nextStop>3||!Number.isInteger(nextMode)||nextMode<0||nextMode>2)return;
+    const stateIsFlat=raw.flat===true||nextMode===2||!engine3d;
+    const nextState=stateView(raw.state,stateIsFlat);
+    if(!nextState)return;
+    const nextFlat=raw.flat===true;
+    const apply=()=>{
+        stopFlight();
+        stop=nextStop;
+        mode=nextMode;
+        manualFlat=engine3d&&(nextMode===2||nextFlat);
+        wanted=nextMode;
+        applyMode(nextMode);
+        const savedOrbit=stateView(raw.lastOrbit,orbital?false:stateIsFlat);
+        const savedPlate=stateView(raw.lastPlate,true);
+        lastOrbit=savedOrbit;lastPlate=savedPlate;
+        state=nextState;
+        divider=Number.isFinite(Number(raw.divider))?clamp(Number(raw.divider),.05,.95):.5;
+        $('divider').style.left=divider*100+'%';
+        $('divider').setAttribute('aria-valuenow',Math.round(divider*100));
+        if(orbital&&!flat){
+            state.zoom=clamp(state.zoom,.67,5);
+            state.yaw=((state.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+            state.pitch=clamp(state.pitch,-1.46,1.46);
+            for(const key of ['tx','ty','tz'])state[key]=clamp(state[key],-1e4,1e4);
+        }else limitState();
+        pivot=!orbital&&raw.pivot===true&&!flat;
+        const savedTour=Array.isArray(raw.tour)?raw.tour.map(view=>stateView(view,stateIsFlat)):null;
+        const savedElapsed=clamp(Number(raw.elapsed)||0,0,24800);
+        if(savedTour?.length===5&&savedTour.every(Boolean)){
+            tour=savedTour;elapsed=savedElapsed;
+            body.dataset.flight=raw.flight==='paused'?'paused':'idle';
+            $('track').firstElementChild.style.transform='scaleX('+Math.min(1,elapsed/24800)+')';
+        }else{tour=null;elapsed=0;body.dataset.flight='idle';}
+        // A saved flight is deliberately paused. Returning to a page must
+        // never begin rendering or audio on the user's behalf.
+        renderLabels();redraw();
+    };
+    if(nextMode!==0&&!images[1]){
+        await changeBand(nextMode);
+        if(wanted!==nextMode||mode!==nextMode||!images[1])return;
+    }
+    // These viewers start on a telescope plate. A deliberate 3D resume
+    // must load the volume and shader before accepting an orbit camera.
+    if(orbital&&!stateIsFlat&&!modelDraw){
+        await toggleOrbit();
+        if(!ready||!modelDraw||flat||mode!==nextMode)return;
+    }
+    apply();
+}
+function restoreTrailOnce(){
+    if(deepTrailRead)return;
+    deepTrailRead=true;
+    const saved=window.DeepTrail?.read?.(viewerId);
+    restoreTrail(saved?.data||saved||null);
+}
 
 function renderLabels(){
     const flight=body.dataset.flight;
@@ -521,7 +607,7 @@ async function initialize(){
         engine3d=!!(gl&&(ring||(window.DecompressionStream&&gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)>=328)));
         // Only compile the orbit shader and load any field on explicit request.
         const toggle=$('photo-toggle');
-        toggle.onclick=async()=>{
+        toggleOrbit=async()=>{
             if(!ready||!engine3d||modelPending)return;
             if(!flat){manualFlat=true;wanted=mode;applyMode(mode);return}
             wanted=-1;
@@ -551,6 +637,7 @@ async function initialize(){
             wanted=mode===2?0:mode;
             applyMode(wanted);
         };
+        toggle.onclick=toggleOrbit;
     }
     if(!engine3d||orbital){
         // WebGL cannot be reused for 2D drawing. Keep the same interactive
@@ -577,6 +664,7 @@ async function initialize(){
     buttons.forEach(b=>b.disabled=false);
     $('photo-toggle').disabled=false;
     applyMode(0);
+    restoreTrailOnce();
     canvas.addEventListener('webglcontextlost',e=>{
         e.preventDefault();stopFlight();
         ready=false;body.dataset.scene='error';

@@ -182,6 +182,23 @@ run(async(browser,baseURL)=>{
                 }
             }
         }
+        if(pillars||ring){
+            // Both start on a plate. Only an explicit resume should reload
+            // their orbit renderer, and it must stay paused until Play.
+            await page.click('#photo-toggle');
+            await page.waitForSelector('body[data-flat=false] #flight');
+            await page.click('#flight');
+            await page.waitForSelector('body[data-flight=running] #flight');
+            await page.click('#flight');
+            await page.waitForSelector('body[data-flight=paused] #flight');
+            await page.goto('/passport.html?lang=zh#deep-log');
+            const id=pillars?'PillarsOfCreation':'RingNebula';
+            await page.click('#deep-log [data-resume="'+id+'"]');
+            await page.waitForSelector('body[data-flat=false][data-flight=paused] #flight');
+            assert.equal(new URL(await page.getAttribute('#home','href'),page.url()).pathname,'/passport.html');
+            await page.click('#flight');
+            await page.waitForSelector('body[data-flight=running] #flight');
+        }
         await page.close();
         console.log(name,'3D, tour, registration controls, four languages and responsive layout passed');
     }

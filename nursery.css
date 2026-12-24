@@ -120,9 +120,9 @@ header>*{pointer-events:auto}
 :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #bands [data-band="1"]::before{background-color:#ffaf72}
 :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #bands [data-band="2"]::before{background:linear-gradient(to right,#90cbff 45%,transparent 45% 55%,#ffaf72 55%)}
 @media(max-width:490px){
-  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #home{width:39px}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #home{width:56px;padding-inline:5px;gap:4px;justify-content:center;flex:none}
   :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #home span{display:none}
-  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #home svg{display:block}
+  :is([data-target=PillarsOfCreation],[data-target=RingNebula]) #home svg{display:block;width:14px}
 }
 @media(orientation:portrait) and (max-width:780px){
   :is([data-target=PillarsOfCreation],[data-target=RingNebula]) .dock .notes{margin:0}

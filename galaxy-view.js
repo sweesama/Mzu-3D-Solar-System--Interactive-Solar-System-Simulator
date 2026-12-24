@@ -106,6 +106,7 @@ const compactSpotName=spot=>{
 };
 
 export function createGalaxy(root,address){
+    const trail=window.DeepTrail;
     root.innerHTML=`
     <canvas id="mw-chart" tabindex="0" data-mw-label="hint"></canvas>
     <div class="mw-vignette"></div>
@@ -196,6 +197,7 @@ export function createGalaxy(root,address){
     let triedDetail=false,open=false,showLabels=true,request=0,timer=0;
     let camera={x:.5,y:.5,zoom:1},tween=null;
     let flight='idle',elapsed=0,last=0,route=0,raf=0;
+    const flightDuration=9500;
     let number,retry,hits=[];
     let compareOn=false,compareBand='',compareImage=null,compareRequest=0,compareFraction=.5,compareError=false;
     let restoreCompare='';
@@ -619,6 +621,12 @@ export function createGalaxy(root,address){
     function reset(){
         stopMotion();camera=preset();drawSoon();
     }
+    function trailData(){
+        if(!open||root.dataset.state!=='ready')return null;
+        return {id:'galaxy',params:{stop:active?.id||stop,band,compare:compareOn?compareBand:''},data:{stop,band,active:active?.id||'',showLabels,
+            compareOn,compareBand,compareFraction,flight:flight==='running'?'paused':flight,
+            route,elapsed,camera:{x:camera.x,y:camera.y,zoom:camera.zoom}}};
+    }
     // Only commit a view after its own image has decoded. Failed and stale
     // requests must never apply a new caption to a previous telescope plate.
     async function choose(next,field='combo',point='',pullBack=false){
@@ -692,8 +700,7 @@ export function createGalaxy(root,address){
         const previous=elapsed;
         elapsed+=Math.max(0,time-last);
         last=time;
-        const duration=9500;
-        const k=cap(elapsed/duration,0,1);
+        const k=cap(elapsed/flightDuration,0,1);
         route=ease(cap((k-.18)/.82,0,1));
         const start={...sun,zoom:3.65};
         if(!reduced.matches){
@@ -803,7 +810,17 @@ export function createGalaxy(root,address){
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     return {
         translate,
+        trailData,
         show(view,field,fromLocal,comparison){
+            const data=trail?.read('galaxy');
+            if(data){
+                const savedStop=stops.includes(data?.stop)?data.stop:'overview';
+                const savedBand=fields.includes(data?.band)?data.band:'combo';
+                const savedPoint=Object.hasOwn(nebulae,data?.active)?data.active:'';
+                view=savedPoint||savedStop;
+                field=savedStop==='center'?savedBand:'combo';
+                comparison=data.compareOn&&isStrip(data.compareBand)?data.compareBand:'';
+            }
             restoreCompare=isStrip(comparison)?comparison:'';
             compareOn=false;compareImage=null;
             hits=[];plate=null;
@@ -814,7 +831,24 @@ export function createGalaxy(root,address){
             const next=id?'sun':stops.includes(view)?view:'overview';
             const band=next==='center'&&fields.includes(field)?field:'combo';
             translate();resize();
-            choose(next,band,id,fromLocal&&next==='overview');
+            choose(next,band,id,!data&&fromLocal&&next==='overview').then(ok=>{
+                if(!ok||!data||root.dataset.state!=='ready')return;
+                const d=data;
+                const c=d.camera||{};
+                if(Number.isFinite(c.x)&&Number.isFinite(c.y)&&Number.isFinite(c.zoom)){
+                    camera={x:cap(c.x,.05,.95),y:cap(c.y,.05,.95),zoom:cap(c.zoom,.64,mapMode()?12:6)};
+                }
+                showLabels=typeof d.showLabels==='boolean'?d.showLabels:true;
+                compareFraction=cap(Number(d.compareFraction)||.5,.08,.92);
+                if(d.flight==='paused'||d.flight==='running'){
+                    route=cap(Number(d.route)||0,0,1);
+                    elapsed=cap(Number(d.elapsed)||0,0,flightDuration);
+                    flight='paused';
+                    departure={...camera};
+                    $('mw-progress').firstElementChild.style.transform='scaleX('+elapsed/flightDuration+')';
+                }
+                labels();drawSoon();
+            });
         },
         suspend(){
             open=false;request++;compareRequest++;compareOn=false;compareImage=null;

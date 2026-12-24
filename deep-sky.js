@@ -401,6 +401,19 @@ function removeIndex(){
     $('deep-content').onscroll=null;
 }
 let restore,top=0,detailItem;
+// Defer the history interface until a returning visitor opens the gallery.
+function mountTrail(){
+    if(window.DeepLog){window.DeepLog.refresh();return}
+    if(!window.DeepTrail?.load().visits.length||$('trail-ui-script'))return;
+    const style=document.createElement('link');
+    style.rel='stylesheet';
+    style.href='deep-log.css?v=2026122421';
+    const script=document.createElement('script');
+    script.id='trail-ui-script';
+    script.src='deep-log.js?v=2026122421';
+    script.onerror=()=>script.remove();
+    document.head.append(style,script);
+}
 function galleryPage(){
     removeIndex();
     const contents=$('deep-content');
@@ -446,7 +459,12 @@ function galleryPage(){
     atlas.href='deep-space.html?lang='+SiteLanguage.read();
     atlas.append(element('span','',localizedText(['Beyond the Solar System','飞出太阳系','Além do Sistema Solar','Más allá del sistema solar'])),
         element('span','',localizedText(['7 stops','七站路线','7 paradas','7 paradas'])));
-    contents.append(journey,routes,atlas,clusters,stars,cloudHeading,cloudCards,debris,remnants,models,features,heading,tours);
+    const resume=element('div','trail-strip');
+    resume.hidden=true;
+    resume.id='trail-strip';
+    const maps=element('div','deep-maps');
+    maps.append(resume,journey);
+    contents.append(maps,routes,atlas,clusters,stars,cloudHeading,cloudCards,debris,remnants,models,features,heading,tours);
     const bar=element('div','deep-row');
     const credits=action('deep-link',t('credits'),()=>details(null,credits));
     bar.append(element('h3','',t('photos')),credits);
@@ -459,7 +477,8 @@ function galleryPage(){
         grid.append(card);
     }
     contents.append(bar,grid);
-    jumpTo=sections({maps:journey,clusters,clouds:cloudHeading,remnants:debris,models,photos:heading});
+    mountTrail();
+    jumpTo=sections({maps,clusters,clouds:cloudHeading,remnants:debris,models,photos:heading});
     $('deep-back').hidden=true;
     $('deep-map').hidden=false;
     $('deep-title').textContent=t('title');
@@ -573,6 +592,13 @@ $('sky-hub-open').onclick=$('sky-hub-guide').onclick=open;
 gallery.addEventListener('click',e=>{
     const link=e.target.closest('a');
     if(!link)return;
+    if(!e.button&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&link.target!=='_blank'&&new URL(link.href).origin===location.origin){
+        const container=$('deep-content');
+        const entry={group:currentGroup,scroll:container.scrollTop,item:restore?.id,top,
+            offset:link.getBoundingClientRect().top-container.getBoundingClientRect().top,
+            card:[...container.querySelectorAll('a:not(#trail-strip a)')].indexOf(link)};
+        try { history.replaceState({...history.state,deepGallery:entry},''); } catch { /* Browser back still works. */ }
+    }
     const target=link.dataset.cluster||link.dataset.remnant||link.dataset.cloud;
     if(target)window.SiteAnalytics?.track('deep_enter',{source:'gallery',target_id:target,language:SiteLanguage.read()});
 });
@@ -626,11 +652,37 @@ document.addEventListener('click',event=>{
 });
 new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 update();
-if(new URLSearchParams(location.search).get('deep')==='1'&&!document.body.classList.contains('embed-mode')){
+function forgetGallery(){
+    if(!history.state?.deepGallery)return;
+    const state={...history.state};
+    delete state.deepGallery;
+    try{history.replaceState(state,'')}catch{}
+}
+window.addEventListener('pageshow',e=>{
+    if(e.persisted){forgetGallery();if(gallery.open)mountTrail()}
+});
+const returningGallery=history.state?.deepGallery;
+if((returningGallery||new URLSearchParams(location.search).get('deep')==='1')&&!document.body.classList.contains('embed-mode')){
     const start=()=>{
         if(!$('loading-screen').hidden)return;
         observer.disconnect();
         open();
+        const saved=returningGallery;
+        if(!saved)return;
+        forgetGallery();
+        const contents=$('deep-content');
+        if(Object.hasOwn(groups,saved.group))jumpTo(saved.group,false);
+        if(saved.item && galleryOrder.includes(saved.item)){
+            contents.scrollTop=saved.top;
+            contents.querySelector('.deep-tile[data-id="'+saved.item+'"]')?.click();
+            contents.scrollTop=saved.scroll;
+        }else if(saved.card>=0){
+            const card=contents.querySelectorAll('a:not(#trail-strip a)')[saved.card];
+            if(card){
+                contents.scrollTop+=card.getBoundingClientRect().top-contents.getBoundingClientRect().top-saved.offset;
+                card.focus({preventScroll:true});
+            }
+        }
     };
     const observer=new MutationObserver(start);
     observer.observe($('loading-screen'),{attributes:true,attributeFilter:['hidden']});

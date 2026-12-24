@@ -381,6 +381,22 @@ export function createMap({choose,progress,arrive,step}){
             if(paths[name].some(id=>spirals.has(id)))for(const id of spirals)loadIcon(id);
             setRoute(name,reverse);
         },
+        // Preserve the user's rotation and magnification. Recalculate
+        // the absolute framing for the current viewport on return.
+        snapshot(){
+            if(!view)return null;
+            return {yaw:view.yaw,pitch:view.pitch,zoom:view.zoom,grid};
+        },
+        restore(saved){
+            if(!view || !saved || ![saved.yaw,saved.pitch,saved.zoom].every(Number.isFinite))return;
+            anim=null;
+            view.yaw=saved.yaw%(Math.PI*2);
+            view.pitch=clamp(saved.pitch,-1.555,1.555);
+            view.zoom=clamp(saved.zoom,.48,6);
+            grid=saved.grid!==false;
+            plane.setAttribute('aria-pressed',String(grid));
+            boundsChanged();
+        },
         boundsChanged,
         start(){
             if(!elapsed)reset();

@@ -508,6 +508,25 @@ let camera,renderer,controls,scene,cloud,transition,path,look,spin=false,flightT
 let updatingCamera=false, pendingFrame=0, settling=0, interacting=false, animating=false;
 let lowDevice=false, skyDprUniform=null;
 let motionQuality=1, fastFrames=0, slowFrames=0;
+let deepTrailRead=false;
+const clamp=(value,lo,hi)=>Math.min(hi,Math.max(lo,value));
+const vectorData=value=>value&&Number.isFinite(value.x)&&Number.isFinite(value.y)&&Number.isFinite(value.z)
+    ?[value.x,value.y,value.z]:null;
+const validVector=value=>Array.isArray(value)&&value.length===3&&value.every(Number.isFinite)
+    ?new THREE.Vector3(...value):null;
+function trailData(){
+    if(!camera||!controls||body.dataset.scene!=='ready')return null;
+    return {
+        id:viewerId,
+        data:{
+            stop,photo,flight:body.dataset.flight==='running'?'paused':body.dataset.flight,
+            flightT:clamp(Number(flightT)||0,0,1),camera:vectorData(camera.position),target:vectorData(controls.target),
+            flightStart:vectorData(path?.points?.[0]),flightLookStart:vectorData(look?.points?.[0]),
+            plate:{scale:plateView.scale,x:plateView.x,y:plateView.y}
+        }
+    };
+}
+window.DeepTrail?.watch?.(trailData);
 function setRenderPixelRatio(next) {
     if(Math.abs(renderer.getPixelRatio()-next)<=.001)return;
     renderer.setPixelRatio(next);
@@ -592,23 +611,22 @@ function go(id) {
         direction:old.normalize(),rotation:new THREE.Quaternion().setFromUnitVectors(old,next.normalize())};
     redraw();
 }
+function createFlightPath(start=camera.position.clone(),startLook=controls.target.clone()){
+    const points=casa
+        ?[start.clone(),vec(48,-24,165),vec(37,-37,93),vec(12,-30,41),vec(-14,13,4),vec(-65,26,-51),vec(-169,56,14),vec(-107,18,212)]
+        :[start.clone(),vec(67,-35,148),vec(36,-20,62),vec(16,-7,25),vec(8,5,6),vec(4,13,-9),vec(-19,38,-43),vec(-35,81,-94),vec(-43,130,-160)];
+    const looks=casa
+        ?[startLook.clone(),vec(-12,-9,18),vec(-28,23,-21),vec(-61,35,-42),vec(-96,32,-64),vec(-146,42,-18),vec(-129,29,42),vec(-87,35,0)]
+        :[startLook.clone(),vec(-7,-2,2),vec(-6,-2,1),vec(0,0,0),vec(0,0,0),vec(1,0,0),vec(26,35,-34),vec(41,72,-71),vec(32,52,-59)];
+    path=new THREE.CatmullRomCurve3(points);look=new THREE.CatmullRomCurve3(looks);
+}
 function fly() {
     if(body.dataset.flight==='running'){flightState('paused');redraw();return}
     setSpin(false);
     transition=null;
     if(body.dataset.flight!=='paused'){
         flightT=0;
-        if(casa){
-            path=new THREE.CatmullRomCurve3([camera.position.clone(),vec(48,-24,165),vec(37,-37,93),
-                vec(12,-30,41),vec(-14,13,4),vec(-65,26,-51),vec(-169,56,14),vec(-107,18,212)]);
-            look=new THREE.CatmullRomCurve3([controls.target.clone(),vec(-12,-9,18),vec(-28,23,-21),
-                vec(-61,35,-42),vec(-96,32,-64),vec(-146,42,-18),vec(-129,29,42),vec(-87,35,0)]);
-        }else{
-            path=new THREE.CatmullRomCurve3([camera.position.clone(),vec(67,-35,148),vec(36,-20,62),vec(16,-7,25),
-                vec(8,5,6),vec(4,13,-9),vec(-19,38,-43),vec(-35,81,-94),vec(-43,130,-160)]);
-            look=new THREE.CatmullRomCurve3([controls.target.clone(),vec(-7,-2,2),vec(-6,-2,1),vec(0,0,0),
-                vec(0,0,0),vec(1,0,0),vec(26,35,-34),vec(41,72,-71),vec(32,52,-59)]);
-        }
+        createFlightPath();
         $('track').firstElementChild.style.transform='scaleX(0)';
     }
     previous=performance.now();
@@ -796,6 +814,58 @@ function showPhoto(enabled) {
     resize();
     renderLabels();
 }
+function restoreTrailOnce(){
+    if(deepTrailRead||body.dataset.scene!=='ready'||!camera||!controls)return;
+    deepTrailRead=true;
+    const saved=window.DeepTrail?.read?.(viewerId);
+    const data=saved?.data||saved;
+    if(!data||typeof data!=='object')return;
+    const allowed=casa?['overview','shell','interior','plume']:['overview','pulsar','ring','jet'];
+    const nextStop=allowed.includes(data.stop)?data.stop:'overview';
+    const eye=validVector(data.camera),target=validVector(data.target);
+    if(!eye||!target)return;
+    for(const key of ['x','y','z'])target[key]=clamp(target[key],-1e4,1e4);
+    const offset=eye.clone().sub(target);
+    if(!offset.length()||!Number.isFinite(offset.length()))return;
+    offset.setLength(THREE.MathUtils.clamp(offset.length(),controls.minDistance,controls.maxDistance));
+    stop=nextStop;
+    transition=null;
+    camera.position.copy(target).add(offset);
+    controls.target.copy(target);
+    controls.update();
+    spin=false;
+    $('spin').setAttribute('aria-pressed','false');
+    // Keep only the user-chosen entry point in the trail. The remaining
+    // route is deterministic for this model and is rebuilt locally.
+    const start=validVector(data.flightStart)||validVector(data.flightPath?.[0]);
+    const startLook=validVector(data.flightLookStart)||validVector(data.flightLook?.[0]);
+    const canResume=!!start&&!!startLook&&Number.isFinite(Number(data.flightT));
+    if(canResume){
+        createFlightPath(start,startLook);
+        flightT=clamp(Number(data.flightT)||0,0,1);
+        flightState(data.flight==='paused'?'paused':'idle');
+        $('track').firstElementChild.style.transform='scaleX('+flightT+')';
+    }else{path=look=null;flightT=0;flightState('idle')}
+    const view=data.plate;
+    const plateScale=Number(view?.scale),plateX=Number(view?.x),plateY=Number(view?.y);
+    const applyPhoto=()=>{
+        if(data.photo!==true)return;
+        plateView.scale=Number.isFinite(plateScale)?THREE.MathUtils.clamp(plateScale,1,6):1;
+        plateView.x=Number.isFinite(plateX)?THREE.MathUtils.clamp(plateX,-innerWidth*3,innerWidth*3):0;
+        plateView.y=Number.isFinite(plateY)?THREE.MathUtils.clamp(plateY,-innerHeight*3,innerHeight*3):0;
+        showPhoto(true);
+        movePlate();
+    };
+    if(data.photo===true){
+        const image=$('observation');
+        if(image.naturalWidth)applyPhoto();
+        else{
+            image.addEventListener('load',applyPhoto,{once:true});
+            if(!image.getAttribute('src'))image.src=platePath;
+        }
+    }
+    resize();redraw();
+}
 $('photo-toggle').onclick=()=>{
     $('notice').hidden=true;
     if(photo||photoRequested){photoRequested=false;showPhoto(false);return}
@@ -866,6 +936,7 @@ function init(){
             cloud=await buildNebula(samples,low);
             status('ready');
             resize();
+            restoreTrailOnce();
         }).catch(err=>{console.warn(err);status('error')});
     }else{
         const draco=new THREE.DRACOLoader();
@@ -876,6 +947,7 @@ function init(){
                 cloud=await buildNebula(gltf.scene,low);
                 status('ready');
                 resize();
+                restoreTrailOnce();
             } catch(err){console.warn(err);status('error')}
             finally{draco.dispose()}
         },undefined,()=>{draco.dispose();status('error')});
