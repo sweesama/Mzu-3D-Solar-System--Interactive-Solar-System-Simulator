@@ -1102,7 +1102,9 @@
         const url = new URL(location.href);
         url.searchParams.set('quality', event.target.value);
         url.searchParams.set('lang', language);
-        location.assign(url.toString());
+        // Keep the expedition's return address on this history entry.
+        history.replaceState(history.state, '', url);
+        location.reload();
     });
     audio = window.ExpeditionSound?.create('mercury') || null;
     try { soundEnabled = localStorage.getItem('mzu-mercury-sound') !== 'off'; } catch (error) { soundEnabled = true; }

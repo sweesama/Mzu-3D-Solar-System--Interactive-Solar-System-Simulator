@@ -121,6 +121,17 @@ async function checkFullVoyage(page, context, baseURL) {
     await page.waitForSelector('#begin-button:enabled', {timeout:90000});
     await page.click('#begin-button');
     assert.match(await page.innerText('#return-orbit'), /Về hành trình/);
+    // Applying a rendering preset reloads this world. A single Back action
+    // must still restore the paused voyage, even on a non-cached page.
+    const preset = (await page.inputValue('#moon-quality')) === 'low' ? 'balanced' : 'low';
+    await Promise.all([
+        page.waitForEvent('domcontentloaded', {timeout:90000}),
+        page.selectOption('#moon-quality', preset, {force:true})
+    ]);
+    await page.waitForSelector('#begin-button:enabled', {timeout:90000});
+    assert.equal(new URL(page.url()).searchParams.get('quality'), preset);
+    await page.click('#begin-button');
+    assert.match(await page.innerText('#return-orbit'), /Về hành trình/);
     await page.click('#return-orbit');
     await page.waitForURL('**/vi/?*');
     await page.waitForSelector('#journey-route', {timeout:90000});
