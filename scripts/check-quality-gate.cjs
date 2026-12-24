@@ -129,21 +129,19 @@ function checkVoyageGuides() {
     const recordings = new Set(tracked('audio/voyage/*.mp3'));
     for (const lang of ['en', 'zh', 'es', 'pt', 'fr', 'vi']) {
         if (guides[lang]?.length !== 5 || guides[lang].some(text => !text?.trim())) fail('Missing voyage text for ' + lang);
-        const fullAudio = lang === 'zh' || lang === 'vi';
-        const extended = guides.extended?.[lang];
-        if (!fullAudio && (extended?.length !== 5 || extended.some((text,i) => !text?.trim() || text === guides[lang][i]))) {
-            fail('Missing independent full guide for ' + lang);
-        }
+        if (guides.seconds?.[lang]?.length !== 5 || guides.audio?.[lang]?.length !== 5) fail('Incomplete guide timing for ' + lang);
         for (let i = 0; i < 5; i++) {
             const file = 'audio/voyage/' + lang + '-' + (i + 1) + '.mp3';
             const src = guides.audio[lang]?.[i] || '';
             if (src.split('?')[0] !== '/' + file || !recordings.has(file) || fs.statSync(path.join(root, file)).size < 1024) {
                 fail('Missing voyage recording ' + file);
             }
-            if (fullAudio) {
-                const head = fs.readFileSync(path.join(root,file)).subarray(0,4096);
-                if (!head.includes('AIGC') || !head.includes('MiniMax')) fail('Missing narration provenance ' + file);
-            }
+            const head = fs.readFileSync(path.join(root,file)).subarray(0,4096);
+            if (!head.includes('AIGC') || !head.includes('MiniMax')) fail('Missing narration provenance ' + file);
+            // Our mono 128 kbps MP3s have a small ID3 header and encoder padding.
+            const seconds = guides.seconds[lang][i];
+            const estimated = fs.statSync(path.join(root,file)).size / 16000;
+            if (!Number.isFinite(seconds) || seconds <= 0 || Math.abs(estimated - seconds) > .5) fail('Incorrect timing for ' + file);
         }
     }
     console.log('[quality] all six voyage guides and 30 recording paths checked');

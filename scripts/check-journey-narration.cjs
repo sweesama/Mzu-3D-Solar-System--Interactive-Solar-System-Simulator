@@ -115,11 +115,12 @@ run(async (browser, baseURL) => {
         if (!failPlayback) {
             const countStarts = () => view.evaluate(() => window.__events.filter(e=>e[1]==='voyage_use' && e[2].action==='listen_start' && e[2].source==='recorded').length);
             assert.equal(await countStarts(),1);
-            await view.evaluate(() => { window.__journeyAudio.currentTime=3; });
+            await view.evaluate(() => { window.__journeyAudio.currentTime=3; window.__beforePause=window.__journeyAudio; });
             await view.click('#journey-play');
             await view.click('#journey-play');
             await view.waitForFunction(() => window.__journeyPlayed.length === 2);
             assert.equal(await view.evaluate(() => window.__journeyPlayed[1].time), 3, 'recording should resume from its paused time');
+            assert(await view.evaluate(() => window.__journeyAudio === window.__beforePause), 'pause should preserve the buffered recording');
             assert.equal(await countStarts(),1,'resuming the same station should not count a second impression');
             await view.evaluate(() => {
                 const range = document.getElementById('journey-progress');
@@ -135,6 +136,40 @@ run(async (browser, baseURL) => {
             const eta = await view.textContent('#journey-eta');
             const remaining = Number(eta.match(/(\d+):(\d{2})$/)?.[1] || 0) * 60 + Number(eta.match(/(\d+):(\d{2})$/)?.[2] || 0);
             assert(remaining > 5, 'last stop should extend for a recording at 2x');
+            const timing = await view.evaluate(() => {
+                // Simulate the recording clock separately from the camera. At
+                // 4x a 20-second clip must span a moving orbit, even on Saturn.
+                const speed = document.getElementById('journey-speed');
+                const progress = document.getElementById('journey-progress');
+                const picker = document.getElementById('journey-step');
+                speed.value = '4';
+                function playLongClip(stop) {
+                    picker.value = String(stop);
+                    picker.dispatchEvent(new Event('change'));
+                    const audio = window.__journeyAudio;
+                    audio.duration = 20;
+                    const positions = [];
+                    for (let i = 1; i <= 79; i++) {
+                        audio.currentTime = i / 4;
+                        SolarJourney.frame(.25);
+                        if ([12, 44, 72].includes(i)) positions.push(Number(progress.value));
+                    }
+                    const result = { positions, stop:picker.value, speaking:!audio.paused, ended:Number(progress.value) === 1000 };
+                    audio.onended?.();
+                    for (let i = 0; i < 10; i++) SolarJourney.frame(.25);
+                    return {...result, next:picker.value, after:Number(progress.value)};
+                }
+                return [playLongClip(0), playLongClip(4)];
+            });
+            for (const clip of timing) {
+                const [early, middle, late] = clip.positions;
+                assert(early < middle && middle < late, 'orbit should continue during a long recording');
+                assert(clip.speaking && !clip.ended, 'the clip must finish before the camera leaves');
+            }
+            assert.equal(timing[0].stop, '0');
+            assert.equal(timing[0].next, '1');
+            assert.equal(timing[1].stop, '4');
+            assert.equal(timing[1].after, 1000, 'the final station should not add a static tail');
         }
         await view.click('#journey-exit');
         await view.evaluate(() => localStorage.removeItem('voyage-voice-zh'));

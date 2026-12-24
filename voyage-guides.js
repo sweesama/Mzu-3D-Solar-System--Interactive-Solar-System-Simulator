@@ -1,119 +1,134 @@
-// Spoken prompts complement the shorter visual labels. The text is also accessible without sound.
+// One transcript for each recording, the optional reading panel and device speech.
+// Decoded seconds let us estimate the route without preloading any MP3s.
 window.VoyageGuides = {
     "zh": [
-        "沿着地球的边缘看。那条蓝线，就是我们每天抬头看见的天空。光从侧面穿过更厚的一层空气，散射出的蓝光就更显眼。",
-        "你在地球上看惯了金红色的落日。换到火星，夕阳旁边有时会泛蓝。那里的细尘会把蓝光更多地留在靠近太阳的方向。",
-        "如果把这些岩石缩回真实比例，画面会突然空下来。小行星之间隔得很远，飞船横穿这里时，反而很难碰巧看清一颗。",
-        "看那些一明一暗的云带。想象把两只气球分别放进相邻的气流里，它们可能往相反的方向飘。木星上的风，就是这样让云层分成一条一条的。",
-        "想象在土星环上，从里到外画一条直线。内侧的冰块离土星更近，绕得也更快。过一会儿，这条线就会弯成一道弧。"
-    ],
-    "en": [
-        "Look along the edge of Earth. You're looking through more air at that angle, so the scattered blue light stands out.",
-        "What colour do you think a sunset would be on Mars? Fine dust can turn the sky around the setting sun blue.",
-        "Would you have to steer around all those rocks? You could fly straight through the belt and hardly risk hitting a thing.",
-        "Pick two neighbouring stripes on Jupiter. Where the winds rush past each other in opposite directions, little storms can spin up.",
-        "Imagine two pieces of ice lined up across the rings. Watch which one pulls ahead. It's the one closer to Saturn."
-    ],
-    "fr": [
-        "Regardez le bord de la Terre. Le regard traverse plus d’air sous cet angle, et la lumière bleue diffusée ressort mieux.",
-        "Sur Mars, le soir, le ciel peut devenir bleu autour du Soleil. Vous imaginez la vue depuis le sol ?",
-        "Est-ce que le pilote doit faire des zigzags ? Non, il y a tellement de place entre ces rochers !",
-        "Regardez deux bandes voisines de Jupiter. Là où les vents se croisent en sens contraire, des tourbillons peuvent se former.",
-        "Dans les anneaux de Saturne, qui fait le tour le plus vite ? Les petits blocs de glace les plus proches de la planète."
-    ],
-    "es": [
-        "Mira esa línea azul. Al mirar la Tierra de lado, vemos más aire. Por eso se nota tanto el color azul.",
-        "En Marte, cuando baja el Sol, el cielo a su alrededor se puede ver azul.",
-        "¿Hay que evitar todas esas rocas? No te preocupes. Hay tanto espacio entre ellas que es muy difícil chocar.",
-        "Mira esas dos franjas de nubes. A veces el viento va hacia un lado y al lado va al revés. Así se forman remolinos.",
-        "En los anillos de Saturno, ¿qué parte da la vuelta en menos tiempo? La que está más cerca del planeta."
-    ],
-    "pt": [
-        "Repare na linha azul em volta da Terra. Olhando de lado, a gente vê mais ar, e o azul aparece melhor.",
-        "Você já imaginou um pôr do sol azul em Marte?",
-        "Será que a gente vai bater numa dessas pedras? É bem difícil. Tem muito espaço livre entre uma e outra.",
-        "Quando o vento sopra pra um lado e pro outro, podem surgir pequenos redemoinhos.",
-        "Qual parte dos anéis de Saturno dá a volta mais rápido? É a parte de dentro, que fica mais perto do planeta."
+        "我们从小仰望的天空，原来也有弧度。阳光擦过地球，空气分子更容易把蓝光散向四面八方。从这里回望，那片看似无边无际的蓝，刚好勾出了家的轮廓。",
+        "趁火星还在眼前，想象一下，站在那片红色的荒原上等日落。悬在空中的细尘，让蓝光更多地聚在太阳附近。于是，地球上属于晴空的那抹蓝，到了火星，却可能出现在黄昏。",
+        "看见那颗小行星了吗？按真实的比例，飞船穿过整条小行星带，也未必能近距离看清一颗。想和它见面，就得把航向对准一处此刻还空无一物的地方。然后，和它准时赴约。",
+        "沿着木星的云带，想象一滴墨水，正慢慢洇开。两股急流从这里擦肩而过，把墨迹的一头带向东，另一头带向西。隔着这么远，我们竟然也能读到，风的字迹。",
+        "想象把土星环上的一排冰粒点亮，从内向外，连成一条直线。靠近土星的冰粒绕得更快，渐渐跑到了前面。还记得出发时，地球边缘的那道弧吗？在这里，引力也画出了一道弧。"
     ],
     "vi": [
-        "Bạn thấy đường viền xanh mỏng quanh Trái Đất không? Nhìn từ đây, cả bầu trời xanh trên đầu chúng ta chỉ còn là một vệt mảnh như thế.",
-        "Bạn đoán hoàng hôn trên sao Hỏa có màu gì? Bụi mịn trong khí quyển khiến ánh sáng xanh lam tập trung gần hướng Mặt Trời. Thế nên khi chiều xuống, bầu trời quanh Mặt Trời có thể ánh lên màu xanh.",
-        "Trong phim, tàu vũ trụ phải liên tục né đá. Ngoài đời, các tiểu hành tinh ở xa nhau đến mức bạn có thể bay qua mà chẳng thấy hòn nào.",
-        "Hãy tưởng tượng bạn thả hai quả bóng vào hai dải mây cạnh nhau trên sao Mộc. Chúng có thể trôi ngược chiều nhau, vì gió ở hai dải này thổi theo hai hướng khác nhau.",
-        "Hãy tưởng tượng bạn kẻ một đường thẳng từ mép trong ra mép ngoài của vành sao Thổ. Những mảnh băng ở phía trong bay nhanh hơn, nên đường thẳng ấy sẽ cong dần."
+        "Từ bé, ta vẫn ngước nhìn bầu trời. Giờ đây, hãy ngoảnh lại. Khi ánh nắng xuyên qua khí quyển, các phân tử không khí tán xạ ánh sáng xanh lam mạnh hơn ánh sáng đỏ. Cả bầu trời mênh mông thu lại thành một nét cong ôm lấy Trái Đất.",
+        "Hãy tưởng tượng mình đang đứng trên vùng đất đỏ của Sao Hỏa, chờ mặt trời lặn. Những hạt bụi li ti lơ lửng trong không khí khiến ánh sáng xanh lam tập trung quanh Mặt Trời. Màu xanh quen thuộc của ban ngày trên Trái Đất đôi khi lại hiện lên lúc hoàng hôn ở đây.",
+        "Hãy nhớ lấy tảng đá này. Nếu thu nhỏ nó về đúng tỉ lệ, có lẽ ta sẽ bay ngang qua mà chẳng hề hay biết. Muốn gặp một tiểu hành tinh, ta phải tính trước xem đến một ngày nào đó, đường bay của cả hai sẽ gặp nhau ở đâu.",
+        "Nếu một giọt mực rơi vào giữa hai dải mây trên Sao Mộc thì sao? Nơi hai luồng gió thổi ngược chiều nhau, một đầu vệt mực sẽ trôi về phía đông, đầu kia về phía tây. Từ xa, ta có thể đọc được cả nét chữ của gió.",
+        "Hãy tưởng tượng ta thắp sáng một hàng hạt băng trên vành đai Sao Thổ. Những hạt gần hành tinh hơn chuyển động nhanh hơn, khiến đường thẳng dần uốn cong. Bạn còn nhớ nét cong màu xanh của Trái Đất lúc ta rời đi không? Ở đây, lực hấp dẫn cũng vẽ nên một đường cong."
     ],
-    "audio": {
+    "en": [
+        "All our lives, we’ve looked up at the sky. Now, look back. As sunlight grazes the atmosphere, air molecules scatter blue light more readily than red. And the sky that seemed to go on forever traces the curve of home.",
+        "Imagine standing on that red plain at dusk. Fine dust in the Martian air keeps blue light clustered close to the setting sun. Here, the colour of a clear afternoon back on Earth can turn up in the last light of day.",
+        "Keep an eye on this little rock. At its true scale, we might sail right past without ever seeing it. To meet an asteroid, you have to aim for a patch of empty space, and arrive just as it does.",
+        "What would a drop of ink do in the clouds of Jupiter? Where two neighbouring jets blow in opposite directions, one end of the streak would race east, the other west. From here, we could read the handwriting of the wind.",
+        "Imagine lighting up a straight row of ice particles across Saturn’s rings. The inner ones orbit faster, pulling ahead until the line begins to bend. Remember the blue curve of Earth as we set out? Out here, gravity draws another."
+    ],
+    "es": [
+        "De niños mirábamos al cielo y parecía no tener fin. Ahora, mira hacia atrás. Al pasar la luz del Sol por la atmósfera, las moléculas del aire dispersan más la luz azul que la roja. Y aquel cielo inmenso dibuja la curva de la Tierra.",
+        "Imagina que esperas el atardecer en esa llanura roja. El polvo fino de la atmósfera de Marte concentra la luz azul cerca del Sol. Ese azul que en la Tierra asociamos al mediodía puede aparecer aquí justo al caer la tarde.",
+        "Fíjate en esa roca. A escala real, podríamos pasar de largo sin verla. Para visitar un asteroide hay que apuntar a un lugar del espacio que aún está vacío y llegar justo cuando la roca pase por allí.",
+        "¿Qué pasaría si cayera una gota de tinta entre dos franjas de nubes de Júpiter? Allí donde soplan vientos opuestos, un extremo de la mancha viajaría hacia el este y el otro hacia el oeste. Así escribiría el viento.",
+        "Imagina que encendemos una hilera de partículas de hielo a lo ancho de los anillos de Saturno. Las de dentro giran más deprisa y la línea se curva. ¿Recuerdas el arco azul de la Tierra al partir? Aquí la gravedad dibuja otro."
+    ],
+    "pt": [
+        "Quando a gente era criança, olhava pro céu e ele parecia não ter fim. Agora, olhe pra trás. Na atmosfera, as moléculas do ar espalham mais a luz azul do que a vermelha. E aquele céu imenso desenha a curva da Terra.",
+        "Imagine esperar o pôr do sol naquela planície vermelha. A poeira fina em suspensão na atmosfera de Marte concentra a luz azul perto do Sol. Aquele azul que a gente conhece do meio-dia na Terra pode aparecer aqui bem no fim da tarde.",
+        "Repare naquela rocha. Em escala real, a gente poderia passar por ela sem nem perceber. Pra visitar um asteroide, é preciso mirar num ponto ainda vazio do espaço e chegar lá bem na hora em que ele passar.",
+        "E se uma gota de tinta caísse entre duas faixas de nuvens de Júpiter? Onde os ventos sopram em sentidos opostos, uma ponta da mancha seguiria para o leste e a outra para o oeste. É assim que o vento escreveria.",
+        "Imagine uma fileira de grãos de gelo se iluminando de um lado ao outro dos anéis de Saturno. Os de dentro giram mais rápido e a linha começa a se curvar. Lembra do arco azul da Terra na partida? Aqui a gravidade desenha outro."
+    ],
+    "fr": [
+        "Enfant, on levait les yeux vers un ciel qui semblait sans fin. Regardez derrière nous. Dans l’atmosphère, les molécules de l’air diffusent davantage la lumière bleue que la rouge. Et voilà que le ciel tout entier épouse la courbe de la Terre.",
+        "Imaginez le soir qui tombe sur cette plaine rouge. La fine poussière en suspension dans l’air de Mars concentre la lumière bleue autour du Soleil couchant. Ce bleu qu’on connaît sur Terre en plein midi peut ici se glisser dans le crépuscule.",
+        "Gardez ce rocher à l’œil. À l’échelle réelle, on pourrait passer tout près sans même l’apercevoir. Pour rejoindre un astéroïde, il faut viser un point de l’espace encore vide, et y arriver juste à l’instant où il passera.",
+        "Que deviendrait une goutte d’encre entre deux bandes de nuages de Jupiter ? Là où les vents soufflent en sens contraire, un bout de la tache filerait vers l’est, l’autre vers l’ouest. On pourrait lire, de si loin, l’écriture du vent.",
+        "Imaginez une rangée de grains de glace qui s’allument à travers les anneaux de Saturne. Les plus proches de la planète tournent plus vite. La ligne s’incurve. Vous vous souvenez de l’arc bleu de la Terre au départ ? Ici, la gravité en dessine un autre."
+    ],
+    "seconds": {
         "zh": [
-            "/audio/voyage/zh-1.mp3?v=2026122413",
-            "/audio/voyage/zh-2.mp3?v=2026122413",
-            "/audio/voyage/zh-3.mp3?v=2026122413",
-            "/audio/voyage/zh-4.mp3?v=2026122413",
-            "/audio/voyage/zh-5.mp3?v=2026122413"
+            14.1,
+            17.1,
+            17.1,
+            16.3,
+            17.1
         ],
         "en": [
-            "/audio/voyage/en-1.mp3",
-            "/audio/voyage/en-2.mp3",
-            "/audio/voyage/en-3.mp3",
-            "/audio/voyage/en-4.mp3",
-            "/audio/voyage/en-5.mp3"
-        ],
-        "es": [
-            "/audio/voyage/es-1.mp3",
-            "/audio/voyage/es-2.mp3",
-            "/audio/voyage/es-3.mp3",
-            "/audio/voyage/es-4.mp3",
-            "/audio/voyage/es-5.mp3"
+            16.61,
+            17.37,
+            15.1,
+            19.83,
+            18.05
         ],
         "fr": [
-            "/audio/voyage/fr-1.mp3",
-            "/audio/voyage/fr-2.mp3",
-            "/audio/voyage/fr-3.mp3",
-            "/audio/voyage/fr-4.mp3",
-            "/audio/voyage/fr-5.mp3"
+            14.63,
+            13.41,
+            12.92,
+            14.54,
+            14.19
         ],
         "pt": [
-            "/audio/voyage/pt-1.mp3",
-            "/audio/voyage/pt-2.mp3",
-            "/audio/voyage/pt-3.mp3",
-            "/audio/voyage/pt-4.mp3",
-            "/audio/voyage/pt-5.mp3"
+            13.97,
+            15.88,
+            13.71,
+            14.23,
+            13.89
+        ],
+        "es": [
+            18.03,
+            14.71,
+            14.14,
+            15.41,
+            14.11
         ],
         "vi": [
-            "/audio/voyage/vi-1.mp3?v=2026122413",
-            "/audio/voyage/vi-2.mp3?v=2026122413",
-            "/audio/voyage/vi-3.mp3?v=2026122413",
-            "/audio/voyage/vi-4.mp3?v=2026122413",
-            "/audio/voyage/vi-5.mp3?v=2026122413"
+            14.93,
+            15.01,
+            12.89,
+            13.33,
+            16.6
         ]
     },
-    "extended": {
+    "audio": {
+        "zh": [
+            "/audio/voyage/zh-1.mp3?v=2026122414",
+            "/audio/voyage/zh-2.mp3?v=2026122414",
+            "/audio/voyage/zh-3.mp3?v=2026122414",
+            "/audio/voyage/zh-4.mp3?v=2026122414",
+            "/audio/voyage/zh-5.mp3?v=2026122414"
+        ],
         "en": [
-            "That blue line is the sky you see when you look up. Viewed edge-on, light passes through a longer stretch of air. That's where the blue glow really stands out.",
-            "The setting Sun on Mars can have a blue halo. Fine dust scatters blue light mostly forward, keeping it close to the Sun in the sky. The rest of the sky can still look rusty.",
-            "Shrink these rocks back to their real sizes and most would disappear from view. On a flight through the belt, getting a close look at even one asteroid takes careful planning.",
-            "Imagine releasing a balloon in each of two neighbouring cloud bands. They could drift in opposite directions. The stripy pattern is a map of Jupiter’s winds.",
-            "Draw a straight line across the rings in your mind. The ice on the inside orbits faster. Just a little while later, your straight line would bend into a curve."
+            "/audio/voyage/en-1.mp3?v=2026122414",
+            "/audio/voyage/en-2.mp3?v=2026122414",
+            "/audio/voyage/en-3.mp3?v=2026122414",
+            "/audio/voyage/en-4.mp3?v=2026122414",
+            "/audio/voyage/en-5.mp3?v=2026122414"
         ],
         "fr": [
-            "Ce fin liseré bleu, c’est notre ciel vu de profil. Au bord de la Terre, la lumière traverse une plus grande épaisseur d’air. Le bleu diffusé y ressort mieux.",
-            "Sur Mars, le ciel peut bleuir juste autour du Soleil couchant. La poussière très fine diffuse la lumière bleue surtout vers l’avant, tout près de la direction du Soleil.",
-            "Si ces rochers retrouvaient leur taille réelle à l’écran, on les distinguerait à peine. Il faut préparer sa trajectoire avec soin pour passer tout près d’un seul astéroïde.",
-            "Imaginez un ballon dans chacune de deux bandes nuageuses voisines. Ils pourraient partir en sens opposé. Les rayures de Jupiter dessinent la carte de ses vents.",
-            "Imaginez une ligne droite tracée en travers des anneaux. Comme les morceaux de glace du bord intérieur tournent plus vite, la ligne va se courber."
-        ],
-        "es": [
-            "Esa línea azul es el cielo que ves al levantar la mirada. De perfil, la luz atraviesa más aire y se distingue mejor el azul dispersado por la atmósfera.",
-            "Al atardecer en Marte, la zona del cielo que rodea al Sol puede volverse azul. El polvo fino dispersa la luz azul sobre todo hacia delante, cerca de la dirección del Sol.",
-            "Si las rocas recuperaran su tamaño real en la pantalla, apenas las verías. Para pasar cerca de un solo asteroide hay que planificar muy bien la ruta.",
-            "Imagina que sueltas un globo en cada una de dos franjas vecinas. Podrían viajar en direcciones opuestas. Las rayas de Júpiter dibujan un mapa de sus vientos.",
-            "Imagina una línea recta que cruza los anillos de dentro hacia fuera. Los trozos de hielo más cercanos a Saturno avanzan más rápido. En poco tiempo, la línea se curvaría."
+            "/audio/voyage/fr-1.mp3?v=2026122414",
+            "/audio/voyage/fr-2.mp3?v=2026122414",
+            "/audio/voyage/fr-3.mp3?v=2026122414",
+            "/audio/voyage/fr-4.mp3?v=2026122414",
+            "/audio/voyage/fr-5.mp3?v=2026122414"
         ],
         "pt": [
-            "Essa linha azul é o céu que você vê quando olha para cima. De lado, a luz atravessa uma camada maior de ar, e o azul espalhado pela atmosfera fica mais visível.",
-            "Em Marte, o céu pode ficar azul bem perto do Sol no fim da tarde. A poeira fina espalha a luz azul principalmente para a frente, perto da direção do Sol.",
-            "Se essas rochas voltassem ao tamanho real na tela, seria difícil enxergá-las. Para passar perto de um único asteroide, é preciso planejar muito bem a trajetória.",
-            "Imagine soltar um balão em cada uma de duas faixas vizinhas de nuvens. Eles podem seguir em direções opostas. As listras de Júpiter revelam como os ventos se movem.",
-            "Imagine uma linha reta atravessando os anéis de dentro para fora. O gelo mais perto de Saturno gira mais depressa. Em pouco tempo, a linha ficaria curva."
+            "/audio/voyage/pt-1.mp3?v=2026122414",
+            "/audio/voyage/pt-2.mp3?v=2026122414",
+            "/audio/voyage/pt-3.mp3?v=2026122414",
+            "/audio/voyage/pt-4.mp3?v=2026122414",
+            "/audio/voyage/pt-5.mp3?v=2026122414"
+        ],
+        "es": [
+            "/audio/voyage/es-1.mp3?v=2026122414",
+            "/audio/voyage/es-2.mp3?v=2026122414",
+            "/audio/voyage/es-3.mp3?v=2026122414",
+            "/audio/voyage/es-4.mp3?v=2026122414",
+            "/audio/voyage/es-5.mp3?v=2026122414"
+        ],
+        "vi": [
+            "/audio/voyage/vi-1.mp3?v=2026122414",
+            "/audio/voyage/vi-2.mp3?v=2026122414",
+            "/audio/voyage/vi-3.mp3?v=2026122414",
+            "/audio/voyage/vi-4.mp3?v=2026122414",
+            "/audio/voyage/vi-5.mp3?v=2026122414"
         ]
     }
 };

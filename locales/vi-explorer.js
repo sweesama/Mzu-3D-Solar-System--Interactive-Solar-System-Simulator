@@ -716,7 +716,6 @@ SiteLanguage.pack("vi", {
     "Responsive embed code copied.": "Đã sao chép mã nhúng tự thích ứng.",
     "Restart planet tour": "Bắt đầu lại chuyến tham quan",
     "Restore": "Khôi phục",
-    "Resume": "Tiếp tục",
     "Reticulum": "Võng Cổ",
     "Retry": "Thử lại",
     "Return": "Quay lại",
