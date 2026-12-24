@@ -4,7 +4,7 @@
 const {run}=require('./browser-test-server.cjs');
 const assert=require('node:assert/strict');
 run(async (browser,baseURL)=>{
-    const c=await browser.newContext({baseURL,locale:'zh-CN',timezoneId:'Asia/Shanghai',viewport:{width:844,height:680}});
+    const c=await browser.newContext({baseURL,locale:'zh-CN',timezoneId:'Asia/Shanghai',viewport:{width:390,height:844},reducedMotion:'reduce'});
     await c.route('**/*',r=>new URL(r.request().url()).origin===baseURL?r.continue():r.abort());
     const p=await c.newPage(),errors=[];
     p.on('pageerror',e=>errors.push(e.message));
@@ -14,6 +14,7 @@ run(async (browser,baseURL)=>{
     await p.route('**/mercury.js*',async route=>{
         const response=await route.fetch();
         const source=await response.text();
+        assert.equal(source.split('ready = true;').length,2);
         await route.fulfill({response,body:source.replace('ready = true;',`
             window.walkTest = () => {
                 walker = MercuryTerrain.createWalker(surface, {x:-31,z:-25});
@@ -55,7 +56,16 @@ run(async (browser,baseURL)=>{
     await p.waitForSelector('#discovery-dialog[open] .daily-award');
     // Allow time to read the note. The old transient toast expired at 6.5s.
     await p.waitForTimeout(6800);
-    await p.click('#discovery-dialog .daily-award');
+    // Software WebGL + modal backdrop can starve Playwright's animation-frame
+    // stability polling. Test the actual pointer target in the scrolled dialog.
+    const point=await p.locator('#discovery-dialog[open] .daily-award').evaluate(link=>{
+        link.scrollIntoView({block:'center',behavior:'instant'});
+        const rect=link.getBoundingClientRect();
+        const x=rect.left+rect.width/2, y=rect.top+rect.height/2;
+        if (!link.contains(document.elementFromPoint(x,y))) throw Error('Passport action is obscured');
+        return {x,y};
+    });
+    await p.mouse.click(point.x,point.y);
     await inPassport();
     assert.equal(await p.textContent('#total-found'),'1 / 40');
     await p.reload({waitUntil:'domcontentloaded'});
