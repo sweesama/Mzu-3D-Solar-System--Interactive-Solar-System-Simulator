@@ -11,14 +11,23 @@
 }
 /* Keep all eight destinations within a short desktop guide, even when
    translated labels wrap. Each card title already names the activity. */
-@media (min-width:1025px) and (max-height:825px) {
+@media (min-width:1025px) and (max-height:860px) {
     html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel:not(.touring) .expeditions-intro,
     html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel:not(.touring) .expedition-tile > span { display:none }
+    html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel:has(#resume-discovery:not([hidden])) .experience-copy .eyebrow { display:none }
+}
+/* Restore subtitles first as height grows. A long heading, progress link
+   and multi-line activity names need the narrower margins up to 1024px. */
+@media (min-width:1025px) and (max-height:1024px) {
+    html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel { padding:16px 18px }
+    html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel .guide-head { margin-bottom:10px }
+    html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel #resume-discovery { margin:5px 0; padding-block:7px }
+    html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel #resume-discovery:not([hidden]) ~ .expeditions .expeditions-intro { display:none }
     html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel .expedition-tiles { gap:5px }
     html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel:not(.touring) .expeditions .expedition-tile {
         min-height:44px; justify-content:center; padding:4px 9px;
     }
-    html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel .expeditions { padding-top:9px }
+    html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel .expeditions { margin-top:0; border-top:0; padding-top:9px }
     html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel .mission-links:not(.beyond-links) {
         grid-template-columns:1fr 1fr 1.4fr 1fr;
         line-height:1.25; margin-top:8px;
@@ -27,7 +36,6 @@
     html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel .experience-copy h1 { font-size:24px; margin-bottom:7px }
     html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel .experience-copy p { margin-bottom:8px }
     html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel .primary-actions { margin-block:8px; gap:6px; line-height:1.25 }
-    html:not([lang^="zh"]) [data-page-kind="home"] #experience-panel:has(#resume-discovery:not([hidden])) .experience-copy .eyebrow { display:none }
 }
 .mission-links {
     display: grid;

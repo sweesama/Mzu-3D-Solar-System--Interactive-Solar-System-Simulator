@@ -114,12 +114,13 @@ run(async (browser, baseURL) => {
       // Include long labels and the returning visitor's extra resume link.
       for (const language of ['fr','vi','pt','es','zh','en']) {
         await switchLanguage(page,language);
-        const visible = (await measure()).tiles;
-        assert.equal(visible,8,language+' returning visitor cannot see all expeditions');
+        for (const [width,height] of [[1366,768],[1366,826],[1440,861],[1440,900]]) {
+          await page.setViewportSize({width,height});
+          await page.waitForFunction(()=>!document.querySelector('#experience-panel').hidden);
+          const visible = (await measure()).tiles;
+          assert.equal(visible,8,`${language} returning visitor cannot see all expeditions at ${width}×${height}`);
+        }
       }
-      await page.setViewportSize({width:1440,height:900});
-      await page.waitForFunction(()=>!document.querySelector('#experience-panel').hidden);
-      assert.equal((await measure()).tiles,8);
       await page.setViewportSize({width:390,height:844});
       await page.waitForSelector('#panel-open');
       const usable = await page.evaluate(() => {
