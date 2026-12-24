@@ -5,6 +5,73 @@
 const assert = require('node:assert/strict');
 const { run } = require('./browser-test-server.cjs');
 
+
+// Run the real rail with a controlled clock. No GPU pixel comparison or
+// timing threshold is needed to catch flips, clipping and lost belt targets.
+async function checkCameraRail(page) {
+    const result = await page.evaluate(() => {
+        const el = id => document.getElementById('journey-' + id);
+        const crossed = new Set();
+        const start = camera.position.clone(), target = controls.target.clone();
+        const before = {scale:scaleMode, enabled:controls.enabled};
+        el('open').click();
+        const clip = voyageRock;
+        const {position,normal} = clip.geometry.attributes;
+        const {widthSegments:w, heightSegments:h} = clip.geometry.parameters;
+        const seam = [position,normal].every(attr => {
+            for (let row=0; row<=h; row++) {
+                const j=row*(w+1);
+                for (let i=j+1; i<=j+w; i++) {
+                    if (row && row<h && i<j+w) continue;
+                    if (attr.getX(i)!==attr.getX(j) || attr.getY(i)!==attr.getY(j) || attr.getZ(i)!==attr.getZ(j)) return false;
+                }
+            }
+            return true;
+        });
+        const bodies = celestialObjects.filter(b=>b.isPlanet || b.isMoon || b.mesh===clip)
+            .map(b=>({point:b.mesh.getWorldPosition(new THREE.Vector3()), radius:getWorldRadius(b.mesh,b.radius)}));
+        const prev = camera.quaternion.clone();
+        let maxTurn = 0, clearance = Infinity;
+        const poses = [];
+        el('speed').value = '4';
+        SolarJourney.frame(5);
+        const stalled = el('step').value;
+        el('speed').value = '1';
+        el('step').value = '0';
+        el('step').dispatchEvent(new Event('change'));
+        prev.copy(camera.quaternion);
+        for (let k=0; k<=328; k++) {
+            if (k) SolarJourney.frame(.25);
+            const station = Number(el('step').value);
+            crossed.add(station);
+            maxTurn = Math.max(maxTurn,prev.angleTo(camera.quaternion));
+            prev.copy(camera.quaternion);
+            for(const b of bodies) clearance = Math.min(clearance,camera.position.distanceTo(b.point)-b.radius);
+            const t = k % 72;
+            if (t!==0 && t!==40) continue;
+            const offset = camera.position.clone().sub(controls.target);
+            const length = offset.length();
+            const pole = new THREE.Vector3(0,1,0);
+            if (station===4) pole.transformDirection(findCelestialObject('Saturn').axialTiltGroup.matrixWorld);
+            poses.push({length,phase:offset.normalize().dot(controls.target.clone().normalize().negate()),tilt:Math.abs(offset.dot(pole))});
+        }
+        el('exit').click();
+        const restored = !voyageRock && !clip.userData.runtimePriority && scaleMode===before.scale && controls.enabled===before.enabled
+            && camera.position.distanceTo(start)<1e-5 && controls.target.distanceTo(target)<1e-5;
+        return {stalled, seam, crossed:[...crossed], poses, maxTurn, clearance, restored};
+    });
+    assert.equal(result.stalled, '0', 'a stalled frame should not jump to Mars at 4x');
+    assert.deepEqual(result.crossed, [0,1,2,3,4]);
+    const p = result.poses;
+    assert(p[0].phase<.3 && p[1].phase>.6 && p[0].length<p[1].length, 'pull away from Earth’s terminator');
+    assert(p[2].phase>p[3].phase && p[2].length>p[3].length, 'approach the dusk side of Mars');
+    assert(p[4].length>p[5].length && result.seam, 'approach a closed asteroid surface');
+    assert(p[6].length>p[7].length, 'push in along the Jovian cloud bands');
+    assert(p[8].tilt<.25 && p[9].tilt>.5, 'rise relative to the ring plane');
+    assert(result.maxTurn<.3 && result.clearance>.09, JSON.stringify(result));
+    assert(result.restored, 'return the parked camera and release the close-up rock');
+}
+
 run(async (browser, baseURL) => {
     const context = await browser.newContext({baseURL, locale:'vi-VN', viewport:{width:390,height:844}});
     await context.route('**/*', route => {
@@ -30,6 +97,7 @@ run(async (browser, baseURL) => {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/vi/?quality=low', {waitUntil:'domcontentloaded', timeout:90000});
     await page.waitForSelector('#loading-screen[hidden]', {state:'attached', timeout:90000});
+    await checkCameraRail(page);
     assert.equal(await page.evaluate(() => window.VoyageGuides.audio.vi.length),5);
     await page.evaluate(() => {
         // Test the text-only fallback on devices with no usable recording.

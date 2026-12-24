@@ -99,6 +99,94 @@ window.SolarJourney = (() => {
         refreshStationPicker();
     }
 
+    // Angles are measured from the sunward meridian and the chosen equator.
+    // Each pair describes the arrival and departure, in degrees and body radii.
+    const shots = [
+        { azimuth:[79, 39], elevation:[6, 15], range:[3.00, 3.96] }, // Earth, withdraw from the terminator
+        { azimuth:[35, 74], elevation:[19, 5], range:[3.90, 3.14] }, // Mars, approach the evening limb
+        { azimuth:[63, 25], elevation:[14, 28], range:[5.30, 3.30] }, // Main belt
+        { azimuth:[57, 19], elevation:[15, 7], range:[3.77, 3.03] }, // Jupiter, drift along the bands
+        { azimuth:[54, 29], elevation:[12, 36], range:[7.60, 6.85] } // Saturn, rise above the rings
+    ];
+    const rad = Math.PI / 180;
+    const mix = (a, b, u) => a + (b - a) * u;
+    const between = (pair, u) => mix(pair[0], pair[1], u);
+    const direction = new THREE.Vector3();
+
+    function orbitDirection(stop, u, out) {
+        const {shot, pole, noon, sense, face} = stop;
+        const latitude = face * between(shot.elevation, u) * rad;
+        return out.copy(noon).applyAxisAngle(pole, sense * between(shot.azimuth, u) * rad)
+            .multiplyScalar(Math.cos(latitude)).addScaledVector(pole, Math.sin(latitude));
+    }
+
+    // Check both directions once at departure. Scaled moons can otherwise
+    // fill the foreground or even pass through the camera. Never move a moon.
+    function chooseAngle(stop, bodies) {
+        const {point, radius, shot} = stop;
+        const extent = radius * (shot === shots[4] ? 2.4 : 1);
+        const candidates = [];
+        for (const other of bodies) {
+            if (other.body === stop.body) continue;
+            const {size} = other;
+            const distance = other.point.distanceTo(point);
+            if (distance > radius * (shot.range[0] + 2) + size && size < distance * .045) continue;
+            candidates.push({delta:other.point.clone().sub(point), size, distance});
+        }
+        const line = new THREE.Line3(), nearest = new THREE.Vector3();
+        let best = Infinity, bestSense = stop.sense, bestFace = stop.face;
+        const preferred = stop.face;
+        for (const face of [preferred, -preferred]) {
+            for (const sense of [-1, 1]) {
+                stop.sense = sense;
+                stop.face = face;
+                let cost = face === preferred ? 0 : .1;
+                for (let j = 0; j <= 16; j++) {
+                    const u = j / 16;
+                    orbitDirection(stop, u, direction);
+                    const range = radius * between(shot.range, u);
+                    line.end.copy(direction).multiplyScalar(range);
+                    for (const {delta, size, distance} of candidates) {
+                        // A foreground object can cross the camera itself
+                        // between two samples, even when outside both views.
+                        if (j && Math.abs(distance - range) < size + 1) {
+                            line.closestPointToPoint(delta, true, nearest);
+                            if (nearest.distanceTo(delta) < size + .22) cost += 1000;
+                        }
+                        const along = delta.dot(direction);
+                        const depth = range - along;
+                        if (depth < -size) continue;
+                        const side = Math.sqrt(Math.max(0, distance * distance - along * along));
+                        const cone = size + Math.max(0, depth) * extent / range;
+                        if (side < cone * 1.35) {
+                            const weight = along > 0 ? 10 : 1;
+                            cost += weight * (1.35 - side / cone) * Math.min(1, size / cone * 6);
+                        }
+                    }
+                    line.start.copy(line.end);
+                }
+                if (cost < best) { best = cost; bestSense = sense; bestFace = face; }
+                if (!cost) return;
+            }
+        }
+        stop.sense = bestSense;
+        stop.face = bestFace;
+    }
+
+    function configureStop(body, point, radius, total, index) {
+        const sunward = point.clone().normalize().negate();
+        // The actual spin axis fixes the Jovian equator and the ring plane,
+        // independently of the date, orbital position and surface rotation.
+        const pole = up.clone();
+        if (body?.axialTiltGroup) pole.transformDirection(body.axialTiltGroup.matrixWorld);
+        // Sweep across the terminator without letting seasonal declination
+        // turn an Earth or Mars close-up into a view of the unlit hemisphere.
+        if (index < 2) pole.projectOnPlane(sunward).normalize();
+        const noon = sunward.clone().projectOnPlane(pole).normalize();
+        const face = index === 4 && pole.dot(sunward) < 0 ? -1 : 1;
+        return {body, point, radius, total, pole, noon, face, sense:-1, shot:shots[index]};
+    }
+
     function buildRoute() {
         const jd = SkyEphemeris.julianDate(new Date(SolarTimeline.time()));
         let total = 0, last;
@@ -106,12 +194,18 @@ window.SolarJourney = (() => {
         const jupiter = vector(findCelestialObject('Jupiter').mesh);
         const mid = mars.clone().lerp(jupiter, .5).setLength(51);
         let rock, closest = Infinity;
+        const bodies = [{point:vector(sun), size:getWorldRadius(sun, 8)}];
         for (const body of celestialObjects) {
-            if (!body.mesh.userData.simulated || body.radius < .095) continue;
-            const score = vector(body.mesh).distanceTo(mid);
+            const simulated = body.mesh.userData.simulated;
+            if (simulated && !isRuntimeAsteroidVisible(body)) continue;
+            const point = vector(body.mesh);
+            bodies.push({body, point, size:getWorldRadius(body.mesh, body.radius)});
+            if (!simulated || body.radius < .095) continue;
+            const score = point.distanceTo(mid);
             if (score < closest) { rock = body; closest = score; }
         }
-        return stops.map(([name], i) => {
+        if (rock) snapshot.releaseRock = focusVoyageRock(rock);
+        const path = stops.map(([name], i) => {
             const belt = i === 2;
             const body = belt ? rock : findCelestialObject(name);
             const point = body ? vector(body.mesh) : mid;
@@ -125,11 +219,75 @@ window.SolarJourney = (() => {
             }
             if (last) total += physical.distanceTo(last) * SkyEphemeris.AU_KM;
             last = physical;
-            const offset = point.clone().normalize().negate().applyAxisAngle(up, -.75);
-            offset.y += i === 4 ? .57 : .27;
-            offset.setLength(radius * (i === 4 ? 6.6 : belt ? 5.8 : 3.7));
-            return { point, offset, total };
+            const stop = configureStop(body, point, radius, total, i);
+            chooseAngle(stop, bodies);
+            return stop;
         });
+        for (let i = 1; i < path.length; i++) planTransfer(path[i - 1], path[i], bodies);
+        return path;
+    }
+
+    function placeCamera(a, b, t) {
+        if (t > dwell && a !== b) {
+            return travel(a, b, (t - dwell) / (segment - dwell), camera.position, controls.target);
+        }
+        const u = ease(Math.min(1, t / dwell));
+        orbitDirection(a, u, direction);
+        controls.target.copy(a.point);
+        camera.position.copy(a.point).addScaledVector(direction, a.radius * between(a.shot.range, u));
+        return 0;
+    }
+
+    function travel(a, b, u, position, target) {
+        // Pull back and lock onto the next destination while above the orbital
+        // plane. Both ends have the same pose and zero velocity as the orbit.
+        const progress = ease(Math.max(0, Math.min(1, (u - .18) / .64)));
+        target.lerpVectors(a.point, b.point, progress);
+        const {start, turn, depart, arrive, high, lift} = a.transfer;
+        const yaw = start + turn * ease(u);
+        const rise = Math.sin(Math.PI * u) ** 2;
+        const pitch = mix(mix(depart, arrive, progress), lift, rise);
+        direction.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        // Interpolate distance logarithmically so small targets recede gradually.
+        const base = u < .5 ? a.radius * a.shot.range[1] : b.radius * b.shot.range[0];
+        position.copy(target).addScaledVector(direction, base * Math.pow(high / base, rise));
+        return progress;
+    }
+
+    function planTransfer(a, b, bodies) {
+        const from = orbitDirection(a, 1, new THREE.Vector3());
+        const to = orbitDirection(b, 0, new THREE.Vector3());
+        const start = Math.atan2(from.x, from.z);
+        const turn = Math.atan2(to.x, to.z) - start;
+        const range = Math.max(a.radius * a.shot.range[1], b.radius * b.shot.range[0]);
+        const high = range * 1.24 + a.point.distanceTo(b.point) * .74;
+        const leg = a.transfer = {
+            start, turn:Math.atan2(Math.sin(turn), Math.cos(turn)),
+            depart:Math.asin(from.y), arrive:Math.asin(to.y), high, lift:.83
+        };
+        // Test swept segments, not only their endpoints. Try a slightly
+        // steeper or shallower arc if enlarged scenery crosses the path.
+        const line = new THREE.Line3(), target = new THREE.Vector3(), closest = new THREE.Vector3();
+        const samples = Array.from({length:49}, () => new THREE.Vector3());
+        const bounds = new THREE.Box3();
+        let best = -Infinity, bestLift = leg.lift;
+        for (const lift of [.83, 1.06, .62, 1.22, .45]) {
+            leg.lift = lift;
+            let clearance = .18;
+            samples.forEach((p, j) => travel(a, b, j / (samples.length - 1), p, target));
+            bounds.setFromPoints(samples);
+            for (const {point, size} of bodies) {
+                if (bounds.distanceToPoint(point) > size + .18) continue;
+                for (let j = 1; j < samples.length; j++) {
+                    line.set(samples[j-1], samples[j]);
+                    line.closestPointToPoint(point, true, closest);
+                    clearance = Math.min(clearance, closest.distanceTo(point) - size);
+                }
+            }
+            if (clearance >= .18) return;
+            if (clearance > best) { best = clearance; bestLift = lift; }
+        }
+        leg.lift = bestLift;
     }
 
     // Count successful playback separately from a request to listen.
@@ -344,6 +502,14 @@ window.SolarJourney = (() => {
         }
     }
 
+    let framing;
+    function measureViewport() {
+        const journey = byId('journey');
+        if (!active() || journey.hidden) return;
+        viewTop = journey.querySelector('.journey-header').getBoundingClientRect().bottom;
+        viewBottom = journey.querySelector('.journey-caption').getBoundingClientRect().top;
+    }
+
     function ensureNarrationUI() {
         if (narrationUI) return;
         const journey = byId('journey');
@@ -356,16 +522,11 @@ window.SolarJourney = (() => {
         journey.insertBefore(narrationUI, deck);
         ensureStationPicker();
         // Measure only on a layout change, never in the WebGL render loop.
-        const measure = () => {
-            if (!active() || journey.hidden) return;
-            viewTop = journey.querySelector('.journey-header').getBoundingClientRect().bottom;
-            viewBottom = journey.querySelector('.journey-caption').getBoundingClientRect().top;
-        };
         if (window.ResizeObserver) {
-            const observer = new ResizeObserver(measure);
+            const observer = new ResizeObserver(measureViewport);
             for (const item of journey.children) observer.observe(item);
         }
-        window.addEventListener('resize', measure);
+        window.addEventListener('resize', measureViewport);
         byId('journey-guide-toggle').addEventListener('click', () => {
             guideExpanded = !guideExpanded;
             byId('journey-guide-panel').hidden = !guideExpanded;
@@ -525,8 +686,10 @@ window.SolarJourney = (() => {
         if (!snapshot) return;
         if (playing && !document.hidden && !scrubbing) {
             const rate = Number(speed.value);
+            // A long main-thread stall must not skip a station, even at 4x.
+            dt = Math.min(dt, .25);
             const speechLeft = secondsToSpeak();
-            if (speechLeft) voiceElapsed += Math.min(dt, 1);
+            if (speechLeft) voiceElapsed += dt;
             let step = dt * rate;
             if (speechLeft) {
                 // Distribute the remaining arc over the remaining audio. Even a
@@ -544,24 +707,35 @@ window.SolarJourney = (() => {
         const i = Math.min(stops.length - 1, Math.floor(elapsed / segment));
         const a = route[i], b = route[Math.min(i + 1, route.length - 1)];
         const t = elapsed - i * segment;
-        const flight = ease(Math.max(0, (t - dwell) / (segment - dwell)));
-        const arc = Math.sin(Math.PI * flight);
-        const offset = a.offset.clone().applyAxisAngle(up, .72 * Math.min(t / dwell, 1));
-        const altitude = Math.max(24, a.point.distanceTo(b.point) * .4);
-        controls.target.lerpVectors(a.point, b.point, flight);
-        camera.position.copy(controls.target).add(offset.lerp(b.offset, flight));
-        camera.position.y += altitude * arc;
+        if (i !== current) {
+            caption(i);
+            // The observer fires after the first paint. Measure once now to
+            // avoid a jump when entering a tour or jumping to a new station.
+            measureViewport();
+        }
+        const flight = placeCamera(a, b, t);
         camera.lookAt(controls.target);
-        // Place the horizon above the captions, or to their left on a short phone.
+        // Fit the largest shot to the unobstructed sky. In landscape on
+        // phones the controls occupy a column to the right of the subject.
         const side = innerHeight <= 540 && innerWidth > innerHeight;
         const bottom = viewBottom || innerHeight * .63;
-        const space = Math.max(70,bottom - viewTop - 30);
-        const center = Math.min(innerHeight*.40, (viewTop + bottom) / 2);
-        const zoom = Math.min(Math.min(1, camera.aspect) * .93, space / (innerHeight * .51));
-        camera.zoom = side ? .59 : zoom;
-        camera.setViewOffset(innerWidth, innerHeight, side ? innerWidth * .245 : 0,
-            side ? 0 : innerHeight * .5 - center, innerWidth, innerHeight);
-        if (i !== current) caption(i);
+        const top = viewTop || 54;
+        const height = side ? innerHeight : Math.max(65, bottom - top);
+        const width = side ? innerWidth * .48 : innerWidth;
+        const center = side ? innerHeight * .5 : Math.min(innerHeight * .42, (top + bottom) * .5);
+        const size = Math.min(width * .86, height * .90, innerHeight * .69);
+        // Ease small caption-height changes during playback. Reframe a
+        // deliberate seek or orientation change immediately.
+        if (!framing || !dt || !playing || framing.w !== innerWidth || framing.h !== innerHeight) {
+            framing = {w:innerWidth, h:innerHeight, center, size};
+        } else {
+            const blend = 1 - Math.exp(-9 * dt);
+            framing.size = mix(framing.size, size, blend);
+            framing.center = mix(framing.center, center, blend);
+        }
+        camera.zoom = 1.58 * framing.size / innerHeight;
+        camera.setViewOffset(innerWidth, innerHeight, side ? innerWidth * .25 : 0,
+            innerHeight * .5 - framing.center, innerWidth, innerHeight);
         progress.value = String(Math.round(elapsed * 1000 / duration));
         const km = a.total + (b.total - a.total) * flight;
         const rate = Number(speed.value);
@@ -615,6 +789,7 @@ window.SolarJourney = (() => {
         if (!snapshot) return;
         stopSpeaking();
         const old = snapshot;
+        old.releaseRock?.();
         logVoyage('exit',current);
         snapshot = null;
         voice = false;

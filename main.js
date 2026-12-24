@@ -3729,38 +3729,108 @@ self.onmessage = function(e) {
 
         // 改进的小行星几何体生成函数
         function createEnhancedAsteroidGeometry(size, random) {
-            const baseGeometry = new THREE.SphereGeometry(size, 10, 8);
-            const positionAttribute = baseGeometry.getAttribute('position');
-            const vertex = new THREE.Vector3();
-            
-            // 为每个小行星生成随机种子
+            // Preserve the belt's seeded sequence, including its material choices.
             const seed = random();
-            
-            for (let j = 0; j < positionAttribute.count; j++) {
-                vertex.fromBufferAttribute(positionAttribute, j);
-                const vertexSeed = (seed + j * 0.1) % 1;
-                const largeDeform = (vertexSeed - 0.5) * 0.46;
-                const ridge = Math.sin(vertex.x * 37 + seed * 19) * Math.cos(vertex.y * 29 + vertex.z * 17);
-                vertex.x *= (1 + largeDeform);
-                vertex.y *= (1 + largeDeform * 0.8);
-                vertex.z *= (1 + largeDeform * 1.2);
-                vertex.multiplyScalar(1 + ridge * 0.16);
-                vertex.x += (vertexSeed - 0.5) * size * 0.18;
-                vertex.y += (vertexSeed - 0.5) * size * 0.18;
-                vertex.z += (vertexSeed - 0.5) * size * 0.18;
-                positionAttribute.setXYZ(j, vertex.x, vertex.y, vertex.z);
+            let phase = seed * 19;
+            const vertices = 11 * 9;
+            for (let i = 0; i < Math.floor(vertices * .3); i++) {
+                phase += Math.floor(random() * vertices) * .017 + (1.08 + random() * .22) * .73;
             }
-            const sharpVertexCount = Math.floor(positionAttribute.count * 0.3);
-            for (let i = 0; i < sharpVertexCount; i++) {
-                const vertexIndex = Math.floor(random() * positionAttribute.count);
-                vertex.fromBufferAttribute(positionAttribute, vertexIndex);
-                vertex.multiplyScalar(1.08 + random() * 0.22);
-                positionAttribute.setXYZ(vertexIndex, vertex.x, vertex.y, vertex.z);
+            return rockSurface(size, seed, phase * .11, 10, 8);
+        }
+
+        function rockSurface(size, seed, phase, w, h) {
+            const geometry = new THREE.SphereGeometry(size, w, h);
+            geometry.userData = {seed, phase};
+            const {position, normal} = geometry.attributes;
+            const direction = new THREE.Vector3();
+            const shape = new THREE.Vector3(1.06 + .09 * Math.sin(seed * 11.3), .85 + .08 * Math.cos(seed * 7.1), 1);
+            for (let i = 0; i < position.count; i++) {
+                // UVs split the seam and poles. Give duplicates the same
+                // position, and sample relief by direction at both resolutions.
+                const row = Math.floor(i / (w + 1));
+                const col = i % (w + 1);
+                const source = row === 0 || row === h || col === w ? row * (w + 1) : i;
+                if (i !== source) {
+                    position.copyAt(i, position, source);
+                    continue;
+                }
+                const {x,y,z} = direction.fromBufferAttribute(position, i).normalize();
+                let relief = .11 * Math.sin(x * 3.2 + y * 3.7 + z * 2.7 + phase)
+                    + .054 * Math.sin(x * 6.3 - y * 5.7 + z * 4.5 + phase * 1.7)
+                    + .025 * Math.cos(x * 11.1 + y * 8.7 - z * 10.9 + phase * .63);
+                if (w > 10) {
+                    relief += .018 * Math.sin(22*x + 7*y) * Math.cos(26*z + 12*x + phase)
+                        + .012 * Math.sin(49*y - 34*z + phase) * Math.cos(53*x + 19*z);
+                }
+                direction.multiply(shape).multiplyScalar(size * (1 + relief));
+                position.setXYZ(i, direction.x, direction.y, direction.z);
             }
-            baseGeometry.computeVertexNormals();
-            baseGeometry.computeBoundingSphere();
-            
-            return baseGeometry;
+            geometry.computeVertexNormals();
+            const sum = new THREE.Vector3();
+            for (let row = 0; row <= h; row++) {
+                const first = row * (w + 1);
+                const step = row === 0 || row === h ? 1 : w;
+                sum.set(0, 0, 0);
+                for (let j = first; j <= first + w; j += step) sum.add(direction.fromBufferAttribute(normal, j));
+                sum.normalize();
+                for (let j = first; j <= first + w; j += step) normal.setXYZ(j, sum.x, sum.y, sum.z);
+            }
+            geometry.computeBoundingSphere();
+            return geometry;
+        }
+
+        // A small tiled height map adds grains only at inspection distance.
+        function rockGrain(seed) {
+            const random = beltRandom(Math.floor(seed * 0xffffffff));
+            const width = 256;
+            const pixels = new Uint8Array(width * width * 4);
+            for (let i = 0; i < pixels.length; i += 4) {
+                const value = 255 * (.58 * random() + .42 * random());
+                pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+                pixels[i + 3] = 255;
+            }
+            const map = new THREE.DataTexture(pixels, width, width);
+            map.wrapS = map.wrapT = THREE.RepeatWrapping;
+            map.magFilter = THREE.LinearFilter;
+            map.minFilter = THREE.LinearMipmapLinearFilter;
+            map.generateMipmaps = true;
+            map.needsUpdate = true;
+            return map;
+        }
+
+        // Draw only the visited rock outside the shared instanced belt. Its
+        // orbit and surface seed stay the same even under mobile load shedding.
+        let voyageRock = null;
+        function focusVoyageRock(body) {
+            const {mesh, pivot} = body;
+            const {geometry, material} = mesh;
+            const {seed, phase} = geometry.userData;
+            const priority = mesh.userData.runtimePriority;
+            voyageRock = mesh;
+            mesh.userData.runtimePriority = true;
+            mesh.geometry = rockSurface(geometry.parameters.radius, seed, phase, 64, 48);
+            mesh.material = material.clone();
+            mesh.material.color.setHex(0xaaa19b);
+            mesh.material.bumpMap = rockGrain(seed);
+            mesh.material.bumpScale = .001;
+            if (asteroidBatching) {
+                pivot.visible = true;
+                scene.add(pivot);
+            }
+            return () => {
+                if (asteroidBatching) {
+                    scene.remove(pivot);
+                    pivot.visible = false;
+                }
+                mesh.geometry.dispose();
+                mesh.material.bumpMap.dispose();
+                mesh.material.dispose();
+                mesh.geometry = geometry;
+                mesh.material = material;
+                mesh.userData.runtimePriority = priority;
+                voyageRock = null;
+            };
         }
         
         // 改进的小行星材质生成函数
@@ -3910,7 +3980,7 @@ self.onmessage = function(e) {
                     // member is enough to switch its entire batch to full detail.
                     const threshold = full.boundingSphere.radius * 1.2 * projectionHeight / 3;
                     for (const mesh of members) {
-                        if (!isRuntimeAsteroidVisible(mesh)) continue;
+                        if (mesh === voyageRock || !isRuntimeAsteroidVisible(mesh)) continue;
                         mesh.updateMatrixWorld();
                         if (!frustum.intersectsObject(mesh)) continue;
                         if (!near) near = mesh === trackedObject ||
