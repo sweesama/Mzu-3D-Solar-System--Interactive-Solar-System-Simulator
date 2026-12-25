@@ -98,7 +98,6 @@
     const runtime = window.SiteAnalytics?.monitor?.('expedition');
     let renderer, scene, camera, surface, sunlight, hemisphereLight, walker, astronaut, animationId = null;
     let flash = 0;
-    const timeUniform = { value: 0 };
     let skyMat = null;
     let jumpRequested = false, motionEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     let yaw = -0.12, pitch = -0.06, lastTime = 0, frameCount = 0, sampleTime = 0, pixelRelief = 0, cameraTween = null;
@@ -217,90 +216,39 @@
         texture.needsUpdate = true;
         return texture;
     }
-    const terrainNoiseShader = `
-        float lunarHash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-        float lunarNoise(vec2 p) {
-            vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-            return mix(mix(lunarHash(i),lunarHash(i+vec2(1.0,0.0)),f.x),mix(lunarHash(i+vec2(0.0,1.0)),lunarHash(i+vec2(1.0,1.0)),f.x),f.y);
-        }
-    `;
     function groundMaterial(texture, repeats) {
         const map = texture.clone();
         map.repeat.set(repeats, repeats);
         map.needsUpdate = true;
         const material = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.055, roughness: 1, metalness: 0, vertexColors: true });
         // Photo-scanned regolith (colour, normal, roughness) replaces the generated noise texture
-        if (window.ExpeditionGround) ExpeditionGround.upgrade(material, repeats, 0x9a7963, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.48, roughness: 0.99 });
-        material.onBeforeCompile = shader => {
-            ExpeditionGround.drySoil(shader);
-            shader.vertexShader = 'varying vec3 vGroundPosition;\n' + shader.vertexShader;
-            shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundPosition = position;');
-            shader.fragmentShader = 'varying vec3 vGroundPosition;\n' + terrainNoiseShader + shader.fragmentShader;
-            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-                float broad = lunarNoise(vGroundPosition.xz * 0.038) - 0.5;
-                float fine = lunarNoise(vGroundPosition.xz * 1.8) - 0.5;
-                float detailFade = 1.0 - smoothstep(25.0, 130.0, distance(cameraPosition, vGroundPosition));
-                float macro = lunarNoise(vGroundPosition.xz * 0.0045 + vec2(7.2, -3.8)) - 0.5;
-                diffuseColor.rgb *= 0.80 + macro * 0.10 + broad * 0.13 + fine * 0.035 * detailFade;
-                // A thin, discontinuous seam where two rock plates meet.
-                float nearField = 1.0-smoothstep(5.0,20.0,distance(cameraPosition,vGroundPosition));
-                if (nearField > 0.0) {
-                    vec2 crust = vGroundPosition.xz * vec2(0.62,0.94) + 0.09*fine;
-                    vec2 cell = floor(crust);
-                    float first = 4.0, second = 4.0;
-                    for (int y=-1; y<=1; y++) for (int x=-1; x<=1; x++) {
-                        vec2 offset = vec2(float(x),float(y));
-                        vec2 site = cell + offset;
-                        vec2 jitter = fract(mat2(0.81,0.43,0.31,0.77)*site + site.x*site.y*0.017);
-                        vec2 delta = offset + 0.18 + 0.64*jitter - fract(crust);
-                        float d = dot(delta,delta);
-                        second = min(second,max(first,d));
-                        first = min(first,d);
-                    }
-                    float gap = second-first;
-                    float shadow = 1.0-smoothstep(0.0,0.079,gap);
-                    float lip = smoothstep(0.045,0.08,gap)*(1.0-smoothstep(0.08,0.17,gap));
-                    float exposed = smoothstep(-0.45,0.28,broad+0.55*fine);
-                    diffuseColor.rgb *= 1.0 + nearField*exposed*(0.15*lip-0.36*shadow-0.16*first);
+        ExpeditionGround.upgrade(material, repeats, 0x9a7963, Math.min(8, renderer.capabilities.getMaxAnisotropy()), { normalScale: 0.48, roughness: 0.99 });
+        ExpeditionGround.surfaceDetail(material, quality, `
+            float macro = stoneNoise(vGroundPosition.xz * 0.0045 + vec2(7.2, -3.8)) - 0.5;
+            diffuseColor.rgb *= 0.80 + macro * 0.10 + broad * 0.13 + fine * 0.035 * detailFade;
+            // A thin, discontinuous seam where two rock plates meet.
+            float nearField = 1.0-smoothstep(5.0,20.0,distance(cameraPosition,vGroundPosition));
+            if (nearField > 0.0) {
+                vec2 crust = soil*vec2(0.61,1.08)+vec2(0.49*drift+0.15*fine,0.28*stoneNoise(soil*0.87)+0.11*fine);
+                vec2 cell = floor(crust);
+                float first = 4.0, second = 4.0;
+                for (int y=-1; y<=1; y++) for (int x=-1; x<=1; x++) {
+                    vec2 offset = vec2(float(x),float(y));
+                    vec2 site = cell + offset;
+                    vec2 jitter = fract(mat2(0.81,0.43,0.31,0.77)*site + site.x*site.y*0.017);
+                    vec2 delta = offset + 0.18 + 0.64*jitter - fract(crust);
+                    float d = dot(delta,delta);
+                    second = min(second,max(first,d));
+                    first = min(first,d);
                 }
-                diffuseColor.rgb *= 1.0 + sin(vGroundPosition.y * 3.1) * 0.055;
-            `);
-        };
-        return material;
-    }
-    function mountainMaterial() {
-        const material = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x8a6244).convertSRGBToLinear(), roughness: 1, metalness: 0, vertexColors: true });
-        material.extensions = { derivatives: true };
-        material.onBeforeCompile = shader => {
-            shader.uniforms.uTime = timeUniform;
-            shader.vertexShader = 'uniform float uTime; varying vec3 vMountainPosition;\n' + shader.vertexShader;
-            shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-                vMountainPosition = position;
-                float shim = smoothstep(500.0, 2600.0, length(transformed.xz));
-                transformed.x += sin(transformed.z * 0.011 + uTime * 1.6) * shim * 2.4;
-                transformed.z += sin(transformed.x * 0.013 + uTime * 1.25) * shim * 2.4;`);
-            shader.fragmentShader = 'varying vec3 vMountainPosition;\n' + terrainNoiseShader + `
-                float rockRelief(vec2 p) {
-                    return lunarNoise(p * 0.067) * 2.8 + lunarNoise(p * 0.19) * 0.45;
-                }
-            ` + shader.fragmentShader;
-            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-                vec2 rockPoint = vMountainPosition.xz + vMountainPosition.y * vec2(0.35, 0.17);
-                float footprint = max(length(dFdx(rockPoint)), length(dFdy(rockPoint)));
-                float rockDetail = 1.0 - smoothstep(2.0, 7.0, footprint);
-                float largePatches = lunarNoise(rockPoint * 0.011);
-                float fracturedRock = lunarNoise(rockPoint * 0.063 + vec2(largePatches * 3.0));
-                float grains = mix(0.5, lunarNoise(rockPoint * 0.29), rockDetail);
-                float crevices = smoothstep(0.35, 0.62, fracturedRock);
-                diffuseColor.rgb *= 0.54 + largePatches * 0.44 + crevices * 0.3 + grains * 0.16;
-            `);
-            shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-                float reliefX = (rockRelief(rockPoint + vec2(1.0, 0.0)) - rockRelief(rockPoint - vec2(1.0, 0.0))) * 0.5;
-                float reliefZ = (rockRelief(rockPoint + vec2(0.0, 1.0)) - rockRelief(rockPoint - vec2(0.0, 1.0))) * 0.5;
-                vec3 reliefNormal = mat3(viewMatrix) * vec3(reliefX, 0.0, reliefZ);
-                normal = normalize(normal - reliefNormal * (0.4 + rockDetail * 0.6));
-            `);
-        };
+                float gap = second-first;
+                float shadow = 1.0-smoothstep(0.0,0.079,gap);
+                float lip = smoothstep(0.045,0.08,gap)*(1.0-smoothstep(0.08,0.17,gap));
+                float exposed = smoothstep(-0.13,0.29,drift+0.48*fine+0.18*broad);
+                relief += 0.009*nearField*exposed*(0.4*lip-shadow);
+                diffuseColor.rgb *= 1.0 + nearField*exposed*(0.15*lip-0.36*shadow-0.16*first);
+            }
+        `);
         return material;
     }
     function buildTerrain(texture) {
@@ -324,64 +272,35 @@
         ground.receiveShadow = true;
         ground.castShadow = true;
         scene.add(ground);
-        const farGeometry = new THREE.PlaneGeometry(6400, 6400, quality === 'low' ? 240 : 400, quality === 'low' ? 240 : 400);
-        farGeometry.rotateX(-Math.PI / 2);
-        const farPositions = farGeometry.attributes.position;
-        const farColors = new Float32Array(farPositions.count * 3);
-        for (let i = 0; i < farPositions.count; i++) {
-            const x = farPositions.getX(i), z = farPositions.getZ(i), r = Math.hypot(x, z);
-            const blend = THREE.MathUtils.smoothstep(r, 480, 700);
-            const n = VenusTerrain.noise(x * 0.003 + 3, z * 0.003 - 1);
-            const shieldDistance = Math.hypot(x + 1500, z + 1150);
-            const shield = Math.exp(-Math.pow(shieldDistance / 950, 2)) * 300;
-            const coronaDistance = Math.hypot(x - 1800, z - 500);
-            const corona = Math.exp(-Math.pow((coronaDistance - 620) / 220, 2)) * 95;
-            const broken = 0.55 + 0.35 * VenusTerrain.noise(x * 0.008, z * 0.008) + 0.1 * VenusTerrain.noise(x * 0.026, z * 0.026);
-            const fractured = (Math.abs(VenusTerrain.noise(x * 0.012 + 31, z * 0.012) * 2 - 1) - 0.4) * 10 + (VenusTerrain.noise(x * 0.022, z * 0.022 + 19) - 0.5) * 3;
-            const h = VenusTerrain.height(x, z) - 0.6 + blend * (shield * (0.75 + n * 0.4) + corona * broken + fractured + n * 30);
-            farPositions.setY(i, h);
-            const color = 0.58 + n * 0.18;
-            farColors.set([color, color * 0.82, color * 0.6], i * 3);
-        }
-        const outerIndices = [];
-        const indices = farGeometry.index.array;
-        for (let i = 0; i < indices.length; i += 3) {
-            const outside = [indices[i], indices[i + 1], indices[i + 2]].some(index => Math.max(Math.abs(farPositions.getX(index)), Math.abs(farPositions.getZ(index))) >= 430);
-            if (outside) outerIndices.push(indices[i], indices[i + 1], indices[i + 2]);
-        }
-        farGeometry.setIndex(outerIndices);
-        farGeometry.setAttribute('color', new THREE.BufferAttribute(farColors, 3));
-        farGeometry.computeVertexNormals();
-        const farMaterial = mountainMaterial();
-        const far = new THREE.Mesh(farGeometry, farMaterial);
-        far.receiveShadow = true;
-        scene.add(far);
+        scene.add(ExpeditionGround.horizon(ground, VenusTerrain, 'venus'));
     }
     function rockTexture() {
+        const random = VenusTerrain.random(560);
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 256;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#4d443c';
         ctx.fillRect(0, 0, 256, 256);
         for (let i = 0; i < 4800; i++) {
-            const v = 60 + Math.random() * 70;
-            ctx.fillStyle = `rgba(${v},${v * 0.9},${v * 0.78},${0.16 + Math.random() * 0.22})`;
-            ctx.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2);
+            const v = 60 + random() * 70;
+            ctx.fillStyle = `rgba(${v},${v * 0.9},${v * 0.78},${0.16 + random() * 0.22})`;
+            ctx.fillRect(random() * 256, random() * 256, 1 + random() * 2, 1 + random() * 2);
         }
         ctx.strokeStyle = 'rgba(24,20,17,0.6)';
         ctx.lineWidth = 1;
         for (let i = 0; i < 34; i++) {
-            let x = Math.random() * 256, y = Math.random() * 256;
+            let x = random() * 256, y = random() * 256;
             ctx.beginPath(); ctx.moveTo(x, y);
-            for (let s = 0; s < 5; s++) { x += (Math.random() - 0.5) * 30; y += (Math.random() - 0.5) * 30; ctx.lineTo(x, y); }
+            for (let s = 0; s < 5; s++) { x += (random() - 0.5) * 30; y += (random() - 0.5) * 30; ctx.lineTo(x, y); }
             ctx.stroke();
         }
         for (let i = 0; i < 90; i++) {
-            const x = Math.random() * 256, y = Math.random() * 256, r = 0.6 + Math.random() * 2.4;
+            const x = random() * 256, y = random() * 256, r = 0.6 + random() * 2.4;
             ctx.fillStyle = 'rgba(20,17,15,0.7)';
             ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
         }
         const texture = new THREE.CanvasTexture(canvas);
+        texture.encoding = THREE.sRGBEncoding;
         texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
         return texture;
     }
@@ -407,9 +326,7 @@
             c.set([shade, shade * 0.8, shade * 0.58], i * 3);
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
-        if (detail > 0) return ExpeditionGround.weatherRock(geometry);
-        geometry.computeVertexNormals();
-        return geometry;
+        return ExpeditionGround.weatherRock(geometry, detail > 0 ? seed : undefined);
     }
     function registerWalkable(object, sx, sy, sz) {
         const normal = new THREE.Vector3(0, 1, 0).applyQuaternion(object.quaternion);
@@ -462,15 +379,16 @@
     function buildRocks(texture, rockModels) {
         const rand = VenusTerrain.random(19690720);
         const rockTex = rockTexture();
-        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.038, roughness: 1, metalness: 0, vertexColors: true, flatShading: false });
-        ExpeditionGround.finishRock(material);
+        rockTex.repeat.set(3, 2);
+        const material = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.016, roughness: 1, metalness: 0, vertexColors: true, flatShading: false });
+        ExpeditionGround.finishRock(material, [1.68, 1.60, 1.53]);
         const heightAt = (x,z) => VenusTerrain.sampleSurface(surface, x, z);
         const transform = new THREE.Object3D();
         const color = new THREE.Color();
         const groups = window.ExpeditionGround?.rockGroups?.(profile.rocks, rockModels, quality)
             || [{ model:null, count:profile.rocks, proceduralGroup:0 }];
         for (const { model, count, proceduralGroup } of groups) {
-            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(proceduralGroup * 19 + 8, quality === 'high' ? 2 : 1), model ? (model.material || material) : material, count);
+            const rocks = new THREE.InstancedMesh(model ? model.geometry : rockGeometry(proceduralGroup * 19 + 104, quality === 'high' ? 2 : 1), model ? (model.material || material) : material, count);
             for (let i = 0; i < count; i++) {
                 const fieldSpan = model ? 520 : 760;
                 let x = (rand() - 0.5) * fieldSpan, z = (rand() - 0.5) * fieldSpan;
@@ -514,7 +432,7 @@
             // close-up landmarks. The old procedural slab was too perfectly
             // planar at the route's camera distance.
             const source = rockModels?.length ? rockModels[Math.floor(rand() * rockModels.length)] : null;
-            const rock = new THREE.Mesh(source?.geometry || rockGeometry(x + 100, 5), source?.material || material);
+            const rock = new THREE.Mesh(source?.geometry || rockGeometry(x + 253, 7), source?.material || material);
             const s = size * 1.9;
             if (source) {
                 const lift = -source.geometry.boundingBox.min.y * s;
@@ -569,16 +487,7 @@
             obstacles.push({ x: lx, z: lz, radius: 1.9 });
         }
         const gravel = new THREE.InstancedMesh(rockGeometry(84, 0), material, profile.gravel);
-        for (let i = 0; i < profile.gravel; i++) {
-            const x = (rand() - 0.5) * 530, z = (rand() - 0.5) * 530;
-            const size = 0.03 + rand() * 0.17;
-            transform.position.set(x, VenusTerrain.sampleSurface(surface, x, z) + size * 0.05, z);
-            transform.scale.set(size * 1.9, size * 0.6, size * 1.3);
-            transform.rotation.set(0, rand() * Math.PI * 2, 0);
-            transform.updateMatrix();
-            gravel.setMatrixAt(i, transform.matrix);
-            gravel.setColorAt(i, color.setScalar(0.45 + rand() * 0.5));
-        }
+        ExpeditionGround.scatterGravel(gravel, heightAt, stations, heroes, VenusTerrain.random(2909), true);
         gravel.receiveShadow = true;
         gravel.frustumCulled = false;
         scene.add(gravel);
@@ -615,7 +524,7 @@
         sky.frustumCulled = false;
         sky.renderOrder = -1;
         scene.add(sky);
-        scene.fog = new THREE.Fog(new THREE.Color(0xc98e54).convertSRGBToLinear(), 40, 520);
+        scene.fog = new THREE.Fog(new THREE.Color(0xc98e54).convertSRGBToLinear(), 40, 960);
         const sunDirection = sunlight.position.clone().normalize();
         // The Sun behind Venus's clouds is a broad amber haze. It is a real sphere whose brightness
         // falls off from its centre to its rim (view-angle falloff), so it blends with the sky
@@ -1050,7 +959,6 @@
             orbiter.position.set(position.x + Math.cos(orbiterAngle) * 140, 56 + Math.sin(orbiterAngle * 0.6) * 6, position.z + Math.sin(orbiterAngle) * 140);
             orbiter.rotation.y = -orbiterAngle;
         }
-        timeUniform.value = now * 0.001;
         if (channelGlow) channelGlow.material.opacity = 0.1 + 0.12 * (0.5 + 0.5 * Math.sin(now * 0.0009)) + flash * 0.15;
         if (flash > 0.001) { flash *= Math.exp(-dt * 3.4); hemisphereLight.intensity = 0.95 * (1 + flash * 1.7); if (skyMat) skyMat.uniforms.flashBoost.value = flash; }
         else if (skyMat && skyMat.uniforms.flashBoost.value !== 0) skyMat.uniforms.flashBoost.value = 0;
