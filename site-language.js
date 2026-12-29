@@ -190,6 +190,28 @@
     // Static editions open in the linked language without changing the visitor’s stored preference.
     const edition = root.document?.documentElement?.dataset?.edition;
     const resolve = () => sessionChoice || requested() || (supported(edition) ? edition : preferred());
+    // A deep-space Back link can restore a 3D camera and its original URL.
+    // Carry a newer choice across that one traversal only. Fresh links and
+    // reloads still use the language that was explicitly requested.
+    function resumeLanguage() {
+        try {
+            const key = 'mzu-deep-return-lang';
+            const item = root.sessionStorage.getItem(key);
+            if (!item) return;
+            root.sessionStorage.removeItem(key);
+            const entry = JSON.parse(item);
+            const index = root.navigation?.currentEntry?.index;
+            const age = Date.now() - entry.time;
+            if (entry.path !== root.location.pathname || !supported(entry.lang) ||
+                !(age >= 0 && age < 120000) ||
+                (entry.index != null && index != null && entry.index !== index)) return;
+            const url = new URL(root.location.href);
+            url.searchParams.set('lang', entry.lang);
+            root.history.replaceState(root.history.state, '', url);
+            sessionChoice = null;
+        } catch { /* Keep the original language when storage is blocked. */ }
+    }
+    if (root.performance?.getEntriesByType?.('navigation')[0]?.type === 'back_forward') resumeLanguage();
     let current = resolve();
 
     // Start the requested pack alongside the remaining page resources. Never
@@ -333,7 +355,12 @@
             const next = resolve();
             if (next !== current || button.hasAttribute('aria-busy')) select(next);
         }
-        root.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+        root.addEventListener('pageshow', event => {
+            if (event.persisted) {
+                resumeLanguage();
+                refresh();
+            }
+        });
         root.addEventListener('languagechange', refresh);
         root.addEventListener('storage', event => {
             if (event.key === key || event.key === null) refresh();

@@ -597,6 +597,7 @@ self.onmessage = function(e) {
             // be reported as ready while the first frame is still pending.
             renderer.domElement.addEventListener('webglcontextlost', () => {
                 sceneStopped = true;
+                earthFocus?.optics?.dispose();
                 cancelAnimationFrame(animationFrameId);
                 animationFrameId = null;
                 solarRuntime?.pause();
@@ -620,6 +621,7 @@ self.onmessage = function(e) {
             controls.dampingFactor = 0.05;
             controls.minDistance = 20;
             controls.maxDistance = 1500;
+            renderer.domElement.addEventListener('wheel', zoomEarth, {capture:true, passive:false});
 
             updateProgress(isZh() ? '正在点亮太阳…' : 'Igniting Sun…', 10);
             await yieldThread();
@@ -1630,7 +1632,7 @@ self.onmessage = function(e) {
 
         function createPlanet(planetData) { // userData now includes metric data from planetData
             const upgrades = [];
-            let planetMaterial;
+            let planetMaterial, earthNight;
             let texture;
             // Use planetData.radius for geometry (visual radius)
             const visualRadius = planetData.radius;
@@ -1650,6 +1652,7 @@ self.onmessage = function(e) {
                 // 夹角 > 0 = 朝阳的白天侧（用日间贴图），夹角 < 0 = 背阳的夜晚侧（叠加城市灯光自发光）。
                 if (planetData.isEarth) {
                     const nightTex = earthLayer(EXTRA_TEXTURES.earthNight, upgrades, planetData);
+                    earthNight = nightTex;
                     nightTex.encoding = THREE.sRGBEncoding;
                     nightTex.wrapS = THREE.RepeatWrapping;
                     nightTex.wrapT = THREE.RepeatWrapping;
@@ -3451,6 +3454,12 @@ self.onmessage = function(e) {
                 // 设置大气层mesh的userData，与主行星相同，这样点击大气层时也能显示信息卡片
                 atmosphereMesh.userData = planetData;
                 planetMesh.add(atmosphereMesh);
+                if (earthNight && !lowDetailMode && !saveDataEnabled && renderer.capabilities.isWebGL2 &&
+                    (!deviceMemory || deviceMemory > 4) && (!hardwareThreads || hardwareThreads > 2) &&
+                    !/^(slow-)?2g$/.test(navigator.connection?.effectiveType || '')) {
+                    earthFocus = { mesh: planetMesh, night: earthNight, clouds: planetMesh.userData.earthCloudsMesh,
+                        atmosphere: atmosphereMesh, occluders: planetOccluders, brightness: systemLight.display };
+                }
             }
 
 
@@ -3919,10 +3928,217 @@ self.onmessage = function(e) {
             return mesh;
         }
 
+        // Mount the Earth material only after an actual desktop focus. During
+        // scale handoffs each view still gets its own local eye and light.
+        // Capture only wheel-in over the visible Earth or its focused view.
+        let earthWheel=null, atlasOpen=false, atlasUnavailable=false, lastEarthClose=-Infinity;
+        function zoomEarth(event) {
+            if (!earthFocus || atlasUnavailable || atlasOpen || observingEarth || sceneStopped ||
+                touchViewport.matches || !controls.enabled || !event.deltaY || event.ctrlKey || event.metaKey ||
+                activeScaleFlight || window.SolarJourney?.active() || document.querySelector('dialog[open]')) return;
+            const mesh=earthFocus.mesh;
+            if (event.deltaY>0 && !earthWheel) return;
+            if (trackedObject!==mesh) {
+                if (isTransitioningCamera || trackedObject || event.deltaY>=0) return;
+                const center=mesh.getWorldPosition(new THREE.Vector3());
+                const projected=center.clone().project(camera);
+                if(projected.z< -1 || projected.z>1) return;
+                const pixelRadius=getWorldRadius(mesh,1)*innerHeight*camera.projectionMatrix.elements[5]/(2*camera.position.distanceTo(center));
+                if(Math.hypot(event.clientX-innerWidth*(1+projected.x)/2,event.clientY-innerHeight*(1-projected.y)/2)>Math.max(7,pixelRadius))return;
+                const sight=new THREE.Raycaster(camera.position,center.clone().sub(camera.position).normalize());
+                if (sight.ray.distanceToPoint(sun.position)<getWorldRadius(sun,sunRadiusVisual) && camera.position.distanceTo(sun.position)<camera.position.distanceTo(center)) return;
+                event.preventDefault();event.stopImmediatePropagation();
+                focusCelestialObject('Earth',{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:930,source:'earth-wheel'});
+                return;
+            }
+            const dist=camera.position.distanceTo(controls.target)/getWorldRadius(mesh,1);
+            if (!isTransitioningCamera && dist>3.2) return;
+            event.preventDefault();event.stopImmediatePropagation();
+            if (performance.now()-lastEarthClose<120) return;
+            const unit=event.deltaMode===1?32:event.deltaMode===2?240:1;
+            if(!earthWheel)earthWheel={steps:0};
+            earthWheel.steps=THREE.MathUtils.clamp(earthWheel.steps-event.deltaY*unit/100,0,16);
+            earthWheel.x=isTransitioningCamera?null:event.clientX;
+            earthWheel.y=isTransitioningCamera?null:event.clientY;
+            if(!earthWheel.steps)earthWheel=null;
+        }
+
+        const atlasURL=()=>import('./models/earth/atlas.js?v=2026122915');
+        function processEarthWheel(){
+            // Only the small shader/controller module is shared with a settled
+            // desktop Earth. The imagery still requires deliberate magnification.
+            if(earthFocus && trackedObject===earthFocus.mesh && !touchViewport.matches &&
+                !earthFocus.warmStarted && !isTransitioningCamera && !observingEarth &&
+                !activeScaleFlight && !window.SolarJourney?.active()){
+                earthFocus.warmStarted=true;
+                atlasURL().then(module=>{
+                    if(!sceneStopped && trackedObject===earthFocus.mesh &&
+                        renderer.getContext().getExtension('KHR_parallel_shader_compile'))module.prepare(renderer);
+                }).catch(()=>{ /* keep normal navigation */ });
+            }
+            if(!earthWheel)return;
+            if(trackedObject!==earthFocus?.mesh || observingEarth || activeScaleFlight || window.SolarJourney?.active()){
+                earthWheel=null;return;
+            }
+            if(isTransitioningCamera||earthWheel.loading)return;
+            const intent=earthWheel;
+            intent.loading=true;
+            atlasURL().then(({browse})=>{
+                if(intent!==earthWheel || observingEarth || !intent.steps)return;
+                earthWheel=null;
+                if(!coverSolarScene(true))return;
+                atlasOpen=true;
+                const restore=()=>{
+                    if(!atlasOpen)return;
+                    atlasOpen=false;
+                    lastEarthClose=performance.now();
+                    coverSolarScene(false);
+                };
+                try{
+                    browse({T:THREE,scene,camera,renderer,mesh:earthFocus.mesh,intent,restore});
+                }catch(error){restore();throw error;}
+            }).catch(error=>{
+                earthWheel=null;
+                atlasUnavailable=true;
+                console.warn('Earth detail unavailable',error);
+            });
+        }
+        let earthFocus = null;
+        let observingEarth = false;
+        let earthWindowWidth, earthWindowHeight;
+        function coverSolarScene(open) {
+            if (open) {
+                if (sceneStopped || activeScaleFlight || isTransitioningCamera ||
+                    trackedObject !== earthFocus?.mesh || window.SolarJourney?.active() ||
+                    document.getElementById('deep-sky')?.open) return false;
+                earthWindowWidth = window.innerWidth;
+                earthWindowHeight = window.innerHeight;
+                // Flush any remaining OrbitControls velocity *without* applying it
+                // to the view. Returning must reproduce the pose at click time.
+                if (controls.enableDamping) {
+                    const eye=camera.position.clone(), aim=controls.target.clone();
+                    controls.enableDamping=false;
+                    try {
+                        controls.update();
+                        camera.position.copy(eye);
+                        controls.target.copy(aim);
+                        controls.update();
+                    } finally { controls.enableDamping=true; }
+                }
+                observingEarth = true;
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+                frameMonitor.reset();
+                solarRuntime?.pause();
+            } else if (observingEarth) {
+                observingEarth = false;
+                if (!sceneStopped) {
+                    // A narrow preview followed by the original window must not
+                    // change the user's camera on return. Reframe only for a
+                    // genuinely new viewport, even when the HUD has reflowed.
+                    if (earthWindowWidth !== window.innerWidth || earthWindowHeight !== window.innerHeight) {
+                        frameExplorerView();
+                    }
+                    applyRendererPixelRatio();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                    resumeCoveredScene();
+                }
+            }
+            return true;
+        }
+
+        // The local terrain is available from either Earth view. No terrain
+        // scripts, images or elevation data are requested on a plain focus.
+        let terrainButton, terrainLocale;
+        function terrainName() {
+            return SiteLanguage.phrase(['Mont Blanc','勃朗峰','Monte Branco','Mont Blanc','Mont Blanc','Mont Blanc']);
+        }
+        async function openTerrain(trigger,resume,orbitEye) {
+            trigger.setAttribute('aria-busy','true');
+            try {
+                let timer;
+                const module=await Promise.race([import('./models/earth/terrain.js?v=2026122913'),
+                    new Promise((_,fail)=>{timer=setTimeout(()=>fail(Error('Entry unavailable')),15000)})]).finally(()=>clearTimeout(timer));
+                if (!trigger.isConnected || sceneStopped) {resume();return}
+                const {mesh,clouds}=earthFocus;
+                const eye=camera.getWorldPosition(new THREE.Vector3()).sub(mesh.getWorldPosition(new THREE.Vector3()))
+                   .applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()).invert())
+                   .divideScalar(mesh.matrixWorld.getMaxScaleOnAxis()*mesh.geometry.parameters.radius);
+                const origin=orbitEye||{eye:eye.toArray(),fov:camera.getEffectiveFOV(),offset:camera.projectionMatrix.elements.slice(8,10),axis:camera.getWorldDirection(new THREE.Vector3()).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()).invert()).toArray(),up:camera.up.clone().applyQuaternion(camera.quaternion)
+                    .applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()).invert()).toArray()};
+                module.show({trigger,resume,source:{map:mesh.material.map?.image,clouds:clouds.material.map?.image,...origin},low:qualityPreference==='low'||!!navigator.connection?.saveData});
+            } catch (e) {
+                resume();
+                const toast=document.getElementById('action-toast');
+                if(toast){
+                    toast.textContent=SiteLanguage.phrase(['View unavailable','地形暂不可用','Vista indisponível','Vista no disponible','Chưa tải được','Vue indisponible']);
+                    toast.classList.add('visible');
+                    setTimeout(()=>toast.classList.remove('visible'),3000);
+                }
+            } finally { trigger.removeAttribute('aria-busy'); }
+        }
+        function terrainAction(show) {
+            if (!show) {
+                if(terrainButton&&!terrainButton.hidden)terrainButton.hidden=true;
+                return;
+            }
+            if (!terrainButton) {
+                const anchor=document.getElementById('info-solar-actions');
+                if(!anchor||typeof HTMLDialogElement==='undefined')return;
+                const b=terrainButton=document.createElement('button');
+                b.type='button';b.id='earth-terrain';b.className='info-expedition-cta';
+                b.translate=false;b.setAttribute('aria-haspopup','dialog');
+                b.style.cssText='cursor:pointer;order:-2;margin:8px 0;text-align:left;box-sizing:border-box';
+                b.innerHTML='<span><span></span><small></small></span><svg width="32" height="24" viewBox="0 0 40 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 23 12 9l4 5 8-12 14 21Z M12 9l4 5-6 9 M20 8l4 4 3-3"/></svg>';
+                b.onclick=()=>{
+                    if(!observingEarth&&coverSolarScene(true))openTerrain(b,()=>coverSolarScene(false));
+                };
+                anchor.before(b);
+            }
+            if(terrainLocale!==document.documentElement.lang){
+                terrainLocale=document.documentElement.lang;
+                terrainButton.querySelector('span span').textContent=terrainName();
+                terrainButton.querySelector('small').textContent=SiteLanguage.phrase([
+                    'Alps · Explore the glacier in 3D','阿尔卑斯山 · 三维冰川探索','Alpes · Explorar a geleira em 3D',
+                    'Alpes · Explorar el glaciar en 3D','Dãy Alps · Khám phá sông băng 3D','Alpes · Explorer le glacier en 3D']);
+            }
+            if(terrainButton.hidden)terrainButton.hidden=false;
+        }
+
+        function updateEarthFocus(view) {
+            processEarthWheel();
+            const earth = earthFocus;
+            terrainAction(!!earth&&earth.mesh===trackedObject&&!isTransitioningCamera&&
+                !window.SolarJourney?.active()&&!activeScaleFlight);
+            if (!earth || earth.failed) return;
+            const selected = earth.mesh === trackedObject && !touchViewport.matches &&
+                !window.SolarJourney?.active() && !activeScaleFlight;
+            if (earth.optics) {
+                earth.optics.update(view, selected, !isTransitioningCamera);
+                return;
+            }
+            if (!selected || isTransitioningCamera || earth.loading ||
+                !earth.mesh.material.userData.fullMap || !earth.night.image || !earth.clouds.material.map.image ||
+                earth.mesh.userData.surfaceFallback) return;
+            earth.loading = true;
+            import('./models/earth/orbit.js?v=2026122914').then(module => {
+                if (sceneStopped || earth.mesh !== trackedObject) return;
+                earth.optics = module.setup({
+                    ...earth, T: THREE, renderer, camera, sun, coverSolarScene, openTerrain, terrainName,
+                    catalog: () => skyGalaxyObject?.getObjectByName('brightStarCatalog')
+                });
+            }).catch(error => {
+                // The original day/night material stays live on a failed load.
+                earth.failed = true;
+                console.warn('Earth optics unavailable', error);
+            }).finally(() => { earth.loading = false; });
+        }
+
         const surfacePosition = new THREE.Vector3();
         function updateSurfaceLevels(view, projection) {
             const now = performance.now();
             updateDetailedImages(view, projection, now);
+            updateEarthFocus(view);
             for (const item of surfaceLevels) {
                 const mesh = item.mesh;
                 const distance = surfacePosition.setFromMatrixPosition(mesh.matrixWorld).distanceTo(view.position);
@@ -5116,6 +5332,7 @@ self.onmessage = function(e) {
         }
 
         function frameExplorerView() {
+            if (observingEarth) return;
             // Fit the unobstructed rectangle while keeping the full canvas for
             // rendering and picking. A landscape phone puts the card on the right.
             const width = window.innerWidth, height = window.innerHeight;
@@ -5150,6 +5367,7 @@ self.onmessage = function(e) {
         }
 
         function onWindowResize() {
+            if (observingEarth) return;
             frameExplorerView();
             applyRendererPixelRatio();
             renderer.setSize(window.innerWidth, window.innerHeight);
@@ -5229,7 +5447,7 @@ self.onmessage = function(e) {
         }
 
         function resumeCoveredScene() {
-            if (sceneStopped || document.hidden || activeScaleFlight || document.getElementById('deep-sky')?.open ||
+            if (sceneStopped || document.hidden || observingEarth || activeScaleFlight || document.getElementById('deep-sky')?.open ||
                 animationFrameId !== null || !renderer || renderer.getContext().isContextLost()) return;
             clock.getDelta();
             frameMonitor.reset();
@@ -5245,7 +5463,7 @@ self.onmessage = function(e) {
             }
             // A modal owns its canvas. Its close/restore handler resumes this
             // loop once, also when the tab was hidden during the transition.
-            if (activeScaleFlight || document.getElementById('deep-sky')?.open) {
+            if (observingEarth || activeScaleFlight || document.getElementById('deep-sky')?.open) {
                 frameMonitor.reset();
                 solarRuntime?.pause();
                 animationFrameId = null;

@@ -201,17 +201,33 @@
         const to=new URL(a.href,location.href);
         if (to.origin!==location.origin || !(routes.has(to.pathname)||solar(to.pathname))) return;
         flush();
+        // ZoomNavigation has already handled same-language history returns.
+        // Its fallback href carries the new language and exact camera state.
+        if(window.ZoomNavigation?.fromZoom&&a.id==='back'&&to.pathname==='/cosmic-journey.html')return;
         const parent=history.state?.deepParent;
+        const steps=path==='/nearby-stars.html' ? history.state?.mapSteps||0 : 0;
+        const distance=steps+1;
         if (parent && a.matches('#back,#home,.cosmic-home,#mw-link') && window.navigation?.canGoBack!==false &&
-            history.length>1 && (parent.index==null||index()==null||parent.index+1===index()) &&
+            Number.isSafeInteger(steps) && steps>=0 && history.length>distance &&
+            (parent.index==null||index()==null||parent.index+distance===index()) &&
             (parent.from===to.pathname ||
              (solar(parent.from) && solar(to.pathname) && to.searchParams.has('deep')))) {
+            // Preserve the exact map / solar history entry even after a
+            // language switch. Only this tab's explicit return consumes it.
+            const lang=window.SiteLanguage?.read();
+            if(parent.lang && lang && parent.lang!==lang){
+                try {
+                    sessionStorage.setItem('mzu-deep-return-lang',JSON.stringify({
+                        path:parent.from,index:parent.index,lang,time:Date.now()
+                    }));
+                } catch { return; } // Fall back to the viewer's localized href.
+            }
             e.preventDefault();
-            history.back();
+            history.go(-distance);
             return;
         }
         if (path===to.pathname && location.search===to.search) return;
-        const hop={from:path,to:to.pathname,index:index(),time:Date.now()};
+        const hop={from:path,to:to.pathname,index:index(),time:Date.now(),lang:window.SiteLanguage?.read()};
         if (known(a.dataset.resume)) hop.resume=a.dataset.resume;
         try { sessionStorage.setItem(transferKey,JSON.stringify(hop)); } catch { /* use standard href */ }
     }

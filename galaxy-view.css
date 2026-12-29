@@ -193,3 +193,34 @@ body[data-view=galaxy] main>:not(header){display:none!important}
 @media(max-height:550px) and (orientation:landscape){
     #mw-atlas{position:static;height:29px;margin-top:4px}
 }
+
+/* A compact 3D entry remains next to the map name. The additional view,
+   its styles and its model data are fetched only after selection. */
+#mw-dock .mw-tabs{backdrop-filter:none}
+.mw-identity{display:flex;align-items:center;gap:12px}
+#mw-enter3d{display:flex;gap:6px;align-items:center;justify-content:center;height:34px;
+    margin-top:5px;padding:0 12px;background:#ffda82;color:#2d1c08;border-radius:9px;font-weight:700}
+#mw-enter3d svg{width:17px;height:17px}
+#mw-enter3d:hover{background:#ffe5a8}
+#mw-model-message{display:flex;align-items:center;gap:16px;position:absolute;z-index:5;left:50%;top:48%;
+    transform:translate(-50%,-50%);width:max-content;max-width:90%;padding:14px 17px;background:#070e1bf2;
+    box-shadow:0 6px 38px #0007;border:1px solid #acceed40;border-radius:15px;color:#e1eafa;font-size:14px}
+#mw-model-message button{flex:none;color:var(--gold);height:36px;padding:0 14px}
+#milky[data-volume]>:not(#mw-model-message,#disk,#mw-notes){visibility:hidden}
+#milky[data-volume=loading] #mw-chart{visibility:visible;opacity:.48;pointer-events:none}
+#milky[data-volume=loading] #disk{visibility:hidden}
+@media(max-width:680px),(max-height:550px){
+    .mw-identity{gap:7px}
+    #mw-enter3d{font-size:13px;padding:0 10px;height:30px}
+    #mw-enter3d svg{display:none}
+}
+@media(max-width:370px){
+    body[data-view=galaxy] #switch-scale svg{display:block}
+    #mw-enter3d{font-size:12px;padding:0 9px;height:28px}
+}
+@media(max-width:430px) and (orientation:portrait){
+    #milky:not([data-stop=center]) :is(#mw-map-source,.mw-tag){
+        max-width:calc(100vw - 2 * var(--edge) - 135px)
+    }
+    #milky:not([data-stop=center]) :is(#mw-group,#mw-atlas){padding-inline:8px;font-size:11px}
+}

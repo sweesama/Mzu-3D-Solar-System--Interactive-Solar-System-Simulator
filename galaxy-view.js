@@ -13,6 +13,15 @@ const nebulae={
     HorseheadNebula:'observatory',ButterflyNebula:'observatory',
     Westerlund2:'observatory',OmegaCentauri:'observatory'
 };
+const volumeCopy={
+    enter:['Explore in 3D · 1.9 MB','旋转三维银河 · 1.9 MB','Explorar em 3D · 1,9 MB','Explorar en 3D · 1,9 MB','Khám phá 3D · 1,9 MB','Explorer en 3D · 1,9 Mo'],
+    loading:['Building the 3D model…','正在生成三维银河…','Criando o modelo 3D…','Creando el modelo 3D…','Đang tạo mô hình 3D…','Création du modèle 3D…'],
+    failed:['3D unavailable. Use the 2D map or try again.','三维模式暂时不可用，可继续查看星图或重试。','3D indisponível. Use o mapa 2D ou tente de novo.','3D no disponible. Usa el mapa 2D o inténtalo de nuevo.','Chưa thể mở 3D. Hãy dùng bản đồ 2D hoặc thử lại.','3D indisponible. Utilisez la carte 2D ou réessayez.'],
+    cancel:['Cancel','取消','Cancelar','Cancelar','Hủy','Annuler']
+};
+const visitHref=(id,lang)=>nebulae[id]==='observatory'
+    ? 'observatory.html?'+new URLSearchParams({target:id,from:'galaxy',lang})
+    : nebulae[id]+'.html?from=galaxy&lang='+lang;
 const groupTargets=new Set(['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair','m31m33']);
 const incomingParams=new URLSearchParams(location.search);
 const incomingGroupTarget=groupTargets.has(incomingParams.get('groupTarget'))
@@ -112,7 +121,9 @@ export function createGalaxy(root,address){
     <div class="mw-vignette"></div>
     <div class="heading">
       <p class="mw-tag" id="mw-kind"></p>
-      <h1 id="mw-title"></h1>
+      <div class="mw-identity"><h1 id="mw-title"></h1>
+        <button id="mw-enter3d" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12m-9-5 9 5 9-5"/></svg>3D</button>
+      </div>
       <a id="mw-map-source" class="mw-credit" target="_blank" rel="noopener noreferrer">ESA/Gaia/DPAC, Stefan Payne-Wardenaar ↗</a>
       <a id="mw-atlas" class="glass"></a>
       <a id="mw-group" class="glass"><span data-mw-t="group"></span> ↗</a>
@@ -148,6 +159,7 @@ export function createGalaxy(root,address){
       <div id="mw-progress" hidden><div></div></div>
     </section>
     <aside><div id="mw-scale"></div><p data-mw-t="hint"></p></aside>
+    <div id="mw-model-message" hidden role="status"><span></span><button class="glass"></button></div>
     <dialog id="mw-notes" aria-labelledby="mw-info">
        <form method="dialog"><h2 data-mw-t="info" id="mw-info"></h2><button class="glass round" data-mw-label="close">${icon('cross')}</button></form>
        <article>
@@ -308,9 +320,22 @@ export function createGalaxy(root,address){
         return record.promise;
     }
     function detail(){
-        if(triedDetail||navigator.connection?.saveData||navigator.deviceMemory<=2)return;
+        if(modelJob||triedDetail||navigator.connection?.saveData||navigator.deviceMemory<=2)return;
         triedDetail=true;
         fetchPlate('detail').then(drawSoon).catch(()=>{}); // keep the small map on slow or limited connections
+    }
+    function tabNames(){
+        const short=innerWidth<570&&({
+            fr:['Aperçu','Soleil','Profil','Centre'],
+            vi:['Toàn cảnh','Mặt Trời','Nhìn ngang','Tâm']
+        })[SiteLanguage.read()];
+        for(const tab of root.querySelectorAll('[data-mw-stop]')){
+            const id=tab.dataset.mwStop;
+            const name=t(id);
+            const brief=short?short[stops.indexOf(id)]:name;
+            tab.setAttribute('aria-label',name);
+            if(tab.textContent!==brief)tab.textContent=brief;
+        }
     }
     function translate(){
         number=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:0});
@@ -326,12 +351,16 @@ export function createGalaxy(root,address){
             el.setAttribute('aria-label',full);
             el.title=full;
         }
+        tabNames();
         if(!status.hidden)status.firstElementChild.textContent=t(retry?'failed':'loading');
+        modelMessage();
+        if(model){model.translate();return}
         labels();drawSoon();
     }
     function labels(){
         measure=true;
         const photo=stop==='center',flying=flight!=='idle';
+        $('mw-enter3d').hidden=photo||flying;
         root.dataset.stop=stop;
         root.dataset.band=photo?band:'';
         root.dataset.flight=flight;
@@ -384,11 +413,111 @@ export function createGalaxy(root,address){
             const lang=SiteLanguage.read();
             const photoView=nebulae[active.id]==='observatory';
             $('mw-visit').firstElementChild.textContent=t(photoView?'observe':'open');
-            $('mw-visit').href=photoView
-                ? 'observatory.html?'+new URLSearchParams({target:active.id,from:'galaxy',lang})
-                : nebulae[active.id]+'.html?from=galaxy&lang='+lang;
+            $('mw-visit').href=visitHref(active.id,lang);
         }
     }
+    // The telescope camera belongs to this map. The optional renderer
+    // owns its own canvas, abort signal, worker, input handlers and route.
+    const launch=$('mw-enter3d'),message=$('mw-model-message');
+    let model=null,modelJob=null,unavailable=false;
+    function modelMessage(){
+        launch.title=SiteLanguage.phrase(volumeCopy.enter);
+        launch.setAttribute('aria-label',launch.title);
+        message.hidden=!unavailable&&(!modelJob||!!model);
+        if(message.hidden)return;
+        message.firstElementChild.textContent=SiteLanguage.phrase(volumeCopy[unavailable?'failed':'loading']);
+        message.lastElementChild.textContent=unavailable?t('close'):SiteLanguage.phrase(volumeCopy.cancel);
+    }
+    function cancelModel(){
+        unavailable=false;
+        if(modelJob){
+            const job=modelJob;
+            modelJob=null;model=null;
+            clearTimeout(job.timer);
+            job.control.abort();
+            delete root.dataset.volume;
+            root.setAttribute('aria-labelledby','mw-title');
+            root.removeAttribute('aria-busy');
+        }
+        modelMessage();
+    }
+    function exitModel(failed=false){
+        if(!modelJob)return;
+        const dest=model?.snapshot().params.stop||active?.id||stop;
+        const same=plate&&dest===(active?.id||stop);
+        cancelModel();
+        if(!open)return;
+        root.dataset.state='ready';
+        resize();
+        if(same){
+            labels();drawSoon();
+            address(dest,band,compareOn?compareBand:'');
+        }else{
+            const point=Object.hasOwn(nebulae,dest)?dest:'';
+            const next=point?'sun':stops.includes(dest)?dest:'overview';
+            address(dest,'combo','');
+            choose(next,'combo',point).then(ok=>{if(ok)trail?.save()});
+        }
+        unavailable=failed;
+        modelMessage();
+        if(failed)message.lastElementChild.focus({preventScroll:true});
+        else (launch.hidden?canvas:launch).focus({preventScroll:true});
+        trail?.save();
+    }
+    async function beginModel(params={}){
+        if(!open||modelJob)return;
+        stopMotion();points.clear();
+        cancelAnimationFrame(raf);raf=0;
+        unavailable=false;
+        const job={control:new AbortController()};
+        modelJob=job;
+        const fail=()=>{if(modelJob===job)exitModel(true)};
+        job.timer=setTimeout(fail,30000);
+        cache.delete('detail');triedDetail=false;
+        for(const [key,record] of cache)if(record.image!==plate)cache.delete(key);
+        root.dataset.volume='loading';
+        root.setAttribute('aria-busy','true');
+        modelMessage();
+        message.lastElementChild.focus({preventScroll:true});
+        try{
+            const {createVolume}=await import('./models/galaxy/view.js?v=2026122905');
+            if(job!==modelJob)return;
+            const session=await createVolume({
+                root,signal:job.control.signal,fail,exit:()=>exitModel(),
+                places:spots.map(p=>({...p,entry:entry(p.id)})),centre,
+                initial:active?.id||stop,params,
+                translate:t,spotName,visitHref,
+                update:(dest,link)=>{
+                    if(job!==modelJob||!model)return;
+                    const point=Object.hasOwn(nebulae,dest)?dest:'';
+                    root.dataset.stop=point?'sun':dest;
+                    root.dataset.point=point;
+                    address(dest,'combo','',link);
+                }
+            });
+            if(job!==modelJob)return;
+            clearTimeout(job.timer);
+            model=session;
+            canvas.width=canvas.height=1;
+            root.dataset.volume='ready';
+            root.dataset.state='ready';
+            root.setAttribute('aria-labelledby','disk-title');
+            root.removeAttribute('aria-busy');
+            modelMessage();
+            model.start();
+            trail?.save();
+        }catch(error){
+            if(modelJob===job)console.warn('Galaxy model',error.message);
+            fail();
+        }
+    }
+    launch.onclick=()=>{if(root.dataset.state==='ready')beginModel()};
+    message.lastElementChild.onclick=()=>{
+        if(modelJob){exitModel();return}
+        unavailable=false;modelMessage();
+        (launch.hidden?canvas:launch).focus({preventScroll:true});
+    };
+
     // All cameras use fractions of the original, uncropped plate.
     const mixView=(a,b,k)=>({x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),zoom:lerp(a.zoom,b.zoom,k)});
     let w,h,dpr,ox,oy,px,py,blocks=[],labelBounds,measure=true;
@@ -404,7 +533,8 @@ export function createGalaxy(root,address){
         return {x:.5,y:.5,zoom:1};
     }
     function resize(){
-        if(!open)return;
+        if(!open||model)return;
+        tabNames();
         // Reframe when rotating a phone, leaving hand-zoomed maps untouched.
         if(plate&&w&&!tween&&flight==='idle'&&(camera.zoom===1||atSolarView()))camera=preset();
         w=canvas.clientWidth;h=canvas.clientHeight;
@@ -584,7 +714,15 @@ export function createGalaxy(root,address){
         const zoomed=mapMode()&&px*dpr>1900;
         if(zoomed&&camera.zoom>1.65&&flight==='idle'&&!tween)detail();
         const image=zoomed&&sharp?.ready?sharp.image:plate;
+        // Dim the diagram before revealing a different angular scale. Never
+        // blend a simulated map into an observation or move its sky anchor.
+        if(flight!=='idle'&&!reduced.matches&&cache.get('combo')?.ready){
+            ctx.globalAlpha=1-.77*ease(cap((elapsed-flightDuration+440)/440,0,1));
+        }else if(tween?.arrival){
+            ctx.globalAlpha=.23+.77*tween.blend;
+        }
         drawImageWithComparison(image);
+        ctx.globalAlpha=1;
         markers();
         const scale=$('mw-scale');
         scale.hidden=!mapMode();
@@ -595,18 +733,20 @@ export function createGalaxy(root,address){
         }
     }
     function drawSoon(){
-        if(open&&!raf)raf=requestAnimationFrame(frame);
+        if(open&&!model&&!raf)raf=requestAnimationFrame(frame);
     }
     function frame(time){
         raf=0;
-        if(!open||!plate)return;
+        if(!open||!plate||model)return;
         if(flight==='running')advance(time);
         else if(tween){
             const k=cap((time-tween.time)/tween.duration,0,1);
+            if(tween.arrival)tween.blend=ease(k);
             camera=k===1?tween.to:mixView(tween.from,tween.to,ease(k));
             if(k===1)tween=null;
         }
         draw();
+        if(flight==='running'&&elapsed>=flightDuration){choose('center');return}
         if(tween||flight==='running')drawSoon();
     }
     function pause(){
@@ -622,7 +762,8 @@ export function createGalaxy(root,address){
         stopMotion();camera=preset();drawSoon();
     }
     function trailData(){
-        if(!open||root.dataset.state!=='ready')return null;
+        if(!open||root.dataset.state!=='ready'||modelJob&&!model)return null;
+        if(model)return model.snapshot();
         return {id:'galaxy',params:{stop:active?.id||stop,band,compare:compareOn?compareBand:''},data:{stop,band,active:active?.id||'',showLabels,
             compareOn,compareBand,compareFraction,flight:flight==='running'?'paused':flight,
             route,elapsed,camera:{x:camera.x,y:camera.y,zoom:camera.zoom}}};
@@ -630,6 +771,8 @@ export function createGalaxy(root,address){
     // Only commit a view after its own image has decoded. Failed and stale
     // requests must never apply a new caption to a previous telescope plate.
     async function choose(next,field='combo',point='',pullBack=false){
+        cancelModel();
+        const arrival=flight==='running'&&elapsed>=flightDuration&&next==='center'&&field==='combo'&&!reduced.matches;
         const ticket=++request;
         const restored=restoreCompare||(compareOn&&isStrip(field)?(field===compareBand?band:compareBand):'');
         restoreCompare='';
@@ -670,7 +813,10 @@ export function createGalaxy(root,address){
         active=spots.find(p=>p.id===point)||null;
         if(!match){
             if(pullBack)camera={...sun,zoom:5};
-            if(animate)tween={from:camera,to:preset(),time:performance.now(),duration:pullBack?1450:800};
+            if(arrival&&!reduced.matches){
+                camera={...anchor(field),zoom:1.18};
+                tween={from:camera,to:preset(),time:performance.now(),duration:650,arrival:true,blend:0};
+            }else if(animate)tween={from:camera,to:preset(),time:performance.now(),duration:pullBack?1450:800};
             else camera=preset();
         }
         root.dataset.state='ready';
@@ -698,7 +844,7 @@ export function createGalaxy(root,address){
     };
     function advance(time){
         const previous=elapsed;
-        elapsed+=Math.max(0,time-last);
+        elapsed+=cap(time-last,0,100);
         last=time;
         const k=cap(elapsed/flightDuration,0,1);
         route=ease(cap((k-.18)/.82,0,1));
@@ -711,7 +857,6 @@ export function createGalaxy(root,address){
             $('mw-place').textContent=t('remaining',ly(centre.ly*(1-route)));
         }
         $('mw-progress').firstElementChild.style.transform='scaleX('+k+')';
-        if(k===1)choose('center');
     }
     const points=new Map();
     let tap;
@@ -797,7 +942,7 @@ export function createGalaxy(root,address){
     };
     range.oninput=e=>positionSplit(e.currentTarget.valueAsNumber);
     document.addEventListener('keydown',e=>{
-        if(!open||e.target===range||$('mw-notes').open||e.ctrlKey||e.metaKey||e.altKey)return;
+        if(!open||modelJob||e.target===range||$('mw-notes').open||e.ctrlKey||e.metaKey||e.altKey)return;
         const shifts={ArrowRight:[-38,0],ArrowLeft:[38,0],ArrowDown:[0,-38],ArrowUp:[0,38]};
         if(Object.hasOwn(shifts,e.key))panZoom(1,ox,oy,...shifts[e.key]);
         else if(e.key==='='||e.key==='+')panZoom(1.33);
@@ -812,7 +957,33 @@ export function createGalaxy(root,address){
         translate,
         trailData,
         show(view,field,fromLocal,comparison){
-            const data=trail?.read('galaxy');
+            cancelModel();
+            const saved=trail?.read('galaxy');
+            const data=saved?.model?null:saved;
+            const query=new URLSearchParams(location.search);
+            const map=!query.has('band')&&!query.has('compare');
+            const direct=map&&query.get('mw3d')==='1';
+            // Resume 3D only on an explicit trail transfer. A 2D link,
+            // scale switch or fallback reload must not fetch the volume.
+            const resume=map&&!fromLocal&&!query.has('mw3d')&&!history.state?.deepView&&
+                history.state?.deepParent?.resume==='galaxy'&&saved?.model?.mw3d==='1';
+            if(direct||resume){
+                stopMotion();
+                open=true;request++;compareRequest++;
+                compareOn=false;compareImage=null;plate=null;
+                hits=[];restoreCompare='';
+                status.hidden=true;clearTimeout(timer);
+                root.dataset.state='loading';
+                for(const pin of marks.values())pin.hidden=true;
+                const target=direct?view:(saved.active||saved.stop);
+                stop=stops.includes(target)?target:'overview';
+                active=spots.find(p=>p.id===target)||null;
+                if(active)stop='sun';
+                band='combo';
+                translate();
+                beginModel(direct?Object.fromEntries(query):saved.model);
+                return;
+            }
             if(data){
                 const savedStop=stops.includes(data?.stop)?data.stop:'overview';
                 const savedBand=fields.includes(data?.band)?data.band:'combo';
@@ -829,9 +1000,9 @@ export function createGalaxy(root,address){
             open=true;
             const id=Object.hasOwn(nebulae,view)?view:'';
             const next=id?'sun':stops.includes(view)?view:'overview';
-            const band=next==='center'&&fields.includes(field)?field:'combo';
+            const requestedBand=next==='center'&&fields.includes(field)?field:'combo';
             translate();resize();
-            choose(next,band,id,!data&&fromLocal&&next==='overview').then(ok=>{
+            choose(next,requestedBand,id,!data&&fromLocal&&next==='overview').then(ok=>{
                 if(!ok||!data||root.dataset.state!=='ready')return;
                 const d=data;
                 const c=d.camera||{};
@@ -851,7 +1022,7 @@ export function createGalaxy(root,address){
             });
         },
         suspend(){
-            open=false;request++;compareRequest++;compareOn=false;compareImage=null;
+            open=false;cancelModel();request++;compareRequest++;compareOn=false;compareImage=null;
             clearTimeout(timer);
             stopMotion();points.clear();
             cancelAnimationFrame(raf);raf=0;
@@ -862,6 +1033,6 @@ export function createGalaxy(root,address){
             plate=null;
             if(constrained){cache.clear();triedDetail=false}
         },
-        help(){pause();$('mw-notes').showModal()}
+        help(){if(model){model.help();return}pause();$('mw-notes').showModal()}
     };
 }

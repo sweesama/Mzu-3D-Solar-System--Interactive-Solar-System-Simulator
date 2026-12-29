@@ -1,0 +1,285 @@
+{
+  "assets": {
+    "control.bin": {
+      "decodedBytes": 112908,
+      "decodedSha256": "1fd710c4c000ad51e0bd1b41558b8cf475fdd8f6853ef664199da79553511f7d",
+      "length": 88291,
+      "sha256": "797e69b014bccaa1401aa169d4634493f88cc9ff91ec727722ae2b6535126648"
+    },
+    "lite.webp": {
+      "dn": {
+        "B02": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            468.25,
+            16688.0
+          ],
+          "filled": 68
+        },
+        "B03": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            744.0,
+            16120.0
+          ],
+          "filled": 12
+        },
+        "B04": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            744.75,
+            15748.0
+          ],
+          "filled": 18
+        }
+      },
+      "length": 495716,
+      "median_p95_p99_p100": [
+        2.0,
+        6.0,
+        8.0,
+        65.0
+      ],
+      "quality": 88,
+      "sha256": "9098470cb9d3560c3a0178e97ab7e9fd4ff52cd6785a31680dfcb23bbaba85d6",
+      "width": 1536
+    },
+    "massif.bin": {
+      "decodedBytes": 2101250,
+      "decodedSha256": "64dcc91d1445a713d71dbb1bfe7b9883d628b08b57ab9832daee2952a961ab88",
+      "length": 1224629,
+      "sha256": "14df1acc399faa2f201ea0abc968eeabd288a3b5435f1a47bfa8f971d1783155"
+    },
+    "massif.webp": {
+      "decodedBrightest": 0,
+      "dn": {
+        "B02": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            463.0,
+            17704.0
+          ],
+          "filled": 68
+        },
+        "B03": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            741.0,
+            16792.0
+          ],
+          "filled": 12
+        },
+        "B04": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            740.0,
+            16200.0
+          ],
+          "filled": 18
+        }
+      },
+      "length": 2594706,
+      "median_p95_p99_p100": [
+        1.0,
+        4.0,
+        6.0,
+        138.0
+      ],
+      "quality": 94,
+      "sha256": "01e4ce87e700a32857c64161f785835429b50d8db5242e88805f1b9646941878",
+      "width": 3072
+    },
+    "outer.webp": {
+      "dn": {
+        "B02": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            398.25,
+            15382.5
+          ],
+          "filled": 0
+        },
+        "B03": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            663.25,
+            15084.75
+          ],
+          "filled": 0
+        },
+        "B04": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            652.75,
+            14932.0
+          ],
+          "filled": 0
+        }
+      },
+      "length": 139174,
+      "median_p95_p99_p100": [
+        3.0,
+        9.0,
+        12.0,
+        40.0
+      ],
+      "quality": 77,
+      "sha256": "8acdafe2a922ba748259b5f1f0fe7d4eb946e77ad8389e8cb6773fd77377fcfc",
+      "width": 1152
+    },
+    "rim.bin": {
+      "decodedBytes": 1182722,
+      "decodedSha256": "3b65de013b41d07d241760bd68189a7cb82bdd84370a4c7d8b93c9ce66d3cca0",
+      "length": 872902,
+      "sha256": "4907db0560527a90a529c9b72629b564939f21cf83b64d8316a4027243708e33"
+    },
+    "rim.webp": {
+      "dn": {
+        "B02": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            391.0,
+            16149.0
+          ],
+          "filled": 0
+        },
+        "B03": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            657.0,
+            15881.0
+          ],
+          "filled": 0
+        },
+        "B04": {
+          "clipped": 0,
+          "dn": [
+            1.0,
+            644.0,
+            15643.0
+          ],
+          "filled": 0
+        }
+      },
+      "length": 624208,
+      "median_p95_p99_p100": [
+        2.0,
+        8.0,
+        11.0,
+        57.0
+      ],
+      "quality": 80,
+      "sha256": "2cdfdd8cb53ba44a15feeeac728f2975f390bac2616526fa26803bfd58e12f99",
+      "width": 2304
+    }
+  },
+  "bands": [
+    "B04",
+    "B03",
+    "B02"
+  ],
+  "core": [
+    318640,
+    5092960,
+    30720
+  ],
+  "date": "2023-09-26T10:38:20.919Z",
+  "gdal": "3100300",
+  "geoid": {
+    "centre": 53.53683,
+    "interpolationErrorMetres": {
+      "map": [
+        0.00017,
+        0.01373,
+        0.02311
+      ],
+      "offset": [
+        0.0,
+        0.00022,
+        0.01412
+      ]
+    },
+    "lat": [
+      45.13327,
+      45.55838,
+      45.98224
+    ],
+    "lon": [
+      6.46117,
+      7.06982,
+      7.66981
+    ],
+    "observedRange": [
+      49.96035,
+      53.9119,
+      55.06307
+    ],
+    "spacing": 960
+  },
+  "grids": {
+    "massif": {
+      "elevation": [
+        546.0658,
+        2149.68701,
+        4809.1665
+      ],
+      "maximum": [
+        517.0,
+        509.0,
+        6.864538007816038,
+        45.83281633113201
+      ],
+      "north": 5092960,
+      "shape": [
+        1025,
+        1025
+      ],
+      "step": 30.0,
+      "west": 318640,
+      "width": 30720
+    },
+    "rim": {
+      "elevation": [
+        250.53824,
+        2066.13232,
+        4800.13232
+      ],
+      "maximum": [
+        257.0,
+        127.0,
+        6.864141676662623,
+        45.83307894365141
+      ],
+      "north": 5092960,
+      "shape": [
+        769,
+        769
+      ],
+      "step": 120.0,
+      "west": 303280,
+      "width": 92160
+    }
+  },
+  "height": "EGM2008",
+  "horizontal": "EPSG:32632",
+  "north": 5092960,
+  "numpy": "2.2.4",
+  "python": "3.13.5",
+  "scale": 0.0001,
+  "sharedErrorQuarterMetres": 0,
+  "source": "S2A_32TLR_20230926_0_L2A",
+  "west": 303280,
+  "width": 92160,
+  "zlib": "1.3.1"
+}

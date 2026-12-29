@@ -1,0 +1,129 @@
+/* The site header stays above both views. Keep large parts of the disc
+   unobstructed, including on a narrow phone or in short landscape. */
+#disk{position:absolute;inset:0;isolation:isolate;background:#03050b;--ice:#a7def8}
+#disk-canvas,.disk-fade,#disk-pins,#disk-pins svg{
+    position:absolute;inset:0;width:100%;height:100%;pointer-events:none
+}
+#disk-canvas{outline-offset:-3px;touch-action:none;cursor:grab;pointer-events:auto}
+#disk-canvas:active{cursor:grabbing}
+#disk-canvas:focus-visible{outline:1px solid #ffdc9860}
+.disk-fade{background:linear-gradient(180deg,#01050d80,transparent 27%,transparent 67%,#02050de6 100%)}
+.disk-block{position:absolute;pointer-events:none;text-shadow:0 1px 6px #020711,0 0 15px #01040d}
+.disk-block .glass{backdrop-filter:none;height:39px;min-width:39px;padding:0 14px;font-size:13px}
+.disk-name{left:var(--edge);top:calc(var(--top) + 71px)}
+#disk-kicker,#disk-distance{color:var(--gold);font-weight:600;font-size:13px;letter-spacing:.06em}
+#disk-kicker{text-transform:uppercase}
+#disk-title{margin:3px 0;font-size:clamp(28px,2.7vw,43px)}
+#disk-key,#disk-plane{font-size:13px;color:#cad9e8}
+.disk-mode{right:var(--edge);top:calc(var(--top) + 71px);display:flex;gap:9px}
+#disk-exit{color:var(--gold);border-color:#ffda8277}
+#disk-exit svg{width:16px}
+#disk-places{color:var(--ice);border-color:#a7def866}
+.disk-tools{right:var(--edge);top:49%;display:grid;gap:9px;transform:translateY(-50%)}
+.disk-tools button.round{width:40px;height:40px;padding:0}
+#disk-pins svg{stroke-width:1}
+#disk-pins [data-pin]{--pin:#b4edff}
+#disk-pins [data-pin=center]{--pin:#fff2e3}
+#disk-pins [data-pin=sun]{--pin:#ffcf73}
+#disk-pins g{stroke:var(--pin);fill:#03081355}
+#disk-pins path{fill:none;stroke-width:1.1}
+#disk-pins .disk-dot{fill:var(--pin);stroke-width:0}
+#disk-pins .disk-drop{stroke:var(--ice);stroke-width:1.5;stroke-dasharray:3 3}
+#disk-pins .disk-foot{stroke:var(--ice);fill:#021127}
+#disk-pins button{position:absolute;top:0;left:0;pointer-events:auto;background:#060d1de3;font-size:13px;
+    color:var(--pin);padding:8px 12px;min-height:34px;max-width:min(172px,45vw);
+    border-radius:8px;box-shadow:0 3px 15px #01061344;border:1px solid #bddbff48;line-height:1.18}
+#disk-pins button[aria-pressed=true]{border-color:var(--pin)}
+.disk-note{left:var(--edge);bottom:calc(var(--bottom) + 63px);max-width:min(65%,565px)}
+#disk-name:not(:empty){margin:3px 0 6px}
+#disk-plane:empty,#disk-name:empty{display:none}
+#disk-plane{font-variant-numeric:tabular-nums;font-size:13px}
+#disk-progress{height:2px;margin-top:9px;width:min(180px,54vw);background:#d6e5ff42}
+#disk-progress i{display:block;height:100%;transform-origin:left;background:var(--gold)}
+.disk-actions{display:flex;flex-wrap:wrap;gap:0 8px;align-items:flex-end}
+#disk-fly{pointer-events:auto;margin-top:12px;color:var(--gold);border-color:#ffda8277;font-size:14px}
+#disk-go,#disk-photo{background:#ffcf6f;color:#211606;border-radius:9px;display:block;width:fit-content;
+    margin-top:12px;padding:10px 16px;font-weight:640;font-size:14px;text-decoration:none;text-shadow:none}
+.disk-row{left:var(--edge);bottom:var(--bottom);display:flex;gap:10px;align-items:center}
+#disk-presets{background:#091120e8;border:1px solid #b0cdf335;border-radius:11px;padding:4px;display:flex;gap:2px}
+#disk-presets button{color:#d9e3ef;height:35px;border-radius:7px;font-size:14px;padding:0 14px}
+#disk :is(.disk-tools,.disk-row) button[aria-pressed=true]{background:#423521;color:#ffe3a5;border-color:#ffda8299}
+#disk-orbit,#disk-dust{height:45px;padding:0 16px;font-size:14px}
+#disk-orbit svg{width:17px}
+#disk-dust::before{content:"";height:7px;width:7px;border-radius:50%;border:1px solid}
+#disk-dust[aria-pressed=true]::before{background:currentColor}
+.disk-measure{bottom:var(--bottom);right:var(--edge);text-align:right;color:#c8d6ea;font-size:12px}
+#disk-scale{margin-left:auto;text-align:center;white-space:nowrap;border-bottom:1px solid #c8d6ea;padding-bottom:4px}
+#disk-angle{margin-top:4px;letter-spacing:.05em}
+#disk-hint{margin-top:6px}
+#disk dialog[open]{display:flex;flex-direction:column;gap:15px}
+#disk-list{overflow:auto}
+#disk-list button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;
+    border-radius:9px;gap:10px;text-align:left;padding:10px 12px;font-size:14px}
+#disk-list button[aria-current=true]{color:var(--gold);background:#ffda8217}
+#disk-list button small{color:var(--ice);white-space:nowrap;font-size:12px}
+#disk-list button:focus-visible{outline-offset:-3px}
+@media(hover:hover){
+    #disk :is(#disk-pins,#disk-presets,#disk-list) button:hover{background:#203651;color:white}
+    #disk-go:hover,#disk-photo:hover{background:#ffe2a6}
+}
+@media(max-width:1000px){
+    #disk-hint{display:none}
+    .disk-name,.disk-mode{top:calc(var(--top) + 61px)}
+    #disk-presets button{padding:0 9px;font-size:13px}
+    #disk-orbit,#disk-dust{padding:0 12px;font-size:13px}
+}
+@media(max-width:740px){
+    .disk-row{gap:6px}
+    #disk-orbit span{display:none}
+    #disk-orbit{width:39px;padding:0}
+    .disk-note{max-width:98%}
+    .disk-name,.disk-mode{top:calc(var(--top) + 55px)}
+    .disk-mode{flex-direction:column;gap:6px}
+    .disk-mode .glass{height:34px;font-size:12px;padding:0 10px}
+    #disk-key{font-size:11px;max-width:min(58vw,245px);line-height:1.35}
+    #disk-kicker,#disk-distance,#disk-plane{font-size:12px;letter-spacing:normal}
+    #disk-title{font-size:25px}
+    #disk-pins button{font-size:12px;padding:7px 9px;max-width:120px}
+    .disk-tools button.round{min-width:36px;width:36px;height:36px}
+    #disk-name{font-size:20px}
+}
+@media(max-width:575px){
+    .disk-row{width:calc(100% - 2 * var(--edge))}
+    #disk-presets{padding:3px;flex:1 0 auto}
+    #disk-presets button{flex:1 0 auto;height:33px;padding:0 6px;font-size:12px}
+    #disk-orbit,#disk-dust{height:41px}
+    #disk-dust{flex:none;font-size:12px;padding:0 9px;gap:6px}
+    .disk-measure{bottom:calc(var(--bottom) + 60px);font-size:11px;max-width:30vw}
+    .disk-note{max-width:62vw;bottom:calc(var(--bottom) + 58px)}
+    #disk-photo,#disk-go,#disk-fly{padding:8px 11px;font-size:13px;margin-top:8px}
+}
+@media(max-width:400px){
+    #disk-presets button{padding:0 3px}
+    #disk-dust::before,#disk-exit svg{display:none}
+    #disk-dust{padding:0 7px}
+    #disk-title{font-size:22px}
+    #disk-kicker,#disk-key,#disk-plane,#disk-distance{font-size:11px}
+    #disk-orbit{min-width:34px;width:34px}
+    #disk-name{font-size:18px}
+}
+@media(max-height:540px){
+    #disk-key{max-width:min(47vw,260px)}
+    .disk-name,.disk-mode{top:calc(var(--top) + 47px)}
+    #disk-title{font-size:21px;margin:1px 0}
+    #disk-kicker,#disk-key,#disk-distance,#disk-plane{font-size:11px}
+    .disk-mode{flex-direction:row;gap:5px}
+    .disk-mode button.glass{font-size:12px;height:31px}
+    .disk-tools{top:53%;gap:5px}
+    .disk-measure{right:calc(var(--edge) + 44px)}
+    .disk-tools button.round{width:32px;height:32px;min-width:32px}
+    .disk-note{bottom:calc(var(--bottom) + 47px);max-width:49%}
+    #disk-name{font-size:17px}
+    #disk-name:not(:empty){margin:2px 0}
+    #disk-photo,#disk-go,#disk-fly{height:auto;padding:5px 11px;font-size:12px;margin-top:5px}
+    #disk-presets button{font-size:12px;height:28px;padding:0 8px}
+    #disk-presets{padding:3px}
+    #disk-orbit,#disk-dust{height:36px}
+    #disk-hint{display:none}
+    #disk-pins button{font-size:11px;min-height:30px;padding:6px 9px}
+}

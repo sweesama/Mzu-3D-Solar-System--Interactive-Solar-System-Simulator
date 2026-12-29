@@ -42,7 +42,7 @@ window.ZoomNavigation=(()=>{
     }
     if(previous)document.getElementById('back').addEventListener('click',e=>{
         if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-        if(history.length<2||history.length!==entryLength||entryLang!==SiteLanguage.read())return;
+        if(history.state?.mapSteps||history.length<2||history.length!==entryLength||entryLang!==SiteLanguage.read())return;
         e.preventDefault();history.back();
     });
     function update(from,stop,focus){

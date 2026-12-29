@@ -214,6 +214,12 @@ function select(s){
     hover=null;arrived=false;flight='idle';progress=0;
     range=Math.max(range,rangeFor(s.ly));
     target=s;update();aim(viewFor(origin,target));
+    // Without a camera transition, commit labels and hit boxes with the
+    // readout. Close neighbours can trade places before the next paint.
+    if(reduced.matches&&frame){
+        cancelAnimationFrame(frame);
+        draw(performance.now());
+    }
 }
 function showHome(){
     origin=solar;range=ranges[0];
@@ -352,7 +358,10 @@ canvas.onpointermove=e=>{
         const next=span();zoom(next/pinching);pinching=next;
     }else rotate(4.1*dx/innerWidth,3.2*dy/innerHeight);
 };
-canvas.onpointerleave=()=>{hover=null;canvas.style.cursor='';redraw()};
+canvas.onpointerleave=()=>{
+    canvas.style.cursor='';
+    if(hover){hover=null;redraw()}
+};
 canvas.onpointerup=e=>{
     if(!pointers.delete(e.pointerId)||moved)return;
     const s=pressed||scene.pick(e.clientX,e.clientY,e.pointerType!=='mouse');
@@ -395,17 +404,25 @@ function scaleLabels(){
         galaxy?.translate();
     }
 }
-function setAddress(isGalaxy,push=false,stop='overview',band='combo',compare=''){
+const modelKeys=['mw3d','maz','mel','mpc','mdust','mpins'];
+function setAddress(isGalaxy,push=false,stop='overview',band='combo',compare='',model=null){
     const url=new URL(location.href);
-    for(const k of ['view','stop','band','compare'])url.searchParams.delete(k);
+    for(const k of ['view','stop','band','compare',...modelKeys])url.searchParams.delete(k);
     if(isGalaxy){
         url.searchParams.set('view','galaxy');
         if(stop!=='overview')url.searchParams.set('stop',stop);
+        if(model)for(const key of modelKeys){
+            if(model[key]!=null)url.searchParams.set(key,model[key]);
+        }
         if(stop==='center'&&band!=='combo')url.searchParams.set('band',band);
         if(stop==='center'&&['hubble','spitzer','chandra'].includes(compare)&&compare!==band)
             url.searchParams.set('compare',compare);
     }
-    if(String(url)!==location.href)history[push?'pushState':'replaceState'](history.state,'',url);
+    if(String(url)===location.href)return;
+    // Browser Back still walks each scale. The viewer's own Back link
+    // returns past just the entries created by this map, even after reload.
+    if(push)history.pushState({...history.state,mapSteps:(history.state?.mapSteps||0)+1},'',url);
+    else history.replaceState(history.state,'',url);
 }
 async function changeScale(large,push=false){
     const ticket=++scaleRequest;
@@ -433,11 +450,11 @@ async function changeScale(large,push=false){
     $('mw-loading').hidden=!!galaxy;
     scaleLabels();
     try{
-        loading??=import('./galaxy-view.js?v=2026122421');
+        loading??=import('./galaxy-view.js?v=2026122905');
         const api=await loading;
         if(ticket!==scaleRequest)return;
-        galaxy??=api.createGalaxy($('milky'),(stop,band,compare)=>{
-            setAddress(true,false,stop,band,compare);
+        galaxy??=api.createGalaxy($('milky'),(stop,band,compare,model)=>{
+            setAddress(true,false,stop,band,compare,model);
             syncZoomJourney();
         });
         if(!galaxyJourneyObserver){

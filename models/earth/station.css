@@ -1,0 +1,92 @@
+/* Scoped to the optional orbital camera. Reuse the original WebGL canvas. */
+canvas.earth-orbit-screen {position:fixed;inset:0;z-index:2147483630;pointer-events:none;width:100%;height:100%}
+#orbit-station {
+    position:fixed;inset:0;margin:0;padding:0;border:0;box-sizing:border-box;
+    width:100%;height:100%;max-width:none;max-height:none;
+    overflow:hidden;isolation:isolate;background:transparent;color:#eff8ff;
+    font:500 14px/1.4 system-ui,-apple-system,sans-serif;
+}
+#orbit-station::backdrop {background:none}
+#orbit-station,#orbit-station * {transition-property:none}
+#orbit-station [hidden] {display:none!important}
+#orbit-station .orbit-look {
+    position:absolute;inset:0;touch-action:none;user-select:none;cursor:grab;
+    background:linear-gradient(180deg,rgba(0,6,18,.53),transparent 19%,transparent 74%,rgba(1,5,15,.52));
+}
+#orbit-station .orbit-look:active {cursor:grabbing}
+#orbit-station .orbit-head,#orbit-station .orbit-foot {
+    position:absolute;left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));
+    display:flex;gap:12px;align-items:center;justify-content:space-between;
+    pointer-events:none;text-shadow:0 1px 8px #000e;
+}
+#orbit-station .orbit-head {top:max(21px,env(safe-area-inset-top));align-items:flex-start}
+#orbit-station .orbit-head strong {display:block;font-size:clamp(18px,1.7vw,25px);letter-spacing:.01em;font-weight:650}
+#orbit-station .orbit-head span {color:#adc7de;font-size:12px}
+#orbit-station .orbit-foot {bottom:max(18px,env(safe-area-inset-bottom));flex-direction:column;gap:9px}
+#orbit-station .orbit-line {display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+#orbit-station .orbit-head .orbit-line {justify-content:flex-end}
+#orbit-station .orbit-hud {
+    display:flex;align-items:center;gap:11px;font-size:12px;font-variant-numeric:tabular-nums;
+    border-radius:16px;background:rgba(3,14,28,.7);padding:5px 13px;color:#e0f2ff;
+}
+#orbit-station button,#orbit-station summary {
+    pointer-events:auto;cursor:pointer;user-select:none;touch-action:manipulation;display:inline-flex;
+    font:inherit;font-size:13px;font-weight:600;justify-content:center;align-items:center;gap:7px;
+    min-height:38px;min-width:39px;color:#d9e8f6;background:rgba(4,14,29,.83);
+    padding:6px 12px;box-sizing:border-box;border:1px solid #97c7f24a;border-radius:11px;
+}
+#orbit-station summary::-webkit-details-marker {display:none}
+#orbit-station #orbit-terrain{border-color:#f6c78580;color:#ffda9e;background:#192434}
+#orbit-station #orbit-terrain:hover{background:#2b4059}
+#orbit-station #orbit-terrain:disabled{opacity:.45;cursor:progress}
+#orbit-station button:hover,#orbit-station summary:hover {background:#113655;color:white}
+#orbit-station :focus-visible {outline:2px solid #8de3ff;outline-offset:3px}
+#orbit-station button[aria-pressed=true] {background:#b2e3ff;border-color:#c5edff;color:#0c2335;text-shadow:none}
+#orbit-station .orbit-controls {
+    display:grid;gap:4px;max-width:100%;width:max-content;
+    padding:9px 13px 11px;box-sizing:border-box;
+    border:1px solid rgba(173,214,255,.26);border-radius:17px;background:#040e1def;
+    box-shadow:0 10px 40px #0003;pointer-events:auto;
+}
+#orbit-station .orbit-controls .orbit-line {gap:4px}
+#orbit-station .orbit-controls button:not(:hover):not([aria-pressed=true]) {border-color:transparent;background:transparent}
+#orbit-station .orbit-track {display:flex;align-items:center;padding:0 7px;gap:12px}
+#orbit-station .orbit-track input {flex:1;min-width:80px;cursor:pointer;accent-color:#87d2ff;touch-action:none;height:22px;margin:0}
+#orbit-station .orbit-track label {font-weight:500;color:#99b7d2;font-size:12px}
+#orbit-station .orbit-track output {font:12px ui-monospace,monospace;min-width:55px;text-align:right}
+#orbit-station .orbit-symbol {font:20px/1 system-ui,sans-serif;padding:6px 9px}
+#orbit-station #orbit-fly {background:#174464;border-color:#2c6996;min-width:82px;color:#fff}
+#orbit-station #orbit-fly::before {content:'';width:0;height:0;border-left:8px solid currentColor;border-block:5px solid transparent}
+#orbit-station #orbit-fly[aria-pressed=true]::before {content:'';height:11px;width:4px;border-block:0;border-inline:2px solid currentColor;box-sizing:content-box}
+#orbit-station details {pointer-events:auto}
+#orbit-station .orbit-credits {
+    position:absolute;right:0;top:52px;padding:18px;box-sizing:border-box;overflow:auto;
+    width:min(390px,100%);max-height:calc(100dvh - 105px);z-index:3;
+    border-radius:14px;background:#081526fa;border:1px solid #89bfe96b;
+    color:#c8d7e4;font-size:13px;line-height:1.6;box-shadow:0 15px 55px #0007;
+}
+#orbit-station .orbit-head {z-index:2}
+#orbit-station .orbit-credits p {margin:8px 0 13px}
+#orbit-station .orbit-credits a {color:#94d9ff;text-decoration:underline;text-underline-offset:2px}
+#orbit-station .orbit-loading {
+    display:grid;place-content:center;gap:22px;position:absolute;inset:0;
+    background:#030b1be8;color:#dcedff;text-align:center;font-size:15px;
+}
+#orbit-station[data-state=loading] .orbit-foot,
+#orbit-station[data-state=loading] #orbit-clean {display:none}
+#orbit-station[data-clean=true] .orbit-head,
+#orbit-station[data-clean=true] .orbit-foot {visibility:hidden}
+#orbit-station[data-clean=true] .orbit-look {background:none;cursor:crosshair}
+@media(max-width:800px),(max-height:540px) {
+    #orbit-station .orbit-head,#orbit-station .orbit-foot {left:10px;right:10px;gap:6px}
+    #orbit-station .orbit-head {top:max(10px,env(safe-area-inset-top))}
+    #orbit-station .orbit-foot {bottom:max(9px,env(safe-area-inset-bottom))}
+    #orbit-station .orbit-line {gap:2px}
+    #orbit-station .orbit-controls {padding:6px 4px}
+    #orbit-station button,#orbit-station summary {font-size:12px;padding:4px 7px;min-height:34px;min-width:34px}
+    #orbit-station .orbit-head strong {font-size:16px}
+    #orbit-station .orbit-help {display:none}
+}
+@media(max-height:420px) {
+    #orbit-station .orbit-hud,#orbit-station .orbit-head span {display:none}
+}

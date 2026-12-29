@@ -81,6 +81,9 @@ run(async(browser,baseURL)=>{
     const orientation=await view.getAttribute('data-orientation');
     const current=await progress();
     await page.click('#zoom-labels');
+    // A delayed history snapshot may still refer to the previous stop.
+    await page.evaluate(()=>history.replaceState({...history.state,
+        deepView:{id:'cosmic',data:{progress:4/7,direction:1,speed:'1'}}},'',location.href));
     await page.reload();
     await page.waitForSelector('body[data-scene=ready]');
     assert.ok(Math.abs(await progress()-current)<1e-6);

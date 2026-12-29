@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow">
+<title>勃朗峰 · 离线地表实验</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./pilot.css">
+<script type="module" src="./build/shell.js"></script>
+</head>
+<body data-state="idle">
+<div class="cover" aria-hidden="true"></div>
+<div id="scene"></div>
+<noscript><a href="./credits.txt">Copernicus · Credits</a></noscript>
+<div id="frame">
+  <header>
+    <div class="badge"><svg viewBox="0 0 43 26" aria-hidden="true"><path d="m1 24 11-15 4 5 8-12 18 22zm9 0 15-16 1 7 4-4M16 14l6 7"/></svg>
+      <div><span data-t="type"></span><strong data-t="region"></strong></div>
+    </div>
+    <div class="tools">
+      <button id="skip" class="button" hidden data-t="skip"></button>
+      <button id="how" class="button" aria-controls="method" data-t="origin"></button>
+      <select id="languages" data-a="language"></select>
+      <button id="exit" class="button" hidden></button>
+    </div>
+  </header>
+  <main id="intro">
+    <p class="coords">45°50′ N &nbsp; 6°52′ E</p>
+    <h1 data-t="region">勃朗峰</h1>
+    <p class="description" data-t="intro"></p>
+    <div id="choice">
+      <div class="picks" role="group" data-a="quality">
+        <button data-q="full"><span data-t="full"></span> 30 m</button>
+        <button data-q="low"><span data-t="low"></span> 120 m</button>
+      </div>
+      <div class="launch">
+        <button id="start"><span data-t="start"></span> <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10H18M11 3L18 10 11 17" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg></button>
+        <small><span data-t="approx"></span><b id="size"></b></small>
+      </div>
+    </div>
+    <div id="loading" role="status" aria-live="polite"></div>
+    <div id="amount" hidden></div>
+    <label id="fast" hidden><input type="checkbox" id="express"><span data-t="direct"></span></label>
+    <noscript>JavaScript required · 需要启用 JavaScript</noscript>
+  </main>
+  <div id="course" hidden><div id="approach-name"></div><div id="approach-distance"></div><div class="track"><i></i></div></div>
+  <section id="viewer" hidden data-a="controls">
+    <div class="locations picks" role="group" data-a="site">
+      <button data-site="summit" data-t="summit"></button>
+      <button data-site="glacier" data-t="glacier"></button>
+      <button data-site="valley" data-t="valley"></button>
+    </div>
+    <div id="hud" class="glass">
+      <div class="heading">
+        <svg id="compass" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" stroke="currentColor" fill="none" opacity=".45"/>
+        <g id="needle" fill="#f8c575"><path d="M22 4 27 23 22 20 17 23Z"/><path d="M22 40 27 23 22 20 17 23Z" fill="currentColor"/></g></svg>
+        <div><b id="where"></b><span id="elevation"></span></div>
+      </div>
+      <div class="actions">
+        <button class="button" id="toggle" aria-controls="camera" aria-expanded="false" data-t="controls"></button>
+        <button class="button" id="home" data-t="reset"></button>
+      </div>
+      <div class="dolly">
+        <button id="farther" data-a="farther">−</button>
+        <button id="ice" data-t="ice"></button>
+        <span id="zoomRead" hidden></span>
+        <button id="closer" data-a="closer">+</button>
+      </div>
+      <div id="camera" hidden>
+        <label for="bearing"><span data-t="bearing"></span><output for="bearing"></output><input id="bearing" data-a="bearing" type="range" step=".1"></label>
+        <label for="tilt"><span data-t="tilt"></span><output for="tilt"></output><input id="tilt" data-a="tilt" type="range" step=".1"></label>
+        <label for="range"><span data-t="range"></span><output for="range"></output><input id="range" data-a="range" type="range" step="10"></label>
+      </div>
+    </div>
+    <div id="layers">
+      <label for="minutes" id="time" class="glass" hidden><span data-t="ut"></span><output for="minutes"></output>
+        <input type="range" id="minutes" data-a="ut" min="348" max="1032" step="1" value="970">
+      </label>
+      <div class="modes picks" role="group" data-a="layer">
+        <button data-layer="image" data-t="image"></button>
+        <button data-layer="flat" data-t="flat"></button>
+        <button data-layer="relief" data-t="relief"></button>
+      </div>
+      <div id="hint" data-t="drag"></div>
+    </div>
+  </section>
+  <footer>
+    <a href="./credits.txt" target="_blank" rel="noopener noreferrer" data-a="origin">©</a>
+    <span id="attribution">Sentinel-2A &nbsp; 2023.09.26 &nbsp; / &nbsp; Copernicus DEM</span>
+    <span id="stamp"></span>
+  </footer>
+</div>
+<button id="quiet" class="button" hidden data-a="hide">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 7V1H7M13 1H19V7M19 13V19H13M7 19H1V13"/></svg>
+</button>
+<dialog id="method" aria-labelledby="method-title">
+  <button class="button" id="dismiss" data-t="close" autofocus></button>
+  <h2 id="method-title" data-t="method"></h2>
+  <p data-t="about"></p>
+  <p id="keys" data-t="keys"></p>
+  <pre id="sources"></pre>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,216 @@
+import {common,march,display,vertex,point} from './shaders.js?v=2026122905';
+import {viewBasis} from './camera.js?v=2026122721';
+const triangle=`
+precision highp float;
+out vec2 uv;
+void main(){
+    uv=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+    gl_Position=vec4(uv,0.,1.);
+}`;
+const glsl='#version 300 es\n';
+
+export function openCanvas(canvas){
+    const gl=canvas.getContext('webgl2',{alpha:false,depth:false,stencil:false,preserveDrawingBuffer:false,
+        antialias:false,powerPreference:'high-performance'});
+    if(!gl||!gl.getExtension('EXT_color_buffer_float')||gl.getParameter(gl.MAX_DRAW_BUFFERS)<3||
+       gl.getParameter(gl.MAX_TEXTURE_SIZE)<1024||gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)<64){
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+        throw Error('Galaxy WebGL 2 features unavailable');
+    }
+    return gl;
+}
+export function renderer(gl,cells,stars){
+    const free=[];
+    let ended=false;
+    function own(handle,release){
+        if(!handle)throw Error('Galaxy GPU resource');
+        free.push(()=>release.call(gl,handle));
+        return handle;
+    }
+    function dispose(){
+        if(ended)return;
+        ended=true;
+        gl.useProgram(null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.bindVertexArray(null);
+        while(free.length)free.pop()();
+    }
+    function check(label){
+        const error=gl.getError();
+        if(error||gl.isContextLost())throw Error('Galaxy '+label+' failed '+error);
+    }
+    function link(v,f){
+        const program=own(gl.createProgram(),gl.deleteProgram);
+        for(const [kind,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+            const s=gl.createShader(kind);
+            if(!s)throw Error('No galaxy stage');
+            gl.shaderSource(s,glsl+src);
+            gl.compileShader(s);
+            gl.attachShader(program,s);
+            gl.deleteShader(s);
+        }
+        gl.linkProgram(program);
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||'Galaxy program');
+        const uniforms={};
+        for(let i=0;i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);i++){
+            const u=gl.getActiveUniform(program,i);
+            uniforms[u.name]=gl.getUniformLocation(program,u.name);
+        }
+        return {program,uniforms};
+    }
+    function tex(unit,target,mip=false,wrap=false){
+        const handle=own(gl.createTexture(),gl.deleteTexture);
+        gl.activeTexture(gl.TEXTURE0+unit);
+        gl.bindTexture(target,handle);
+        gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+        gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])
+            gl.texParameteri(target,p,wrap?gl.REPEAT:gl.CLAMP_TO_EDGE);
+        return handle;
+    }
+    try{
+        if(cells.length!==4456448||stars.byteLength%16)throw Error('Incomplete Galaxy field');
+        const field=link(triangle,common+march);
+        const spark=link(common+vertex,point);
+        const output=link(triangle,display);
+        const count=stars.byteLength/16;
+        const n=1024*1024*4;
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+        tex(0,gl.TEXTURE_2D,true);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1024,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,cells.subarray(0,n));
+        gl.generateMipmap(gl.TEXTURE_2D);
+        tex(1,gl.TEXTURE_3D,false,true);
+        // Offset channels into one periodic tile. Warp the fine frequencies
+        // by the coarse field to avoid radial streaks on long grazing rays.
+        const haze=new Uint8Array(64*64*64*4);
+        for(let i=0;i<haze.length;i+=4){
+            const k=i>>2;
+            haze[i]=cells[n+k];haze[i+1]=cells[n+((k+111738)%262144)];
+            haze[i+2]=cells[n+((k+63829)%262144)];haze[i+3]=cells[n+((k+219583)%262144)];
+        }
+        gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,64,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,haze);
+        const vao=own(gl.createVertexArray(),gl.deleteVertexArray);
+        const buffer=own(gl.createBuffer(),gl.deleteBuffer);
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,stars,gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,true,16,12);
+        gl.bindVertexArray(null);
+        const target=own(gl.createFramebuffer(),gl.deleteFramebuffer);
+        const starBuffer=own(gl.createFramebuffer(),gl.deleteFramebuffer);
+        const images=[2,3,4,5].map(unit=>tex(unit,gl.TEXTURE_2D));
+        let width=0,height=0,fw=0,fh=0;
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.DITHER);
+        gl.blendEquation(gl.FUNC_ADD);
+        gl.blendFunc(gl.ONE,gl.ONE);
+        gl.useProgram(output.program);
+        gl.uniform1i(output.uniforms.light,2);
+        gl.uniform1i(output.uniforms.suns,5);
+        for(const p of [field,spark]){
+            gl.useProgram(p.program);
+            if(p.uniforms.surface)gl.uniform1i(p.uniforms.surface,0);
+            if(p.uniforms.noiseField)gl.uniform1i(p.uniforms.noiseField,1);
+        }
+        gl.useProgram(spark.program);
+        gl.uniform1i(spark.uniforms.nearDepth,3);
+        gl.uniform1i(spark.uniforms.farDepth,4);
+        check('upload');
+        function attach(fbo,indices,w,h){
+            gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+            const outputs=indices.map((k,i)=>{
+                const light=k===0||k===3,slot=gl.COLOR_ATTACHMENT0+i;
+                gl.activeTexture(gl.TEXTURE2+k);
+                gl.bindTexture(gl.TEXTURE_2D,images[k]);
+                gl.texImage2D(gl.TEXTURE_2D,0,light?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,light?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER,slot,gl.TEXTURE_2D,images[k],0);
+                return slot;
+            });
+            gl.drawBuffers(outputs);
+            if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Galaxy target');
+            check('resize');
+        }
+        function run(program,camera,motion,dust,weight){
+            const u=program.uniforms;
+            gl.useProgram(program.program);
+            for(const key of ['right','above','forward','eye'])gl.uniform3fv(u[key],camera[key]);
+            for(const key of ['extent','offset'])gl.uniform2fv(u[key],camera[key]);
+            if(u.moving)gl.uniform1f(u.moving,motion?1:0);
+            gl.uniform1f(u.dustStrength,dust);
+            gl.uniform1f(u.amount,weight);
+        }
+        function paint(pose,motion=false,budget=Infinity,probe=false){
+            if(ended||gl.isContextLost())throw Error('Galaxy display lost');
+            const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+            if(!w||!h)throw Error('Empty Galaxy view');
+            const camera=viewBasis(pose,pose.viewportWidth||w,pose.viewportHeight||h);
+            const compact=count<200000;
+            const heightAbove=Math.abs(camera.eye[2]);
+            const radius=Math.hypot(camera.eye[0],camera.eye[1]);
+            const veil=pose.dust===false?0:1;
+            const fraction=Math.min(1,Math.sqrt(budget/(w*h)));
+            // Allocate more depth samples to thin bright knots during
+            // motion. The star buffer maintains its own pixel budget.
+            const cloudSize=motion ? (compact ? .50 : .67)*fraction : (compact ? .81 : .86);
+            const suns=compact?1.75:1;
+            const a=Math.max(1,Math.round(w*cloudSize)),b=Math.max(1,Math.round(h*cloudSize));
+            if(width!==w||height!==h){
+                width=w;height=h;
+                attach(starBuffer,[3],w,h);
+            }
+            if(fw!==a||fh!==b){
+                fw=a;fh=b;
+                attach(target,[0,1,2],fw,fh);
+            }
+            gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+            gl.viewport(0,0,fw,fh);
+            gl.disable(gl.BLEND);
+            run(field,camera,motion,veil,1);
+            gl.drawArrays(gl.TRIANGLES,0,3);
+            gl.bindFramebuffer(gl.FRAMEBUFFER,starBuffer);
+            gl.viewport(0,0,width,height);
+            gl.clearColor(0,0,0,0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.enable(gl.BLEND);
+            gl.bindVertexArray(vao);
+            run(spark,camera,motion,veil,suns);
+            gl.uniform1f(spark.uniforms.px,Math.min(w,h)/820);
+            gl.uniform2f(spark.uniforms.pixels,w,h);
+            gl.uniform1i(spark.uniforms.localTile,0);
+            gl.uniform1f(spark.uniforms.compensation,compact ? .36 : .135);
+            gl.drawArrays(gl.POINTS,0,Math.floor(count*(motion ? (compact ? .34 : .54) : 1)));
+            if(Math.abs(camera.eye[2])<4.6&&Math.hypot(camera.eye[0],camera.eye[1])<20){
+                gl.uniform1i(spark.uniforms.localTile,1);
+                gl.drawArraysInstanced(gl.POINTS,0,motion ? (compact?10240:17000) : 28500,9);
+            }
+            gl.bindVertexArray(null);
+            gl.disable(gl.BLEND);
+            gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+            gl.useProgram(output.program);
+            gl.uniform1f(output.uniforms.exposure,1.25);
+            gl.uniform1i(output.uniforms.probe,probe?1:0);
+            gl.uniform2f(output.uniforms.texel,.82/fw,.82/fh);
+            // Fade the extra reconstruction filter in across the midplane.
+            const softness=Math.min(1,Math.max(0,1.52-heightAbove),Math.max(0,18-radius));
+            gl.uniform1f(output.uniforms.soft,motion?softness:0);
+            gl.drawArrays(gl.TRIANGLES,0,3);
+            check('draw');
+            return camera;
+        }
+        // The detached canvas is tiny during setup. Exercise all three
+        // attachments, point blending and the output pass before revealing it.
+        paint({az:318,el:24,span:23},true,Infinity,true);
+        const readback=new Uint8Array(4*gl.drawingBufferWidth*gl.drawingBufferHeight);
+        gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,readback);
+        check('probe');
+        let glow=0,points=0;
+        for(let i=0;i<readback.length;i+=4){
+            glow+=readback[i];points+=readback[i+1];
+        }
+        if(glow<64||points<16)throw Error('Missing Galaxy layer');
+        return {paint,dispose};
+    }catch(error){dispose();throw error}
+}

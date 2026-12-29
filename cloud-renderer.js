@@ -7,7 +7,7 @@ void main(){
     uv=p-.5;
     gl_Position=vec4(p*2.-1.,0.,1.);
 }`;
-const fragment=`#version 300 es
+const fragment=objectShader=>`#version 300 es
 precision highp float;
 precision highp sampler3D;
 uniform sampler3D shape,grains;
@@ -55,16 +55,54 @@ vec3 backdrop(vec3 ray){
     light+=seam*(stars(p*.13,.013)+.55*stars(p*.35,.028)+.22*stars(p*.76,.06));
     return light;
 }
-${window.CloudObject.shader}`;
+${objectShader}`;
 function compile(gl,kind,source){
     const shader=gl.createShader(kind);
+    if(!shader)throw Error('Shader unavailable');
     gl.shaderSource(shader,source);gl.compileShader(shader);
-    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+        const message=gl.getShaderInfoLog(shader);
+        gl.deleteShader(shader);
+        throw Error(message);
+    }
     return shader;
 }
-function setup(gl,sdf){
+function setup(gl,model){
+    if(model?.setup)return model.setup(gl,compile,vertex);
+    if(model?.light){
+        try{return create(gl,model,model.light)}
+        catch(error){
+            if(gl.isContextLost())throw error;
+            console.warn('Using original volume lighting',error.message);
+        }
+    }
+    return create(gl,model);
+}
+function create(gl,model,light){
     const program=gl.createProgram();
-    for(const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    if(!program)throw Error('3D program unavailable');
+    const textures=[];
+    let released=false;
+    function dispose(){
+        if(released)return;
+        released=true;
+        if(gl.isContextLost())return;
+        gl.useProgram(null);
+        for(const texture of textures)gl.deleteTexture(texture);
+        gl.deleteProgram(program);
+    }
+    try{
+        const render=initialize(gl,model,light,program,textures);
+        render.dispose=dispose;
+        render.lighting=light?'integrated':'original';
+        return render;
+    }catch(error){
+        dispose();throw error;
+    }
+}
+function initialize(gl,model,light,program,textures){
+    const gas=light?CloudObject.lightShader:CloudObject.shader;
+    for(const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment(gas)]]){
         const shader=compile(gl,kind,source);
         gl.attachShader(program,shader);gl.deleteShader(shader);
     }
@@ -74,7 +112,10 @@ function setup(gl,sdf){
     const loc=name=>gl.getUniformLocation(program,name);
     function texture(unit,name,x,y,z,data,wrap){
         gl.activeTexture(gl.TEXTURE0+unit);
-        gl.bindTexture(gl.TEXTURE_3D,gl.createTexture());
+        const texture=gl.createTexture();
+        if(!texture)throw Error('3D texture unavailable');
+        textures.push(texture);
+        gl.bindTexture(gl.TEXTURE_3D,texture);
         gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])
@@ -82,7 +123,8 @@ function setup(gl,sdf){
         gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,x,y,z,0,gl.RED,gl.UNSIGNED_BYTE,data);
         gl.uniform1i(loc(name),unit);
     }
-    if(sdf)texture(0,'shape',176,328,200,sdf,gl.CLAMP_TO_EDGE);
+    if(model)texture(0,'shape',...model.size,model.sdf,gl.CLAMP_TO_EDGE);
+    if(light)texture(2,'lightField',...model.lightSize,light,gl.CLAMP_TO_EDGE);
     let seed=6179;
     const noise=new Uint8Array(64**3);
     for(let i=0;i<noise.length;i++){
@@ -93,6 +135,7 @@ function setup(gl,sdf){
     if(gl.getError()!==gl.NO_ERROR)throw Error('3D texture unavailable');
     const keys=['center','right','up','dir','extent','shift','distanceToTarget','moving'];
     const at=Object.fromEntries(keys.map(id=>[id,loc(id)]));
+    let first=true;
     return ({state,view,moving})=>{
         const {yaw,pitch,tx,ty,tz,zoom}=state;
         const {width,height}=view;
@@ -103,10 +146,14 @@ function setup(gl,sdf){
         // under the optical centre even with a portrait control dock.
         const u=Math.min(1,Math.max(0,(zoom-1)/1.35));
         const near=u*u*(3-2*u);
-        const span=CloudObject.span(portrait,view,sn*(1-near))/zoom;
-        const distance=CloudObject.cameraDistance(near)/zoom;
+        const framed=CloudObject.span(portrait,view,sn*(1-near));
+        const offset=portrait?0:.084;
+        const fit=light?CloudObject.overviewSpan(view,yaw,pitch,offset)*(1-near):0;
+        const span=Math.max(framed,fit)/zoom;
+        let distance=CloudObject.cameraDistance(near)/zoom;
+        if(CloudObject.limitApproach)distance=CloudObject.limitApproach(distance,state,-sn*cp,cs*cp,-sp);
         gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
-        gl.uniform2f(at.shift,portrait?0:-.084,view.cy/height-.5);
+        gl.uniform2f(at.shift,-offset,view.cy/height-.5);
         gl.uniform1f(at.distanceToTarget,distance);
         gl.uniform3f(at.center,tx,ty,tz);
         gl.uniform3f(at.right,cs,sn,0);
@@ -115,6 +162,11 @@ function setup(gl,sdf){
         gl.uniform2f(at.extent,span*width/height,span);
         gl.uniform1f(at.moving,moving?1:0);
         gl.drawArrays(gl.TRIANGLES,0,3);
+        // Avoid a synchronous error query on every motion frame.
+        if(model&&(first||!moving)){
+            first=false;
+            if(gl.getError()!==gl.NO_ERROR)throw Error('3D draw failed');
+        }
     };
 }
 window.CloudRenderer={setup};

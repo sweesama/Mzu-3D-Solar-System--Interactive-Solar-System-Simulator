@@ -40,12 +40,18 @@ The original publication JPEGs use the same [CC BY 4.0](https://creativecommons.
 
 Webb images in `textures/nurseries/` are ESA/Webb large JPEG editions. See [ESA/Webb usage terms](https://esawebb.org/copyright/) and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A smaller WebP is used as the NIRCam gallery preview.
 
-- [weic2218d.jpg](https://esawebb.org/images/weic2218d/) — NASA, ESA, CSA, STScI, J. DePasquale, A. Koekemoer, A. Pagan (STScI). NIRCam composite, 1931 × 1817.
+- [weic2218d.jpg](https://esawebb.org/images/weic2218d/) — NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI). NIRCam composite, 1931 × 1817.
 - [weic2218a.jpg](https://esawebb.org/images/weic2218a/) — NASA, ESA, CSA, STScI, J. DePasquale (STScI), A. Pagan (STScI). MIRI composite, 1987 × 1817. The catalogue uses this pointing (18h18m54.43s, −13°50′15.62″) and the published approximate distance of 6,500 light-years. The two releases share a pixel origin, verified against shared stellar peaks. The viewer uses the leftmost 1931 columns of the MIRI field at full height.
 
-[3D model](https://science.nasa.gov/3d-resources/pillars-of-creation/) by Leah Hustak and Ralf Crawford (STScI), distributed by [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources). Use the [positions STL](https://github.com/nasa/NASA-3D-Resources/blob/master/3D%20Printing/Pillars%20of%20Creation/Pillars%20of%20Creation%20%28positions%29.stl) with the four clouds in their relative arrangement. This reference mesh has no print stand. The full printable mesh includes artificial supports.
+[3D model](https://science.nasa.gov/3d-resources/pillars-of-creation/) by Leah Hustak and Ralf Crawford (STScI), distributed by [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources). Use the [positions STL](https://github.com/nasa/NASA-3D-Resources/blob/11ebb4ee043715aefbba6aeec8a61746fad67fa7/3D%20Printing/Pillars%20of%20Creation/Pillars%20of%20Creation%20%28positions%29.stl) with the four clouds in their relative arrangement. This reference mesh has no print stand. The full printable mesh includes artificial supports.
 
 Run `node scripts/build-pillars.cjs "path/to/Pillars of Creation (positions).stl"`. The build samples the upper part of the clouds in one common coordinate frame and saves the truncated distance field in `textures/nurseries/pillars-volume.bin` (176 × 328 × 200, R8, gzip). Serve as binary data without a forced gzip Content-Encoding header. The shader fades the cut edges at the lower boundary. Model units do not represent measured distances along the line of sight. The 3D camera and the two Webb images use independent orientations. For the observational basis see [ESO/MUSE](https://www.eso.org/public/news/eso1518/) and [McLeod et al. (2015)](https://arxiv.org/abs/1504.03323).
+
+Run `node scripts/build-pillars-light.cjs` with Node 20 to derive the two optional fields in `models/pillars/`. Use `--check` to compare their decompressed bytes without writing. Both are R8 data compressed and served like the original field.
+
+- `volume-240.bin` (128 × 240 × 144) resamples the same distances at texel centres in the same model bounds. Devices with a maximum 3D texture size of 240–327 use it instead of the full field.
+- `light.bin` (88 × 164 × 100) stores the square root of the incident transmittance along one illustrative light direction. The build samples the procedural density on the full grid, then integrates in half-unit steps towards that boundary. Lighting, filaments, colours and stellar background are an educational interpretation. This is not a map of measured dust density or stellar radiation. Rebuild when the shader's density, noise or light direction changes.
+- The viewer only requests volume data after an explicit 3D choice or when restoring an orbit. If the light file or shader is unavailable the viewer can use the original two-probe shader. A missing distance field leaves the interactive Webb plates available. Run `node scripts/check-pillars.cjs` with the project's Playwright setup to exercise both paths.
 
 ### Ring Nebula
 

@@ -1911,17 +1911,9 @@
   "Không có 3D. Chạm để thử lại.",
   "3D indisponible. Touchez à nouveau pour réessayer."
  ],
- "3D · Scientific reconstruction": [
-  "3D · Tái dựng khoa học",
-  "3D · Reconstitution scientifique"
- ],
  "About the 3D model": [
   "Về mô hình 3D",
   "À propos du modèle 3D"
- ],
- "Adapted from the STScI model with its print base removed. Depths are approximate. Gas, lighting and background stars are simulated.": [
-  "Chuyển thể từ mô hình STScI đã bỏ đế in. Độ sâu chỉ gần đúng. Khí, ánh sáng và sao nền được mô phỏng.",
-  "Adapté du modèle du STScI sans son socle d’impression. Les profondeurs sont approximatives. Le gaz, l’éclairage et les étoiles de fond sont simulés."
  ],
  "The near-infrared view reveals young stars. In mid-infrared light the dust stands out. Both images map infrared wavelengths to visible colours and share the same crop, aligned using stars.": [
   "Hồng ngoại gần hé lộ các sao trẻ. Hồng ngoại trung làm nổi bật bụi. Cả hai ảnh ánh xạ bước sóng hồng ngoại sang màu nhìn thấy, cắt cùng khung và căn theo các sao.",

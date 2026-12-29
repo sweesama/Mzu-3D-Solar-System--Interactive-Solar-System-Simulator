@@ -23,3 +23,14 @@ scripts/nearby-names.json
 scripts/build-cassiopeia.cjs
 scripts/check-*.cjs
 scripts/generate-language-pages.cjs
+
+# Only runtime files and their attribution belong on the static host.
+scripts/
+.github/
+*.cjs
+*.py
+*.ps1
+readme.md
+uranus_lines.txt
+textures/_enc.txt
+models/remnants/.gitattributes

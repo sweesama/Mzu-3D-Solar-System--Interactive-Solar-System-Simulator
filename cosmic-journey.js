@@ -667,8 +667,9 @@ import {t} from './zoom-words.js?v=2026122321';
         }
         else if(source==='solar'&&solarNames.includes(focus)&&focus!=='Earth')
             progress=(solarNames.indexOf(focus)<4?2:3)/7;
-        if(query.has('progress')&&Number.isFinite(Number(query.get('progress'))))
-            progress=clamp(Number(query.get('progress')));
+        const explicitProgress=query.get('progress');
+        const hasProgress=!!explicitProgress?.trim()&&Number.isFinite(Number(explicitProgress));
+        if(hasProgress)progress=clamp(Number(explicitProgress));
         // An incoming link is a preview, not a completed passport activity.
         if(host){
             // Only this same-origin host has a live solar scene to return to.
@@ -711,7 +712,11 @@ import {t} from './zoom-words.js?v=2026122321';
         window.SiteLanguage.bind('lang-toggle',()=>{render(true);resizeCanvas();publish()});
         const saved=window.DeepTrail?.read('cosmic');
         if(saved && Number.isFinite(saved.progress)){
-            progress=clamp(saved.progress);
+            // On reload deepView can still be the previous throttled sample.
+            // Keep the precise URL position, including explicit zero. Browser
+            // Back may instead carry a newer pagehide sample from playback.
+            const back=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
+            if(back||(!hasProgress&&requested<0))progress=clamp(saved.progress);
             direction=saved.direction===-1?-1:1;
             if([...ui('speed').options].some(o=>o.value===saved.speed))
                 ui('speed').value=byId('cosmic-speed').value=saved.speed;
