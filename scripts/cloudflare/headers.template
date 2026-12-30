@@ -1,0 +1,61 @@
+/*
+  X-Solar-Release: @RELEASE@
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://*.google-analytics.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google-analytics.com https://ssl.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.google.com https://stats.g.doubleclick.net; font-src 'self' data:; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.google-analytics.com https://ssl.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googletagmanager.com https://stats.g.doubleclick.net https://*.g.doubleclick.net https://www.google.com; media-src 'self' blob: https://archive.org https://*.archive.org https://*.us.archive.org https://*.ca.archive.org; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+
+https://www.3dsolarsystem.net/
+  ! X-Frame-Options
+
+https://solar-production.sweeyeah.workers.dev/
+  ! X-Frame-Options
+
+/index.html
+  ! X-Frame-Options
+
+/mercury.html
+  ! X-Frame-Options
+
+/venus.html
+  ! X-Frame-Options
+
+/earth.html
+  ! X-Frame-Options
+
+/mars.html
+  ! X-Frame-Options
+
+/jupiter.html
+  ! X-Frame-Options
+
+/saturn.html
+  ! X-Frame-Options
+
+/uranus.html
+  ! X-Frame-Options
+
+/neptune.html
+  ! X-Frame-Options
+
+/models/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/textures/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/og/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/favicon_io/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/:file.js
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800
+
+/:file.css
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800
+
+https://solar-production.sweeyeah.workers.dev/*
+  X-Robots-Tag: noindex, nofollow, noarchive

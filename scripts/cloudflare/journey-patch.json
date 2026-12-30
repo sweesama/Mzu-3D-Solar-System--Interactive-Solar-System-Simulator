@@ -1,0 +1,22 @@
+[
+  {
+    "before": "    function stopAudioAndSpeech() {\n",
+    "after": "\n    // Only after a cold return to a saved position. A static host can\n    // ignore Range requests. Normal playback keeps the original fast path.\n    let restoringClip = null, playbackURL = null;\n    function releaseRecording() {\n        if (restoringClip) restoringClip.abort();\n        restoringClip = null;\n        if (playbackURL) URL.revokeObjectURL(playbackURL);\n        playbackURL = null;\n    }\n    function stopAudioAndSpeech() {\n        releaseRecording();\n"
+  },
+  {
+    "before": "    function playRecording(index, source, token) {\n",
+    "after": "    function playRecording(index, source, token) {\n        const saved = resumeClip;\n        if (saved?.index !== index || saved.source !== source || !(saved.seconds > 0) ||\n            !window.fetch || !URL.createObjectURL) return playSource(index, source, token);\n\n        const controller = new AbortController();\n        restoringClip = controller;\n        const timer = setTimeout(() => controller.abort(), 12000);\n        const receive = blob => {\n            clearTimeout(timer);\n            if (restoringClip !== controller || token !== narrationToken) return;\n            restoringClip = null;\n            if (blob?.size) playbackURL = URL.createObjectURL(blob);\n            playSource(index, playbackURL || source, token);\n        };\n        fetch(source, {signal:controller.signal, cache:'force-cache'}).then(response =>\n            response.ok ? response.blob() : null).then(receive, () => receive(null));\n    }\n\n    function playSource(index, source, token) {\n"
+  },
+  {
+    "before": "            failed = true;\n            audio.onended = null;",
+    "after": "            failed = true;\n            releaseRecording();\n            audio.onended = null;"
+  },
+  {
+    "before": "            if (token !== narrationToken) return;\n            activeAudio = null;\n            spokenStop = index;",
+    "after": "            if (token !== narrationToken) return;\n            releaseRecording();\n            activeAudio = null;\n            spokenStop = index;"
+  },
+  {
+    "before": "            let step = dt * rate;",
+    "after": "            let step = restoringClip ? 0 : dt * rate;"
+  }
+]

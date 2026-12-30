@@ -1,0 +1,17 @@
+{
+  "name": "solar-production",
+  "compatibility_date": "2025-10-01",
+  "assets": {
+    "directory": "./.cf-build/assets",
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "www.3dsolarsystem.net/*",
+      "zone_name": "3dsolarsystem.net"
+    }
+  ]
+}

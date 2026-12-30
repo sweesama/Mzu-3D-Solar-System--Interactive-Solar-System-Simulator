@@ -1,3 +1,7 @@
 # Test artifacts
 .playwright-mcp/
 models/preview/
+
+# Local Cloudflare build output
+.cf-build/
+.wrangler/

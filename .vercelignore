@@ -34,3 +34,8 @@ readme.md
 uranus_lines.txt
 textures/_enc.txt
 models/remnants/.gitattributes
+
+# Local Cloudflare build output
+.cf-build/
+.wrangler/
+wrangler.jsonc
