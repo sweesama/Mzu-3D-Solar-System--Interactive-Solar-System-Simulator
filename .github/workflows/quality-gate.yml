@@ -55,3 +55,20 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/solar-quality-gate/node_modules
           BROWSER_CHANNEL: chromium
         run: node scripts/check-quality-gate.cjs --browser-only
+
+  cloudflare:
+    name: Verify production on Cloudflare
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Confirm that the official domain serves this release
+        run: node scripts/verify-cloudflare.cjs
