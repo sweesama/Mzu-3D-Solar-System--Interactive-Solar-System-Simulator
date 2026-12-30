@@ -263,3 +263,12 @@ aside{bottom:calc(var(--bottom) + 20px)}
 #oxygen-flight{color:#ffdf9f;display:inline-flex;align-items:center;min-height:32px;margin-right:14px;font-size:13px;font-weight:600;text-decoration:none}
 #oxygen-flight[hidden]{display:none}
 #oxygen-flight:hover{text-decoration:underline}
+
+#photo-actions .m31-enter[hidden]{display:none}
+#viewer #photo-actions .m31-enter{background:#f5d79f;color:#131821;border-color:transparent}
+#viewer #photo-actions .m31-enter:hover{background:#ffdfaa}
+@media(min-width:801px){#viewer .photo-caption:has(.m31-enter:not([hidden])){min-height:158px}}
+@media(max-width:800px){#photo-actions:has(.m31-enter:not([hidden])){flex-wrap:wrap}}
+
+body[data-visit] main>:not(#chart){visibility:hidden;pointer-events:none}
+body[data-visit] #chart{pointer-events:none}

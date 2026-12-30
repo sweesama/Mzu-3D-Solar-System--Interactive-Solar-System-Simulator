@@ -122,3 +122,10 @@ The official wide-field publication JPEGs for `lmc-schmidt-1986-6000p` and `eso1
 The Webb 30 Doradus release gives a centre without the angular field and orientation, so only the centre is marked. An outline on the other three photographs represents the approximate extent of the released detail.
 
 The Galactic centre comparison uses [Hubble near-infrared](https://esahubble.org/images/opo0928e/), [Spitzer infrared](https://esahubble.org/images/opo0928d/) and [Chandra X-rays](https://esahubble.org/images/opo0928f/). Their published field is 20.99′ × 9.99′ centred at 17h45m46.19s, −28°54′15.62″, with north 58.7° left of vertical. Comparisons share the same pan and zoom. The composite and smaller core field stay separate.
+
+## Virgo field and M87
+
+Unmodified screen JPEGs in the desktop wheel route, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- [eso0919c.jpg](https://www.eso.org/public/images/eso0919c/) — ESO/Digitized Sky Survey 2. [Source JPEG](https://cdn.eso.org/images/screen/eso0919c.jpg). [ESO use conditions](https://www.eso.org/public/outreach/copyright/).
+- [heic2411b.jpg](https://esahubble.org/images/heic2411b/) — NASA, ESA, A. Lessing (Stanford University), E. Baltz (Stanford University), M. Shara (AMNH), J. DePasquale (STScI). [Source JPEG](https://cdn.esahubble.org/archives/images/screen/heic2411b.jpg). [ESA/Hubble use conditions](https://esahubble.org/copyright/).

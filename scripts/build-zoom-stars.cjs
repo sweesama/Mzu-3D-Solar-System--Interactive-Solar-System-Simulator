@@ -50,7 +50,7 @@ const column = name => {
     return index;
 };
 const c = Object.fromEntries([
-    'id', 'hip', 'gl', 'proper', 'ra', 'dec', 'dist', 'mag', 'absmag', 'spect'
+    'id', 'hip', 'gl', 'proper', 'ra', 'dec', 'dist', 'mag', 'absmag', 'spect', 'ci'
 ].map(name => [name, column(name)]));
 
 const PC_TO_LY = 3.26156;
@@ -160,6 +160,7 @@ for (const line of rows) {
         shell,
         ly,
         mag: apparentMag,
+        bv: row[c.ci].trim() ? Number(row[c.ci]) : null,
         spectral,
         hasAbsoluteMagnitude: Number.isFinite(absMag),
         xyz,
@@ -244,11 +245,42 @@ for (let i = 0; i < selected.length; i += 1) {
     output.writeFloatLE(item.xyz[2], offset + 8);
     output.writeFloatLE(item.mag, offset + 12);
 }
+// Keep the scale map format and build one compact GPU stream for the
+// fly-through. Each 10-byte record is LE xyz (signed shorts), shell (u8),
+// B-V index (u8, 255 = absent) and apparent millimagnitudes (u16).
+// A power of two per radial shell preserves close-star accuracy.
+const foreground = Buffer.alloc(selected.length * 10);
+let maxRelativeError = 0, measured = 0, clipped = 0;
+for (const [i, star] of selected.entries()) {
+    const offset = i * 10;
+    const scale = 64 * (2 ** star.shell);
+    assert(star.ly <= scale && star.mag >= 0 && star.mag < 65.535);
+    const residual = star.xyz.map((x,k) => {
+        const value = Math.round(x * 32767 / scale);
+        foreground.writeInt16LE(value, offset + 2*k);
+        return x - value*scale/32767;
+    });
+    maxRelativeError = Math.max(maxRelativeError, Math.hypot(...residual)/star.ly);
+    const valid = Number.isFinite(star.bv);
+    const index = valid ? Math.round((star.bv + 0.5)*100) : 255;
+    if (valid) {
+        measured++;
+        if (index < 0 || index > 254) clipped++;
+    }
+    foreground.writeUInt8(star.shell, offset+6);
+    foreground.writeUInt8(valid ? Math.min(254,Math.max(0,index)) : 255, offset+7);
+    foreground.writeUInt16LE(Math.round(star.mag*1000), offset+8);
+}
+assert(maxRelativeError < 0.00006);
+const compactPath = path.resolve(__dirname, '..', 'models', 'galaxy', 'foreground.bin');
 fs.writeFileSync(outputPath, output);
+const zipped = require('node:zlib').gzipSync(foreground, { level: 9 });
+fs.writeFileSync(compactPath, zipped);
 
 console.log(JSON.stringify({
     source: sourcePath,
     output: outputPath,
+    compressedBytes: zipped.length, compactBytes: foreground.length, measured, clipped, maxRelativeError,
     records: selected.length,
     bytes: output.length,
     shellRecords: byShell,

@@ -1,7 +1,8 @@
 import {words} from './group-words.js?v=2026122216';
 import {fieldPosition} from './group-fields.js?v=2026122216';
-import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026122421';
+import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026123024';
 
+import {m31Button,flyM31} from './models/galaxy/m31-entry.js?v=2026123024';
 const $=id=>document.getElementById(id);
 const t=(id,n)=>SiteLanguage.phrase(words[id]).replace('{0}',()=>n);
 const params=new URLSearchParams(location.search);
@@ -66,7 +67,7 @@ function ly(n,key='ly'){
     return t(key,formatter.format(rounded));
 }
 const map=createMap({
-    choose,
+    choose,visit,
     progress(fraction){
         lastTravel=fraction;
         $('distance').textContent=t('left',ly(total*(1-fraction)));
@@ -268,6 +269,8 @@ $('inspect').onclick=()=>{
     const [x,y]=field?guides[dest()].slice(2,4):geometry.centre;
     centreOn(x,y,field?3.6:2.6);
 };
+const model=m31Button(viewer,()=>SiteLanguage.read());
+$('photo-actions').prepend(model);
 function caption(){
     const p=plate(),id=dest(),[name,note,,,next,reverse]=guides[id];
     const label=words[name]?t(name):name;
@@ -278,6 +281,7 @@ function caption(){
     locator.setAttribute('aria-label',t('pinpoint',label));
     $('photo-note').textContent=field?t(note):id==='LMC'?t('lmcField'):t('outline',label);
     if(image)image.alt=$('field').textContent;
+    model.hidden=id!=='AndromedaGalaxy';
     const oxygen=$('oxygen-flight');
     oxygen.hidden=id!=='SMC';
     if(!oxygen.hidden){
@@ -350,6 +354,53 @@ async function showPlate(index,high=false){
         }
     }
     caption();viewer.dataset.state='ready';
+}
+// A marker is a direct visit. The route tabs still select the longer,
+// reversible flight, and explicit photo links still open their exact plate.
+function visit(id){
+    if(body.dataset.visit||viewer.open||flight!=='idle'||!Object.hasOwn(images,id))return;
+    const start=performance.now(),motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const ctl=new AbortController(),{signal}=ctl;
+    const trigger=document.activeElement;
+    const ready=()=>!signal.aborted;
+    let root,frameId,arrived=false,original=id!=='AndromedaGalaxy';
+    body.dataset.visit=id;
+    function finish(){
+        if(signal.aborted)return;
+        ctl.abort();cancelAnimationFrame(frameId);delete body.dataset.visit;map.approach(null);
+        requestAnimationFrame(()=>{if(!viewer.open&&trigger?.isConnected)trigger.focus({preventScroll:true})});
+    }
+    function plate(){
+        const prev={target,reversed,view:map.snapshot()};
+        finish();
+        choose(id);openImages();
+        viewer.addEventListener('close',()=>{
+            if(!viewer.open&&target===id&&flight==='idle'){
+                choose(prev.target,prev.reversed);map.restore(prev.view);
+            }
+        },{once:true});
+    }
+    function land(){
+        if(!arrived||!ready())return;
+        if(original)plate();
+        else if(root)root.classList.add('m31-landed');
+    }
+    function tick(now){
+        const u=motion.matches?1:clamp((now-start)/1150,0,1);
+        map.approach(id,u*u*(3-2*u));
+        if(u<1)frameId=requestAnimationFrame(tick);
+        else{arrived=true;land()}
+    }
+    window.addEventListener('pagehide',finish,{signal});
+    document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&!document.querySelector('.m31-view[open]'))finish();
+    },{signal});
+    if(!original)flyM31(body,SiteLanguage.read(),{
+        active:ready,signal,
+        ready:node=>{root=node;land()},
+        exit:show=>show?plate():finish()
+    }).catch(()=>{original=true;land()});
+    frameId=requestAnimationFrame(tick);
 }
 function openImages(index=0){
     map.cancel();flight='idle';lastTravel=0;status();

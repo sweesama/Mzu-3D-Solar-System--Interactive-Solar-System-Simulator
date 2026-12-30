@@ -103,12 +103,20 @@ vec3 lightAt(vec3 p,vec4 map,float r,vec2 state,float z,float rough){
     float thin=disk(.167*height,z);
     float thick=disk(.92*height,z);
     float warmDisc=smoothDisc*(.14+3.11*map.r*map.r)*.204;
-    float hotDisc=exp(-r*.138)*1.29*map.g;
+    float hotDisc=exp(-r*.138)*1.40*map.g;
     float gasDisc=map.a*exp(-r*.087)*4.89;
     float mixed=.256+.744*rough;
     vec3 starlight=warm*thin*warmDisc*mixed+late*thick*smoothDisc*.031;
     starlight+=young*hotDisc*disk(.053*height,z)*mixed*mixed*mixed;
     starlight+=nebula*gasDisc*disk(.023+.009*map.a,z)*rough*rough;
+#ifdef ANDROMEDA
+    // A warm spheroid and a broad old inner disc. The paired rings and
+    // lanes come from the separate M31 atlas rather than the Galactic bar.
+    float c=length(vec3(p.xy,p.z*1.43));
+    vec3 ivory=vec3(1.22,.88,.61);
+    starlight+=ivory*(.49*exp(-c*.86)+1.34*exp(-c*2.48)+25.4*exp(-c*8.1)+160.*exp(-c*33.));
+    starlight+=vec3(.94,.89,.82)*disk(.34*height,z)*exp(-r*.282)*.077;
+#else
     // The bar has a thick centre and broad, tapered ends.
     vec2 q=vec2(dot(p.xy,vec2(-.898794,.438371)),dot(p.xy,vec2(-.438371,-.898794)));
     float a=square(q.x/4.26);
@@ -118,16 +126,20 @@ vec3 lightAt(vec3 p,vec4 map,float r,vec2 state,float z,float rough){
     starlight+=bar*(.182*late+.239*warm*rough);
     float c=length(vec3(p.xy,p.z*1.76));
     starlight+=core*(.457*exp(-c*1.72)+21.9*exp(-c*10.23)+139.*exp(-c*32.)+.010*exp(-c*.49));
+#endif
     return starlight*outer*(1.-smoothstep(1.5,3.9,abs(p.z)));
 }
 // Per-pixel Cranley-Patterson rotation keeps near-plane samples
 // stratified even when the observer is embedded in the disc.
 float stratification(){
+    // Neighbouring pixels cover different parts of the ray interval.
+    // Keep this deterministic so a stationary view never crawls.
+    // A small hashed offset breaks up the lattice at bright cloud edges.
     uvec2 p=uvec2(gl_FragCoord.xy);
-    uint n=p.x+37031u*p.y;
-    n=n*747796405u+2891336453u;
-    uint m=((n>>((n>>28u)+4u))^n)*277803737u;
-    return float((m>>22u)^m)*(1./4294967296.);
+    uint h=(p.x+37031u*p.y)*747796405u;
+    h=((h>>16u)^h)*277803737u;
+    float shift=float(h)*(.12/4294967296.);
+    return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+shift);
 }
 void main(){
     vec2 q=(uv-offset)*extent;
@@ -156,7 +168,7 @@ void main(){
         float endOfStep=(i==n-1)?last:limits.x+(lens*sinh(a+ds*warped)-z0)/dz;
         float width=max(0.,endOfStep-start);
         float phase=fract(jitter+.6180339*float(i));
-        float t=start+width*mix(.5,phase,.63);
+        float t=start+width*mix(.5,phase,.89);
         start=endOfStep;
         vec3 p=eye+dir*t;
         float r=length(p.xy);
@@ -171,7 +183,7 @@ void main(){
             }else{
                 // Sample the same arm scale when dragging. The wider moving
                 // interval still sets the path length for optical integration.
-                float filterWidth=width*(moving>.5?.69:1.);
+                float filterWidth=width*(moving>.5?.609:1.);
                 float lod=log2(max(1.,radial*filterWidth*11.25));
                 vec4 base=textureLod(noiseField,p*vec3(.311,.288,.41),0.)-.5;
                 vec4 grain=textureLod(noiseField,p.yzx*1.19+.21*base.zxy,0.)-.5;
@@ -180,7 +192,7 @@ void main(){
                 float hot=.064+abs(grain.r+.61*grain.g-.67*base.r);
                 float needle=square(.104/hot);
                 float atom=.5+grain.r*inPlane;
-                vec2 ripple=base.gb*min(.39,abs(z)*1.35)+.037*grain.ga;
+                vec2 ripple=base.gb*min(.39,abs(z)*1.35)+(.052*grain.ga+.018*base.ba)*inPlane;
                 vec4 map=layers(p.xy+ripple,max(lod*.73,log2(1.+2.7*abs(z))));
                 z-=(.094*base.a+.041*grain.a)*inPlane;
                 vec3 source=lightAt(p,map,r,state,z,rough);
@@ -189,39 +201,55 @@ void main(){
                 // resolve their light into stars instead of flying through
                 // a uniform luminous voxel. Leave distant lanes unchanged.
                 float mixNear=1.-smoothstep(.75,4.4,t);
-                float opening=smoothstep(.06,1.55,t);
+                float opening=smoothstep(.06,1.275,t);
                 float opacity=dust(map,state,z,r,rough,base,grain);
                 source/=1.+.091*opacity;
                 float sigma=opacity/(1.+.253*mixNear*opacity);
-                float optical=sigma*width*(.015+.985*opening);
-                source*=(.009+.991*opening)*(1.-.555*mixNear)/(1.+.476*mixNear*dot(source,vec3(.2,.67,.13)));
+                float optical=sigma*width*(.024+.976*opening);
+                source*=(.013+.987*opening)*(1.-.475*mixNear)/(1.+.476*mixNear*dot(source,vec3(.2,.67,.13)));
                 // Shape a narrow, broken dust front in world space. Fade it
                 // into the existing arm field when the ray cannot resolve it.
                 float resolved=inPlane*(1.-smoothstep(.054,.225,filterWidth));
                 vec4 clump=vec4(0.);
                 if(resolved>0.||t<4.4){
-                    clump=textureLod(noiseField,p.zxy*2.75+.35*grain.yzw+.31*base.yzw,0.)-.5;
-                    float front=grain.g+.67*base.b-.41*base.g+.43*clump.r;
+                    clump=textureLod(noiseField,mat3(1.83,.91,-1.79, -1.76,1.84,-.86, .94,1.72,1.88)*p
+                        +.29*grain.yzw+.24*base.yzw,0.)-.5;
+                    // Warp and illuminate the same ridge. Keep the fine edge tied to
+                    // the cloud, even when the camera and sampling distance vary.
+                    float front=grain.g+.67*base.b-.41*base.g+.38*clump.r;
                     float filament=1.-smoothstep(.018,.147,abs(front-.06));
                     float bank=smoothstep(-.12,.18,front);
                     float lane=resolved*smoothstep(.055,.58,map.b);
-                    optical*=1.+lane*(1.19*filament+.64*bank-.51);
                     float edge=1.-smoothstep(.0,.116,abs(front+.104));
-                    source*=1.+resolved*(.47*clump.g+.22*edge-.12*bank);
+                    // Dust ridges and the lit side of the same cloud occupy
+                    // different heights. All detail is fixed in world space.
+                    float sites=clamp(map.g*.87+map.a*.53,0.,1.);
+                    float knot=smoothstep(.04,.34,grain.b+.70*base.r+.54*clump.b);
+                    float strand=1.-smoothstep(.018,.136,abs(front+.124));
+                    float branch=clump.g+.67*grain.r-.57*grain.a;
+                    float seam=1.-smoothstep(.018,.124,abs(branch+.38*front));
+                    float scatter=.65+1.35*knot+.51*strand;
+                    optical*=1.+lane*(1.40*filament+.50*bank+.98*seam-.59);
+                    source*=1.+resolved*(.51*clump.g+.34*edge-.16*bank-.20*seam);
+                    source*=mix(vec3(1.),vec3(.98,1.,1.03)*scatter,sites*resolved*.83);
+                    source+=vec3(.30,.55,.95)*(edge*knot*sites*resolved*map.g*.33);
                 }
                 if(t<4.4){
-                    float fine=1.-smoothstep(.014,.07,filterWidth);
+                    float fine=1.-smoothstep(.016,.082,filterWidth);
                     // Inside the spiral arms, compact dust concentrations
                     // displace the optical emission and absorb light from
                     // more distant stars. The fields share world coordinates.
-                    float turbulence=grain.g+.79*base.b-.53*base.g+.45*fine*clump.r;
+                    float turbulence=grain.g+.79*base.b-.53*base.g+.31*fine*clump.r;
                     float vein=1.-smoothstep(.012,.182,abs(turbulence-.123));
                     float cavity=smoothstep(-.21,.22,turbulence);
-                    float veil=.075+1.62*cavity+.87*vein;
+                    float veil=.082+1.69*cavity+1.05*vein;
                     optical*=mix(1.,veil*veil,mixNear);
                     float rim=1.-smoothstep(.0,.174,abs(turbulence+.13));
                     float fill=clamp(.77+3.26*(fine*clump.g+.64*grain.r+.51*base.g),0.,2.08);
-                    float stars=.22+.58*square(fill)+.84*square(rim);
+                    float stars=.23+.64*square(fill)+1.14*square(rim);
+                    float thread=1.-smoothstep(.012,.117,abs(grain.a-.42*base.r+.27*clump.a+.32*turbulence));
+                    stars*=1.+fine*(.49*thread-.08);
+                    optical*=1.+fine*mixNear*(.61*thread-.066);
                     source*=mix(1.,stars*(1.-.77*cavity),mixNear);
                 }
                 // Approximate light scattered locally at cloud surfaces.
@@ -248,20 +276,14 @@ void main(){
         }
     }
     nearT=front;farT=back;
-    outLight=vec4(sum*amount,1.);
+    // Only adapt the diffuse light when the observer is in the disc.
+    float adapt=1.+.235*(1.-smoothstep(.09,1.38,abs(eye.z)));
+    outLight=vec4(sum*(adapt*amount),1.);
 }
 `;
 
-export const vertex=`
-layout(location=0) in vec3 star;
-layout(location=1) in vec4 pigment;
+export const transmission=`
 uniform highp sampler2D nearDepth,farDepth;
-uniform float px,compensation;
-uniform vec2 pixels;
-out vec2 where;
-out vec4 kernel;
-uniform bool localTile;
-out vec3 power;
 float screenDust(vec3 dir,float d,vec2 uv){
     if(dustStrength<=0.)return 1.;
     vec2 limits=intersect(dir);
@@ -277,6 +299,17 @@ float screenDust(vec3 dir,float d,vec2 uv){
     float lo=i==0?1.:(i<=4?a[i-1]:b[i-5]);
     return mix(lo,hi,slice-float(i));
 }
+`;
+
+export const vertex=transmission+`
+layout(location=0) in vec3 star;
+layout(location=1) in vec4 pigment;
+uniform float px,compensation;
+uniform vec2 pixels;
+out vec2 where;
+out vec4 kernel;
+uniform bool localTile;
+out vec3 power;
 // Adjacent tiles share the same global coordinate system. Hash fixed cells,
 // never the camera, and extinguish stars before they leave the neighbourhood.
 uint cycle(inout uint seed){
@@ -289,26 +322,68 @@ float unit(inout uint state){return float(cycle(state))*(1./4294967296.);}
 vec3 nearby(out vec4 light){
     const float spacing=1.52;
     vec2 cell=floor(eye.xy/spacing)+vec2(gl_InstanceID%3-1,gl_InstanceID/3-1);
-    uint seed=uint((cell.x+37.)*128.+cell.y+51.)*2246822519u+uint(gl_VertexID)*3266489917u;
+    // Reserve one in four blocks for small, irregular associations. The
+    // same bright members survive all LODs. No new particles or buffers.
+    uint id=uint(gl_VertexID);
+    // Keep adjacent groups of invocations on the same path.
+    bool member=(id&192u)==64u;
+    uint seed=uint((cell.x+37.)*128.+cell.y+51.)*2246822519u
+              +(member?(id&~15u):id)*3266489917u;
     cycle(seed);
     float u=unit(seed);
     float v=unit(seed);
     vec2 location=(cell+vec2(u,v))*spacing;
+    float height=0.;
+    vec3 scatter=vec3(0.);
+    if(member){
+        float low=unit(seed);
+        height=(low+unit(seed)-1.)*.136;
+        float radius=.016+.070*square(unit(seed));
+        seed^=(id+13u)*2654435761u;
+        cycle(seed);
+        float sx=unit(seed);
+        float sy=unit(seed);
+        float sz=unit(seed);
+        scatter=(vec3(sx,sy,sz)-.5)*radius*(.31+2.4*square(unit(seed)));
+        // Reflect offsets at tile boundaries so a neighbour never appears
+        // or disappears when the observer moves into the adjacent tile.
+        vec2 rel=vec2(u,v)*spacing+scatter.xy;
+        location=cell*spacing+spacing-abs(spacing-abs(rel));
+    }
+    // Beyond the tile fade the star contributes exactly zero, regardless of z.
+    vec2 delta=location-eye.xy;
+    // Before reading the atlas, reject stars outside the horizontal
+    // frustum even at their largest possible depth. right.z is zero.
+    float farthest=dot(delta,forward.xy)+abs(forward.z)*spacing;
+    if(dot(delta,delta)>=spacing*spacing||
+       abs(dot(delta,right.xy))>farthest*(1.081+abs(offset.x))*extent.x){
+        light=vec4(0.);return vec3(0.);
+    }
     float r=length(location);
     vec2 state=bend(location,r);
     vec4 map=layers(location,.25);
     float youth=unit(seed);
     float tint=smoothstep(0.,.9,.56*map.g+.63*map.a+.37*youth);
-    float s=unit(seed);
-    float t=unit(seed);
-    float z=s+t+unit(seed)-1.5;
-    float high=unit(seed);
-    float scale=high>.94?1.93:mix(.69,.17,tint)*state.y;
+    float scale,z;
+
+    // The small associations occupy the young thin disc. Keep each
+    // member in 3D, including offsets along the sight line.
+    if(member){
+        z=height+scatter.z;
+        scale=1.;
+        youth=.46+.54*youth;
+    }else{
+        float s=unit(seed);
+        float t=unit(seed);
+        z=s+t+unit(seed)-1.5;
+        scale=unit(seed)>.94?1.93:mix(.69,.17,tint)*state.y;
+    }
     vec3 position=vec3(location,state.x+z*scale);
     float d=distance(eye,position);
-    float edge=smoothstep(.022,.081,d)*(1.-smoothstep(.93,spacing,d));
+    float edge=smoothstep(.010,.042,d)*(1.-smoothstep(.93,spacing,d));
     float level=(.57+.30*map.r+.31*map.g+.16*map.a)*edge*(1.-smoothstep(13.2,17.9,r));
-    vec3 warm=vec3(1.,.68,.32);
+    if(member)level*=.68+.54*tint;
+    vec3 warm=vec3(1.,.68,.38);
     vec3 hot=vec3(.44,.73,1.);
     light.rgb=mix(mix(warm,vec3(1.),smoothstep(.02,.44,youth)),hot,smoothstep(.31,.99,youth+tint*.5))*level;
     // Both render budgets keep the same bright end while moving.
@@ -352,14 +427,18 @@ void main(){
     }
     float diameter=(1.82+2.32*peak)*pow(scale,.30)*px;
     if(localTile){
-        diameter=(2.57+4.60*peak)*pow(1.1/max(.074,r),.29)*px;
-        strength*=3.49;
+        diameter=(2.52+4.67*peak)*pow(1.1/max(.049,r),.325)*px;
+        float nearStar=1.-smoothstep(.035,.34,r);
+        strength*=(4.03+.96*(1.-peak))*(1.+.39*nearStar);
+        diameter*=1.+.31*nearStar;
     }
     float base=square(min(diameter,22.));
-    vec2 area=vec2(.0131,.0393)*base;
+    float halo=localTile?1.-smoothstep(.08,.42,r):0.;
+    vec2 area=vec2(.0131,.0393+.013*halo)*base;
     vec2 filtered=area+vec2(.085);
-    kernel=vec4(-.5/filtered,vec2(1.,.079)*area/filtered);
-    gl_PointSize=clamp(ceil(diameter+.9),3.,24.);
+    kernel=vec4(-.5/filtered,vec2(1.,.079+.014*halo)*area/filtered);
+    // Keep the wings inside the sprite when a close star grows.
+    gl_PointSize=clamp(ceil(diameter*(1.18+.49*halo)+1.25),3.,40.);
     vec3 tint=pow(vec3(alpha),extinction*(2./extinction.r));
     power=light.rgb*tint*strength*(localTile?1.:amount)*pow(scale,.187);
 }
@@ -375,7 +454,10 @@ void main(){
     // Convolve the two components of the stellar profile with the pixel
     // footprint. Do not quantize the projected centre to a pixel.
     vec2 p=gl_FragCoord.xy-where;
-    float x=dot(exp(dot(p,p)*kernel.xy),kernel.zw);
+    float r2=dot(p,p);
+    float x=dot(exp(r2*kernel.xy),kernel.zw);
+    // A radial taper avoids the square cutoff at the sprite boundary.
+    x*=1.-smoothstep(2.64,4.42,-r2*kernel.y);
     outLight=vec4(power*x,0.);
 }
 `;
@@ -392,14 +474,14 @@ out vec4 outColour;
 void main(){
     vec2 c=uv*.5+.5;
     vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
-    vec3 field=texture(light,c).rgb*.78;
-    field+=.055*(texture(light,c+x).rgb+texture(light,c-x).rgb+
+    vec3 field=texture(light,c).rgb*.798;
+    field+=.0505*(texture(light,c+x).rgb+texture(light,c-x).rgb+
                  texture(light,c+y).rgb+texture(light,c-y).rgb);
     if(soft>.001){
         vec2 a=1.1*(x+y),b=1.1*(x-y);
         vec3 wide=.25*(texture(light,c+a).rgb+texture(light,c-a).rgb+
                        texture(light,c+b).rgb+texture(light,c-b).rgb);
-        field=mix(field,wide,.32*soft);
+        field=mix(field,wide,.595*soft);
     }
     vec3 sparkle=texture(suns,c).rgb;
     if(probe){

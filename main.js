@@ -622,6 +622,8 @@ self.onmessage = function(e) {
             controls.minDistance = 20;
             controls.maxDistance = 1500;
             renderer.domElement.addEventListener('wheel', zoomEarth, {capture:true, passive:false});
+            renderer.domElement.addEventListener('wheel', outwardWheel, {capture:true, passive:false});
+            renderer.domElement.addEventListener('wheel', restoreOrbitSpeed);
 
             updateProgress(isZh() ? '正在点亮太阳…' : 'Igniting Sun…', 10);
             await yieldThread();
@@ -739,6 +741,7 @@ self.onmessage = function(e) {
                 if (show === atEdge) return;
                 atEdge = show;
                 document.body.classList.toggle('at-scale-edge', show);
+                showWheelHint(show);
             });
 
             window.SolarTimeline?.setup();
@@ -3932,6 +3935,67 @@ self.onmessage = function(e) {
         // scale handoffs each view still gets its own local eye and light.
         // Capture only wheel-in over the visible Earth or its focused view.
         let earthWheel=null, atlasOpen=false, atlasUnavailable=false, lastEarthClose=-Infinity;
+        // Continue outward only after OrbitControls has exhausted its own zoom.
+        // Do not claim a planet link, pinch-zoom, the atlas, or an embedded view.
+        let galaxyLoad=null,edgeIntent=0,edgeAt=0,priorZoomSpeed;
+        function showWheelHint(show){
+            document.getElementById('wheel-galaxy-hint')?.remove();
+            if(!show||touchViewport.matches||window.self!==window.top||window.INITIAL_PLANET||
+                document.body.matches('.embed-mode,.clean-view-mode')||window.SolarJourney?.active())return;
+            const copy={en:'Keep scrolling out to the Milky Way',zh:'继续向外滚动，飞向银河系',
+                es:'Sigue alejándote para ver la Vía Láctea',pt:'Continue a afastar para ver a Via Láctea',
+                fr:'Dézoomez encore pour voir la Voie lactée',vi:'Cuộn ra xa hơn để thấy Ngân Hà'};
+            const hint=document.createElement('div');
+            hint.id='wheel-galaxy-hint';hint.translate=false;
+            hint.textContent=copy[window.SiteLanguage?.read()]||copy.en;
+            hint.style.cssText='position:fixed;z-index:8;left:50%;bottom:43px;transform:translateX(-50%);pointer-events:none;color:#f2d09b;font-size:13px;line-height:1.5;text-shadow:0 1px 5px #000,0 1px 9px #000;white-space:nowrap';
+            document.body.append(hint);
+            setTimeout(()=>hint.remove(),4300);
+        }
+        function restoreOrbitSpeed(){
+            if(priorZoomSpeed!==undefined){controls.zoomSpeed=priorZoomSpeed;priorZoomSpeed=undefined;}
+        }
+        function outwardWheel(e) {
+            const now=performance.now(), dy=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?400:1);
+            if(galaxyLoad && dy<0)galaxyLoad.cancelled=true;
+            if(dy<=0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.buttons||e.defaultPrevented||
+                Math.abs(e.deltaX)>Math.abs(e.deltaY)||activeScaleFlight||isTransitioningCamera||observingEarth||
+                atlasOpen||sceneStopped||document.hidden||!controls.enabled||!controls.enableZoom||
+                window.SolarJourney?.active()||window.self!==window.top||window.INITIAL_PLANET||
+                touchViewport.matches||document.body.classList.contains('embed-mode')||document.querySelector('dialog[open]')){
+                edgeIntent=0;return;
+            }
+            const range=camera.position.distanceTo(controls.target)/controls.maxDistance;
+            if(range<.998){
+                // At the outer orbits the old fixed 5% step took dozens of
+                // detents. Leave small touchpad steps and close-ups alone.
+                edgeIntent=0;
+                if(range>.18&&dy>=36&&!trackedObject){
+                    priorZoomSpeed=controls.zoomSpeed;
+                    controls.zoomSpeed*=1+1.7*THREE.MathUtils.smoothstep(range,.18,.48);
+                }
+                return;
+            }
+            if(now-edgeAt>520)edgeIntent=0;
+            edgeAt=now;
+            edgeIntent+=Math.min(dy,120);
+            if(edgeIntent<145&&!galaxyLoad)return;
+            e.preventDefault();e.stopImmediatePropagation();
+            if(galaxyLoad){
+                galaxyLoad.amount=Math.min(galaxyLoad.amount+dy,3300);return;
+            }
+            const request=galaxyLoad={amount:edgeIntent,cancelled:false};
+            edgeIntent=0;
+            import('./models/galaxy/passage.js?v=2026123024').then(({enter})=>{
+                if(request.cancelled||activeScaleFlight||isTransitioningCamera||observingEarth||
+                    sceneStopped||document.hidden||!controls.enabled||window.SolarJourney?.active()||
+                    document.querySelector('dialog[open]')||
+                    camera.position.distanceTo(controls.target)<controls.maxDistance*.998)return;
+                document.getElementById('wheel-galaxy-hint')?.remove();
+                enter(request.amount);
+            }).catch(error=>console.warn('Milky Way route unavailable',error.message))
+              .finally(()=>{galaxyLoad=null;edgeIntent=0});
+        }
         function zoomEarth(event) {
             if (!earthFocus || atlasUnavailable || atlasOpen || observingEarth || sceneStopped ||
                 touchViewport.matches || !controls.enabled || !event.deltaY || event.ctrlKey || event.metaKey ||
@@ -4913,6 +4977,7 @@ self.onmessage = function(e) {
             const direction = new THREE.Vector3();
             const centre = new THREE.Vector3();
             const end = new THREE.Quaternion();
+            const anchor = new THREE.Vector3();
             const enabled = controls.enabled;
             controls.enabled = false;
             const render = view => {
@@ -4937,7 +5002,7 @@ self.onmessage = function(e) {
                 let finish = radius * Math.hypot(1, focal / aim.radius);
                 if (!earth) {
                     if (outer) finish = outer * focal / aim.outerRadius;
-                    finish = Math.max(start, finish);
+                    finish = Math.max(start, aim.limitRange ? Math.min(eye.far*.76,finish) : finish);
                     arc.setFromVector3(direction);
                     arc.phi = THREE.MathUtils.lerp(arc.phi, direction.y < 0 ? Math.PI - .14 : .14, t);
                     direction.setFromSpherical(arc);
@@ -4954,6 +5019,7 @@ self.onmessage = function(e) {
                 end.copy(eye.quaternion);
                 eye.quaternion.copy(camera.quaternion).slerp(end, Math.min(1, t * 1.6));
                 render(eye);
+                if(aim.limitRange)return anchor.copy(centre).project(eye);
             }
             function restore() {
                 activeScaleFlight = false;

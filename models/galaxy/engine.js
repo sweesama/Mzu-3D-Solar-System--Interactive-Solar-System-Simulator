@@ -1,4 +1,4 @@
-import {common,march,display,vertex,point} from './shaders.js?v=2026122905';
+import {common,march,display,vertex,point,transmission} from './shaders.js?v=2026123023';
 import {viewBasis} from './camera.js?v=2026122721';
 const triangle=`
 precision highp float;
@@ -19,7 +19,49 @@ export function openCanvas(canvas){
     }
     return gl;
 }
-export function renderer(gl,cells,stars){
+// Submit shader work while the density data and the star worker are
+// still loading. Defer all synchronous link queries until the upload.
+function compile(gl,v,f){
+    const program=gl.createProgram();
+    if(!program)throw Error('Galaxy GPU program');
+    try{
+        for(const [kind,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+            const s=gl.createShader(kind);
+            if(!s)throw Error('No galaxy stage');
+            try{
+                gl.shaderSource(s,glsl+src);
+                gl.compileShader(s);
+                gl.attachShader(program,s);
+            }finally{gl.deleteShader(s)}
+        }
+        gl.linkProgram(program);
+        return program;
+    }catch(error){gl.deleteProgram(program);throw error}
+}
+export function prepare(gl,signal,andromeda=false){
+    const pending=[];
+    const cancel=()=>{for(const item of pending.splice(0))gl.deleteProgram(item)};
+    if(signal?.aborted)throw signal.reason;
+    const model=andromeda?'#define ANDROMEDA\n':'';
+    try{
+        pending.push(compile(gl,triangle,model+common+march));
+        pending.push(compile(gl,common+vertex,point));
+        pending.push(compile(gl,triangle,display));
+        gl.flush();
+    }catch(error){cancel();throw error}
+    signal?.addEventListener('abort',cancel,{once:true});
+    const take=()=>{
+        signal?.removeEventListener('abort',cancel);
+        if(pending.length!==3)throw Error('Galaxy preparation cancelled');
+        return pending.splice(0);
+    };
+    if(andromeda){
+        const ext=gl.getExtension('KHR_parallel_shader_compile');
+        take.linked=()=>!ext||pending.every(p=>gl.getProgramParameter(p,ext.COMPLETION_STATUS_KHR));
+    }
+    return take;
+}
+export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
     const free=[];
     let ended=false;
     function own(handle,release){
@@ -40,16 +82,9 @@ export function renderer(gl,cells,stars){
         if(error||gl.isContextLost())throw Error('Galaxy '+label+' failed '+error);
     }
     function link(v,f){
-        const program=own(gl.createProgram(),gl.deleteProgram);
-        for(const [kind,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
-            const s=gl.createShader(kind);
-            if(!s)throw Error('No galaxy stage');
-            gl.shaderSource(s,glsl+src);
-            gl.compileShader(s);
-            gl.attachShader(program,s);
-            gl.deleteShader(s);
-        }
-        gl.linkProgram(program);
+        return inspect(own(compile(gl,v,f),gl.deleteProgram));
+    }
+    function inspect(program){
         if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||'Galaxy program');
         const uniforms={};
         for(let i=0;i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);i++){
@@ -69,10 +104,9 @@ export function renderer(gl,cells,stars){
         return handle;
     }
     try{
+        const programs=take().map(p=>own(p,gl.deleteProgram));
         if(cells.length!==4456448||stars.byteLength%16)throw Error('Incomplete Galaxy field');
-        const field=link(triangle,common+march);
-        const spark=link(common+vertex,point);
-        const output=link(triangle,display);
+        const [field,spark,output]=programs.map(inspect);
         const count=stars.byteLength/16;
         const n=1024*1024*4;
         gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
@@ -99,6 +133,7 @@ export function renderer(gl,cells,stars){
         gl.enableVertexAttribArray(1);
         gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,true,16,12);
         gl.bindVertexArray(null);
+        const foregroundPass=foreground?.({gl,link,own,run,common,point,transmission});
         const target=own(gl.createFramebuffer(),gl.deleteFramebuffer);
         const starBuffer=own(gl.createFramebuffer(),gl.deleteFramebuffer);
         const images=[2,3,4,5].map(unit=>tex(unit,gl.TEXTURE_2D));
@@ -146,7 +181,7 @@ export function renderer(gl,cells,stars){
             if(ended||gl.isContextLost())throw Error('Galaxy display lost');
             const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
             if(!w||!h)throw Error('Empty Galaxy view');
-            const camera=viewBasis(pose,pose.viewportWidth||w,pose.viewportHeight||h);
+            const camera=pose.basis||viewBasis(pose,pose.viewportWidth||w,pose.viewportHeight||h);
             const compact=count<200000;
             const heightAbove=Math.abs(camera.eye[2]);
             const radius=Math.hypot(camera.eye[0],camera.eye[1]);
@@ -186,31 +221,52 @@ export function renderer(gl,cells,stars){
                 gl.uniform1i(spark.uniforms.localTile,1);
                 gl.drawArraysInstanced(gl.POINTS,0,motion ? (compact?10240:17000) : 28500,9);
             }
+            if(foregroundPass)foregroundPass(camera,pose,w,h,probe);
             gl.bindVertexArray(null);
             gl.disable(gl.BLEND);
             gl.bindFramebuffer(gl.FRAMEBUFFER,null);
             gl.useProgram(output.program);
-            gl.uniform1f(output.uniforms.exposure,1.25);
+            gl.uniform1f(output.uniforms.exposure,pose.exposure??1.25);
             gl.uniform1i(output.uniforms.probe,probe?1:0);
             gl.uniform2f(output.uniforms.texel,.82/fw,.82/fh);
             // Fade the extra reconstruction filter in across the midplane.
             const softness=Math.min(1,Math.max(0,1.52-heightAbove),Math.max(0,18-radius));
-            gl.uniform1f(output.uniforms.soft,motion?softness:0);
+            gl.uniform1f(output.uniforms.soft,motion?softness:.85*softness);
             gl.drawArrays(gl.TRIANGLES,0,3);
-            check('draw');
+            // The asynchronous probe checks graphics errors after its fence.
+            if(!probe||!take.linked)check('draw');
             return camera;
         }
         // The detached canvas is tiny during setup. Exercise all three
         // attachments, point blending and the output pass before revealing it.
         paint({az:318,el:24,span:23},true,Infinity,true);
+        // Queue the copy in the draw frame. With preserveDrawingBuffer off,
+        // the default framebuffer may be discarded before the fence signals.
         const readback=new Uint8Array(4*gl.drawingBufferWidth*gl.drawingBufferHeight);
-        gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,readback);
-        check('probe');
-        let glow=0,points=0;
-        for(let i=0;i<readback.length;i+=4){
-            glow+=readback[i];points+=readback[i+1];
+        const staging=take.linked?own(gl.createBuffer(),gl.deleteBuffer):null;
+        if(staging){
+            gl.bindBuffer(gl.PIXEL_PACK_BUFFER,staging);
+            gl.bufferData(gl.PIXEL_PACK_BUFFER,readback.byteLength,gl.STREAM_READ);
+            gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,0);
+            gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
         }
-        if(glow<64||points<16)throw Error('Missing Galaxy layer');
+        function validate(){
+            if(staging){
+                gl.bindBuffer(gl.PIXEL_PACK_BUFFER,staging);
+                gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,readback);
+                gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+            }else gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,readback);
+            check('probe');
+            let glow=0,points=0;
+            for(let i=0;i<readback.length;i+=4){
+                glow+=readback[i];points+=readback[i+1];
+            }
+            if(glow<64||points<16)throw Error('Missing Galaxy layer');
+        }
+        // M31 checks the same tiny probe after the GPU fence signals.
+        // The existing Milky Way path keeps its synchronous validation.
+        if(take.linked)return {paint,dispose,validate};
+        validate();
         return {paint,dispose};
     }catch(error){dispose();throw error}
 }

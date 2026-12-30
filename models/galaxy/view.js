@@ -1,7 +1,7 @@
 // Loaded only by the map's 3D button or a deliberate deep link. The map
 // owns cancellation and remains a separate fallback with its original camera.
-import {openCanvas,renderer} from './engine.js?v=2026122905';
-import {population} from './field.js?v=2026122723';
+import {openCanvas,renderer,prepare} from './engine.js?v=2026123019';
+import {population} from './field.js?v=2026123019';
 import {landmarks,preset,restore,parameters,clamp,wrap} from './camera.js?v=2026122721';
 import {panel} from './panel.js?v=2026122905';
 
@@ -39,12 +39,13 @@ export async function createVolume(app){
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail()},{signal});
     const light=navigator.deviceMemory<=4||navigator.connection?.saveData||
         (touch.matches&&Math.min(innerWidth,innerHeight)<710);
+    const take=prepare(gl,signal);
     const [{cells,stars}]=await Promise.all([
         population(signal,light?144000:349400),
         stylesheet(signal)
     ]);
     if(signal.aborted)throw signal.reason;
-    gpu=renderer(gl,cells,stars);
+    gpu=renderer(gl,cells,stars,null,take);
     const maxSize=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),4096);
     root.append(host);
     const places=landmarks(app.places,app.centre);

@@ -93,12 +93,13 @@ function thumbnail(image,id){
     return canvas;
 }
 
-export function createMap({choose,progress,arrive,step}){
+export function createMap({choose,progress,arrive,step,visit}){
     const canvas=$('chart'),ctx=canvas.getContext('2d',{alpha:false});
     const icons={},background=document.createElement('canvas');
     const markers=[...document.querySelectorAll('.pin')];
     const plane=$('plane');
     let w,h,cx,cy,frame,view,route,from,to,anim,screen={},hits=[],bounds=[],grid=true;
+    let approach=null;
     let flying=false,elapsed=0,last=0,travel=0,dirty=true;
     const small=()=>w<=640&&h>w;
     const adjacent=()=>!paths[route].some(id=>spirals.has(id));
@@ -145,7 +146,7 @@ export function createMap({choose,progress,arrive,step}){
         boundsChanged();
     }
     function move(dx,dy,factor){
-        if(flying)return;
+        if(flying||approach)return;
         anim=null;
         view.zoom=clamp(view.zoom*factor,.48,6);
         view.yaw+=dx*.006;
@@ -178,10 +179,17 @@ export function createMap({choose,progress,arrive,step}){
             focus=mix(focus,mix(from,to,travel),follow);
             scale*=1+.68*Math.sin(Math.PI*travel)+3.6*travel**7;
         }
+        // Marker clicks use a short approach from the current view. Leave the
+        // route player's preset, scrubber and the user orbit untouched.
+        const k=approach?.k||0;
+        if(approach){
+            focus=mix(focus,objects[approach.id].p,1-(1-k)**2);
+            scale*=1+1.45*k;
+        }
         const project=p=>{
             const x=p[0]-focus[0],y=p[1]-focus[1],z=p[2]-focus[2];
             const q=-x*sn+y*cs;
-            return [cx+(x*cs+y*sn)*scale,cy-(q*sp+z*cp)*scale,z*sp-q*cp];
+            return [cx+(w/2-cx)*k+(x*cs+y*sn)*scale,cy+(h/2-cy)*k-(q*sp+z*cp)*scale,z*sp-q*cp];
         };
         ctx.drawImage(background,0,0,w,h);
         const ids=Object.keys(objects);
@@ -196,7 +204,7 @@ export function createMap({choose,progress,arrive,step}){
             ctx.save();
             const opacity=clamp(gap*scale/120,.28,1);
             const count=adjacent()?8:11;
-            ctx.globalAlpha=opacity;
+            ctx.globalAlpha=opacity*(1-k);
             for(let i=-count;i<=count;i++){
                 const tint=i===0?'#7298be55':'#6690bd24';
                 line(project([i*gap,-count*gap,0]),project([i*gap,count*gap,0]),tint);
@@ -218,6 +226,7 @@ export function createMap({choose,progress,arrive,step}){
         const heading=Math.atan2(b[1]-a[1],b[0]-a[0]);
         const extent=Math.hypot(b[0]-a[0],b[1]-a[1]);
         ctx.save();
+        ctx.globalAlpha=1-k;
         ctx.setLineDash([5,5]);line(ship,b,'#ffda96cd',1.4);ctx.setLineDash([]);
         if(elapsed){
             ctx.shadowColor='#f9a542';ctx.shadowBlur=8;
@@ -256,20 +265,26 @@ export function createMap({choose,progress,arrive,step}){
             const approach=ease(clamp((travel-.83)/.17,0,1));
             sizes[arrival]+=(Math.max(sizes[arrival],basis*.83)-sizes[arrival])*approach;
         }
+        if(approach)sizes[approach.id]+=(basis*(approach.id===m31?1.38/Math.max(1,1.54/Math.max(1,w/h)):.83)-sizes[approach.id])*k;
         hits=[];
         const visible=ids.filter(id=>!near||!spirals.has(id)||anim);
         for(const id of visible.sort((a,b)=>screen[a][2]-screen[b][2])){
             const [x,y]=screen[id],d=sizes[id];
             if(x<-d||x>w+d||y<-d||y>h+d)continue;
             ctx.save();
+            ctx.globalAlpha=approach?.id===id?1:1-k;
             if(icons[id]&&d>10){
                 ctx.globalCompositeOperation='lighter';
-                ctx.drawImage(icons[id],x-d/2,y-d/2,d,d);
+                if(approach?.id===id&&id===m31){
+                    ctx.translate(x,y);
+                    ctx.rotate(((w/h<1.2?1:.48)-.86)*k);
+                    ctx.drawImage(icons[id],-d/2,-d/2,d,d);
+                }else ctx.drawImage(icons[id],x-d/2,y-d/2,d,d);
             }else{
                 ctx.fillStyle='#e0f2ff';ctx.shadowColor='#9ccfff';ctx.shadowBlur=10;
                 ctx.beginPath();ctx.arc(x,y,d>10?5:d*.5,0,tau);ctx.fill();
             }
-            if(arrival===id&&d>10){
+            if(!approach&&arrival===id&&d>10){
                 ctx.lineWidth=1.65;ctx.strokeStyle='#ffda91';
                 for(let i=0;i<4;i++){
                     ctx.beginPath();ctx.arc(x,y,d*.42,i*tau/4-.125,i*tau/4+.125);ctx.stroke();
@@ -318,7 +333,7 @@ export function createMap({choose,progress,arrive,step}){
                 return;
             }
         }
-        if(!anim&&(!elapsed||reduced.matches)){
+        if(!approach&&!anim&&(!elapsed||reduced.matches)){
             if(!near){
                 label(m31,...screen[m31].slice(0,2),sizes.AndromedaGalaxy,false);
                 label(m33,...screen[m33].slice(0,2),sizes.TriangulumGalaxy,true);
@@ -352,6 +367,8 @@ export function createMap({choose,progress,arrive,step}){
         img.src='textures/'+objects[id].icon;
     }
     function select(id){
+        if(approach)return;
+        if(visit&&id!=='MilkyWay'&&id!=='clouds'&&!anim&&!elapsed&&!flying){visit(id);return}
         if(id==='MilkyWay')return $('mw-link').click();
         choose(id==='clouds'?'LMC':id);
     }
@@ -368,7 +385,7 @@ export function createMap({choose,progress,arrive,step}){
     const keys={ArrowRight:[-29,0,1],ArrowLeft:[29,0,1],ArrowDown:[0,26,1],ArrowUp:[0,-26,1],
         '+':[0,0,1.25],'=':[0,0,1.25],'-':[0,0,.8]};
     document.addEventListener('keydown',e=>{
-        if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.tagName==='INPUT'&&e.key!=='Escape')return;
+        if(approach||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.tagName==='INPUT'&&e.key!=='Escape')return;
         if(Object.hasOwn(keys,e.key)){move(...keys[e.key]);e.preventDefault()}
         if(e.key==='Escape')$('reset-map').click();
     });
@@ -377,6 +394,7 @@ export function createMap({choose,progress,arrive,step}){
     for(const id of ['MilkyWay','LMC','SMC'])loadIcon(id);
     resize();
     return {
+        approach(id,k){approach=id?{id,k}:null;queue()},
         show(name,reverse){
             if(paths[name].some(id=>spirals.has(id)))for(const id of spirals)loadIcon(id);
             setRoute(name,reverse);

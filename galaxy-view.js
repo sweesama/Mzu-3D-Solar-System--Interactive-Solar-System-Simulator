@@ -480,7 +480,7 @@ export function createGalaxy(root,address){
         modelMessage();
         message.lastElementChild.focus({preventScroll:true});
         try{
-            const {createVolume}=await import('./models/galaxy/view.js?v=2026122905');
+            const {createVolume}=await import('./models/galaxy/view.js?v=2026123019');
             if(job!==modelJob)return;
             const session=await createVolume({
                 root,signal:job.control.signal,fail,exit:()=>exitModel(),

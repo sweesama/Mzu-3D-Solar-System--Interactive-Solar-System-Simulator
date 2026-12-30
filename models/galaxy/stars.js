@@ -1,7 +1,7 @@
 // Sample simulated stellar populations. The coordinates are for illustration.
-export function sampleDisk(bytes,count){
+export function sampleDisk(bytes,count,andromeda=false){
     const random=(()=>{
-        let a=0x79785b2c;
+        let a=andromeda?0x31415926:0x79785b2c;
         return ()=>{a^=a<<13;a^=a>>>17;a^=a<<5;return (a>>>0)/4294967296};
     })();
     const tau=2*Math.PI;
@@ -18,9 +18,19 @@ export function sampleDisk(bytes,count){
         sum+=.137*d*d+2.08*y*y+1.42*y**4+4.05*h*h;
         cdf[i]=sum;
     }
+    // Bracket the original inverse CDF lookup with a small, temporary
+    // directory. Keep the same random sequence and exact selection.
+    const bins=16384, first=new Uint32Array(bins+1);
+    for(let i=0,j=0;i<bins;i++){
+        const threshold=(i/bins)*sum;
+        while(j<cdf.length-1&&cdf[j]<=threshold)j++;
+        first[i]=j;
+    }
+    first[bins]=cdf.length-1;
     function choose(){
-        let l=0,r=cdf.length-1;
-        const n=random()*sum;
+        const value=random(),n=value*sum;
+        const bin=Math.floor(value*bins);
+        let l=first[bin],r=first[bin+1];
         while(l<r){
             const j=(l+r)>>>1;
             if(n<cdf[j])r=j;
@@ -54,6 +64,9 @@ export function sampleDisk(bytes,count){
             y=(((key>>>10)+random())/1024-.5)*38.4;
             young=bytes[4*key+1]*2>bytes[4*key];
             z=gauss()*(young ? .092 : .214);
+        }else if(andromeda&&group<81){
+            const amp=.24+random()*1.45;
+            x=gauss()*amp;y=gauss()*amp;z=gauss()*amp*.70;old=true;
         }else if(group<78){
             const a=gauss()*2.69,b=gauss()*.523;
             x=-.898794*a-.438371*b;

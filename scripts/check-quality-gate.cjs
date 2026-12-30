@@ -159,6 +159,7 @@ if (staticMode) {
     checkDataReferences();
     checkVoyageGuides();
     runNode('interaction event privacy and duplicate guards', 'scripts/check-behavior.cjs');
+    runNode('optional galaxy survey data', 'scripts/check-galaxy-graphs.cjs');
     runNode('generated SEO and scientific data checks', 'validate_site.cjs');
     runNode('language pack parity', 'scripts/build-language-packs.cjs', ['--check']);
     runNode('localized page parity', 'scripts/generate-language-pages.cjs', ['--check']);

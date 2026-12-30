@@ -1,0 +1,175 @@
+/* Full viewport journey. Leave the live Solar System under the first frames. */
+#scale-flight.mw-flight{font-family:inherit;color:#eef5ff;background:transparent;user-select:none;isolation:isolate}
+.mw-flight .mw-sky,.mw-flight .mw-marks{position:absolute;inset:0;width:100%;height:100%;margin:0;display:block;touch-action:none}
+.mw-flight .mw-sky{cursor:grab;outline:none!important}
+.mw-flight .mw-sky:active{cursor:grabbing}
+.mw-flight .mw-marks{pointer-events:none}
+.mw-flight .mw-chrome{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#04081085,transparent 16%,transparent 76%,#030711cb);text-shadow:0 2px 6px #000}
+.mw-flight .mw-bar,.mw-flight .mw-foot{position:absolute;left:max(30px,env(safe-area-inset-left));right:max(30px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:16px}
+.mw-flight .mw-bar{top:max(24px,env(safe-area-inset-top))}
+.mw-flight .mw-foot{bottom:max(30px,env(safe-area-inset-bottom));align-items:flex-end}
+.mw-flight .mw-bar button,.mw-flight .mw-bar a,.mw-flight .mw-steps button,.mw-flight .mw-switch{
+    appearance:none;cursor:pointer;pointer-events:auto;color:inherit;
+    font-family:inherit;font-weight:500;font-size:14px;line-height:1.35;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    border:1px solid #b8cde532;border-radius:24px;min-height:42px;box-sizing:border-box;padding:0 16px;background:#090f1ba3;backdrop-filter:blur(10px);
+    text-decoration:none;transition:background .2s,color .2s
+}
+.mw-flight .mw-bar :is(button,a):hover,.mw-flight .mw-steps button:hover,.mw-flight .mw-switch:hover{background:#162439eb;color:#ffdb9e}
+.mw-flight button:focus-visible,.mw-flight a:focus-visible{outline:2px solid #ffda96;outline-offset:4px}
+.mw-flight svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
+.mw-flight .mw-tools{display:flex;align-items:center;gap:10px}
+.mw-flight .mw-tools .mw-switch{width:42px;padding:0}
+.mw-flight .mw-switch[aria-pressed=true]{color:#ffdb9e}
+.mw-flight .mw-kicker{font-size:12px;font-weight:550;color:#efcd94;letter-spacing:.07em}
+.mw-flight .mw-title{font-size:clamp(22px,2.3vw,33px);line-height:1.28;font-weight:600;margin:4px 0 6px;letter-spacing:-.03em}
+.mw-flight .mw-caption{font-size:13px;color:#c1cfe2;line-height:1.5;max-width:44ch}
+.mw-flight .mw-scale{display:flex;gap:12px;align-items:center;justify-content:flex-end;font-variant-numeric:tabular-nums;color:#dfeaff;font-size:13px}
+.mw-flight .mw-ruler{height:6px;border:solid #c7d3e9;border-width:0 1px 1px;box-sizing:border-box;display:block}
+.mw-flight .mw-steps{display:flex;align-items:center;gap:8px;margin-bottom:16px;justify-content:flex-end}
+.mw-flight .mw-steps button{font-size:13px}
+.mw-flight .mw-steps button[aria-current=true]{border-color:#ffdb9e77;color:#ffdb9e}
+.mw-flight .mw-steps button[data-step]{width:42px;padding:0;font:400 23px/1 system-ui}
+.mw-flight .mw-mini{white-space:nowrap}
+.mw-flight canvas[hidden],.mw-flight .mw-chrome[hidden],.mw-flight .scale-status[hidden]{display:none}
+@media(max-width:820px){
+    .mw-flight .mw-bar,.mw-flight .mw-foot{left:16px;right:16px}
+    .mw-flight .mw-bar{top:max(13px,env(safe-area-inset-top))}
+    .mw-flight .mw-foot{bottom:max(18px,env(safe-area-inset-bottom));align-items:flex-start;flex-direction:column;gap:12px}
+    .mw-flight .mw-controls{width:100%;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:8px}
+    .mw-flight .mw-steps{margin:0}
+    .mw-flight .mw-steps button:not([data-step]){display:none}
+    .mw-flight .mw-bar button,.mw-flight .mw-bar a{font-size:12px;padding:0 12px}
+    .mw-flight .mw-caption{font-size:12px}
+    .mw-flight .mw-title{font-size:21px}
+    .mw-flight .mw-kicker{font-size:11px}
+}
+@media(max-height:480px){.mw-flight .mw-caption,.mw-flight .mw-kicker{display:none}.mw-flight .mw-foot{bottom:12px;flex-direction:row}.mw-flight .mw-controls{width:auto}.mw-flight .mw-scale{display:none}}/* Keep the existing flight controls readable at short desktop widths. */
+@media(min-width:821px) and (max-width:1100px){
+    .mw-flight .mw-steps button:not([data-step]){font-size:12px;padding:0 10px}
+    .mw-flight .mw-caption{max-width:33ch}
+    .mw-flight .mw-foot>div:first-child{min-width:0}
+}
+.mw-flight .mw-steps{white-space:nowrap}.mw-flight button.mw-pin{font-size:14px;line-height:1.35;height:46px;font-weight:500}
+.mw-flight button.mw-pin small{display:block;font:400 11px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#a5b7cf;letter-spacing:.02em}
+.mw-flight button.mw-pin:hover small{color:#e6d4ae}
+.mw-flight .mw-pins{position:absolute;inset:0;pointer-events:none}
+.mw-flight .mw-sky.mw-hand{cursor:pointer}
+.mw-flight .mw-pin{position:absolute;top:0;left:0;color:#eef5ff;border:0;line-height:34px;height:34px;background:transparent;white-space:nowrap;display:block;font:500 13px system-ui,sans-serif;text-align:center;text-shadow:0 1px 5px #02040c;padding:0;margin:0}
+.mw-flight span.mw-pin{color:#ffda9f;line-height:34px}
+.mw-flight button.mw-pin{cursor:pointer;pointer-events:auto;border-radius:8px}
+.mw-flight button.mw-pin:hover,.mw-flight button.mw-pin:focus-visible{color:#ffda9f;background:#ffe4bd11}
+.mw-flight .mw-pin[hidden],.mw-flight .mw-pins[hidden],.mw-flight .mw-observation:not([open]){display:none}
+.mw-flight .mw-observation[open]{color:#eef5ff;background:#080d16;border:1px solid #bdcee233;border-radius:18px;padding:0;max-width:90vw;width:min(840px,90vw);margin:auto;max-height:90dvh;overflow:auto;box-shadow:0 18px 80px #000b}
+.mw-observation::backdrop{background:#01040bc2;backdrop-filter:blur(7px)}
+.mw-observation .mw-plate{display:grid;place-items:center;background:#010204;min-height:145px}
+.mw-observation .mw-plate img{display:block;max-height:60vh;max-width:100%;object-fit:contain}
+.mw-observation .mw-dismiss{position:absolute;right:16px;top:16px;border-radius:50%;width:40px;height:40px;cursor:pointer;font-size:24px;color:white;background:#050813bc;border:1px solid #fff4}
+.mw-observation section{position:relative;padding:22px 26px}
+.mw-observation h2{font:600 clamp(19px,2vw,26px)/1.3 system-ui,sans-serif;letter-spacing:-.025em;margin:5px 0;color:#f7faff}
+.mw-observation .mw-ID{color:#ffda9f;font:600 12px ui-monospace,monospace;letter-spacing:.12em}
+.mw-observation .mw-distance{font-size:14px;color:#ccd7e7}
+.mw-observation .mw-more{position:absolute;right:24px;top:32px;display:flex;align-items:center;gap:20px}
+.mw-observation .mw-more a{font-size:14px;color:#e2edff;text-decoration:none}
+.mw-observation .mw-more .mw-route{padding:10px 16px;color:#131821;background:#f5d79f;border-radius:24px}
+.mw-observation small{display:block;font-size:11px;color:#9eacbf;margin-top:16px}
+@media(max-width:880px),(max-height:580px){
+    .mw-observation .mw-more{position:static;margin-top:16px}
+    .mw-observation .mw-plate img{max-height:46vh}
+    .mw-observation section{padding:16px}
+}
+
+/* Keep three destinations visible as the journey changes scale. */
+.mw-flight:not(:is([data-region="group"],[data-region="volume"],[data-region="virgo"],[data-region="survey"])) [data-to="68"],
+.mw-flight:is([data-region="group"],[data-region="volume"],[data-region="virgo"],[data-region="survey"]) [data-to="7"],
+.mw-flight:is([data-region="volume"],[data-region="virgo"],[data-region="survey"]) .mw-tools a{display:none}
+.mw-flight .mw-tools button.vg-show{color:#fbe3b5}
+.mw-flight .mw-tools button.vg-show[hidden]{display:none}
+@media(max-width:1050px){
+    .mw-flight:is([data-region="group"],[data-region="volume"],[data-region="virgo"],[data-region="survey"]) .mw-steps [data-to="34"]{display:none}
+}
+.mw-flight button.vg-pin{color:#ffdaad;width:194px;z-index:1;letter-spacing:.02em;font-size:15px;line-height:1.55}
+.mw-flight button.vg-pin small{font-size:12px;color:#d2deed}
+.mw-flight .vg-view[open]{display:grid;grid-template-columns:minmax(0,1.57fr) minmax(298px,1fr);width:min(980px,94vw);max-width:94vw;overscroll-behavior:contain}
+.mw-flight .vg-view .mw-dismiss{z-index:1}
+.vg-view .vg-art{display:flex;flex-direction:column;background:#020408;min-width:0}
+.vg-view .mw-plate{flex:1;align-items:center;display:flex;justify-content:center;color:#b4c7e0}
+.vg-view .mw-plate img{max-height:min(68vh,590px);max-width:100%;object-fit:contain}
+.vg-view .vg-art small{padding:13px 19px;margin:0;font-size:12px;color:#bdcbda}
+.vg-view section{padding:40px 26px 30px;align-self:center;font:400 13px/1.5 system-ui,sans-serif;color:#beccdd}
+.vg-view h2{padding-right:28px}
+.vg-view p{margin:15px 0}
+.vg-view a{color:inherit;text-decoration:underline;text-decoration-color:#aebcc469;text-underline-offset:3px}
+.vg-view a:hover{color:#ffdfab}
+.vg-view .vg-tabs{display:flex;gap:15px;margin:14px 0 29px;border-bottom:1px solid #273449}
+.vg-view .vg-tabs button{cursor:pointer;font:500 14px/1.4 system-ui,sans-serif;padding:8px 0;border:none;background:none;color:#adbcd2;border-bottom:2px solid transparent}
+.vg-view .vg-tabs button[aria-pressed="true"]{border-color:#ffda9f;color:#ffda9f}
+.vg-view .mw-ID{font:500 13px/1.5 system-ui,sans-serif}
+.vg-view dl{margin:9px 0;font-variant-numeric:tabular-nums;font-size:14px;color:#e8eff9}
+.vg-view dl>div{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:5px 0;border-bottom:1px solid #a1b8cc20}
+.vg-view dd{margin:0}
+.vg-view .vg-license{display:block;margin-top:5px;font-size:12px}
+@media(max-height:650px){.vg-view section{padding:15px 23px}.vg-view .vg-tabs{margin:10px 0 15px}.vg-view dl>div{padding:3px 0}}
+@media(max-width:650px){.mw-flight .vg-view[open]{display:block}.vg-view .mw-plate img{max-height:48vh}}
+
+/* Keep the step list local to the current scale. */
+.mw-flight:not(:is([data-region="virgo"],[data-region="survey"])) [data-to="86"],
+.mw-flight:is([data-region="virgo"],[data-region="survey"]) [data-to="34"],
+.mw-flight[data-region="survey"] :is(.vg-show,.vg-pin),
+.mw-flight:not([data-region="survey"]) :is(.cf-modes,.cf-web,.cf-slice,.cf-about){display:none!important}
+.mw-flight .cf-modes{display:flex;padding:3px;border:1px solid #b8cde532;border-radius:24px;background:#060c17d9;backdrop-filter:blur(10px)}
+.mw-flight .mw-bar .cf-modes button{color:#c5d2e8;border:0;background:transparent;backdrop-filter:none;min-height:36px;font-size:13px;padding:0 13px}
+.mw-flight .mw-bar .cf-modes [aria-pressed=true]{color:#ffdfa8;background:#263044}
+.mw-flight .mw-bar :is(.cf-web,.cf-slice)[aria-pressed=true]{color:#ffdfa8;background:#263044;border-color:#ffda9c78}
+.mw-flight .mw-bar .cf-about{color:#ffdfa8}
+.mw-flight .cf-panel[open]{max-width:min(520px,92vw);overscroll-behavior:contain}
+.cf-panel section{font:400 15px/1.6 system-ui,sans-serif;color:#c7d3e6;padding:28px}
+.cf-panel h2{padding-right:36px}
+.cf-panel b{font-weight:600;color:#fff}
+.cf-panel footer{border-top:1px solid #ffffff29;padding-top:16px;font-size:13px}
+.cf-panel a{color:#ffdfa8;text-decoration:underline;text-underline-offset:4px}
+@media (max-width:1060px){
+    .mw-flight:is([data-region="virgo"],[data-region="survey"]) .mw-steps [data-to="50"]{display:none}
+    .mw-flight .mw-bar :is(.cf-web,.cf-slice,.cf-about) span{display:none}
+    .mw-flight .mw-bar :is(.cf-web,.cf-slice,.cf-about){width:42px;padding:0}
+}
+@media (max-width:700px){
+    .mw-flight .cf-modes{position:absolute;top:51px;right:0}
+    .mw-flight .cf-panel section{padding:18px;font-size:14px}
+}
+.mw-observation .m31-enter[hidden]{display:none}
+.mw-observation.m31-host .mw-more{position:static;margin-top:18px;flex-wrap:wrap;gap:14px}
+.mw-observation.m31-host .mw-more .mw-route{background:transparent;padding:0;color:#d6e3fa}
+.mw-observation.m31-host .m31-enter{font:550 14px/1.4 system-ui,sans-serif;border:none;border-radius:24px;padding:11px 20px;background:#f5d79f;color:#131821;cursor:pointer}
+.mw-observation.m31-host .m31-enter:hover{background:#ffdfaa}
+.mw-observation.m31-host .mw-plate img{max-height:54vh}
+
+.mw-flight .cf-web[aria-busy]{opacity:.6;cursor:progress}
+.mw-flight .cf-web[data-failed]{border-color:#efb988}
+.cf-panel footer>a{display:block;margin-bottom:5px}
+@media(max-width:800px){
+    .mw-flight .cf-modes{position:absolute;top:51px;right:0}
+}
+@media(max-width:480px){
+    .mw-flight[data-region="survey"] .mw-bar{gap:4px;left:9px;right:9px}
+    .mw-flight[data-region="survey"] .mw-tools{gap:4px}
+    .mw-flight[data-region="survey"] .mw-bar button:not(.cf-modes button){padding:0 8px}
+    .mw-flight[data-region="survey"] .mw-back{max-width:calc(100vw - 206px);line-height:1.15}
+    .mw-flight[data-region="survey"] .mw-back svg{flex:none}
+}
+
+.mw-flight[data-approach] :is(.mw-pins,.mw-tools,.mw-foot,.vg-pin){opacity:0;visibility:hidden;pointer-events:none}
+.mw-flight[data-approach] .mw-sky{pointer-events:none}
+.mw-flight .mw-observation[open]:not(.cf-panel){animation:arrive-plate .38s ease-out both}
+@keyframes arrive-plate{from{opacity:0;transform:scale(.91)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.mw-flight .mw-observation[open]:not(.cf-panel){animation:none}}
+
+.mw-flight button.mw-pin[data-galaxy="MilkyWay"]{height:34px;color:#ffda9f}
+.mw-flight:has(.m31-arrival[open]) .mw-back{visibility:hidden}
+
+/* Never compress a scale bar to make room for the translated unit. */
+.mw-flight .mw-ruler{flex:none}
+@media(max-width:480px){
+    .mw-flight .mw-steps{flex:none}
+    .mw-flight .mw-scale{gap:7px;min-width:0;font-size:12px}
+    .mw-flight .mw-mini{white-space:normal;text-align:right}
+}
