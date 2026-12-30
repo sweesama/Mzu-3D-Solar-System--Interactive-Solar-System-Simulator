@@ -114,7 +114,57 @@ run(async (browser, baseURL) => {
     assert.equal(shared.searchParams.get('target'), 'G292');
     assert(!/<script|javascript:|%3c|%3e/i.test(shared.toString()), 'malicious query leaked into share');
 
+    // Hold the translation until the map and the deep-linked photo have
+    // initialized. A warm browser cache used to hide a startup exception.
+    for (const [lang, target, photo, label] of [
+        ['vi', 'LMC', 'detail', 'Khám phá 3D'],
+        ['fr', 'TriangulumGalaxy', 'wide', 'Explorer en 3D']
+    ]) {
+        const pattern = '**/locales/' + lang + '-deep.js*';
+        let resume, requested = false;
+        const gate = new Promise(resolve => { resume = resolve; });
+        await page.route(pattern, async route => {
+            requested = true;
+            await gate;
+            await route.continue();
+        });
+        try {
+            await page.goto('/local-group.html?lang=' + lang + '&target=' + target + '&photo=' + photo,
+                { waitUntil: 'domcontentloaded' });
+            assert.equal(await page.locator('body').getAttribute('data-scene'), 'ready', failures.join(', '));
+            assert(await page.locator('#viewer[open] #neighbor-3d').isVisible());
+            assert.equal(await page.locator('#lang-toggle').getAttribute('aria-busy'), 'true');
+        } finally {
+            resume();
+        }
+        await page.waitForSelector('html[lang="' + lang + '"] #lang-toggle:not([aria-busy])', { state: 'attached' });
+        assert(requested);
+        assert.equal(await page.locator('#neighbor-3d').innerText(), label);
+        const link = new URL(await page.locator('#neighbor-3d').evaluate(a => a.href));
+        assert.equal(link.searchParams.get('lang'), lang);
+        assert.equal(link.searchParams.get('photo'), photo);
+        await page.unroute(pattern);
+    }
+
+    // The observation plate can also decode before its zoom labels load.
+    let releaseLocale;
+    const delayed = new Promise(resolve => { releaseLocale = resolve; });
+    await page.route('**/locales/fr-deep.js*', async route => {
+        await delayed;
+        await route.continue();
+    });
+    try {
+        await page.goto('/observatory.html?lang=fr&target=HorseheadNebula&detail=1',
+            { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('body[data-scene=ready]', { state: 'attached', timeout: 10000 });
+        assert.equal(await page.locator('#lang-toggle').getAttribute('aria-busy'), 'true');
+    } finally {
+        releaseLocale();
+    }
+    await page.waitForSelector('html[lang=fr] #lang-toggle:not([aria-busy])', { state: 'attached' });
+    assert.equal(await page.locator('#details button').first().getAttribute('aria-pressed'), 'true');
+
     assert.deepEqual(failures, []);
-    console.log('Passed deep trail resume, explicit URL precedence, G292 cut restore and query privacy');
+    console.log('Passed deep trail resume, explicit URL precedence, G292 cut restore, query privacy and delayed atlas/observatory translations');
     await context.close();
 });

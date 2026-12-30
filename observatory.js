@@ -43,7 +43,8 @@ if(!Number.isInteger(detail)||!plate.details[detail])detail=-1;
 let width,height,iw,ih,dx,dy,zoom=1,fx=.5,fy=.5;
 let image,frame,request=0,hdState='idle',showPins=true;
 const touches=new Map();
-let format;
+// The photo may decode before the asynchronous language pack arrives.
+let format,formatTag;
 let deepTrailRead=false;
 
 function trailData(){
@@ -98,6 +99,11 @@ function save(){
 function buttons(){
     $('minus').disabled=zoom<=1;
     $('plus').disabled=zoom>=8;
+    const tag=SiteLanguage.tag();
+    if(formatTag!==tag){
+        format=new Intl.NumberFormat(tag,{maximumFractionDigits:1});
+        formatTag=tag;
+    }
     $('factor').value=format.format(zoom)+'×';
     $('markers').setAttribute('aria-pressed',String(showPins));
     for(const [i,button] of [...$('details').children].entries())button.setAttribute('aria-pressed',String(i===detail));
@@ -190,7 +196,6 @@ async function load(high=false){
 }
 function render(){
     const name=text(target.name),lang=SiteLanguage.read();
-    format=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:1});
     document.title=name+' · '+plate.camera;
     document.body.dataset.target=id;
     document.body.dataset.plate=plate.id;

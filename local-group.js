@@ -58,12 +58,19 @@ for(const pair of Object.values(images))for(const image of pair)
     $('refs').append(link(source(image),image[0]+' · '+image[3]));
 const body=document.body,viewer=$('viewer'),frame=$('photo-frame');
 const trail=window.DeepTrail;
-let total=0,formatter,flight='idle',lastTravel=0,revision=0,field=0;
+let total=0,flight='idle',lastTravel=0,revision=0,field=0;
 let trailPhotoRestore=null;
+// Map callbacks can run before the asynchronous language pack arrives.
+let formatter,formatTag;
 function ly(n,key='ly'){
     const unit=n>=1000000?10000:1000;
     const rounded=Math.round(n/unit)*unit;
     if(SiteLanguage.read()==='zh'&&rounded>=10000)return (rounded/10000)+' 万光年';
+    const tag=SiteLanguage.tag();
+    if(formatTag!==tag){
+        formatter=new Intl.NumberFormat(tag,{maximumFractionDigits:0});
+        formatTag=tag;
+    }
     return t(key,formatter.format(rounded));
 }
 const map=createMap({
@@ -470,7 +477,6 @@ viewer.onkeydown=e=>{
 new ResizeObserver(fit).observe(frame);
 SiteLanguage.bind('lang-toggle',()=>{
     document.title=t('group')+' · 3D Solar System';
-    formatter=new Intl.NumberFormat(SiteLanguage.tag(),{maximumFractionDigits:0});
     document.querySelectorAll('[data-text]').forEach(el=>el.textContent=t(el.dataset.text));
     document.querySelectorAll('[data-label]').forEach(el=>{
         el.setAttribute('aria-label',t(el.dataset.label));
