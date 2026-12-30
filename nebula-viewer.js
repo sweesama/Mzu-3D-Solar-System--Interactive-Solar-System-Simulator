@@ -55,6 +55,12 @@ const viewerId = body.dataset.target || 'CrabNebula';
 const query = new URLSearchParams(location.search);
 const fromGallery = query.get('from') === 'gallery';
 const fromGalaxy = query.get('from') === 'galaxy';
+// A gallery hand-off may explicitly request a short approach. Positioning,
+// photo and resume URLs remain authoritative and never get overridden.
+const arrivalRequested=query.get('arrive')==='1';
+const arrivalPositioned=['stop','focus','at','view','photo','x','y','yaw','pitch','zoom']
+    .some(key=>query.has(key));
+body.dataset.arrival='pending';
 const returnHref = lang => {
     if(!fromGalaxy)return './?deep=1&group=models&lang='+lang;
     const params = new URLSearchParams({from:'gallery',view:'galaxy',stop:viewerId,lang});
@@ -570,6 +576,49 @@ function interaction(){
 }
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const vec=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+let arrivalCancelled=!arrivalRequested||arrivalPositioned;
+let arrivalStarted=false,arrivalFinished=false,arrivalTimer=0;
+const inFrame=window.parent!==window;
+const arrivalInputTypes=['pointerdown','wheel','touchstart','keydown','click'];
+function finishArrivalWatch(){
+    if(arrivalFinished)return;
+    arrivalFinished=true;
+    clearTimeout(arrivalTimer);arrivalTimer=0;
+    for(const type of arrivalInputTypes)document.removeEventListener(type,cancelArrivalInput,true);
+}
+function cancelArrivalInput(){
+    if(!arrivalRequested||arrivalCancelled||arrivalFinished)return;
+    arrivalCancelled=true;
+    finishArrivalWatch();
+    if(transition?.arrival){
+        transition=null;
+        manual();
+        redraw();
+    }
+}
+if(arrivalRequested&&!arrivalPositioned){
+    for(const type of arrivalInputTypes)document.addEventListener(type,cancelArrivalInput,{capture:true,passive:true});
+}
+function arrivalAllowed(){
+    return arrivalRequested&&!arrivalPositioned&&!arrivalCancelled&&!arrivalStarted&&!document.hidden;
+}
+function markArrival(value){
+    if(body.dataset.arrival==='pending')body.dataset.arrival=value;
+}
+function holdArrivalFrame(now){
+    if(!transition?.arrival)return false;
+    const held=inFrame&&window.frameElement?.hasAttribute('data-hold-arrival');
+    if(held){
+        transition.holdSince??=now;
+        if(now-transition.holdSince<=1250)return true;
+    }
+    if(transition.holdSince){
+        if('elapsed' in transition)transition.elapsed=0;
+        else transition.start=now;
+        transition.holdSince=0;
+    }
+    return false;
+}
 function pose(id) {
     const views=casa?{
         overview:[vec(0,0,view.eye),vec()],
@@ -633,6 +682,44 @@ function fly() {
     flightState('running');
     redraw();
 }
+function beginArrival(){
+    if(!arrivalAllowed()||body.dataset.scene!=='ready'||!camera||!controls)return;
+    arrivalStarted=true;
+    const [eye,target]=pose('overview');
+    if(reduce.matches){
+        // The explicit request still opens the 3-D model; only the dolly is
+        // removed for users who asked for reduced motion.
+        manual();
+        stop='overview';
+        camera.position.copy(eye);
+        controls.target.copy(target);
+        controls.update();
+        renderLabels();redraw();
+        finishArrivalWatch();
+        return;
+    }
+    manual();
+    const start=eye.clone().sub(target);
+    const portrait=innerHeight>innerWidth;
+    start.multiplyScalar(portrait?1.18:1.28);
+    start.applyAxisAngle(new THREE.Vector3(0,1,0),portrait?.085:.13);
+    start.applyAxisAngle(new THREE.Vector3(1,0,0),portrait?-.025:-.045);
+    camera.position.copy(target).add(start);
+    controls.target.copy(target);
+    controls.update();
+    stop='overview';
+    renderLabels();
+    go('overview');
+    if(transition){transition.arrival=true;transition.duration=1.6}
+}
+function requestArrival(){
+    if(!arrivalAllowed()||body.dataset.scene!=='ready')return;
+    clearTimeout(arrivalTimer);
+    arrivalTimer=setTimeout(()=>{
+        arrivalTimer=0;
+        beginArrival();
+    },inFrame?200:0);
+}
 function zoom(factor) {
     manual();
     const offset=camera.position.clone().sub(controls.target);
@@ -651,14 +738,19 @@ function frame(now) {
     if(photo || document.hidden || body.dataset.scene!=='ready'){runtime?.pause();return}
     const dt=Math.max(0,Math.min(.65,(now-previous)/1000||.016));
     previous=now;
-    if(transition){
+    const holdingArrival=holdArrivalFrame(now);
+    if(transition&&!holdingArrival){
         const t=transition;
         t.elapsed+=dt;
-        const u=reduce.matches?1:THREE.MathUtils.smoothstep(t.elapsed,0,1.15);
+        const u=reduce.matches?1:THREE.MathUtils.smoothstep(t.elapsed,0,t.duration||1.15);
         controls.target.lerpVectors(t.aim,t.target,u);
         camera.position.copy(t.direction).applyQuaternion(new THREE.Quaternion().slerp(t.rotation,u))
             .multiplyScalar(t.initial*Math.pow(t.end/t.initial,u)).add(controls.target);
-        if(u===1)transition=null;
+        if(u===1){
+            const wasArrival=t.arrival;
+            transition=null;
+            if(wasArrival)finishArrivalWatch();
+        }
     }else if(body.dataset.flight==='running'){
         flightT=Math.min(1,flightT+dt/19);
         camera.position.copy(path.getPoint(flightT));
@@ -674,6 +766,7 @@ function frame(now) {
     const moving=!!transition||spin||body.dataset.flight==='running';
     if(cloud.steps)adjustSampling(moving||interacting,dt);
     renderer.render(scene,camera);
+    markArrival('ready');
     if(moving){runtime?.frame(now);redraw()}
     else runtime?.pause();
 }
@@ -731,6 +824,7 @@ function status(state) {
     body.dataset.scene=state;
     $('waiting').hidden=state==='ready';
     $('retry').hidden=state!=='error';
+    if(state==='error')markArrival('fallback');
     renderLabels();
 }
 // Inspect the registered photograph independently of OrbitControls. At 1x
@@ -818,6 +912,11 @@ function restoreTrailOnce(){
     if(deepTrailRead||body.dataset.scene!=='ready'||!camera||!controls)return;
     deepTrailRead=true;
     const saved=window.DeepTrail?.read?.(viewerId);
+    if(saved&&arrivalRequested){
+        // A resumed camera is a deliberate user state, never a fresh arrival.
+        arrivalCancelled=true;
+        finishArrivalWatch();
+    }
     const data=saved?.data||saved;
     if(!data||typeof data!=='object')return;
     const allowed=casa?['overview','shell','interior','plume']:['overview','pulsar','ring','jet'];
@@ -937,6 +1036,7 @@ function init(){
             status('ready');
             resize();
             restoreTrailOnce();
+            requestArrival();
         }).catch(err=>{console.warn(err);status('error')});
     }else{
         const draco=new THREE.DRACOLoader();
@@ -948,6 +1048,7 @@ function init(){
                 status('ready');
                 resize();
                 restoreTrailOnce();
+                requestArrival();
             } catch(err){console.warn(err);status('error')}
             finally{draco.dispose()}
         },undefined,()=>{draco.dispose();status('error')});
@@ -969,10 +1070,13 @@ function init(){
             cancelAnimationFrame(pendingFrame);
             queued=false;
             if(body.dataset.flight==='running')flightState('paused');
-        }else redraw();
+        }else{
+            redraw();
+            if(arrivalAllowed())requestArrival();
+        }
     });
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();status('error')});
-    canvas.addEventListener('webglcontextrestored',()=>{if(cloud){status('ready');resize()}});
+    canvas.addEventListener('webglcontextrestored',()=>{if(cloud){status('ready');resize();requestArrival()}});
     document.addEventListener('keydown',e=>{
         if(e.defaultPrevented||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return;
         if(photo||body.dataset.scene!=='ready')return;

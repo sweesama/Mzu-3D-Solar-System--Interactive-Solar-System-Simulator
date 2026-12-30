@@ -18,6 +18,11 @@ const atlas=query.get('from')==='atlas';
 const gallery=atlas||query.get('from')==='gallery';
 const fromGalaxy=query.get('from')==='galaxy';
 const viewerId=body.dataset.target;
+// `arrive=1` is an explicit, shareable request for a short camera hand-off.
+// Do not let it override a deliberately positioned or resumed visit.
+const arrivalRequested=query.get('arrive')==='1';
+const arrivalPositioned=['stop','focus','at','view','band','mode','photo','x','y','yaw','pitch','zoom']
+    .some(key=>query.has(key));
 const returnHref=lang=>{
     if(atlas)return 'deep-space.html?lang='+lang+'#observations';
     if(!fromGalaxy)return gallery?'./?deep=1&group=models&lang='+lang:'./';
@@ -124,6 +129,57 @@ let draw,workerField,frame=0,transition=null,tour=null,elapsed=0,last=0,settle=0
 let secondRequest,noticeTimer,quality=small?.75:1;
 const pointers=new Map();
 let deepTrailRead=false,pendingTrail,restoringTrail=false;
+
+// The parent shell uses this handshake before fading an embedded viewer in.
+// It starts pending, then becomes ready after the first actually painted frame;
+// a 2-D plate or a failed WebGL load is explicitly reported as fallback.
+body.dataset.arrival='pending';
+let arrivalCancelled=!arrivalRequested||arrivalPositioned;
+let arrivalStarted=false,arrivalFinished=false,arrivalTimer=0,arrivalModelLoading=false;
+const inFrame=window.parent!==window;
+const arrivalInputTypes=['pointerdown','wheel','touchstart','keydown','click'];
+function finishArrivalWatch(){
+    if(arrivalFinished)return;
+    arrivalFinished=true;
+    clearTimeout(arrivalTimer);arrivalTimer=0;
+    for(const type of arrivalInputTypes)document.removeEventListener(type,cancelArrivalInput,true);
+}
+function cancelArrivalInput(){
+    if(!arrivalRequested||arrivalCancelled||arrivalFinished)return;
+    arrivalCancelled=true;
+    finishArrivalWatch();
+    if(arrivalModelLoading)cancelModel(true);
+    if(transition?.arrival){
+        transition=null;
+        stopFlight();
+        redraw();
+    }
+}
+if(arrivalRequested&&!arrivalPositioned){
+    for(const type of arrivalInputTypes)document.addEventListener(type,cancelArrivalInput,{capture:true,passive:true});
+}
+function arrivalAllowed(){
+    return arrivalRequested&&!arrivalPositioned&&!arrivalCancelled&&!arrivalStarted&&!document.hidden;
+}
+function markArrival(value){
+    if(body.dataset.arrival==='pending')body.dataset.arrival=value;
+}
+function holdArrivalFrame(now){
+    if(!transition?.arrival)return false;
+    const held=inFrame&&window.frameElement?.hasAttribute('data-hold-arrival');
+    if(held){
+        transition.holdSince??=now;
+        if(now-transition.holdSince<=1250)return true;
+    }
+    if(transition.holdSince){
+        // The parent has handed off the first frame. Restart the clock so the
+        // full cinematic push remains visible instead of losing held time.
+        if('elapsed' in transition)transition.elapsed=0;
+        else transition.start=now;
+        transition.holdSince=0;
+    }
+    return false;
+}
 
 const cloneView=view=>view&&typeof view==='object'
     ?Object.fromEntries(Object.entries(view).filter(([,value])=>Number.isFinite(value))) : null;
@@ -233,6 +289,12 @@ function restoreTrailOnce(){
     if(deepTrailRead)return;
     deepTrailRead=true;
     const saved=window.DeepTrail?.read?.(viewerId);
+    if(saved&&arrivalRequested){
+        // A resume entry is authoritative. Do not replace the user's exact
+        // camera with an automatic arrival motion.
+        arrivalCancelled=true;
+        finishArrivalWatch();
+    }
     const data=saved?.data||saved||null;
     if(pillars&&engine3d&&data?.flat===false){
         pendingTrail=data;
@@ -417,6 +479,65 @@ function go(i){
     transition={from:state,to,start:performance.now()};
     redraw();
 }
+function beginArrival(){
+    if(!arrivalAllowed()||!ready||!engine3d)return;
+    arrivalStarted=true;
+    stopFlight();
+    stop=0;mode=0;wanted=0;manualFlat=false;
+    const target=resetAt(0);
+    if(orbital&&!modelDraw){
+        arrivalStarted=false;
+        return;
+    }
+    if(reduce.matches){
+        // Reduced motion still honours an explicit request for the 3-D model,
+        // but lands directly in the selected overview without a camera push.
+        state=target;
+        renderLabels();redraw();
+        finishArrivalWatch();
+        return;
+    }
+    const start={...target};
+    const portrait=innerHeight>innerWidth;
+    if(orbital){
+        start.zoom=Math.max(.72,target.zoom*.76);
+        start.yaw=target.yaw+(portrait?.095:.16);
+        start.pitch=target.pitch+(portrait?.03:.055);
+    }else{
+        start.zoom=Math.max(.84,target.zoom*.84);
+        start.x=clamp(target.x+(portrait?.012:.02),.02,.98);
+        start.y=clamp(target.y-(portrait?.01:.016),.02,.98);
+        start.yaw=target.yaw+(portrait?.07:.12);
+        start.pitch=target.pitch+(portrait?.025:.045);
+    }
+    state=start;
+    transition={from:start,to:target,start:performance.now(),duration:1600,arrival:true};
+    renderLabels();redraw();
+}
+async function requestArrival(){
+    if(!arrivalAllowed()||!ready)return;
+    if(orbital&&!modelDraw){
+        if(!engine3d||!toggleOrbit){markArrival('fallback');finishArrivalWatch();return}
+        // The first plate can be shown while the Galactic camera settles.
+        // Defer the high-resolution renderer until that GPU work is over.
+        if(inFrame&&window.frameElement?.hasAttribute('data-hold-arrival')){
+            clearTimeout(arrivalTimer);
+            arrivalTimer=setTimeout(requestArrival,80);return;
+        }
+        if(arrivalModelLoading)return;
+        arrivalModelLoading=true;
+        try{await toggleOrbit()}
+        finally{arrivalModelLoading=false}
+        if(!arrivalAllowed())return;
+        if(!modelDraw||flat){markArrival('fallback');finishArrivalWatch();return}
+    }
+    if(!arrivalAllowed())return;
+    clearTimeout(arrivalTimer);
+    arrivalTimer=setTimeout(()=>{
+        arrivalTimer=0;
+        beginArrival();
+    },inFrame?200:0);
+}
 function startPass(){
     if(!ready||flat||!modelDraw?.flyover)return;
     if(passOrigin&&body.dataset.flight==='running'){pause();return}
@@ -483,10 +604,15 @@ function animate(now){
     if(!ready||document.hidden||(pillars&&!flat&&!modelDraw)){runtime?.pause();return}
     const dt=now-last;
     last=now;
-    if(transition){
-        const u=reduce.matches?1:clamp((now-transition.start)/1150,0,1);
+    const holdingArrival=holdArrivalFrame(now);
+    if(transition&&!holdingArrival){
+        const u=reduce.matches?1:clamp((now-transition.start)/(transition.duration||1150),0,1);
         state=interpolate(transition.from,transition.to,ease(u));
-        if(u===1)transition=null;
+        if(u===1){
+            const wasArrival=transition.arrival;
+            transition=null;
+            if(wasArrival)finishArrivalWatch();
+        }
     }
     if(passOrigin&&body.dataset.flight==='running'){
         // Do not skip a whole section after a GPU stall or a tab switch.
@@ -552,6 +678,9 @@ function animate(now){
         }
         draw({state:{...state,y:state.y+offset},view,flat,moving:fast,mode,divider});
     }else draw({state,view,flat,moving:fast,mode,divider});
+    // The frame above is the first one a parent can safely reveal. Keep the
+    // distinction between an interactive 3-D scene and a 2-D fallback.
+    markArrival(engine3d?'ready':'fallback');
     // Chrome can snapshot a reload before the pagehide history write.
     // Commit the settled view once, never on each drag or tour frame.
     if(pillars&&!flat&&!fast)window.DeepTrail?.save?.();
@@ -656,7 +785,10 @@ slider.onkeydown=e=>{
     }
 };
 window.addEventListener('resize',redraw);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else redraw()});
+document.addEventListener('visibilitychange',()=>{
+        if(document.hidden)pause();
+        else{redraw();if(arrivalAllowed())requestArrival()}
+    });
 document.addEventListener('keydown',e=>{
     if(!ready||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]'))return;
     if(e.key==='Escape'){
@@ -934,6 +1066,7 @@ async function initialize(){
         await loadPlate(0);
     }catch{
         body.dataset.scene='error';
+        markArrival('fallback');
         $('message').dataset.t='failure';
         $('message').textContent=t('failure');
         $('retry').hidden=false;
@@ -988,10 +1121,12 @@ async function initialize(){
     $('photo-toggle').disabled=false;
     applyMode(0);
     restoreTrailOnce();
+    requestArrival();
     if(pillars)return;
     canvas.addEventListener('webglcontextlost',e=>{
         e.preventDefault();stopFlight();
         ready=false;body.dataset.scene='error';
+        markArrival('fallback');
         $('message').dataset.t='failure';
         $('message').textContent=t('failure');
         $('waiting').hidden=$('retry').hidden=false;

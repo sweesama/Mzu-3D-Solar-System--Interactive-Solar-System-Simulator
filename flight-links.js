@@ -136,5 +136,35 @@ if(document.body.hasAttribute('data-cluster')){
     });
     $('progress').addEventListener('input',()=>once('interact'));
 }
-window.FlightLinks={refresh,once,mark};
+// A short manual-route preview, independently interruptible from guided playback.
+// Never autoplay on a shared pose, history restoration or a request for less motion.
+let cancelPreview;
+function arrive(saved,paint){
+    if(params.get('arrive')!=='1')return;
+    document.body.dataset.arrival='ready';
+    if(saved||['at','cut','resume'].some(k=>params.has(k))||
+       matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const control=new AbortController();
+    let frame,start;
+    function stop(){
+        control.abort();
+        cancelAnimationFrame(frame);
+        cancelPreview=null;
+    }
+    cancelPreview=stop;
+    for(const type of ['pointerdown','wheel','keydown','pagehide','visibilitychange'])
+        window.addEventListener(type,stop,{capture:true,passive:true,signal:control.signal});
+    function tick(now){
+        if(window.frameElement?.hasAttribute('data-hold-arrival')){
+            frame=requestAnimationFrame(tick);return;
+        }
+        start??=now;
+        const f=Math.min(1,(now-start)/2050);
+        if(f===1)stop();
+        else frame=requestAnimationFrame(tick);
+        paint(.25*f*f*(3-2*f),f<1);
+    }
+    frame=requestAnimationFrame(tick);
+}
+window.FlightLinks={refresh,once,mark,arrive,stopArrival:()=>cancelPreview?.()};
 })();

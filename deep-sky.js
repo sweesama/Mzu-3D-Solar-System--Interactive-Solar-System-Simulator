@@ -159,7 +159,7 @@ function preview(item) {
 }
 function launch(item) {
     const link=element('a','deep-fly',t('explore')+' →');
-    link.href=destinations[item.id]+'?lang='+SiteLanguage.read()+'&from=gallery';
+    link.href=destinations[item.id]+'?lang='+SiteLanguage.read()+'&from=gallery&arrive=1';
     link.addEventListener('click',()=>trackExperienceEvent('deep_sky_3d',{target_id:item.id}));
     return link;
 }
@@ -191,7 +191,7 @@ function cosmicJourneyHref(from='gallery') {
     return new URL('/cosmic-journey.html',location.href).pathname+'?'+query;
 }
 function cloudFlightHref(id){
-    return 'nebula-flight.html?'+new URLSearchParams({target:id,lang:SiteLanguage.read(),from:'gallery'});
+    return 'nebula-flight.html?'+new URLSearchParams({target:id,lang:SiteLanguage.read(),from:'gallery',arrive:1});
 }
 // Keep real links for sharing, new tabs and browsers without modal dialogs.
 const launchers=[];
@@ -301,7 +301,7 @@ const names={
     Hyades:['Hyades','毕星团','Híades','Híades']
 };
 function clusterHref(target){
-    return 'star-cluster.html?'+new URLSearchParams({target,lang:SiteLanguage.read(),from:'gallery'});
+    return 'star-cluster.html?'+new URLSearchParams({target,lang:SiteLanguage.read(),from:'gallery',arrive:1});
 }
 function clusterSection(){
     const heading=element('div','deep-row deep-cloud-heading');

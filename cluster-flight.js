@@ -367,16 +367,23 @@ async function load(){
             window.DeepTrail?.watch(()=>body.dataset.state==='ready'?{id:target,
                 data:{progress,free:flight==='free',camera,star:renderer.points()[selected]?.id}}:null);
             trailBound=true;
+            FlightLinks.arrive(saved,value=>{
+                progress=value;
+                camera=pose(progress);
+                updateRail();
+                requestDraw();
+            });
         }
         renderText();
         state('ready');
         requestDraw();
     }catch(error){
         console.warn(error.message);
+        FlightLinks.stopArrival();
         state('error');
     }
 }
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();renderer=null;state('error')});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();FlightLinks.stopArrival();pause();renderer=null;state('error')});
 canvas.addEventListener('webglcontextrestored',load);
 $('retry').onclick=load;
 body.dataset.cluster=target;

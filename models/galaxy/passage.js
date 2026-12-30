@@ -4,6 +4,7 @@ import {openCanvas,renderer,prepare} from './engine.js?v=2026123023';
 import {population,unpack} from './field.js?v=2026123019';
 import {clamp,lyPerKpc,viewBasis,project} from './camera.js?v=2026122721';
 import {field,guides,ramp,sunX} from './passage-stars.js?v=2026123020';
+import {destinations,visit} from './passage-targets.js?v=2026123025';
 import {words} from './passage-words.js?v=2026123024';
 
 const diskStep=34,groupStep=50,virgoStep=68,maxStep=86;
@@ -11,7 +12,7 @@ const svg=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/
 function sheet(signal){
     return new Promise((resolve,reject)=>{
         const css=document.createElement('link');
-        css.rel='stylesheet';css.href=new URL('./passage.css?v=2026123024',import.meta.url);
+        css.rel='stylesheet';css.href=new URL('./passage.css?v=2026123025',import.meta.url);
         css.onload=resolve;css.onerror=()=>reject(Error('Passage stylesheet unavailable'));
         signal.addEventListener('abort',()=>{css.remove();reject(signal.reason)},{once:true});
         document.head.append(css);
@@ -78,7 +79,7 @@ export function enter(amount=200){
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const light=navigator.deviceMemory<=4||navigator.connection?.saveData||matchMedia('(pointer:coarse)').matches;
     const cap=light?166000:475000, format=new Intl.NumberFormat(lang,{maximumFractionDigits:2});
-    let gl,gpu,drawGuide,pending,raf=0,last=0,frameAt=0,fast=0,budget=cap;
+    let gl,gpu,drawGuide,drawTargets,pending,raf=0,last=0,frameAt=0,fast=0,budget=cap;
     let t=0,target=clamp(4+(amount-200)*.01,3.4,maxStep),yaw=0,pitch=0,labels=true;
     let closing=false,loaded=false,done=false,failed=false,scheduled=false,held=null;
     let timeout,settle,preRoll,prev=-1,presented=false,interactive=false;
@@ -91,14 +92,16 @@ export function enter(amount=200){
     // For the short approach preserve the user's orbit, including roll, while
     // moving the eye through the same kpc frame used by every galaxy marker.
     let trip=null;
-    function flyTo({id,at,viewer,observe,model}){
+    function flyTo({id,at,viewer,observe,model,local}){
         if(trip||closing||done||inspecting()||dialog.dataset.region==='survey')return;
-        const ride=trip={id,at,k:0,start:performance.now(),focus:document.activeElement};
+        const ride=trip={id,at,local,k:0,start:performance.now(),focus:document.activeElement};
         // Stop any residual wheel motion at precisely the selected frame.
         target=t;centering=false;held=null;
         dialog.dataset.approach=id;
         function reverse(){
             if(trip!==ride||ride.reverse)return;
+            ride.finish?.();
+            if(local&&history.state?.deepObject===ride.id)history.back();
             ride.reverse=true;ride.initial=ride.k;ride.start=performance.now();
             schedule();
         }
@@ -109,7 +112,22 @@ export function enter(amount=200){
             if(!viewer.open)reverse();
         }
         ride.reverseNow=reverse;
-        if(model){
+        if(local){
+            if(history.state?.deepObject!==id)history.pushState({...history.state,deepObject:id},'',location.href);
+            function next(item){
+                if(trip!==ride||ride.reverse||!item||item.id===ride.id)return;
+                ride.finish();
+                ride.id=item.id;ride.at=item.at;ride.local=item;
+                dialog.dataset.approach=item.id;
+                history.replaceState({...history.state,deepObject:item.id},'',location.href);
+                mount();
+            }
+            function mount(){
+                visit({dialog,ride,signal,schedule,back:w.galaxy,next:id=>next(drawTargets.find(id))});
+                schedule();
+            }
+            mount();
+        }else if(model){
             const active=()=>trip===ride&&!signal.aborted&&!closing&&!ride.reverse;
             model({active,signal,ready:root=>{
                 if(!active())return;
@@ -133,16 +151,23 @@ export function enter(amount=200){
         }
         const basis=pose.basis||viewBasis(pose,pose.viewportWidth,pose.viewportHeight);
         const p=project(ride.at,basis);
-        if(!p){ride.reverseNow();return}
-        const k=ride.k,ratio=Math.pow(.21,k),depth=p[2]*ratio;
+        if(!p&&!ride.local){ride.reverseNow();return}
+        const k=ride.k,ratio=Math.pow(.21,k),depth=p?p[2]*ratio:0;
         // Centre the target faster than the dolly. The projected path remains
         // continuous even when starting in a corner or with an off-axis lens.
         const shift=basis.offset.map(x=>x*(1-k));
-        const xy=shift.map((v,i)=>(p[i]*(1-k)**1.55-v)*basis.extent[i]);
-        const eye=ride.at.map((x,i)=>x-depth*(basis.forward[i]+xy[0]*basis.right[i]+xy[1]*basis.above[i]));
+        // A directory selection can start behind us or outside the field of
+        // view. Move towards a point on its sightline without a projection flip.
+        const wide=ride.local&&(!p||Math.max(Math.abs(p[0]),Math.abs(p[1]))>1.6);
+        const xy=!wide&&shift.map((v,i)=>(p[i]*(1-k)**1.55-v)*basis.extent[i]);
+        const eye=wide?basis.eye.map((v,i)=>v+(ride.at[i]-basis.forward[i]*pose.span*.12-v)*k):
+            ride.at.map((x,i)=>x-depth*(basis.forward[i]+xy[0]*basis.right[i]+xy[1]*basis.above[i]));
         pose.basis={...basis,eye,offset:shift};
-        const factor=pose.model.span/pose.span;
-        pose.model={...pose.model,basis:{...pose.basis,eye:eye.map(x=>x*factor)}};
+        if(pose.model){
+            const factor=pose.model.span/pose.span;
+            pose.model={...pose.model,basis:{...pose.basis,eye:eye.map(x=>x*factor)}};
+        }
+        ride.paint?.(k,project(ride.at,pose.basis));
         pose.visit={id:ride.id,k};
         if(k===1&&!ride.reverse){
             if(ride.photo){const show=ride.photo;ride.photo=null;show()}
@@ -221,7 +246,14 @@ export function enter(amount=200){
             schedule();
         }
     }
-    current={close:()=>leave(true)};
+    current={close:()=>leave(true),pop:state=>{
+        // Forward can arrive before the 610 ms reverse dolly has ended.
+        if(state.deepObject&&trip?.local&&trip.reverse){
+            trip=null;delete dialog.dataset.approach;
+        }
+        if(trip?.local&&state.deepObject!==trip.id)trip.reverseNow();
+        else if(state.deepObject&&!trip)drawTargets?.reopen(state.deepObject);
+    }};
     const on=(obj,name,callback,opts={})=>obj.addEventListener(name,callback,{...opts,signal});
     function release(){
         if(done)return;
@@ -238,7 +270,7 @@ export function enter(amount=200){
         if(done)return;
         if(pop)historyEntry=false;
         if(closing)return;
-        closing=true;trip=null;delete dialog.dataset.approach;
+        closing=true;trip?.finish?.();trip=null;delete dialog.dataset.approach;
         if(historyEntry&&history.state?.milkyWayWheel){
             historyEntry=false;history.back();
         }
@@ -399,7 +431,8 @@ export function enter(amount=200){
         const changing=pose.cosmic&&survey.paint(pose,now,distant);
         const ly=pose.span*lyPerKpc;
         const fade=ramp(diskStep,diskStep+1.35,t);
-        drawGuide(view,ly,width,height,labels,1-fade);
+        drawGuide(view,ly,width,height,labels&&!trip,1-fade);
+        drawTargets(view,ly,labels&&!trip,t<=diskStep&&!closing&&!trip);
         const fading=outer?.draw(pose,distant?0:t-diskStep,labels&&!trip,fade*(1-ramp(0,.43,pose.cosmic||0)));
         virgo?.draw(pose,labels&&!trip&&!pose.cosmic);
         if(pose.cosmic&&labels)survey.draw(pose);
@@ -508,6 +541,8 @@ export function enter(amount=200){
             if(done||failed)return;
             gpu=renderer(gl,cells,stars,params=>field(catalog,params),take);
             drawGuide=guides(marks,lang,w);
+            drawTargets=destinations({dialog,lang,w,signal,flyTo});
+            if(history.state?.deepObject)drawTargets.reopen(history.state.deepObject);
             clearTimeout(timeout);
             cancelAnimationFrame(preRoll);loaded=true;beyond();schedule();
         }catch(e){unavailable(e)}
@@ -517,4 +552,5 @@ export function enter(amount=200){
 window.addEventListener('popstate',e=>{
     if(!e.state?.milkyWayWheel)current?.close();
     else if(!current)enter();
+    else current.pop(e.state);
 });

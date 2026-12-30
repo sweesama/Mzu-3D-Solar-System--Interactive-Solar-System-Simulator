@@ -21,7 +21,7 @@ const volumeCopy={
 };
 const visitHref=(id,lang)=>nebulae[id]==='observatory'
     ? 'observatory.html?'+new URLSearchParams({target:id,from:'galaxy',lang})
-    : nebulae[id]+'.html?from=galaxy&lang='+lang;
+    : nebulae[id]+'.html?from=galaxy&arrive=1&lang='+lang;
 const groupTargets=new Set(['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair','m31m33']);
 const incomingParams=new URLSearchParams(location.search);
 const incomingGroupTarget=groupTargets.has(incomingParams.get('groupTarget'))

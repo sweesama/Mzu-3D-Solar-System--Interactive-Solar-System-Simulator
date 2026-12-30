@@ -128,9 +128,26 @@ run(async(browser,baseURL)=>{
         const y=await p.locator('#deep-section-'+group).evaluate(n=>n.getBoundingClientRect().top-document.getElementById('deep-content').getBoundingClientRect().top);
         assert(y>=-1&&y<38,group+' misaligned '+y);
     }
+    const entries=await p.locator('#deep-sky a[href*="arrive=1"]').evaluateAll(links=>
+        links.map(link=>new URL(link.href)).map(url=>url.pathname+'#'+(url.searchParams.get('target')||'')));
+    for(const entry of ['/ring-nebula.html#','/pillars-of-creation.html#',
+        '/star-cluster.html#Pleiades','/nebula-flight.html#G292'])assert(entries.includes(entry),entry);
     await p.click('#deep-close');
     await p.waitForFunction(()=>animationFrameId!==null);
     assert(!new URL(p.url()).searchParams.has('group'));
+    // An automatic approach is neither manual input nor a guided tour.
+    const cluster='/star-cluster.html?target=Pleiades&from=gallery&lang=zh&arrive=1';
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.goto(cluster);await ready();
+    await p.waitForFunction(()=>document.body.dataset.progress==='250');
+    assert.equal(await p.getAttribute('body','data-flight'),'idle');
+    assert(!await p.evaluate(()=>events.some(x=>x.event==='deep_interact')));
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.goto(cluster+'&at=72');await ready();
+    assert.equal(await p.getAttribute('body','data-progress'),'720');
+    await p.goto(cluster);await ready();
+    await p.waitForTimeout(350);
+    assert.equal(await p.getAttribute('body','data-progress'),'0');
     assert.deepEqual(errors,[]);
     console.log('All seven stops, shared links, localized navigation, SMC return, pause/resume and event deduplication passed');
 });

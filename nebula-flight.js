@@ -169,6 +169,7 @@ function preview(){
     settle=setTimeout(()=>{if(!playing&&!keys.size&&!buttons.size)draw()},145);
 }
 function stopMotion(){
+    FlightLinks.stopArrival();
     runtime?.pause();
     playing=false;
     cancelAnimationFrame(frame);frame=null;
@@ -226,6 +227,7 @@ async function load(){
             pose={eye:prev.eye.slice(),yaw:prev.yaw,pitch:clamp(prev.pitch,-1.53,1.53)};
             free=true;
         }
+        const first=!trailBound;
         if(!trailBound){
             window.DeepTrail?.watch(()=>state==='ready'?{id,data:view()}:null);
             trailBound=true;
@@ -235,6 +237,12 @@ async function load(){
         FlightLinks.once('ready');
         render();
         draw();
+        if(first)FlightLinks.arrive(saved,(value,moving)=>{
+            progress=value;
+            pose=poseAt(route,value);
+            draw(moving);
+            if(!moving)syncURL();
+        });
     }catch(error){
         if(signal.aborted)return;
         console.warn(error.message);
