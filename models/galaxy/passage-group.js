@@ -84,6 +84,14 @@ export function createGroup({dialog,canvas,marks,lang,w,signal,schedule,reduced,
     let down,shown=[],watching=null;
     function visit(item){
         if(item===milky){go(34);return}
+        // Keep the Local Group camera alive for the return flight.
+        if(item.id==='TriangulumGalaxy'||item.id==='LMC'){
+            const target=item.id==='LMC'?'LMC':'M33';
+            const url='/nearby-galaxies.html?'+new URLSearchParams({target,quality:'balanced',lang,from:'group'});
+            const local={name:item.name,id:item.id,at:item.at,url,image:'/textures/deep-sky/'+item.id+'.webp'};
+            flyTo({id:item.id,at:item.at,local});
+            return;
+        }
         flyTo({id:item.id,at:item.at,viewer,observe:()=>observe(item),
             model:item===m31?route=>flyM31(dialog,lang,route):null});
     }

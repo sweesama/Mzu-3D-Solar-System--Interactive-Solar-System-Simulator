@@ -271,6 +271,14 @@ $('inspect').onclick=()=>{
 };
 const model=m31Button(viewer,()=>SiteLanguage.read());
 $('photo-actions').prepend(model);
+// With no-referrer the next page may not see this entry's URL. Record
+// only its opaque key in this tab, keeping the map state in DeepTrail.
+$('neighbor-3d').addEventListener('click',event=>{
+    if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    trail?.save?.();
+    const key=window.navigation?.currentEntry?.key;
+    if(key)try{sessionStorage.setItem('mzu-local-group-entry',key)}catch{}
+});
 function caption(){
     const p=plate(),id=dest(),[name,note,,,next,reverse]=guides[id];
     const label=words[name]?t(name):name;
@@ -282,6 +290,15 @@ function caption(){
     $('photo-note').textContent=field?t(note):id==='LMC'?t('lmcField'):t('outline',label);
     if(image)image.alt=$('field').textContent;
     model.hidden=id!=='AndromedaGalaxy';
+    const neighbor=$('neighbor-3d');
+    neighbor.hidden=id!=='TriangulumGalaxy'&&id!=='LMC';
+    if(!neighbor.hidden){
+        const visit=new URLSearchParams({target:id==='LMC'?'LMC':'M33',lang:SiteLanguage.read(),
+            from:'atlas',source:id,route:target,photo:field?'detail':'wide'});
+        neighbor.href='nearby-galaxies.html?'+visit;
+        neighbor.textContent=SiteLanguage.phrase(['Explore in 3D','进入三维探索','Explorar em 3D',
+            'Explorar en 3D','Khám phá 3D','Explorer en 3D']);
+    }
     const oxygen=$('oxygen-flight');
     oxygen.hidden=id!=='SMC';
     if(!oxygen.hidden){

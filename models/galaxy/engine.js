@@ -1,4 +1,4 @@
-import {common,march,display,vertex,point,transmission} from './shaders.js?v=2026123023';
+import {common,march,display,vertex,point,transmission,bubble} from './shaders.js?v=2026123029';
 import {viewBasis} from './camera.js?v=2026122721';
 const triangle=`
 precision highp float;
@@ -38,24 +38,25 @@ function compile(gl,v,f){
         return program;
     }catch(error){gl.deleteProgram(program);throw error}
 }
-export function prepare(gl,signal,andromeda=false){
+export function prepare(gl,signal,andromeda=false,neighbor=false){
     const pending=[];
     const cancel=()=>{for(const item of pending.splice(0))gl.deleteProgram(item)};
     if(signal?.aborted)throw signal.reason;
-    const model=andromeda?'#define ANDROMEDA\n':'';
+    const model=neighbor?'#define NEIGHBOR\n':andromeda?'#define ANDROMEDA\n':'';
     try{
         pending.push(compile(gl,triangle,model+common+march));
-        pending.push(compile(gl,common+vertex,point));
+        pending.push(compile(gl,(neighbor?model:'')+common+vertex,point));
         pending.push(compile(gl,triangle,display));
+        if(neighbor)pending.push(compile(gl,triangle,bubble));
         gl.flush();
     }catch(error){cancel();throw error}
     signal?.addEventListener('abort',cancel,{once:true});
     const take=()=>{
         signal?.removeEventListener('abort',cancel);
-        if(pending.length!==3)throw Error('Galaxy preparation cancelled');
+        if(pending.length!==(neighbor?4:3))throw Error('Galaxy preparation cancelled');
         return pending.splice(0);
     };
-    if(andromeda){
+    if(andromeda||neighbor){
         const ext=gl.getExtension('KHR_parallel_shader_compile');
         take.linked=()=>!ext||pending.every(p=>gl.getProgramParameter(p,ext.COMPLETION_STATUS_KHR));
     }
@@ -105,13 +106,14 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
     }
     try{
         const programs=take().map(p=>own(p,gl.deleteProgram));
-        if(cells.length!==4456448||stars.byteLength%16)throw Error('Incomplete Galaxy field');
-        const [field,spark,output]=programs.map(inspect);
+        const side=take.side||1024;
+        if(cells.length!==side*side*4+64**3||stars.byteLength%16)throw Error('Incomplete Galaxy field');
+        const [field,spark,output,material]=programs.map(inspect);
         const count=stars.byteLength/16;
-        const n=1024*1024*4;
+        const n=side*side*4;
         gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
         tex(0,gl.TEXTURE_2D,true);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1024,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,cells.subarray(0,n));
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,side,side,0,gl.RGBA,gl.UNSIGNED_BYTE,cells.subarray(0,n));
         gl.generateMipmap(gl.TEXTURE_2D);
         tex(1,gl.TEXTURE_3D,false,true);
         // Offset channels into one periodic tile. Warp the fine frequencies
@@ -142,6 +144,30 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
         gl.disable(gl.DITHER);
         gl.blendEquation(gl.FUNC_ADD);
         gl.blendFunc(gl.ONE,gl.ONE);
+        if(material){
+            // About 4.5 MiB on desktop, 1.1 MiB on compact devices. The
+            // same framebuffer is reused for the normal integration pass.
+            const side=take.compact?192:384;
+            const cube=tex(6,gl.TEXTURE_CUBE_MAP,true);
+            gl.texStorage2D(gl.TEXTURE_CUBE_MAP,1+Math.floor(Math.log2(side)),gl.RGBA8,side,side);
+            gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+            gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+            gl.viewport(0,0,side,side);
+            gl.disable(gl.BLEND);
+            gl.useProgram(material.program);
+            gl.uniform1i(material.uniforms.noiseField,1);
+            gl.uniform3fv(material.uniforms.nursery,take.nursery);
+            for(let face=0;face<6;face++){
+                gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_CUBE_MAP_POSITIVE_X+face,cube,0);
+                gl.uniform1i(material.uniforms.face,face);
+                gl.drawArrays(gl.TRIANGLES,0,3);
+            }
+            gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+            gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
+            gl.useProgram(field.program);
+            gl.uniform1i(field.uniforms.bubbleMap,6);
+            check('bubble');
+        }
         gl.useProgram(output.program);
         gl.uniform1i(output.uniforms.light,2);
         gl.uniform1i(output.uniforms.suns,5);
@@ -149,6 +175,7 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
             gl.useProgram(p.program);
             if(p.uniforms.surface)gl.uniform1i(p.uniforms.surface,0);
             if(p.uniforms.noiseField)gl.uniform1i(p.uniforms.noiseField,1);
+            if(p.uniforms.nursery)gl.uniform3fv(p.uniforms.nursery,take.nursery);
         }
         gl.useProgram(spark.program);
         gl.uniform1i(spark.uniforms.nearDepth,3);
@@ -182,7 +209,7 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
             const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
             if(!w||!h)throw Error('Empty Galaxy view');
             const camera=pose.basis||viewBasis(pose,pose.viewportWidth||w,pose.viewportHeight||h);
-            const compact=count<200000;
+            const compact=take.side?!!take.compact:count<200000;
             const heightAbove=Math.abs(camera.eye[2]);
             const radius=Math.hypot(camera.eye[0],camera.eye[1]);
             const veil=pose.dust===false?0:1;
@@ -190,7 +217,7 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
             // Allocate more depth samples to thin bright knots during
             // motion. The star buffer maintains its own pixel budget.
             const cloudSize=motion ? (compact ? .50 : .67)*fraction : (compact ? .81 : .86);
-            const suns=compact?1.75:1;
+            const suns=take.side?(compact?1.22:.97):compact?1.75:1;
             const a=Math.max(1,Math.round(w*cloudSize)),b=Math.max(1,Math.round(h*cloudSize));
             if(width!==w||height!==h){
                 width=w;height=h;
@@ -216,7 +243,7 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
             gl.uniform2f(spark.uniforms.pixels,w,h);
             gl.uniform1i(spark.uniforms.localTile,0);
             gl.uniform1f(spark.uniforms.compensation,compact ? .36 : .135);
-            gl.drawArrays(gl.POINTS,0,Math.floor(count*(motion ? (compact ? .34 : .54) : 1)));
+            gl.drawArrays(gl.POINTS,0,take.side&&motion?Math.min(count,compact?93000:173000):Math.floor(count*(motion ? (compact ? .34 : .54) : 1)));
             if(Math.abs(camera.eye[2])<4.6&&Math.hypot(camera.eye[0],camera.eye[1])<20){
                 gl.uniform1i(spark.uniforms.localTile,1);
                 gl.drawArraysInstanced(gl.POINTS,0,motion ? (compact?10240:17000) : 28500,9);
@@ -231,10 +258,13 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
             gl.uniform2f(output.uniforms.texel,.82/fw,.82/fh);
             // Fade the extra reconstruction filter in across the midplane.
             const softness=Math.min(1,Math.max(0,1.52-heightAbove),Math.max(0,18-radius));
-            gl.uniform1f(output.uniforms.soft,motion?softness:.85*softness);
+            const recovery=take.side?(motion?.68:.48):(motion?1:.85);
+            gl.uniform1f(output.uniforms.soft,recovery*softness);
             gl.drawArrays(gl.TRIANGLES,0,3);
             // The asynchronous probe checks graphics errors after its fence.
-            if(!probe||!take.linked)check('draw');
+            // Neighbour motion already has a fence. Read errors once that
+            // draw completes, without synchronising the CPU on submission.
+            if((!probe||!take.linked)&&!(motion&&take.nursery))check('draw');
             return camera;
         }
         // The detached canvas is tiny during setup. Exercise all three
@@ -265,7 +295,7 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
         }
         // M31 checks the same tiny probe after the GPU fence signals.
         // The existing Milky Way path keeps its synchronous validation.
-        if(take.linked)return {paint,dispose,validate};
+        if(take.linked)return {paint,dispose,validate,checkDraw:()=>check('draw')};
         validate();
         return {paint,dispose};
     }catch(error){dispose();throw error}

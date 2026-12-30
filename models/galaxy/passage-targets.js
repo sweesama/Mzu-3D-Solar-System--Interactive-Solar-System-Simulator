@@ -167,7 +167,10 @@ export function visit({dialog,ride,signal,schedule,back,next}){
     exit.focus({preventScroll:true});
     const timer=setTimeout(()=>{direct.hidden=false},6500);
     const poll=setInterval(check,60);
-    const limit=setTimeout(fail,24000);
+    // These models can take longer than the original deadline on slow links.
+    // Renew it only when the child has actually received more model bytes.
+    const neighbor=url.startsWith('/nearby-galaxies.html?');
+    let limit=setTimeout(fail,24000),received=0;
     function clear(){
         clearInterval(poll);clearTimeout(limit);clearTimeout(timer);
     }
@@ -182,7 +185,15 @@ export function visit({dialog,ride,signal,schedule,back,next}){
         const doc=frame.contentDocument;
         if(!doc?.body||doc.URL==='about:blank')return;
         const {state,arrival}=doc.body.dataset;
-        if(state==='error'||state==='unsupported'||doc.body.dataset.scene==='error'){fail();return}
+        if(neighbor&&Number(doc.body.dataset.received)>received){
+            received=Number(doc.body.dataset.received);
+            clearTimeout(limit);limit=setTimeout(fail,24000);
+            const percent=doc.querySelector('#progress b')?.textContent;
+            if(percent)caption.textContent=local(['3D model','三维模型','Modelo 3D','Modelo 3D','Mô hình 3D','Modèle 3D'])+percent;
+        }
+        // Let this viewer offer its translated retry and original observations
+        // inside the same visit, so Return still restores the group camera.
+        if(state==='error'||state==='unsupported'||(doc.body.dataset.scene==='error'&&!(neighbor&&arrival==='fallback'))){fail();return}
         if(arrival!=='ready'&&arrival!=='fallback')return;
         ready=true;clear();direct.hidden=true;
         listen(doc,'click',e=>{
@@ -203,7 +214,7 @@ export function visit({dialog,ride,signal,schedule,back,next}){
             }
         });
         listen(doc,'keydown',e=>{
-            if(e.key!=='Escape'||doc.querySelector('dialog[open], [aria-expanded="true"]'))return;
+            if(e.key!=='Escape'||doc.body.hasAttribute('data-photo')||doc.body.hasAttribute('data-clean')||doc.querySelector('dialog[open], [aria-expanded="true"]'))return;
             e.stopImmediatePropagation();e.preventDefault();ride.reverseNow();
         });
         schedule();

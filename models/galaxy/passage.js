@@ -1,10 +1,10 @@
 // One reversible camera path, with astronomical-unit and kpc coordinates
 // rendered separately. The original orbit camera and guide remain intact.
-import {openCanvas,renderer,prepare} from './engine.js?v=2026123023';
+import {openCanvas,renderer,prepare} from './engine.js?v=2026123029';
 import {population,unpack} from './field.js?v=2026123019';
 import {clamp,lyPerKpc,viewBasis,project} from './camera.js?v=2026122721';
 import {field,guides,ramp,sunX} from './passage-stars.js?v=2026123020';
-import {destinations,visit} from './passage-targets.js?v=2026123025';
+import {destinations,visit} from './passage-targets.js?v=2026123029';
 import {words} from './passage-words.js?v=2026123024';
 
 const diskStep=34,groupStep=50,virgoStep=68,maxStep=86;
@@ -92,6 +92,7 @@ export function enter(amount=200){
     // For the short approach preserve the user's orbit, including roll, while
     // moving the eye through the same kpc frame used by every galaxy marker.
     let trip=null;
+    const visits=new Map();
     function flyTo({id,at,viewer,observe,model,local}){
         if(trip||closing||done||inspecting()||dialog.dataset.region==='survey')return;
         const ride=trip={id,at,local,k:0,start:performance.now(),focus:document.activeElement};
@@ -113,6 +114,7 @@ export function enter(amount=200){
         }
         ride.reverseNow=reverse;
         if(local){
+            visits.set(id,local);
             if(history.state?.deepObject!==id)history.pushState({...history.state,deepObject:id},'',location.href);
             function next(item){
                 if(trip!==ride||ride.reverse||!item||item.id===ride.id)return;
@@ -123,7 +125,7 @@ export function enter(amount=200){
                 mount();
             }
             function mount(){
-                visit({dialog,ride,signal,schedule,back:w.galaxy,next:id=>next(drawTargets.find(id))});
+                visit({dialog,ride,signal,schedule,back:local.url.startsWith('/nearby-galaxies.html')?w.group:w.galaxy,next:id=>next(drawTargets.find(id))});
                 schedule();
             }
             mount();
@@ -229,7 +231,7 @@ export function enter(amount=200){
         if(target<=diskStep||outer||loadingGroup||done||closing)return;
         loadingGroup=true;
         try{
-            const url='./passage-group.js?v=2026123024'+(groupRetry?'&retry='+groupRetry:'');
+            const url='./passage-group.js?v=2026123029'+(groupRetry?'&retry='+groupRetry:'');
             const module=await import(url);
             if(done||closing||failed||target<=diskStep)return;
             outer=module.createGroup({dialog,canvas,marks,lang,w,signal,schedule,reduced,flyTo,go});
@@ -252,7 +254,10 @@ export function enter(amount=200){
             trip=null;delete dialog.dataset.approach;
         }
         if(trip?.local&&state.deepObject!==trip.id)trip.reverseNow();
-        else if(state.deepObject&&!trip)drawTargets?.reopen(state.deepObject);
+        else if(state.deepObject&&!trip){
+            const local=visits.get(state.deepObject);
+            if(local)flyTo({id:local.id,at:local.at,local});else drawTargets?.reopen(state.deepObject);
+        }
     }};
     const on=(obj,name,callback,opts={})=>obj.addEventListener(name,callback,{...opts,signal});
     function release(){

@@ -8,6 +8,9 @@ uniform vec2 extent,offset;
 uniform float moving,dustStrength,amount;
 uniform sampler2D surface;
 uniform sampler3D noiseField;
+#ifdef NEIGHBOR
+uniform vec3 nursery;
+#endif
 
 float square(float x){return x*x;}
 vec4 layers(vec2 p,float lod){
@@ -66,7 +69,14 @@ vec2 scheduleFor(vec4 arc,float dz){
     float clearance=max(smoothstep(.03,1.42,abs(eye.z)),smoothstep(12.,18.,length(eye.xy)));
     if(clearance>=1.)return vec2(0.,1.);
     float focus=(1.-clearance)*(1.-smoothstep(.02,.46,dz));
+#ifdef NEIGHBOR
+    // In the disc concentrate samples on the near side of the dust.
+    // Use the same monotone warp to look up transmission in the star pass.
+    float reach=mix(3.38,1.27,focus);
+    float y=(asinh((arc.z+reach*dz)/arc.w)-arc.x)/max(.00001,arc.y-arc.x);
+#else
     float y=(asinh((arc.z+3.38*dz)/arc.w)-arc.x)/max(.00001,arc.y-arc.x);
+#endif
     float start=.55*focus;
     float q=mix(.073+.927*clearance,clamp(y/.55,.128,1.),focus);
     return vec2(start,q);
@@ -82,6 +92,46 @@ float toFraction(float v,vec2 state){
     if(d<=0.)return v/q;
     float k=(1.-q)/square(1.-t);
     return t+2.*d/(q+sqrt(q*q+4.*k*d));
+}
+`;
+
+// Material of the young, illuminated bubble in the two nearby galaxies.
+// Evaluate once per model on the GPU. Cube coordinates stay in world space.
+export const bubble=`
+precision highp float;
+precision highp sampler3D;
+uniform sampler3D noiseField;
+uniform vec3 nursery;
+uniform int face;
+in vec2 uv;
+out vec4 material;
+void main(){
+    vec3 axis=face==0?vec3(1.,-uv.y,-uv.x):face==1?vec3(-1.,-uv.y,uv.x):
+              face==2?vec3(uv.x,1.,uv.y):face==3?vec3(uv.x,-1.,-uv.y):
+              face==4?vec3(uv.x,-uv.y,1.):vec3(-uv.x,-uv.y,-1.);
+    vec3 u=normalize(axis);
+    vec3 s=u*vec3(.12,.19,.26)+nursery.xyx;
+    vec4 a=textureLod(noiseField,s,0.)-.5;
+    vec4 b=textureLod(noiseField,s.zxy*2.73+.093*a.xyz,0.)-.5;
+    vec4 c=textureLod(noiseField,s.yzx*6.7+.14*b.yzw+.13*a.gbr,0.)-.5;
+    vec4 f=textureLod(noiseField,s*17.8+.32*b.xyz+.24*c.yzx,0.)-.5;
+    float swath=.88*u.z+.31*u.y-.25*u.x+.66*a.g+.22*b.r-mix(.45,.25,nursery.z);
+    swath+=.11*a.a+.083*b.g+.078*c.r;
+    float fold=swath+.14*c.g+.066*f.b+.047*f.a;
+    float knots=smoothstep(-.14,.35,a.r+.61*b.a+.34*c.b+.25*f.g);
+    float cloud=1.-smoothstep(.03,.41,abs(fold-.17));
+    float band=(1.-smoothstep(-.34,.11,fold))*(.4+.67*knots);
+    float wisp=1.-smoothstep(.014,.146,abs(fold+.087));
+    float line=1.-smoothstep(.003,.057,abs(fold+.099+.06*c.b));
+    float split=1.-smoothstep(.002,.031,abs(fold+.22+.23*b.g-.096*c.r));
+    float lace=1.-smoothstep(.004,.054,abs(c.g+.28*f.r+.45*b.b-.17));
+    float ash=clamp(.7+1.76*b.b+1.25*c.a+.87*f.g,.04,1.72);
+    float depth=cloud*cloud*ash*(2.05+3.15*knots);
+    vec3 hue=mix(vec3(.98,.48,.31),vec3(1.,.396,.30),nursery.z);
+    float knotLight=smoothstep(-.11,.29,b.a+.69*c.g+.55*f.a);
+    vec3 filaments=hue*band*(.17+.85*knots)*(wisp*.44+(.35+.72*knotLight)*(line*.86+.58*split)+.16*ash+.47*lace);
+    filaments+=vec3(.23,.46,.95)*(1.-cloud)*knots*(.065+.21*line)*ash;
+    material=sqrt(vec4(filaments,depth)/vec4(2.,2.,2.,9.));
 }
 `;
 
@@ -109,7 +159,18 @@ vec3 lightAt(vec3 p,vec4 map,float r,vec2 state,float z,float rough){
     vec3 starlight=warm*thin*warmDisc*mixed+late*thick*smoothDisc*.031;
     starlight+=young*hotDisc*disk(.053*height,z)*mixed*mixed*mixed;
     starlight+=nebula*gasDisc*disk(.023+.009*map.a,z)*rough*rough;
-#ifdef ANDROMEDA
+#ifdef NEIGHBOR
+    // ESO-derived light and H II proxies. No central Milky Way bar or
+    // Andromeda bulge is superimposed on either of these systems.
+    float old=map.r*map.r;
+    rough=mix(rough,1.,.5*smoothstep(5.,25.,abs(eye.z)));
+    float shift=clamp(map.g*2.3,0.,1.);
+    vec3 disc=mix(vec3(1.,.766,.59),vec3(.59,.72,1.),.27+.58*shift);
+    starlight=disc*old*(disk(.162*height,z)*.53*mix(.74,1.,rough)+disk(.49*height,z)*.24);
+    starlight+=vec3(.29,.55,1.15)*map.g*disk(.076*height,z)*(.34+.58*rough*rough);
+    starlight+=vec3(1.45,.24,.32)*map.a*disk(.045*height,z)*(.24+.62*rough*rough);
+    starlight*=.81+.19*outer;
+#elif defined(ANDROMEDA)
     // A warm spheroid and a broad old inner disc. The paired rings and
     // lanes come from the separate M31 atlas rather than the Galactic bar.
     float c=length(vec3(p.xy,p.z*1.43));
@@ -129,6 +190,31 @@ vec3 lightAt(vec3 p,vec4 map,float r,vec2 state,float z,float rough){
 #endif
     return starlight*outer*(1.-smoothstep(1.5,3.9,abs(p.z)));
 }
+#ifdef NEIGHBOR
+// Attenuate light in the cavity around the young associations.
+// The thin illuminated surfaces are evaluated at their actual intersections.
+void association(vec3 p,float t,vec4 grain,vec4 base,vec4 clump,vec4 map,
+                 float resolved,inout vec3 source,inout float optical){
+    vec3 local=p-vec3(nursery.xy,.01);
+    float zone=dot(local,local)+2.*p.z*p.z;
+    float w=(1.-smoothstep(.43,1.48,zone))*resolved;
+    float billows=grain.b+.58*base.r+.33*clump.g;
+    float bank=smoothstep(-.1,.17,billows);
+    float hollow=1.-smoothstep(.018,.249,zone);
+    float edge=1.-smoothstep(.024,.131,abs(billows-.04));
+    optical*=1.+w*((.14+1.54*bank+.82*edge)*(1.-.85*hollow)-1.);
+    source*=1.-w*(.10+.46*bank);
+    vec3 hot=vec3(.23,.43,.78)*(.053+.27*nursery.z)*hollow;
+    vec3 rim=vec3(1.,.27,.21)*(.021+.54*map.a)*edge;
+    source+=w*smoothstep(.065,.42,t)*(hot+rim);
+}
+uniform highp samplerCube bubbleMap;
+vec4 wall(vec3 pos,float radius,float crossing,float range,float level){
+    float envelope=level*smoothstep(.08,.33,range)*smoothstep(.28,.78,crossing/radius);
+    vec4 raw=textureLod(bubbleMap,pos,log2(max(1.,range*.30/radius)));
+    return raw*raw*vec4(2.,2.,2.,9.)*envelope;
+}
+#endif
 // Per-pixel Cranley-Patterson rotation keeps near-plane samples
 // stratified even when the observer is embedded in the disc.
 float stratification(){
@@ -161,12 +247,30 @@ void main(){
     float jitter=stratification();
     float radial=length(dir.xy);
     vec4 front=vec4(0.),back=vec4(0.);
+#ifdef NEIGHBOR
+    vec2 direction=normalize(-nursery.xy);
+    vec3 origin=eye-vec3(nursery.xy+direction*.09,.02);
+    float radius=mix(.276,.344,nursery.z);
+    float mid=-dot(origin,dir);
+    float depth2=radius*radius-dot(origin,origin)+mid*mid;
+    float crossing=sqrt(max(0.,depth2));
+    float tFront=mid-crossing,tBack=mid+crossing;
+    float weight=1.-smoothstep(3.8,10.,length(origin));
+    vec4 frontWall=vec4(0.),backWall=vec4(0.);
+    if(crossing>0.&&weight>0.){
+        frontWall=wall(origin+dir*tFront,radius,crossing,tFront,weight);
+        backWall=wall(origin+dir*tBack,radius,crossing,tBack,weight*.69);
+    }
+#endif
     int next=stride,index=0;
     for(int i=0;i<n;i++){
         float tip=float(i+1);
         float warped=float(n)*atFraction(tip/float(n),schedule);
         float endOfStep=(i==n-1)?last:limits.x+(lens*sinh(a+ds*warped)-z0)/dz;
         float width=max(0.,endOfStep-start);
+#ifdef NEIGHBOR
+        float entry=start;
+#endif
         float phase=fract(jitter+.6180339*float(i));
         float t=start+width*mix(.5,phase,.89);
         start=endOfStep;
@@ -185,7 +289,13 @@ void main(){
                 // interval still sets the path length for optical integration.
                 float filterWidth=width*(moving>.5?.609:1.);
                 float lod=log2(max(1.,radial*filterWidth*11.25));
+                #ifdef NEIGHBOR
+                // Break up repeated cells in long exposures across the disc.
+                vec3 offset3=vec3(.135*sin(p.y*.78+p.z),.105*sin(p.x*.46-p.y*.27),.18*sin(.91*p.x+.86*p.y));
+                vec4 base=textureLod(noiseField,p*vec3(.311,.288,.41)+offset3,0.)-.5;
+#else
                 vec4 base=textureLod(noiseField,p*vec3(.311,.288,.41),0.)-.5;
+#endif
                 vec4 grain=textureLod(noiseField,p.yzx*1.19+.21*base.zxy,0.)-.5;
                 float inPlane=1.-smoothstep(.26,.88,abs(z));
                 float rough=clamp(1.+(base.r*1.34+grain.b*1.37)*inPlane,.10,2.1);
@@ -234,6 +344,17 @@ void main(){
                     source*=mix(vec3(1.),vec3(.98,1.,1.03)*scatter,sites*resolved*.83);
                     source+=vec3(.30,.55,.95)*(edge*knot*sites*resolved*map.g*.33);
                 }
+#ifdef NEIGHBOR
+                if(t<4.4){
+                    float fold=grain.g+.75*base.b-.55*base.g+.25*clump.r;
+                    float vein=1.-smoothstep(.018,.161,abs(fold-.11));
+                    float bank=smoothstep(-.21,.22,fold);
+                    float fill=clamp(.79+1.26*clump.g+.87*grain.r+.65*base.g,.04,2.);
+                    optical*=mix(1.,square(.14+1.63*bank+vein),mixNear);
+                    source*=mix(1.,(.28+.95*fill*fill+.65*vein)*(1.-.68*bank),mixNear);
+                }
+                association(p,t,grain,base,clump,map,resolved,source,optical);
+#else
                 if(t<4.4){
                     float fine=1.-smoothstep(.016,.082,filterWidth);
                     // Inside the spiral arms, compact dust concentrations
@@ -252,6 +373,7 @@ void main(){
                     optical*=1.+fine*mixNear*(.61*thread-.066);
                     source*=mix(1.,stars*(1.-.77*cavity),mixNear);
                 }
+#endif
                 // Approximate light scattered locally at cloud surfaces.
                 float cover=opacity/(1.+.31*opacity);
                 vec3 field=vec3(.78,.69,.52)*(.0049+.031*exp(-.24*r));
@@ -267,6 +389,18 @@ void main(){
                 if(trans.r<.001)break;
             }
         }
+#ifdef NEIGHBOR
+        // Sample each boundary once in the star transmission sequence.
+        // The optical depths are independent of the number of march steps.
+        if(tFront>=entry&&tFront<endOfStep){
+            sum+=trans*frontWall.rgb;
+            trans*=exp(-extinction*frontWall.a);
+        }
+        if(tBack>=entry&&tBack<endOfStep){
+            sum+=trans*backWall.rgb;
+            trans*=exp(-extinction*backWall.a);
+        }
+#endif
         // Eight deep opacity samples. Compress the low end before UNORM8.
         if(i+1==next){
             if(index<4)front[index]=sqrt(trans.r);
@@ -353,10 +487,17 @@ vec3 nearby(out vec4 light){
     // Beyond the tile fade the star contributes exactly zero, regardless of z.
     vec2 delta=location-eye.xy;
     // Before reading the atlas, reject stars outside the horizontal
-    // frustum even at their largest possible depth. right.z is zero.
+    // frustum even at their largest possible depth.
     float farthest=dot(delta,forward.xy)+abs(forward.z)*spacing;
+#ifdef NEIGHBOR
+    // A rolled camera has a vertical component in its right vector.
+    // Only reject stars certainly outside the tilted frustum.
+    float extentZ=abs(right.z)*spacing;
+#else
+    const float extentZ=0.;
+#endif
     if(dot(delta,delta)>=spacing*spacing||
-       abs(dot(delta,right.xy))>farthest*(1.081+abs(offset.x))*extent.x){
+       abs(dot(delta,right.xy))-extentZ>farthest*(1.081+abs(offset.x))*extent.x){
         light=vec4(0.);return vec3(0.);
     }
     float r=length(location);
@@ -383,6 +524,14 @@ vec3 nearby(out vec4 light){
     float edge=smoothstep(.010,.042,d)*(1.-smoothstep(.93,spacing,d));
     float level=(.57+.30*map.r+.31*map.g+.16*map.a)*edge*(1.-smoothstep(13.2,17.9,r));
     if(member)level*=.68+.54*tint;
+#ifdef NEIGHBOR
+    // Let the local groups follow the atlas. Scale by the regional
+    // population instead of uniformly lighting each neighbouring tile.
+    float site=smoothstep(.045,.48,map.g+.73*map.a);
+    float bar=nursery.z*smoothstep(.22,.70,map.r)*(1.-site);
+    youth=mix(youth,.27,bar*.47);
+    level*=member?.46+1.46*site: .81+.23*tint;
+#endif
     vec3 warm=vec3(1.,.68,.38);
     vec3 hot=vec3(.44,.73,1.);
     light.rgb=mix(mix(warm,vec3(1.),smoothstep(.02,.44,youth)),hot,smoothstep(.31,.99,youth+tint*.5))*level;
@@ -426,12 +575,25 @@ void main(){
         strength*=1.+compensation*(1.-smoothstep(.50,.96,m));
     }
     float diameter=(1.82+2.32*peak)*pow(scale,.30)*px;
+#ifdef NEIGHBOR
+    if(!localTile){
+        strength*=1.29+1.62*smoothstep(9.,70.,r);
+        diameter*=1.+.59*smoothstep(10.,80.,r);
+    }
+#endif
     if(localTile){
         diameter=(2.52+4.67*peak)*pow(1.1/max(.049,r),.325)*px;
         float nearStar=1.-smoothstep(.035,.34,r);
         strength*=(4.03+.96*(1.-peak))*(1.+.39*nearStar);
         diameter*=1.+.31*nearStar;
     }
+#ifdef NEIGHBOR
+    // Subpixel stellar cores keep their energy while staying crisp.
+    if(localTile){
+        diameter*=.84+.13*peak;
+        strength*=1.28;
+    }
+#endif
     float base=square(min(diameter,22.));
     float halo=localTile?1.-smoothstep(.08,.42,r):0.;
     vec2 area=vec2(.0131,.0393+.013*halo)*base;
