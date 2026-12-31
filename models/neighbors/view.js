@@ -1,9 +1,9 @@
 import '../../site-language.js?v=2026122906';
-import {openCanvas,prepare,renderer} from '../galaxy/engine.js?v=2026123101';
 import {clamp,project,viewBasis} from '../galaxy/camera.js?v=2026122721';
 
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const sky=$('#sky'),body=document.body,dialog=$('#details');
+let sky=$('#sky');
+const body=document.body,dialog=$('#details');
 const q=new URLSearchParams(location.search),embedded=window!==top;
 // Use the same preference and language resolution as the main site. A shared
 // link never overwrites the visitor's saved preference.
@@ -29,7 +29,7 @@ const mix=(a,b,f)=>a+(b-a)*f;
 const fmt=new Intl.NumberFormat(tag).format;
 const sizeMB=new Intl.NumberFormat(tag,{minimumFractionDigits:2,maximumFractionDigits:2}).format;
 let target=['M33','LMC','SMC'].includes(q.get('target'))?q.get('target'):'M33',quality=q.get('quality')==='high'&&target==='M33'?'high':'balanced';
-let gl,model,gpu,fence,controller,revision=0,lastFrame=0,raf=0,probing=false;
+let model,controller,revision=0,lastFrame=0,raf=0,probing=false;
 const closest=-1.83;
 let step=0,goal=0,yaw=0,pitch=0,zoom=0,aimZ=0,resetting=false;
 let inPhoto=false,plate=0,photoScale=1,dx=0,dy=0,travel=false;
@@ -295,34 +295,15 @@ function pin(pose,w,h){
     const value=words.scale.replace('{n}',fmt(Math.round(span)));
     if($('#scale').textContent!==value)$('#scale').textContent=value;
 }
-let lastSubmit=0,nextDrawCheck=0,waiting=false;
-function unblocked(){
-    if(!fence)return true;
-    const state=gl.clientWaitSync(fence,0,0),elapsed=performance.now()-lastSubmit;
-    if(state===gl.WAIT_FAILED||state===gl.TIMEOUT_EXPIRED&&elapsed>15000)throw Error('GPU unavailable');
-    if(state===gl.TIMEOUT_EXPIRED){waiting=true;return false}
-    gl.deleteSync(fence);fence=null;
-    // During uninterrupted motion, avoid a synchronous GPU status read
-    // on every frame. Upload, resize, probe and settled frames still check
-    // immediately, and a continuous tour checks at least twice per second.
-    if(lastSubmit>=nextDrawCheck){
-        gpu.checkDraw();
-        nextDrawCheck=lastSubmit+500;
-    }
-    // A late browser callback on its own does not imply GPU overload.
-    // Avoid reallocating both render targets after an unrelated pause.
-    if(waiting&&elapsed>56){budget=Math.max(compact?115000:275000,budget*.82);fast=0}
-    else if(elapsed<35&&++fast>12){fast=0;budget=Math.min(cap,budget*1.1)}
-    return true;
-}
+let drawing=false,redraw=false;
 function wake(){
-    if(!raf&&gpu&&!document.hidden&&!inPhoto&&!dialog.open)raf=requestAnimationFrame(frame);
+    if(drawing){redraw=true;return}
+    if(!raf&&model&&!disposed&&!document.hidden&&!inPhoto&&!dialog.open)raf=requestAnimationFrame(frame);
 }
-function frame(now){
+async function frame(now){
     raf=0;
-    if(!gpu||probing||inPhoto||document.hidden||dialog.open)return;
+    if(!model||probing||inPhoto||document.hidden||dialog.open)return;
     try{
-        if(!unblocked()){wake();return}
         const dt=clamp((now-(lastFrame||now-16))/1000,.001,.079);
         lastFrame=now;
         const k=reduce.matches?1:1-Math.exp(-dt*10);
@@ -347,12 +328,18 @@ function frame(now){
         const pixels=compact?620000:1900000;
         const dpr=Math.min(2,devicePixelRatio,4096/Math.max(w,h),Math.sqrt((motion?Math.min(pixels,budget*2.52):pixels)/(w*h)));
         const a=Math.round(w*dpr),b=Math.round(h*dpr);
-        if(sky.width!==a)sky.width=a;if(sky.height!==b)sky.height=b;
-        const pose=camera(w,h);
-        gpu.paint(pose,motion,budget);
+        const pose=camera(w,h),scene=model,backend=stage;
+        const cameraState=[step,yaw,pitch,zoom].map(x=>x.toFixed(3)).join('/');
+        drawing=true;
+        const elapsed=await backend.paint({width:a,height:b,pose,motion,budget});
+        if(scene!==model||backend!==stage||disposed||probing)return;
+        if(motion){
+            if(elapsed>56){budget=Math.max(compact?115000:275000,budget*.82);fast=0}
+            else if(elapsed<35&&++fast>12){fast=0;budget=Math.min(cap,budget*1.1)}
+        }
         sky.dataset.sequence=String(1+(+sky.dataset.sequence||0));
         body.dataset.frame=motion?'motion':'still';
-        sky.dataset.pose=[step,yaw,pitch,zoom].map(x=>x.toFixed(3)).join('/');
+        sky.dataset.pose=cameraState;
         syncOuter();
         if(pending){
             pending=false;body.dataset.scene='ready';body.dataset.arrival='ready';$('#progress').hidden=true;
@@ -360,13 +347,17 @@ function frame(now){
             body.dataset.drawn=model.count;
         }
         pin(pose,w,h);describe();
-        if(motion){
-            fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-            if(!fence)throw Error('GPU fence unavailable');
-            waiting=false;lastSubmit=performance.now();gl.flush();
-            if(travel||step!==goal||zoom!==aimZ||resetting)wake();
+        if(motion&&(travel||step!==goal||zoom!==aimZ||resetting))redraw=true;
+    }catch(e){
+        if(!disposed&&model){
+            console.warn('Neighbour draw',e.message);
+            useWorker=false;graphicsLost();
         }
-    }catch(e){error(e)}
+    }
+    finally{
+        drawing=false;
+        if(redraw){redraw=false;wake()}
+    }
 }
 function refresh(){
     linger=reduce.matches?0:performance.now()+125;
@@ -416,7 +407,7 @@ function loadField(url,series,high,signal){
 }
 function error(e){
     console.warn('Neighbour viewer',e.message);
-    if(gpu&&!gl.isContextLost()&&!pending){
+    if(model&&stage&&!pending){
         highWanted=quality==='high';
         body.dataset.scene='ready';$('#progress').hidden=true;
         tell(words.keep);return;
@@ -425,29 +416,106 @@ function error(e){
     $('#progress').hidden=inPhoto;$('#retry').hidden=false;
     $('#progress span').textContent=e.message==='Download stalled'?words.timeout:words.unavailable;
 }
-// The two texture uploads and shader probe must finish before readback.
-// Yield while the GPU processes them instead of blocking navigation input.
-async function validateProbe(context,signal,probe){
-    const sync=context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0);
-    if(!sync)throw Error('GPU probe unavailable');
-    const start=performance.now();
-    context.flush();
-    try{
-        while(!signal.aborted){
-            const state=context.clientWaitSync(sync,0,0);
-            if(state===context.WAIT_FAILED||performance.now()-start>15000)throw Error('GPU probe failed');
-            if(state!==context.TIMEOUT_EXPIRED){probe.validate();return}
-            await new Promise(resolve=>setTimeout(resolve,10));
+// Both context creation and a "parallel" program status query can block
+// for hundreds of milliseconds on a cold driver. Keep them off the UI
+// thread, transferring the field only after the worker has a valid context.
+let stage,opening,useWorker=!!sky.transferControlToOffscreen,disposed=false,recovered=false;
+function replaceCanvas(){
+    const replacement=sky.cloneNode(false);
+    sky.replaceWith(replacement);sky=replacement;
+    sky.width=120;sky.height=84;
+    held.clear();bindSurface(sky);
+}
+function graphicsLost(){
+    if(disposed||!stage)return;
+    saveView();
+    const resume=!!model&&!recovered&&!inPhoto;
+    controller?.abort();request='';model=null;pending=false;probing=false;
+    stage.dispose();stage=null;opening=null;replaceCanvas();
+    $('#retry').onclick=()=>switchTo(target,quality,true);
+    if(resume){
+        recovered=true;
+        switchTo(target,quality,true);
+    }else error(Error('Graphics context lost'));
+}
+function remoteSurface(){
+    const worker=new Worker(new URL('./surface.js?v=2026123103',import.meta.url),{type:'module'});
+    const jobs=new Map();
+    let seq=0,closed=false;
+    function call(method,arg,transfer=[]){
+        return new Promise((resolve,reject)=>{
+            if(closed)return reject(Error('Graphics closed'));
+            const id=++seq;
+            worker.postMessage({id,method,arg},transfer);
+            const timer=setTimeout(fail,method==='upload'?50000:20000);
+            jobs.set(id,{resolve,reject,timer});
+        });
+    }
+    function dispose(){
+        closed=true;worker.terminate();
+        for(const job of jobs.values()){
+            clearTimeout(job.timer);
+            job.reject(Error('Graphics closed'));
         }
-    }finally{context.deleteSync(sync)}
+        jobs.clear();
+    }
+    function fail(){
+        if(closed)return;
+        dispose();
+        if(stage?.dispose===dispose){useWorker=false;graphicsLost()}
+    }
+    worker.onerror=e=>{e.preventDefault();fail()};
+    worker.onmessageerror=fail;
+    worker.onmessage=({data:{id,value,error,lost}})=>{
+        if(lost)return fail();
+        const job=jobs.get(id);
+        if(!job)return;
+        clearTimeout(job.timer);jobs.delete(id);
+        if(error)job.reject(Error(error));else job.resolve(value);
+    };
+    return {
+        async open(){
+            const canvas=sky.transferControlToOffscreen();
+            await call('open',canvas,[canvas]);
+        },
+        begin:()=>call('begin'),
+        cancel:()=>call('cancel').catch(()=>{}),
+        upload:arg=>call('upload',arg,[arg.cells.buffer,arg.stars]),
+        commit:()=>call('commit').catch(fail),
+        paint:arg=>call('paint',arg),
+        dispose
+    };
+}
+let booting;
+async function openStage(){
+    if(useWorker){
+        try{
+            booting=remoteSurface();
+            await booting.open();
+            stage=booting;
+            body.dataset.graphics='worker';
+            return stage;
+        }catch{
+            booting?.dispose();
+            if(disposed)throw Error('Viewer closed');
+            // Offscreen transfer is irreversible. Rebind input on a fresh
+            // canvas if the worker or its WebGL features are unavailable.
+            useWorker=false;replaceCanvas();
+        }finally{booting=null}
+    }
+    const {createSurface}=await import('./surface.js?v=2026123103');
+    if(disposed)throw Error('Viewer closed');
+    stage=createSurface(sky,graphicsLost);
+    body.dataset.graphics='local';
+    return stage;
 }
 async function switchTo(id,tier,force=false){
     if(!force&&request===id+tier)return;
-    if(!force&&model&&id===target&&tier===quality&&gpu){
+    if(!force&&model&&id===target&&tier===quality){
         // Re-selecting the active model cancels a slow upgrade without
         // downloading it again or losing the current camera.
         if(body.dataset.scene==='switching'){
-            controller?.abort();request='';body.dataset.scene='ready';$('#progress').hidden=true;
+            controller?.abort();request='';probing=false;body.dataset.scene='ready';$('#progress').hidden=true;wake();
         }
         if(inPhoto)photo(false);
         return;
@@ -457,7 +525,7 @@ async function switchTo(id,tier,force=false){
     controller?.abort();controller=new AbortController();
     const signal=controller.signal,valid=()=>!signal.aborted&&rev===revision;
     if(inPhoto)photo(false);
-    pending=false;
+    pending=false;probing=false;
     tour(false);goal=step;aimZ=zoom;
     const old=!!model,high=tier==='high';
     body.dataset.scene=old?'switching':'loading';
@@ -467,34 +535,32 @@ async function switchTo(id,tier,force=false){
     const caption=words.loading+' '+info[id].name+' · '+(high?words.high:words.model);
     $('#progress span').textContent=caption;
     $('#retry').onclick=()=>switchTo(id,tier,true);
-    let candidate,previous;
+    let backend;
     try{
         const url=new URL('./'+id.toLowerCase()+'-'+tier+'.bin',import.meta.url).href;
         // Run decoding in parallel with graphics driver and shader startup.
         const loading=loadField(url,id==='LMC'?2:id==='SMC'?3:1,high,signal);
-        loading.catch(()=>{}); // A failed WebGL setup also aborts the worker.
-        if(!gl)gl=openCanvas(sky);
-        const take=prepare(gl,signal,false,true);
-        const field=await loading;
+        const ready=async()=>{
+            backend=await (opening??=openStage().catch(e=>{opening=null;throw e}));
+            if(!valid())return;
+            signal.addEventListener('abort',backend.cancel,{once:true});
+            await backend.begin();
+        };
+        const [field]=await Promise.all([loading,ready()]);
         if(!valid())return;
-        while(!take.linked()&&valid())await new Promise(resolve=>setTimeout(resolve,15));
+        const count=field.stars.byteLength/16;
+        probing=true;
+        await backend.upload({cells:field.cells,stars:field.stars,size:field.size,compact,
+            nursery:[...field.focus,id==='LMC'?1:id==='SMC'?.32:0]});
         if(!valid())return;
-        take.side=field.size;take.compact=compact;
-        take.nursery=[...field.focus,id==='LMC'?1:id==='SMC'?.32:0];
-        // Reuse the renderer's probe on a tiny framebuffer only. The new
-        // scene is drawn at the unchanged pose as soon as the probe is sent.
-        if(fence){gl.deleteSync(fence);fence=null}
-        // A failed HD probe must leave the balanced scene usable.
-        previous=gpu;probing=true;sky.width=120;sky.height=84;
-        candidate=renderer(gl,field.cells,field.stars,null,take);
-        await validateProbe(gl,signal,candidate);
-        if(!valid()){candidate.dispose();return}
-        previous?.dispose();previous=null;probing=false;
+        signal.removeEventListener('abort',backend.cancel);
+        // Commit and publish as one turn, with no cancellation point in
+        // between. The first paint acknowledgement reveals the new scene.
+        backend.commit();probing=false;
         const change=id!==target;
         target=id;quality=tier;
         const {observed,illustration,focus,unit,bytes}=field;
-        model={observed,illustration,focus,unit,bytes,count:field.stars.byteLength/16};
-        gpu=candidate;candidate=null;
+        model={observed,illustration,focus,unit,bytes,count};
         if(change)setPose(0);
         if(!old||change)restoreView();
         display();
@@ -504,20 +570,24 @@ async function switchTo(id,tier,force=false){
         }
         // Never force the visitor out of a photo that was opened while waiting.
         if(inPhoto&&change)choosePlate(0);
-        pending=true;budget=cap;fast=0;lastFrame=0;nextDrawCheck=0;wake();
+        pending=true;budget=cap;fast=0;lastFrame=0;wake();
     }catch(e){
-        candidate?.dispose();
-        if(valid()){controller.abort();error(e)}
-    }finally{
-        if(previous&&previous===gpu){
-            previous.rebind();probing=false;wake();
+        if(valid()){
+            controller.abort();
+            // A failed first GPU probe can be specific to worker WebGL.
+            // Retry on the local path. Download errors keep the warm stage.
+            if(probing&&!model&&useWorker&&backend===stage){
+                useWorker=false;stage.dispose();stage=null;opening=null;replaceCanvas();
+            }
+            error(e);wake();
         }
+    }finally{
         if(rev===revision){request='';probing=false;delete body.dataset.decoding}
     }
 }
 function adjust(delta){
     if(inPhoto){photoScale=clamp(photoScale*Math.exp(delta*.36),1,9);pan();return}
-    if(!gpu)return;
+    if(!model)return;
     tour(false);resetting=false;
     if(goal>=4&&delta>0||aimZ<0&&delta<0){
         const next=aimZ-delta*.45;
@@ -611,7 +681,8 @@ function details(){
     }
     dialog.showModal();
 }
-for(const surface of [sky,$('#observation')]){
+bindSurface(sky);bindSurface($('#observation'));
+function bindSurface(surface){
     // A finger can start on the nursery marker and the other on the sky.
     // Capture both on the canvas, retaining the marker action only for a tap.
     let tap=null;
@@ -647,7 +718,7 @@ for(const surface of [sky,$('#observation')]){
             adjust(clamp(Math.log(length(p)/length(prev))*1.65,-.3,.3));return;
         }
         if(inPhoto){dx+=u;dy+=v;pan();return}
-        if(!gpu)return;
+        if(!model)return;
         const roll=camera(innerWidth,innerHeight).roll;
         const a=u*cosd(roll)-v*sind(roll),b=v*cosd(roll)+u*sind(roll);
         const factor=150/Math.min(innerWidth,innerHeight);
@@ -695,17 +766,10 @@ document.addEventListener('visibilitychange',()=>{
     wake();
 });
 document.addEventListener('deep-save',saveView);
-sky.addEventListener('webglcontextlost',e=>{
-    e.preventDefault();controller?.abort();request='';gpu=null;model=null;fence=null;gl=null;pending=false;
-    $('#retry').onclick=()=>switchTo(target,quality,true);
-    error(Error('Graphics context lost'));
-});
-sky.addEventListener('webglcontextrestored',()=>switchTo(target,quality,true));
 window.addEventListener('pagehide',e=>{
     if(e.persisted)return;
-    saveView();
-    cancelAnimationFrame(raf);controller?.abort();gpu?.dispose();gpu=null;
-    if(gl&&!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
+    saveView();disposed=true;
+    cancelAnimationFrame(raf);controller?.abort();booting?.dispose();stage?.dispose();model=null;
 });
 sky.width=120;sky.height=84;
 // Standalone inspection link. Arrivals from the Local Group always open wide.

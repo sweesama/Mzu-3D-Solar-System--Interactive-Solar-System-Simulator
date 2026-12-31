@@ -70,7 +70,21 @@ run(async(browser,baseURL)=>{
     assert.equal(p.url(),here);
     assert(Math.abs(await p.evaluate(()=>scrollY)-y)<3);
     assert.equal((await events()).filter(([n])=>n==='deep_arrival_ready').length,3);
+    // Browsers that expose transferable canvases may still reject worker
+    // WebGL. Make sure the replacement canvas renders and responds without
+    // having to download the 3D model again.
+    const before=downloads.length;
+    await p.addInitScript(()=>{
+        if(HTMLCanvasElement.prototype.transferControlToOffscreen){
+            HTMLCanvasElement.prototype.transferControlToOffscreen=()=>{throw Error('Canvas transfer blocked')};
+        }
+    });
+    await p.goto('/nearby-galaxies.html?target=SMC&lang=fr');
+    await p.waitForSelector('body[data-graphics=local][data-target=SMC][data-arrival=ready]');
+    assert.equal(downloads.length,before+1);
+    await p.locator('[data-stop="2"]').click();
+    await p.locator('#sky[data-pose^="2.000/"]').waitFor();
     assert.deepEqual(errors,[]);
     await context.close();
-    console.log('Passed six static guide editions, SMC retry, LMC handoff, arrival counts and wheel return.');
+    console.log('Passed six static guide editions, SMC retry, LMC handoff, arrival counts, wheel return and local canvas fallback.');
 });

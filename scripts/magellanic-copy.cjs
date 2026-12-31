@@ -23,7 +23,7 @@ module.exports = {
     smcAction: "Enter the SMC model",
     smcImage: "Open the ESO SMC image",
     bridgeTitle: "The Magellanic Bridge",
-    bridgeText: "The Magellanic Bridge is a band of mostly neutral hydrogen between the clouds, with young stellar populations in parts of it. High-resolution H I observations reveal shells, bubbles and filaments, while stellar motions continue to test how the Bridge formed. In the viewer, the LMC–SMC switch shows the Bridge as a neutral-hydrogen schematic above the two cloud scenes. The ordinary Local Group map remains a scale route, not a gas survey.",
+    bridgeText: "The Magellanic Bridge is a band of mostly neutral hydrogen between the clouds, with young stellar populations in parts of it. High-resolution H I observations reveal shells, bubbles and filaments, while stellar motions continue to test how the Bridge formed. In the viewer, switching between LMC and SMC shows the Bridge as a neutral-hydrogen schematic above the two cloud scenes. The Local Group map remains a scale route, not a gas survey.",
     bridgeAction: "Fly the LMC ↔ SMC route",
     hotspotsTitle: "Two destinations inside the SMC story",
     hotspots: [
@@ -34,7 +34,7 @@ module.exports = {
     route: [
       "Start in the Local Group map or the main simulator.",
       "Click LMC or SMC to turn the camera toward the cloud, then use the wheel or viewer controls to move inward.",
-      "Use the in-view Back control or Escape to return to the same parent view. The standalone URL remains useful for sharing, and the observation image remains available for comparison."
+      "Use the Back control in the scene or press Escape to return to the view you came from. The standalone URL remains useful for sharing, and the observation image remains available for comparison."
     ],
     noteTitle: "Observation, reconstruction and licence",
     note: "The LMC and SMC photographs link to their original ESO pages and retain the stated credit. The Webb NGC 346 image links to the ESA/Webb publication page. The interactive cloud volumes are lightweight site-generated reconstructions. They do not claim individually measured coordinates for every displayed star, filament or gas feature. Check each source’s terms before reusing an image.",
@@ -53,7 +53,7 @@ module.exports = {
   },
   zh: {
     title: "大麦哲伦云与小麦哲伦云三维指南｜麦哲伦桥与 NGC 346",
-    description: "从观测出发了解大麦哲伦云、小麦哲伦云、由中性氢组成的麦哲伦桥、NGC 346，以及轻量三维重建的边界。",
+    description: "从观测出发了解大麦哲伦云、小麦哲伦云、以中性氢为主的麦哲伦桥、NGC 346，以及轻量三维重建的边界。",
     eyebrow: "观测指南 · 本星系群",
     h1: "大麦哲伦云与小麦哲伦云",
     lead: "从本星系群出发，先寻找大麦哲伦云中的蜘蛛星云，再进入小麦哲伦云的 NGC 346，并把望远镜影像与站内轻量三维重建放在一起比较。",
@@ -86,7 +86,7 @@ module.exports = {
     route: [
       "从本星系群地图或主模拟器开始。",
       "点击大云或小云，让镜头转向目标，再用滚轮或查看器控制逐步进入。",
-      "使用场景内返回按钮或 Esc 回到原来的上一级视角。独立网址仍适合分享，观测影像也可以随时对照。"
+      "使用场景内的返回按钮或按 Esc，回到刚才的视角。独立网址仍适合分享，观测影像也可以随时对照。"
     ],
     noteTitle: "观测、重建与许可",
     note: "大、小麦哲伦云照片均链接到 ESO 原始页面并保留页面署名。NGC 346 近红外影像链接到 ESA/Webb 发布页面。互动云体是站内生成的轻量三维重建，并不声称画面中的每颗恒星、细丝或气体结构都有独立实测坐标。再次使用图片前，请阅读原始来源的条款。",
@@ -105,7 +105,7 @@ module.exports = {
   },
   pt: {
     title: "A Grande e a Pequena Nuvem de Magalhães em 3D | Ponte e NGC 346",
-    description: "Um guia baseado em observações sobre a Grande e a Pequena Nuvem de Magalhães, a Ponte de hidrogênio neutro, NGC 346 e os limites de uma reconstrução 3D leve.",
+    description: "Um guia baseado em observações sobre a Grande e a Pequena Nuvem de Magalhães, a Ponte de Magalhães rica em hidrogênio neutro, NGC 346 e os limites de uma reconstrução 3D leve.",
     eyebrow: "Guia de campo · Grupo Local",
     h1: "A Grande e a Pequena Nuvem de Magalhães",
     lead: "Comece no Grupo Local, encontre a Nebulosa da Tarântula na LMC e siga até NGC 346 na SMC, comparando cada imagem de telescópio com a reconstrução 3D leve do site.",
@@ -127,7 +127,7 @@ module.exports = {
     smcAction: "Entrar no modelo da SMC",
     smcImage: "Abrir a imagem da SMC no ESO",
     bridgeTitle: "A Ponte de Magalhães",
-    bridgeText: "A Ponte de Magalhães é uma faixa principalmente de hidrogênio neutro entre as nuvens, com populações estelares jovens em algumas regiões. Observações de H I mostram conchas, bolhas e filamentos, enquanto os movimentos das estrelas ajudam a testar sua origem. No visualizador, a troca LMC–SMC mostra a Ponte como um esquema de hidrogênio neutro acima das duas cenas. O mapa comum do Grupo Local continua sendo uma rota de escala, não um levantamento de gás.",
+    bridgeText: "A Ponte de Magalhães é uma faixa entre as nuvens composta principalmente de hidrogênio neutro, com populações estelares jovens em algumas regiões. Observações de H I mostram conchas, bolhas e filamentos, enquanto os movimentos das estrelas ajudam a testar sua origem. No visualizador, alterne entre LMC e SMC para ver a Ponte como um esquema de hidrogênio neutro acima das duas cenas. O mapa do Grupo Local continua sendo uma rota de escala, não um levantamento de gás.",
     bridgeAction: "Voar pela rota LMC ↔ SMC",
     hotspotsTitle: "Dois destinos para continuar",
     hotspots: [
@@ -138,7 +138,7 @@ module.exports = {
     route: [
       "Comece no mapa do Grupo Local ou no simulador principal.",
       "Clique na LMC ou na SMC para orientar a câmera e use a roda ou os controles para entrar.",
-      "Use o botão de voltar da cena ou Esc para retornar à mesma vista-pai. O endereço independente continua útil para compartilhar e a imagem observacional pode ser comparada a qualquer momento."
+      "Use o botão de voltar da cena ou pressione Esc para retornar à vista de origem. O endereço independente continua útil para compartilhar e a imagem observacional pode ser comparada a qualquer momento."
     ],
     noteTitle: "Observação, reconstrução e licença",
     note: "As imagens da LMC e da SMC levam às páginas originais do ESO e mantêm os créditos informados. A imagem de NGC 346 leva à publicação da ESA/Webb. Os volumes interativos são reconstruções leves geradas pelo site. Eles não afirmam que cada estrela, filamento ou estrutura de gás exibida tenha coordenadas medidas individualmente. Verifique os termos da fonte antes de reutilizar uma imagem.",
@@ -157,7 +157,7 @@ module.exports = {
   },
   es: {
     title: "La Gran y la Pequeña Nube de Magallanes en 3D | Puente y NGC 346",
-    description: "Guía basada en observaciones sobre la Gran y la Pequeña Nube de Magallanes, el Puente de hidrógeno neutro, NGC 346 y los límites de una reconstrucción 3D ligera.",
+    description: "Guía basada en observaciones sobre la Gran y la Pequeña Nube de Magallanes, el Puente de Magallanes rico en hidrógeno neutro, NGC 346 y los límites de una reconstrucción 3D ligera.",
     eyebrow: "Guía de campo · Grupo Local",
     h1: "La Gran y la Pequeña Nube de Magallanes",
     lead: "Empieza en el Grupo Local, busca la Nebulosa de la Tarántula en la LMC y sigue hasta NGC 346 en la SMC mientras comparas cada imagen de telescopio con la reconstrucción 3D ligera del sitio.",
@@ -179,7 +179,7 @@ module.exports = {
     smcAction: "Entrar en el modelo SMC",
     smcImage: "Abrir la imagen SMC de ESO",
     bridgeTitle: "El Puente de Magallanes",
-    bridgeText: "El Puente de Magallanes es una franja formada principalmente por hidrógeno neutro entre las nubes, con poblaciones estelares jóvenes en algunas zonas. Las observaciones de H I muestran cáscaras, burbujas y filamentos, mientras que los movimientos estelares ayudan a probar su origen. En el visor, el cambio LMC–SMC muestra el Puente como un esquema de hidrógeno neutro sobre las dos escenas. El mapa normal del Grupo Local sigue siendo una ruta de escala, no un mapa de gas.",
+    bridgeText: "El Puente de Magallanes es una franja entre las nubes formada principalmente por hidrógeno neutro, con poblaciones estelares jóvenes en algunas zonas. Las observaciones de H I muestran cáscaras, burbujas y filamentos, mientras que los movimientos estelares ayudan a probar su origen. En el visor, cambia entre LMC y SMC para ver el Puente como un esquema de hidrógeno neutro sobre las dos escenas. El mapa del Grupo Local sigue siendo una ruta de escala, no un mapa de gas.",
     bridgeAction: "Volar por la ruta LMC ↔ SMC",
     hotspotsTitle: "Dos destinos para continuar",
     hotspots: [
@@ -190,7 +190,7 @@ module.exports = {
     route: [
       "Empieza en el mapa del Grupo Local o en el simulador principal.",
       "Haz clic en la LMC o la SMC para orientar la cámara y usa la rueda o los controles para entrar.",
-      "Usa el botón de volver de la escena o Esc para regresar a la misma vista principal. La URL independiente sigue siendo útil para compartir y la imagen observacional queda disponible para comparar."
+      "Usa el botón de volver de la escena o pulsa Esc para regresar a la vista de origen. La URL independiente sigue siendo útil para compartir y la imagen observacional queda disponible para comparar."
     ],
     noteTitle: "Observación, reconstrucción y licencia",
     note: "Las imágenes de la LMC y la SMC enlazan con las páginas originales de ESO y conservan sus créditos. La imagen de NGC 346 enlaza con la publicación de ESA/Webb. Los volúmenes interactivos son reconstrucciones ligeras generadas por el sitio. No afirman que cada estrella, filamento o estructura de gas mostrada tenga coordenadas medidas individualmente. Consulta los términos de la fuente antes de reutilizar una imagen.",
@@ -208,8 +208,8 @@ module.exports = {
     language: "Idioma"
   },
   vi: {
-    title: "Đám mây Magellan Lớn và Nhỏ trong 3D | Cầu nối và NGC 346",
-    description: "Hướng dẫn dựa trên quan sát về Đám mây Magellan Lớn và Nhỏ, cầu khí hydro trung hòa, NGC 346 và giới hạn của tái dựng 3D nhẹ.",
+    title: "Đám mây Magellan Lớn và Nhỏ trong 3D | Cầu Magellan và NGC 346",
+    description: "Hướng dẫn dựa trên quan sát về Đám mây Magellan Lớn và Nhỏ, Cầu Magellan giàu hydro trung hòa, NGC 346 và giới hạn của tái dựng 3D nhẹ.",
     eyebrow: "Hướng dẫn quan sát · Nhóm Địa phương",
     h1: "Đám mây Magellan Lớn và Nhỏ",
     lead: "Bắt đầu tại Nhóm Địa phương, tìm Tinh vân Tarantula trong LMC rồi đi tới NGC 346 trong SMC, đồng thời so sánh ảnh kính thiên văn với phần tái dựng 3D nhẹ của trang.",
@@ -231,7 +231,7 @@ module.exports = {
     smcAction: "Vào mô hình SMC",
     smcImage: "Mở ảnh SMC của ESO",
     bridgeTitle: "Cầu Magellan",
-    bridgeText: "Cầu Magellan là dải chủ yếu gồm hydro trung hòa nằm giữa hai đám mây, với các quần thể sao trẻ ở một số vùng. Quan sát H I cho thấy các vỏ, bong bóng và sợi khí, còn chuyển động của sao tiếp tục kiểm tra nguồn gốc của nó. Trong trình xem, khi đổi LMC–SMC, Cầu được hiển thị như sơ đồ hydro trung hòa phía trên hai cảnh. Bản đồ Nhóm Địa phương thông thường vẫn là tuyến theo tỷ lệ, không phải bản đồ khí.",
+    bridgeText: "Cầu Magellan là dải nằm giữa hai đám mây, chủ yếu gồm hydro trung hòa, với các quần thể sao trẻ ở một số vùng. Quan sát H I cho thấy các vỏ, bong bóng và sợi khí, còn chuyển động của sao tiếp tục kiểm tra nguồn gốc của Cầu. Trong trình xem, hãy chuyển giữa LMC và SMC để thấy Cầu dưới dạng sơ đồ hydro trung hòa phía trên hai cảnh. Bản đồ Nhóm Địa phương vẫn là tuyến theo tỷ lệ, không phải bản đồ khí.",
     bridgeAction: "Bay theo tuyến LMC ↔ SMC",
     hotspotsTitle: "Hai điểm đến để đi tiếp",
     hotspots: [
@@ -242,7 +242,7 @@ module.exports = {
     route: [
       "Bắt đầu tại bản đồ Nhóm Địa phương hoặc trình mô phỏng chính.",
       "Nhấp vào LMC hoặc SMC để xoay camera về mục tiêu, sau đó dùng con lăn hoặc các điều khiển để đi vào.",
-      "Dùng nút quay lại trong cảnh hoặc phím Esc để trở về đúng góc nhìn cha. URL độc lập vẫn hữu ích khi chia sẻ, còn ảnh quan sát luôn có thể mở để so sánh."
+      "Dùng nút quay lại trong cảnh hoặc phím Esc để trở về góc nhìn ban đầu. URL độc lập vẫn hữu ích khi chia sẻ, còn ảnh quan sát luôn có thể mở để so sánh."
     ],
     noteTitle: "Quan sát, tái dựng và giấy phép",
     note: "Ảnh LMC và SMC liên kết tới trang gốc của ESO và giữ nguyên ghi công. Ảnh NGC 346 liên kết tới trang phát hành của ESA/Webb. Các thể tích tương tác là tái dựng nhẹ do trang tạo ra. Chúng không khẳng định mọi sao, sợi khí hay cấu trúc khí hiển thị đều có tọa độ đo riêng. Hãy đọc điều khoản của nguồn trước khi dùng lại ảnh.",
@@ -260,8 +260,8 @@ module.exports = {
     language: "Ngôn ngữ"
   },
   fr: {
-    title: "Le Grand et le Petit Nuage de Magellan en 3D | Pont et NGC 346",
-    description: "Guide fondé sur les observations du Grand et du Petit Nuage de Magellan, du Pont d’hydrogène neutre, de NGC 346 et des limites d’une reconstruction 3D légère.",
+    title: "Le Grand et le Petit Nuage de Magellan en 3D | Pont de Magellan et NGC 346",
+    description: "Guide fondé sur les observations du Grand et du Petit Nuage de Magellan, du Pont de Magellan riche en hydrogène neutre, de NGC 346 et des limites d’une reconstruction 3D légère.",
     eyebrow: "Guide d’observation · Groupe Local",
     h1: "Le Grand et le Petit Nuage de Magellan",
     lead: "Partez du Groupe Local, repérez la nébuleuse de la Tarentule dans le GNM, puis rejoignez NGC 346 dans le PNM en comparant chaque image de télescope avec la reconstruction 3D légère du site.",
@@ -283,7 +283,7 @@ module.exports = {
     smcAction: "Entrer dans le modèle du PNM",
     smcImage: "Ouvrir l’image du PNM par l’ESO",
     bridgeTitle: "Le Pont de Magellan",
-    bridgeText: "Le Pont de Magellan est une bande principalement composée d’hydrogène neutre entre les nuages, avec de jeunes populations stellaires dans certaines zones. Les observations de H I révèlent des coquilles, des bulles et des filaments, tandis que les mouvements stellaires servent à tester son origine. Dans le visualiseur, le changement GNM–PNM affiche le Pont sous forme de schéma d’hydrogène neutre au-dessus des deux scènes. La carte ordinaire du Groupe Local reste un parcours d’échelle, pas une carte du gaz.",
+    bridgeText: "Le Pont de Magellan est une bande entre les nuages composée principalement d’hydrogène neutre, avec de jeunes populations stellaires dans certaines zones. Les observations de H I révèlent des coquilles, des bulles et des filaments, tandis que les mouvements stellaires servent à tester son origine. Dans le visualiseur, passez de LMC à SMC pour voir le Pont sous forme de schéma d’hydrogène neutre au-dessus des deux scènes. La carte du Groupe Local reste un parcours d’échelle, pas une carte du gaz.",
     bridgeAction: "Parcourir la route LMC ↔ SMC",
     hotspotsTitle: "Deux étapes pour continuer",
     hotspots: [
@@ -294,7 +294,7 @@ module.exports = {
     route: [
       "Commencez sur la carte du Groupe Local ou dans le simulateur principal.",
       "Cliquez sur le GNM ou le PNM pour orienter la caméra, puis utilisez la molette ou les commandes pour entrer.",
-      "Le bouton de retour de la scène ou la touche Échap ramène à la même vue parente. L’URL autonome reste pratique à partager et l’image observée est toujours disponible pour comparaison."
+      "Le bouton de retour de la scène ou la touche Échap ramène à la vue précédente. L’URL autonome reste pratique à partager et l’image observée est toujours disponible pour comparaison."
     ],
     noteTitle: "Observation, reconstruction et licence",
     note: "Les images du GNM et du PNM renvoient aux pages originales de l’ESO et conservent leurs crédits. L’image de NGC 346 renvoie à la publication de l’ESA/Webb. Les volumes interactifs sont des reconstructions légères produites par le site. Ils ne prétendent pas que chaque étoile, filament ou structure gazeuse affiché possède des coordonnées mesurées individuellement. Consultez les conditions de la source avant toute réutilisation.",
