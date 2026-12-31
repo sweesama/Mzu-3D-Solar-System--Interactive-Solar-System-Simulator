@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,follow">
 <title>3D Solar System</title>
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="models/neighbors/view.css?v=2026123029">
+<link rel="stylesheet" href="models/neighbors/view.css?v=2026123101">
 </head>
 <body data-scene="loading" data-frame="motion">
 <svg style="display:none" aria-hidden="true"><defs>
@@ -24,7 +24,7 @@
 <button id="marker" hidden><i></i><span></span><svg viewBox="0 0 20 20"><path d="M4 16 16 4M6 4h10v10"/></svg></button>
 <header>
 <a href="/" id="home" class="glass"><svg><use href="#left"/></svg><img src="favicon_io/android-chrome-192x192.png" width="22" height="22" alt=""><b>3D Solar System</b><span id="back"></span></a>
-<nav class="glass" id="catalog"><button data-target="M33">M33</button><button data-target="LMC">LMC</button></nav>
+<nav class="glass" id="catalog"><button type="button" id="andromeda">M31</button><button data-target="M33">M33</button><button data-target="LMC">LMC</button><button data-target="SMC">SMC</button></nav>
 <div class="tools">
 <button class="glass" id="photo"><svg><use href="#pic"/></svg><span></span></button>
 <button class="glass round" id="about"><svg><use href="#info"/></svg></button>
@@ -34,7 +34,7 @@
 <div id="zoom" class="glass"><button id="plus"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button><button id="minus"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button><button id="origin"><svg><use href="#reset"/></svg></button></div>
 <footer>
 <section id="title"><small id="eyebrow"></small><h1></h1><p id="sub"></p></section>
-<section id="options"><div class="glass" id="levels"><button data-quality="balanced"></button><button data-quality="high"></button></div><span id="scale"></span></section>
+<section id="options"><a id="remnant" href="/nebula-flight.html?target=E0102&amp;from=group" class="glass" hidden>E0102 →</a><div class="glass" id="levels"><button data-quality="balanced"></button><button data-quality="high"></button></div><span id="scale"></span></section>
 <section id="track"><div class="glass" id="waypoints"><button data-stop="0"></button><button data-stop="1"></button><button data-stop="2"></button><button data-stop="3"></button><button data-stop="4"></button></div><button class="gold" id="tour"><svg viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z"/></svg><span></span></button></section>
 <div id="plates" class="glass" hidden><button data-plate="0"></button><button data-plate="1"></button></div>
 <div id="credits"></div>
@@ -44,5 +44,6 @@
 <div id="progress" role="status"><i></i><span></span><b aria-hidden="true" style="font-weight:inherit;font-variant-numeric:tabular-nums"></b><em></em><button id="retry" hidden></button></div>
 </main>
 <dialog id="details" aria-labelledby="details-title"><div class="heading"><h2 id="details-title"></h2><button id="close" class="round glass"><svg><use href="#cross"/></svg></button></div><article></article></dialog>
-<script data-locale-pack="deep" type="module" src="models/neighbors/view.js?v=2026123029"></script>
+<script src="/deep-trail.js?v=2026123101"></script>
+<script data-locale-pack="deep" type="module" src="models/neighbors/view.js?v=2026123101"></script>
 </body></html>

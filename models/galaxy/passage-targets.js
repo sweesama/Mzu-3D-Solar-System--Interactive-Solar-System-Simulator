@@ -3,6 +3,7 @@
 import {project,lyPerKpc} from './camera.js?v=2026122721';
 import {sunX} from './passage-stars.js?v=2026123020';
 
+import {outward} from './edge.js?v=2026123101';
 const routes={
     Hyades:'star-cluster',Pleiades:'star-cluster',
     OrionNebula:'orion-nebula',RingNebula:'ring-nebula',
@@ -130,19 +131,52 @@ export function destinations({dialog,lang,w,signal,flyTo}){
     };
 }
 
-// Keep the Solar System and Milky Way cameras mounted. The same-origin scene
-// handles its own renderer, original observations, sharing and exploration log.
-export function visit({dialog,ride,signal,schedule,back,next}){
-    const {name,url,image,id}=ride.local;
+// Reuse only known first-party renderers. No iframe URL comes from a query or event.
+const peers={M33:'TriangulumGalaxy',M31:'AndromedaGalaxy'};
+const neighbors={TriangulumGalaxy:'M33',LMC:'LMC',SMC:'SMC'};
+const clouds=['Orion','Rosette','Homunculus','G292','E0102'];
+export function sceneFor(key,lang){
+    const id=Object.hasOwn(peers,key)?peers[key]:key;
+    if(!id)return;
+    const query=new URLSearchParams({lang,from:'galaxy',arrive:'1'});
+    let file,image,name=id;
+    if(Object.hasOwn(neighbors,id)){
+        name=neighbors[id];file='nearby-galaxies';
+        query.set('target',name);query.set('from','group');query.set('quality','balanced');
+    }else if(clouds.includes(id)){
+        file='nebula-flight';query.set('target',id);
+        if(id==='E0102')query.set('from','group');
+        image='/models/'+(clouds.indexOf(id)>2?'remnants':'cloud-flight')+'/'+id+'.webp';
+    }else if(Object.hasOwn(routes,id)){
+        file=routes[id];
+        if(file==='star-cluster'){
+            query.set('target',id);image='/models/clusters/'+id+'.webp';
+        }
+    }else if(id==='AndromedaGalaxy'){
+        name='M31';file='local-group';query.set('target',id);query.set('photo','wide');
+        image='/textures/deep-sky/AndromedaWide.webp';
+    }else return;
+    return {name,id,url:'/'+file+'.html?'+query,image:image||'/textures/deep-sky/'+id+'.webp'};
+}
+
+function settled(doc){
+    return doc.body.dataset.arrival==='ready'&&
+        !['error','unsupported','loading'].includes(doc.body.dataset.scene);
+}
+
+// Keep the outer camera and its exact DOM mounted. Stop the progress monitor
+// on first paint; only a fallback needs to listen for a later successful retry.
+export function visit({dialog,ride,signal,schedule,back,next,source='galaxy'}){
+    const {name,url,image,id,mapped}=ride.local;
     const started=performance.now();
     const track=(name,fields={})=>window.SiteAnalytics?.track(name,{
-        source:'galaxy',target_id:id,language:SiteLanguage.read(),...fields
+        source,target_id:id,language:SiteLanguage.read(),...fields
     });
     track('deep_enter');
     const shell=element('div','mw-arrival',dialog);
     const preview=element('img','mw-portrait',shell);
-    preview.alt='';preview.src=image;
-    preview.onerror=()=>preview.hidden=true;
+    preview.alt='';preview.hidden=!!mapped;
+    if(!mapped){preview.src=image;preview.onerror=()=>preview.hidden=true}
     const status=element('div','mw-journey',shell);
     const text=element('span','',status);
     text.setAttribute('role','status');
@@ -155,33 +189,45 @@ export function visit({dialog,ride,signal,schedule,back,next}){
     frame.id='scale-viewport';
     frame.title=name;
     frame.inert=true;
+    frame.setAttribute('data-deep-host','');
+    frame.dataset.returnLabel=back;
+    if(dialog.dataset.parentGalaxy)frame.dataset.parentGalaxy=dialog.dataset.parentGalaxy;
     frame.setAttribute('data-hold-arrival','');
     frame.src=url;
     const ctl=new AbortController();
-    const listen=(root,type,fn)=>root.addEventListener(type,fn,{signal:ctl.signal,capture:true});
-    let ready=false,shown=false,failed=false;
+    const listen=(root,type,fn)=>root.addEventListener(type,fn,{signal:ctl.signal,capture:true,passive:false});
+    let ready=false,shown=false,failed=false,reported=false,retry;
     const bar=dialog.querySelector('.mw-chrome');
     const exit=dialog.querySelector('.mw-back');
     const label=exit.lastChild,old=label.textContent;
     label.textContent=back;
     exit.focus({preventScroll:true});
     const timer=setTimeout(()=>{direct.hidden=false},6500);
-    const poll=setInterval(check,60);
-    // These models can take longer than the original deadline on slow links.
-    // Renew it only when the child has actually received more model bytes.
+    const poll=setInterval(check,80);
     const neighbor=url.startsWith('/nearby-galaxies.html?');
-    let limit=setTimeout(fail,24000),received=0;
+    let limit=setTimeout(fail,24000),received=0,decoding=false;
     function clear(){
         clearInterval(poll);clearTimeout(limit);clearTimeout(timer);
+        retry?.disconnect();
     }
     function fail(){
         if(ready||ctl.signal.aborted)return;
         failed=true;clear();frame.remove();track('deep_arrival_error');
-        text.textContent=name;
-        direct.hidden=false;
+        text.textContent=name;direct.hidden=false;
+    }
+    function report(){
+        if(reported||!shown||ride.reverse||ctl.signal.aborted)return;
+        if(settled(frame.contentDocument)){
+            retry?.disconnect();reported=true;
+            track('deep_arrival_ready',{load_ms:Math.round(performance.now()-started)});
+        }else if(!retry){
+            track('deep_arrival_fallback');
+            retry=new MutationObserver(report);
+            retry.observe(frame.contentDocument.body,{attributes:true,attributeFilter:['data-scene','data-arrival']});
+        }
     }
     function check(){
-        if(ready||failed||ctl.signal.aborted)return;
+        if(ready||failed||ctl.signal.aborted||ride.reverse)return;
         const doc=frame.contentDocument;
         if(!doc?.body||doc.URL==='about:blank')return;
         const {state,arrival}=doc.body.dataset;
@@ -189,58 +235,80 @@ export function visit({dialog,ride,signal,schedule,back,next}){
             received=Number(doc.body.dataset.received);
             clearTimeout(limit);limit=setTimeout(fail,24000);
             const percent=doc.querySelector('#progress b')?.textContent;
-            if(percent)caption.textContent=local(['3D model','三维模型','Modelo 3D','Modelo 3D','Mô hình 3D','Modèle 3D'])+percent;
+            if(percent)caption.textContent=local(['3D model','三维模型','Modelo 3D','Modelo 3D','Mô hình 3D','Modèle 3D'])+' '+percent;
         }
-        // Let this viewer offer its translated retry and original observations
-        // inside the same visit, so Return still restores the group camera.
-        if(state==='error'||state==='unsupported'||(doc.body.dataset.scene==='error'&&!(neighbor&&arrival==='fallback'))){fail();return}
+        if(neighbor&&doc.body.dataset.decoding&&!decoding){
+            decoding=true;clearTimeout(limit);limit=setTimeout(fail,49000);
+        }
+        if(state==='error'||state==='unsupported'||(doc.body.dataset.scene==='error'&&arrival!=='fallback')){fail();return}
         if(arrival!=='ready'&&arrival!=='fallback')return;
         ready=true;clear();direct.hidden=true;
+        const atEdge=outward();
+        const inspecting=()=>doc.body.hasAttribute('data-photo')||doc.body.hasAttribute('data-comparing')||doc.body.hasAttribute('data-clean')||
+             doc.querySelector('dialog[open], [aria-expanded="true"]');
+        listen(doc,'wheel',e=>{
+            if(atEdge(e,doc.body.dataset.outer==='1'&&!inspecting()&&e.target.tagName==='CANVAS')){
+                e.preventDefault();e.stopImmediatePropagation();ride.reverseNow();
+            }
+        });
+        listen(doc,'deep-hop',e=>next(e.detail?.target));
+        listen(doc,'deep-exit',()=>ride.reverseNow());
         listen(doc,'click',e=>{
-            // A peer change must never navigate the iframe behind its host's
-            // back. Replace this stop in-place and keep a single Back action.
+            if(e.button||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
             const peer=e.target.closest?.('#cluster-nav button[data-cluster]');
             if(peer){
                 e.preventDefault();e.stopImmediatePropagation();next(peer.dataset.cluster);return;
             }
             const a=e.target.closest?.('a[href]');
-            if(!a||e.button||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+            if(!a)return;
             if(a.matches('#home,#back')){
                 e.preventDefault();e.stopImmediatePropagation();ride.reverseNow();
-            }else if(a.id==='flight-next'&&a.pathname==='/star-cluster.html'){
+            }else if(a.id==='flight-next'&&['/star-cluster.html','/nebula-flight.html'].includes(a.pathname)){
                 e.preventDefault();e.stopImmediatePropagation();next(new URL(a.href).searchParams.get('target'));
             }else if(a.target!=='_blank'&&a.origin===location.origin&&a.pathname!==doc.location.pathname){
                 e.preventDefault();e.stopImmediatePropagation();location.assign(a.href);
             }
         });
         listen(doc,'keydown',e=>{
-            if(e.key!=='Escape'||doc.body.hasAttribute('data-photo')||doc.body.hasAttribute('data-clean')||doc.querySelector('dialog[open], [aria-expanded="true"]'))return;
+            if(e.key!=='Escape'||inspecting())return;
             e.stopImmediatePropagation();e.preventDefault();ride.reverseNow();
         });
         schedule();
     }
-    function dispose(){
-        if(ctl.signal.aborted)return;
-        clear();ctl.abort();
+    let stopped=false;
+    function retreat(){
+        if(stopped)return;
+        stopped=true;
+        clear();
+        frame.inert=true;
+        shell.classList.add('mw-leaving');
+        try{
+            frame.contentDocument?.dispatchEvent(new Event('deep-save'));
+            frame.contentWindow?.DeepTrail?.save();
+        }catch{}
         if(shown)track('deep_return');
         else if(!failed)track('deep_arrival_cancel');
-        try{frame.contentWindow?.DeepTrail?.save()}catch{}
+    }
+    function dispose(){
+        if(ctl.signal.aborted)return;
+        retreat();ctl.abort();
         shell.remove();bar.inert=false;label.textContent=old;
     }
     signal.addEventListener('abort',dispose,{once:true,signal:ctl.signal});
-    ride.finish=dispose;
+    ride.finish=dispose;ride.retreat=retreat;
     ride.paint=(k,p)=>{
-        if(ride.reverse)return;
-        const x=p?(p[0]+1)*50:50,y=p?(1-p[1])*50:50;
-        preview.style.transform='translate3d('+x+'vw,'+y+'vh,0) translate(-50%,-50%) scale('+(.03+.97*k*k)+')';
-        preview.style.opacity=String(p?Math.min(1,k*2):0);
-        if(k<1||!ready||shown)return;
+        if(!mapped){
+            const x=p?(p[0]+1)*50:50,y=p?(1-p[1])*50:50;
+            preview.style.transform='translate3d('+x+'vw,'+y+'vh,0) translate(-50%,-50%) scale('+(.03+.97*k*k)+')';
+            preview.style.opacity=String(p?Math.min(1,k*2):0);
+        }
+        if(stopped||k<1||!ready||shown)return;
         shown=true;
         shell.classList.add('mw-landed');
         frame.removeAttribute('data-hold-arrival');
         frame.inert=false;bar.inert=true;
         frame.focus({preventScroll:true});
-        track('deep_arrival_ready',{load_ms:Math.round(performance.now()-started)});
+        report();
     };
     shell.append(frame);
 }

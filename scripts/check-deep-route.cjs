@@ -88,9 +88,14 @@ run(async(browser,baseURL)=>{
     assert.equal(new URL(p.url()).searchParams.get('view'),'galaxy');
     await p.unroute(noShare);
     await p.goto('/local-group.html?lang=pt&target=SMC&photo=wide');
+    const photoURL=p.url();
     await p.click('#oxygen-flight');
-    await ready();
-    await p.click('#back');
+    const oxygen=p.frameLocator('.mw-portal[data-approach="E0102"] .mw-landed iframe');
+    await oxygen.locator('body[data-state=ready]').waitFor({state:'attached'});
+    assert.equal(p.url(),photoURL);
+    await oxygen.locator('#back').click();
+    await p.waitForSelector('.mw-portal',{state:'detached'});
+    assert.equal(p.url(),photoURL);
     await p.waitForSelector('#viewer[open] #oxygen-flight');
     assert.equal(new URL(p.url()).searchParams.get('target'),'SMC');
     assert.equal(new URL(p.url()).searchParams.get('lang'),'pt');

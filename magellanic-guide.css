@@ -1,0 +1,67 @@
+.magellanic-guide { --ink:#c8d3e3; --warm:#ffda94; }
+.magellanic-guide :is(main,.site-header,.site-footer) { max-width:1100px; padding-inline:clamp(18px,4vw,52px); }
+.magellanic-guide .site-header { position:relative; z-index:2; gap:10px; }
+.magellanic-guide .site-header .brand { white-space:nowrap; }
+.magellanic-guide .explore-pair { margin-right:auto; }
+.mg-lang { position:relative; margin-left:auto; font-size:14px; }
+.mg-lang summary { display:flex; align-items:center; gap:8px; min-height:42px; cursor:pointer; }
+.mg-lang summary::-webkit-details-marker { display:none; }
+.mg-lang summary::after { content:""; width:5px; height:5px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg) translateY(-2px); }
+.mg-lang nav { position:absolute; right:-6px; width:150px; padding:5px; border:1px solid var(--line); border-radius:12px; background:#0a101b; box-shadow:0 10px 28px #0008; }
+.mg-lang a { display:block; padding:9px 13px; color:var(--ink); text-decoration:none; }
+.mg-lang a:hover,.mg-lang a:focus-visible,.mg-lang a[aria-current] { background:#ffffff0b; border-radius:8px; color:var(--warm); }
+.mg-hero { position:relative; isolation:isolate; display:flex; align-items:center; min-height:clamp(460px,46vw,550px); padding-block:56px; }
+.mg-caption { width:60%; }
+.mg-caption .eyebrow { margin:0 0 20px; color:var(--warm); }
+.mg-caption h1 { font-size:clamp(35px,4.25vw,58px); line-height:1.12; text-wrap:balance; letter-spacing:-.035em; }
+.mg-caption .lead { color:var(--ink); max-width:31em; font-size:clamp(17px,1.6vw,20px); line-height:1.62; text-wrap:pretty; }
+.mg-hero figure { position:absolute; inset:0 -3% 0 39%; margin:0; z-index:-1; }
+.mg-hero img { width:100%; height:100%; object-fit:cover; object-position:50% 43%; mask-image:radial-gradient(ellipse 61% 63% at 60% 46%,#000 24%,transparent 91%); }
+.magellanic-guide figcaption { font-size:12px; color:#afbdd1; line-height:1.55; }
+.mg-hero figcaption { position:absolute; bottom:18px; right:5%; text-align:right; text-shadow:0 1px 4px #000; }
+.magellanic-guide figcaption a { color:#c0ccdf; text-decoration:none; }
+.magellanic-guide figcaption a:hover { text-decoration:underline; }
+.mg-actions { display:flex; flex-wrap:wrap; gap:12px 22px; align-items:center; margin:26px 0 0; }
+.magellanic-guide .cta { margin:0; border-radius:9px; padding:12px 17px; line-height:1.4; font-size:15px; background:var(--warm); color:#15100a; }
+.magellanic-guide .cta.secondary,.mg-cloud .cta { color:var(--warm); background:none; padding:9px 0; border:none; }
+.magellanic-guide .cta.secondary::after,.mg-cloud .cta::after { content:" →"; }
+.magellanic-guide .cta:hover { filter:brightness(1.12); text-decoration:underline; text-underline-offset:4px; }
+.magellanic-guide [data-flight][aria-busy] { cursor:progress; }
+.magellanic-guide main>section { margin:0; padding-block:clamp(28px,4vw,52px); border-top:1px solid var(--line); }
+.magellanic-guide h2 { margin:0 0 17px; line-height:1.24; letter-spacing:-.02em; font-size:clamp(23px,2.3vw,32px); text-wrap:balance; }
+.magellanic-guide :is(section,aside) :is(p,li) { color:var(--ink); line-height:1.76; }
+.magellanic-guide section p:last-child { margin-bottom:0; }
+.magellanic-guide :is(#why,#bridge,#route,#sources) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); column-gap:7%; }
+.magellanic-guide :is(#why,#bridge,#route,#sources) h2 { grid-row:span 6; }
+.magellanic-guide :is(section,aside) :is(ol,ul,p) { margin:0 0 15px; }
+.mg-cloud-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,4vw,46px); }
+.mg-cloud figure { margin:0 0 18px; }
+.mg-cloud figure img { width:100%; aspect-ratio:1.12; object-fit:cover; display:block; border-radius:9px; margin-bottom:9px; }
+.magellanic-guide .mg-kicker { font:600 13px/1.5 ui-monospace,monospace; letter-spacing:.12em; color:var(--warm); margin-bottom:5px; }
+.mg-hotspot { display:grid; grid-template-columns:30% minmax(0,1fr); gap:5.5%; border-top:1px solid #ffffff14; padding:24px 0 8px; margin-top:20px; }
+.mg-hotspot h3 { margin:0; font-size:19px; }
+.magellanic-guide #route li { margin-bottom:12px; padding-left:9px; }
+.magellanic-guide #route li::marker { color:var(--warm); }
+.magellanic-guide .mg-note { margin:0 0 36px; border:0; border-left:2px solid var(--warm); border-radius:0; background:none; padding:0 0 0 20px; }
+.magellanic-guide .mg-note p { margin:7px 0 0; }
+.mg-footer-links { border-top:1px solid var(--line); padding:24px 0; margin:0; font-size:15px; }
+@media(max-width:740px) {
+  .magellanic-guide .site-header { font-size:14px; padding-inline:14px; }
+  .mg-lang { font-size:13px; }
+  .mg-hero { padding:0 0 34px; display:flex; flex-direction:column-reverse; }
+  .mg-caption { width:100%; margin-top:-14px; }
+  .mg-hero figure { position:relative; width:104%; inset:auto; height:clamp(220px,66vw,350px); }
+  .mg-hero img { mask-image:radial-gradient(ellipse 70% 64% at 50% 39%,#000 24%,transparent 95%); }
+  .mg-hero figcaption { font-size:10px; bottom:32px; right:2%; }
+  .mg-caption .eyebrow { font-size:11px; margin-bottom:11px; }
+  .mg-actions { margin-top:18px; gap:6px 17px; }
+  .magellanic-guide :is(#why,#bridge,#route,#sources,.mg-hotspot,.mg-cloud-grid) { display:block; }
+  .mg-cloud+.mg-cloud { margin-top:28px; }
+  .mg-hotspot h3 { margin-bottom:9px; }
+  .magellanic-guide main { overflow-wrap:anywhere; }
+}
+@media(max-width:400px) {
+  .magellanic-guide .site-header .brand-mark { width:24px; height:24px; }
+  .magellanic-guide .site-header .brand { font-size:13px; }
+  .mg-lang summary { gap:5px; }
+}

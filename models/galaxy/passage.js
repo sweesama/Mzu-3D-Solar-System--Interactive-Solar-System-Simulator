@@ -4,7 +4,8 @@ import {openCanvas,renderer,prepare} from './engine.js?v=2026123029';
 import {population,unpack} from './field.js?v=2026123019';
 import {clamp,lyPerKpc,viewBasis,project} from './camera.js?v=2026122721';
 import {field,guides,ramp,sunX} from './passage-stars.js?v=2026123020';
-import {destinations,visit} from './passage-targets.js?v=2026123029';
+import {destinations,visit,sceneFor} from './passage-targets.js?v=2026123101';
+import {crossing} from './crossing.js?v=2026123101';
 import {words} from './passage-words.js?v=2026123024';
 
 const diskStep=34,groupStep=50,virgoStep=68,maxStep=86;
@@ -12,7 +13,7 @@ const svg=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/
 function sheet(signal){
     return new Promise((resolve,reject)=>{
         const css=document.createElement('link');
-        css.rel='stylesheet';css.href=new URL('./passage.css?v=2026123025',import.meta.url);
+        css.rel='stylesheet';css.href=new URL('./passage.css?v=2026123101',import.meta.url);
         css.onload=resolve;css.onerror=()=>reject(Error('Passage stylesheet unavailable'));
         signal.addEventListener('abort',()=>{css.remove();reject(signal.reason)},{once:true});
         document.head.append(css);
@@ -101,7 +102,7 @@ export function enter(amount=200){
         dialog.dataset.approach=id;
         function reverse(){
             if(trip!==ride||ride.reverse)return;
-            ride.finish?.();
+            ride.retreat?.();ride.cancelCrossing?.();
             if(local&&history.state?.deepObject===ride.id)history.back();
             ride.reverse=true;ride.initial=ride.k;ride.start=performance.now();
             schedule();
@@ -116,16 +117,26 @@ export function enter(amount=200){
         if(local){
             visits.set(id,local);
             if(history.state?.deepObject!==id)history.pushState({...history.state,deepObject:id},'',location.href);
-            function next(item){
-                if(trip!==ride||ride.reverse||!item||item.id===ride.id)return;
-                ride.finish();
+            function next(key){
+                if(trip!==ride||ride.reverse)return;
+                const item=drawTargets.find(key)||sceneFor(key,lang);
+                if(!item||item.id===ride.id||item.id==='AndromedaGalaxy')return;
+                const from=ride.id,located=outer?.locate(item.id);
+                if(located){item.at=located.at;item.name=located.name;item.mapped=true}
+                // A remnant or a molecular cloud can have its own interior
+                // coordinates. Keep the last astronomical anchor for Back.
+                item.at??=ride.at;
+                ride.finish();ride.cancelCrossing?.();
+                ride.via=from;ride.origin=ride.at;ride.k=0;ride.start=performance.now();
                 ride.id=item.id;ride.at=item.at;ride.local=item;
+                visits.set(item.id,item);
                 dialog.dataset.approach=item.id;
                 history.replaceState({...history.state,deepObject:item.id},'',location.href);
                 mount();
+                ride.cancelCrossing=crossing(dialog,from,item.id,lang);
             }
             function mount(){
-                visit({dialog,ride,signal,schedule,back:local.url.startsWith('/nearby-galaxies.html')?w.group:w.galaxy,next:id=>next(drawTargets.find(id))});
+                visit({dialog,ride,signal,schedule,back:ride.local.url.startsWith('/nearby-galaxies.html')?w.group:w.galaxy,next});
                 schedule();
             }
             mount();
@@ -143,18 +154,22 @@ export function enter(amount=200){
     function approach(pose,now){
         if(!trip)return;
         const ride=trip;
-        const u=reduced.matches?1:ramp(0,ride.reverse?610:1250,now-ride.start);
+        const u=reduced.matches?1:ramp(0,ride.reverse?700:ride.via?1580:1250,now-ride.start);
         ride.k=ride.reverse?ride.initial*(1-u):u;
         if(ride.reverse&&u===1){
-            trip=null;delete dialog.dataset.approach;
+            ride.finish?.();trip=null;delete dialog.dataset.approach;
             if(ride.focus?.isConnected)ride.focus.focus({preventScroll:true});
             // Keep fractional steps when returning from an interrupted wheel glide.
             return;
         }
         const basis=pose.basis||viewBasis(pose,pose.viewportWidth,pose.viewportHeight);
-        const p=project(ride.at,basis);
+        const across=ride.via&&!ride.reverse;
+        const aim=across?ride.origin.map((v,i)=>v+(ride.at[i]-v)*ride.k):ride.at;
+        const p=project(aim,basis);
         if(!p&&!ride.local){ride.reverseNow();return}
-        const k=ride.k,ratio=Math.pow(.21,k),depth=p?p[2]*ratio:0;
+        // Pull clear of the first glyph before growing the next. At midpoint
+        // both have their true map sizes, so changing the selection is invisible.
+        const k=across?1-ramp(0,.5,ride.k)+ramp(.5,1,ride.k):ride.k,ratio=Math.pow(.21,k),depth=p?p[2]*ratio:0;
         // Centre the target faster than the dolly. The projected path remains
         // continuous even when starting in a corner or with an off-axis lens.
         const shift=basis.offset.map(x=>x*(1-k));
@@ -162,16 +177,16 @@ export function enter(amount=200){
         // view. Move towards a point on its sightline without a projection flip.
         const wide=ride.local&&(!p||Math.max(Math.abs(p[0]),Math.abs(p[1]))>1.6);
         const xy=!wide&&shift.map((v,i)=>(p[i]*(1-k)**1.55-v)*basis.extent[i]);
-        const eye=wide?basis.eye.map((v,i)=>v+(ride.at[i]-basis.forward[i]*pose.span*.12-v)*k):
-            ride.at.map((x,i)=>x-depth*(basis.forward[i]+xy[0]*basis.right[i]+xy[1]*basis.above[i]));
+        const eye=wide?basis.eye.map((v,i)=>v+(aim[i]-basis.forward[i]*pose.span*.12-v)*k):
+            aim.map((x,i)=>x-depth*(basis.forward[i]+xy[0]*basis.right[i]+xy[1]*basis.above[i]));
         pose.basis={...basis,eye,offset:shift};
         if(pose.model){
             const factor=pose.model.span/pose.span;
             pose.model={...pose.model,basis:{...pose.basis,eye:eye.map(x=>x*factor)}};
         }
-        ride.paint?.(k,project(ride.at,pose.basis));
-        pose.visit={id:ride.id,k};
-        if(k===1&&!ride.reverse){
+        ride.paint?.(ride.k,project(ride.at,pose.basis));
+        pose.visit={id:across&&ride.k<.5?ride.via:ride.id,k};
+        if(ride.k===1&&!ride.reverse){
             if(ride.photo){const show=ride.photo;ride.photo=null;show()}
             if(ride.root){ride.root.classList.add('m31-landed');ride.root=null}
         }
@@ -210,7 +225,7 @@ export function enter(amount=200){
         if(target<=groupStep||!outer||virgo||loadingVirgo||done||closing)return;
         loadingVirgo=true;prev=-1;
         try{
-            const url='./passage-virgo.js?v=2026123024'+(virgoRetry?'&retry='+virgoRetry:'');
+            const url='./passage-virgo.js?v=2026123101'+(virgoRetry?'&retry='+virgoRetry:'');
             const module=await import(url);
             if(done||closing||failed||target<=groupStep)return;
             virgo=module.createVirgo({dialog,canvas,marks,lang,w,signal,flyTo});
@@ -231,7 +246,7 @@ export function enter(amount=200){
         if(target<=diskStep||outer||loadingGroup||done||closing)return;
         loadingGroup=true;
         try{
-            const url='./passage-group.js?v=2026123029'+(groupRetry?'&retry='+groupRetry:'');
+            const url='./passage-group.js?v=2026123101'+(groupRetry?'&retry='+groupRetry:'');
             const module=await import(url);
             if(done||closing||failed||target<=diskStep)return;
             outer=module.createGroup({dialog,canvas,marks,lang,w,signal,schedule,reduced,flyTo,go});
@@ -251,7 +266,7 @@ export function enter(amount=200){
     current={close:()=>leave(true),pop:state=>{
         // Forward can arrive before the 610 ms reverse dolly has ended.
         if(state.deepObject&&trip?.local&&trip.reverse){
-            trip=null;delete dialog.dataset.approach;
+            trip.finish?.();trip=null;delete dialog.dataset.approach;
         }
         if(trip?.local&&state.deepObject!==trip.id)trip.reverseNow();
         else if(state.deepObject&&!trip){
@@ -275,7 +290,7 @@ export function enter(amount=200){
         if(done)return;
         if(pop)historyEntry=false;
         if(closing)return;
-        closing=true;trip?.finish?.();trip=null;delete dialog.dataset.approach;
+        closing=true;trip?.cancelCrossing?.();trip?.finish?.();trip=null;delete dialog.dataset.approach;
         if(historyEntry&&history.state?.milkyWayWheel){
             historyEntry=false;history.back();
         }
@@ -467,6 +482,7 @@ export function enter(amount=200){
         }catch(error){unavailable(error)}
     }
     on(dialog,'wheel',e=>{
+        if(trip?.reverse){e.preventDefault();return}
         if(inspecting()||e.ctrlKey||e.metaKey||!e.deltaY)return;
         e.preventDefault();e.stopPropagation();
         if(Math.abs(e.deltaX)>Math.abs(e.deltaY))return;

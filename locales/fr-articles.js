@@ -398,6 +398,7 @@ SiteLanguage.pack("fr", {
     "MARS": "MARS",
     "MOON": "LUNE",
     "MZU": "MZU",
+    "Magellanic Clouds": "Nuages de Magellan",
     "Manila": "Manille",
     "Maps": "Cartes",
     "Mars": "Mars",

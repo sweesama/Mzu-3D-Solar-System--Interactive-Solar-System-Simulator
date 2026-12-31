@@ -3,7 +3,8 @@
 import {viewBasis,project,lyPerKpc,clamp} from './camera.js?v=2026122721';
 import {ramp,sunX} from './passage-stars.js?v=2026123020';
 
-import {m31Button,flyM31} from './m31-entry.js?v=2026123024';
+import {m31Button,flyM31} from './m31-entry.js?v=2026123101';
+import {sceneFor} from './passage-targets.js?v=2026123101';
 const text={
     en:['Large Magellanic Cloud','Small Magellanic Cloud','Andromeda Galaxy','Triangulum Galaxy','Distance from the Sun','Explore route','Image source','Back to the Local Group','Image unavailable'],
     zh:['大麦哲伦云','小麦哲伦云','仙女座星系','三角座星系','距太阳','探索航线','影像来源','返回本星系群','暂时无法加载影像'],
@@ -85,15 +86,13 @@ export function createGroup({dialog,canvas,marks,lang,w,signal,schedule,reduced,
     function visit(item){
         if(item===milky){go(34);return}
         // Keep the Local Group camera alive for the return flight.
-        if(item.id==='TriangulumGalaxy'||item.id==='LMC'){
-            const target=item.id==='LMC'?'LMC':'M33';
-            const url='/nearby-galaxies.html?'+new URLSearchParams({target,quality:'balanced',lang,from:'group'});
-            const local={name:item.name,id:item.id,at:item.at,url,image:'/textures/deep-sky/'+item.id+'.webp'};
+        if(item!==m31){
+            const local={...sceneFor(item.id,lang),name:item.name,at:item.at,mapped:true};
             flyTo({id:item.id,at:item.at,local});
             return;
         }
         flyTo({id:item.id,at:item.at,viewer,observe:()=>observe(item),
-            model:item===m31?route=>flyM31(dialog,lang,route):null});
+            model:route=>flyM31(dialog,lang,{...route,reference:true})});
     }
     function observe(item){
         if(viewer.open||signal.aborted||!item.preview)return;
@@ -250,9 +249,9 @@ export function createGroup({dialog,canvas,marks,lang,w,signal,schedule,reduced,
             const alpha=chosen?fade*(detail+(1-detail)*k):fade*ramp(0,46000,depth)*detail*(1-k);
             if(!alpha)continue;
             if(item!==milky){
-                const k=item.glyph?(reduced.matches?1:ramp(0,245,now-item.ready)):0;
-                if(k>0){
-                    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=alpha*k;
+                const loaded=item.glyph?(reduced.matches?1:ramp(0,245,now-item.ready)):0;
+                if(loaded>0){
+                    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=alpha*loaded;
                     const goal=side*(item===m31?2.20/Math.max(1,1.54/Math.max(1,pose.viewportWidth/pose.viewportHeight)):.82);
                     const width=chosen?size*factor*(1-k)+goal*k:size*factor;
                     const height=width*item.glyph.height/item.glyph.width;
@@ -263,8 +262,8 @@ export function createGroup({dialog,canvas,marks,lang,w,signal,schedule,reduced,
                         ctx.drawImage(item.glyph,-width/2,-height/2,width,height);ctx.restore();
                     }else ctx.drawImage(item.glyph,p[0]-width/2,p[1]-height/2,width,height);
                 }
-                if(k<1){
-                    ctx.globalAlpha=alpha*(1-k);ctx.fillStyle='#ffe3bb';
+                if(loaded<1){
+                    ctx.globalAlpha=alpha*(1-loaded);ctx.fillStyle='#ffe3bb';
                     ctx.beginPath();ctx.arc(p[0],p[1],2,0,Math.PI*2);ctx.fill();
                     if(item.glyph)fading=true;
                 }
@@ -321,5 +320,5 @@ export function createGroup({dialog,canvas,marks,lang,w,signal,schedule,reduced,
         }
         ctx.globalAlpha=1;
     }
-    return {pose,draw,observing:()=>viewer.open};
+    return {pose,draw,observing:()=>viewer.open,locate:id=>galaxies.find(item=>item.id===id)};
 }

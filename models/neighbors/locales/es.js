@@ -6,6 +6,10 @@ export default {
   "lShort": "Nube de Magallanes",
   "lRegion": "Nebulosa de la Tarántula",
   "lDistance": "163.000 años luz",
+  "sName": "Pequeña Nube de Magallanes",
+  "sShort": "SMC",
+  "sRegion": "NGC 346",
+  "sDistance": "200.000 años luz",
   "group": "Grupo Local",
   "solar": "Sistema Solar",
   "back": "Volver",
@@ -44,6 +48,9 @@ export default {
   "limits": "Las asociaciones cercanas, las cavidades de gas y los filamentos de polvo son estructuras simuladas. La profundidad, la luz y los colores son ilustrativos. La vista de observación usa imágenes originales separadas de campo amplio y Webb.",
   "doi": "DOI de los datos",
   "structure": "Estructura",
+  "e0102Route": "E0102 · ruta del remanente",
+  "cepheidStudy": "Estudio estructural con cefeidas",
+  "webbNGC346": "Webb · NGC 346",
   "mLabels": [
     "Vista",
     "Brazos",
@@ -79,6 +86,8 @@ export default {
     "30 Doradus",
     "A través de la barra"
   ],
+  "sField": "La imagen de gran campo de ESO solo sirve como referencia de orientación. La profundidad 3D y la cámara son simuladas y no están registradas exactamente sobre la imagen.",
+  "sSurvey": "Los estudios de distancias con cefeidas restringen la profundidad alargada de la nube. No se reproducen posiciones ni velocidades individuales.",
   "lNotes": [
     "163.000 años luz · modelo de la región central",
     "Una franja densa de estrellas cruza el campo.",
@@ -86,6 +95,9 @@ export default {
     "Cúmulos jóvenes y gas luminoso en un modelo espacial.",
     "Mirando desde el vivero hacia la barra."
   ],
+  "sLabels": ["Vista", "Profundidad", "NGC 346", "Cavidad de gas", "Dentro de la nube"],
+  "sTitles": ["Pequeña Nube de Magallanes", "Profundidad irregular", "NGC 346", "Cavidad de gas de NGC 346", "A través de la nube"],
+  "sNotes": ["200.000 años luz · Modelo 3D ilustrativo","La profundidad irregular representa la forma de la nube.","NGC 346 es una región joven de formación estelar en la Pequeña Nube.","Vista cercana de la cavidad de gas modelada junto a NGC 346.","Mirando por la profundidad simulada hacia NGC 346."],
   "pinch": "Separa dos dedos para volar entre las estrellas.",
   "scroll": "Desplázate hacia dentro para atravesar las estrellas.",
   "touch": "Separa dos dedos para avanzar y arrastra para girar",

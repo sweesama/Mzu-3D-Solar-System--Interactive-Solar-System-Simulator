@@ -1,4 +1,4 @@
-import {clamp,createAtlas,spanAt,positionAt,travelAt,progressAt,interpolateFlight} from './zoom-atlas.js?v=2026122321';
+import {clamp,createAtlas,spanAt,positionAt,travelAt,progressAt,interpolateFlight} from './zoom-atlas.js?v=2026123101';
 import {LY_AU as LY} from './zoom-orbits.js?v=2026122207';
 import {t} from './zoom-words.js?v=2026122321';
 (function () {
@@ -577,7 +577,14 @@ import {t} from './zoom-words.js?v=2026122321';
                 if(typeof hit==='number')setStop(hit);
                 else if(hit){
                     pause();updateUrl();
-                    (host?parent:window).location.assign(new URL(destination(hit),location.href));
+                    const fallback=()=> (host?parent:window).location.assign(new URL(destination(hit),location.href));
+                    const [kind,key]=String(hit).split(':');
+                    if((kind==='group'||kind==='nebula')&&key){
+                        const origin=[e.clientX,e.clientY];
+                        import('./models/galaxy/portals.js?v=2026123101')
+                            .then(({openPortal})=>openPortal(key,{lang:language(),origin,source:'cosmic'}))
+                            .then(open=>{if(!open)fallback()}).catch(fallback);
+                    }else fallback();
                 }
                 else if(!zoomed)togglePlay();
                 else pause();

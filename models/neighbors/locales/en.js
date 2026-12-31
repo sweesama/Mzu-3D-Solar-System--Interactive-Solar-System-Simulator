@@ -6,6 +6,10 @@ export default {
   "lShort": "Magellanic Cloud",
   "lRegion": "Tarantula Nebula",
   "lDistance": "163,000 light-years",
+  "sName": "Small Magellanic Cloud",
+  "sShort": "SMC",
+  "sRegion": "NGC 346",
+  "sDistance": "200,000 light-years",
   "group": "Local Group",
   "solar": "Solar System",
   "back": "Back",
@@ -44,6 +48,9 @@ export default {
   "limits": "Local associations, gas cavities and dust filaments are simulated. Depth, light and colours are illustrative. The observation view uses separate original wide-field and Webb images.",
   "doi": "Data DOI",
   "structure": "Structure",
+  "e0102Route": "E0102 · supernova route",
+  "cepheidStudy": "Cepheid structure study",
+  "webbNGC346": "Webb · NGC 346",
   "mLabels": [
     "Overview",
     "Arms",
@@ -79,12 +86,23 @@ export default {
     "30 Doradus",
     "Through the bar"
   ],
+  "sField": "The ESO wide field is an orientation reference. The 3D depth and camera view are simulated and are not registered exactly to the observation image.",
+  "sSurvey": "Cepheid distance studies constrain the cloud’s elongated depth. Individual star positions and velocities are not reproduced here.",
   "lNotes": [
     "163,000 light-years · Central region model",
     "A dense ridge of stars crosses the field.",
     "A vast stellar nursery near the end of the bar.",
     "A model of young clusters and luminous gas.",
     "Looking from the nursery toward the bar."
+  ],
+  "sLabels": ["Overview", "Depth", "NGC 346", "Gas cavity", "Inside"],
+  "sTitles": ["Small Magellanic Cloud", "Uneven depth", "NGC 346", "NGC 346 gas cavity", "Through the cloud"],
+  "sNotes": [
+    "200,000 light-years · Illustrative 3D model",
+    "An uneven depth field gives the cloud its irregular form.",
+    "NGC 346 is a young stellar nursery in the Small Magellanic Cloud.",
+    "A close view of the modelled gas cavity near NGC 346.",
+    "Looking through a simulated depth field toward NGC 346."
   ],
   "pinch": "Pinch to fly through the stars.",
   "scroll": "Scroll in to fly through the stars.",

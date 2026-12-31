@@ -44,14 +44,20 @@ function fog(bytes){
 // Bright, young associations are illustrative. Reuse a small part of
 // the synthetic field, leaving every measured source untouched. Coordinates
 // in this frame stay fixed under camera changes, LOD and quality switches.
-function associations(x,y,cloud){
+function associations(x,y,series){
     const mag=Math.hypot(x,y),fx=-x/mag,fy=-y/mag;
-    const groups=cloud?
+    const cloud=series===2,smc=series===3;
+    const groups=smc?
+      [[-.31,.18,.09,.036],[-.17,-.21,.14,.052],[.08,.11,-.08,.041],[.25,-.12,.06,.033]]:
+      cloud?
       [[.09,.025,.018,.019],[.18,-.136,.064,.064],[-.21,.18,-.043,.079],[.49,.22,.042,.106]]:
       [[-.045,-.087,.023,.047],[.14,.084,.039,.053],[.32,-.12,-.041,.069],[-.24,.092,.036,.056]];
     const bell=()=>random()+random()+random()-1.5;
     return i=>{
-        const [u,v,h,r]=groups[cloud&&i%2?0:(i>>1)&3];
+        // Keep the SMC's two star-forming anchors near the high-priority
+        // prefix so they stay visible across motion and compact LODs.
+        const [u,v,h,r]=groups[smc?(i%3===0?0:i%3===1?1:(i>>1)&3):
+            cloud&&i%2?0:(i>>1)&3];
         const size=r*(.29+3.4*random()**3);
         const a=u+bell()*size,b=v+bell()*size,z=h+bell()*size*.82;
         return [x+a*fx+b*fy,y+a*fy-b*fx,z,.70+.26*random(),.59+.40*random()**2.6];
@@ -116,7 +122,7 @@ function decode(buffer,series,high,compact){
         r[i]=red(i/255);g[i]=green(i/255);b[i]=blue(i/255);
     }
     const focus=[v.getFloat32(24,true),v.getFloat32(28,true)];
-    const sample=associations(focus[0],focus[1],series===2);
+    const sample=associations(focus[0],focus[1],series);
     const members=Array.from({length:min(illustration,1024)},(_,i)=>sample(i));
     // Count brightness first. Write directly into the final GPU order,
     // so compact devices do not materialize hundreds of thousands of
@@ -161,6 +167,7 @@ self.onmessage=async({data})=>{
         const r=await fetch(url);
         if(!r.ok)throw Error('Model HTTP '+r.status);
         const b=await download(r,series,high);
+        self.postMessage({decoding:true});
         const reply=decode(b,series,high,compact);
         self.postMessage({...reply,bytes:b.byteLength},[reply.cells.buffer,reply.stars]);
     }catch(e){self.postMessage({error:e.message})}

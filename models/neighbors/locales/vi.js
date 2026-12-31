@@ -6,6 +6,10 @@ export default {
   "lShort": "Mây Magellan",
   "lRegion": "Tinh vân Tarantula",
   "lDistance": "163.000 năm ánh sáng",
+  "sName": "Đám mây Magellan Nhỏ",
+  "sShort": "SMC",
+  "sRegion": "NGC 346",
+  "sDistance": "200.000 năm ánh sáng",
   "group": "Nhóm Địa Phương",
   "solar": "Hệ Mặt Trời",
   "back": "Quay lại",
@@ -44,8 +48,11 @@ export default {
   "limits": "Các nhóm sao trẻ gần, hốc khí và sợi bụi là cấu trúc mô phỏng. Độ sâu, ánh sáng và màu sắc mang tính minh họa. Ảnh quan sát dùng riêng ảnh trường rộng gốc và ảnh Webb.",
   "doi": "DOI dữ liệu",
   "structure": "Nghiên cứu cấu trúc",
+  "e0102Route": "E0102 · tuyến tàn tích siêu tân tinh",
+  "cepheidStudy": "Nghiên cứu cấu trúc bằng Cepheid",
+  "webbNGC346": "Webb · NGC 346",
   "mLabels": [
-    "Toàn bộ",
+    "Tổng quan",
     "Cánh",
     "Vườn sao",
     "Rìa",
@@ -66,7 +73,7 @@ export default {
     "Nhìn vào trong dọc theo mặt phẳng thiên hà."
   ],
   "lLabels": [
-    "Toàn bộ",
+    "Tổng quan",
     "Thanh",
     "30 Dor",
     "Lõi",
@@ -79,6 +86,8 @@ export default {
     "30 Doradus",
     "Xuyên qua thanh sao"
   ],
+  "sField": "Ảnh trường rộng ESO chỉ là mốc định hướng. Chiều sâu 3D và góc máy đều được mô phỏng, không khớp chính xác với ảnh quan sát.",
+  "sSurvey": "Các nghiên cứu khoảng cách Cepheid ràng buộc chiều sâu kéo dài của đám mây. Không tái tạo vị trí hay vận tốc từng sao.",
   "lNotes": [
     "163.000 năm ánh sáng · mô hình vùng trung tâm",
     "Một dải sao dày chạy chéo qua trường nhìn.",
@@ -86,6 +95,9 @@ export default {
     "Mô hình không gian của các cụm sao trẻ và khí phát sáng.",
     "Nhìn từ vùng hình thành sao về phía thanh sao."
   ],
+  "sLabels": ["Tổng quan", "Chiều sâu", "NGC 346", "Hốc khí", "Bên trong đám mây"],
+  "sTitles": ["Đám mây Magellan Nhỏ", "Chiều sâu không đều", "NGC 346", "Hốc khí NGC 346", "Xuyên qua đám mây"],
+  "sNotes": ["200.000 năm ánh sáng · Mô hình 3D minh họa","Chiều sâu không đều thể hiện hình dạng của đám mây.","NGC 346 là vùng hình thành sao trẻ trong Đám mây Magellan Nhỏ.","Cận cảnh hốc khí mô phỏng gần NGC 346.","Nhìn qua chiều sâu mô phỏng về phía NGC 346."],
   "pinch": "Tách hai ngón tay để bay qua các vì sao.",
   "scroll": "Cuộn để bay xuyên qua các sao.",
   "touch": "Tách hai ngón tay để bay, kéo để xoay",

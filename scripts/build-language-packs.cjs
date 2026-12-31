@@ -47,6 +47,10 @@ function contexts() {
     }
     for (const file of html) {
         const page = read(file);
+        // Some articles are emitted as complete static editions. Their prose
+        // is translated at build time and must not be folded into the runtime
+        // dictionaries used by the interactive pages.
+        if (page.includes('data-static-locale="')) continue;
         const group = page.match(/data-locale-pack="(\w+)"/)?.[1];
         if (!files[group]) throw new Error('Missing locale pack on '+file);
         files[group].add(file);

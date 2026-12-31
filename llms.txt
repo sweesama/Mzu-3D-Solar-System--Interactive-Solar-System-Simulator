@@ -16,6 +16,7 @@
 - [Cosmic journey](https://www.3dsolarsystem.net/cosmic-journey.html) explores the scale of distances from Earth to the Andromeda Galaxy.
 - [Gravity Sandbox](https://www.3dsolarsystem.net/gravity-sandbox.html): Planar gravity simulation with local saves and an optional tilted view. Click and drag to launch planets around a Sun. Point masses, softened Newtonian gravity (G = 100 in pixel-and-second units, softening length 8 pixels), velocity Verlet at 1/120 second. The Sun's play mass is 20,000, not a solar mass. Not the real Solar System and not an ephemeris. No download or sign-up. WebGL is not required on this page.
 - [Explore space online in 3D](https://www.3dsolarsystem.net/space-explorer-guide.html): step-by-step guide to the controls, scale and speed menus, tour, expeditions and embedding.
+- [Magellanic Clouds in 3D](https://www.3dsolarsystem.net/magellanic-clouds-guide.html): a science-first field guide to the Large and Small Magellanic Clouds, the Magellanic Bridge, NGC 346 and the limits of the site’s lightweight reconstruction. English, 简体中文, Português, Español, Tiếng Việt and Français editions are available.
 - [Planet sizes and distances compared](https://www.3dsolarsystem.net/planet-sizes-and-distances.html): NASA diameters, distances, periods and a 1-metre-Sun scale model.
 
 ## Planet pages (3D view + facts + FAQ with NASA sources)

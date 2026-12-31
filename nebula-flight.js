@@ -159,6 +159,10 @@ function draw(moving=false){
     if(state!=='ready'||document.hidden||dialog.open){runtime?.pause();return}
     const camera=axes(pose);
     renderer.draw(camera,moving,section);
+    if(window.frameElement?.hasAttribute('data-deep-host')){
+        const edge=Math.hypot(...pose.eye)>=2.17?'1':'0';
+        if(document.body.dataset.outer!==edge)document.body.dataset.outer=edge;
+    }
     drawMap(camera,section);
     updateUI();
 }

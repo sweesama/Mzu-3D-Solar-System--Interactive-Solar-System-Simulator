@@ -4,6 +4,7 @@
     'use strict';
     const paths = {
         nearby:'nearby-stars', galaxy:'nearby-stars', group:'local-group', cosmic:'cosmic-journey',
+        M31:'local-group',LMC:'nearby-galaxies',SMC:'nearby-galaxies',M33:'nearby-galaxies',
         Hyades:'star-cluster', Pleiades:'star-cluster',
         Orion:'nebula-flight', Rosette:'nebula-flight', Homunculus:'nebula-flight',
         G292:'nebula-flight', E0102:'nebula-flight',
@@ -38,6 +39,7 @@
     }
     const groups=['AndromedaGalaxy','TriangulumGalaxy','LMC','SMC','pair','m31m33'];
     const filters={
+        M33:{quality:['balanced','high']},
         group:{target:groups,photo:['wide','detail'],reverse:['1']},
         galaxy:{stop:/^[A-Za-z0-9]{1,32}$/,band:['combo','hubble','chandra','spitzer','core'],compare:['hubble','chandra','spitzer']},
         cosmic:{stop:['earth','moon','sun','neptune','heliopause','proxima','center','andromeda','triangulum'],
@@ -61,7 +63,8 @@
         if (!known(id)) return '';
         const p=new URLSearchParams(fields(id,visit.params));
         p.set('lang',SiteLanguage.read());
-        if (['star-cluster','nebula-flight','observatory'].includes(paths[id])) p.set('target',id);
+        if (['star-cluster','nebula-flight','observatory','nearby-galaxies'].includes(paths[id])) p.set('target',id);
+        if (id==='M31') {p.set('target','AndromedaGalaxy');p.set('model','M31');}
         if (id==='galaxy') p.set('view','galaxy');
         if (id==='cosmic' && Number.isFinite(data.progress)) p.set('progress',data.progress);
         if (paths[id]==='star-cluster'||paths[id]==='nebula-flight') {
@@ -105,7 +108,7 @@
             function sync(){
                 const label=SiteLanguage.phrase(names);
                 const href=source.from+'?lang='+SiteLanguage.read()+(passport?'#deep-log':'#trail-strip');
-                const span=a.querySelector('.return-label,.back-label,span:last-of-type');
+                const span=a.querySelector('.return-label,.back-label,#back,span:last-of-type');
                 if(span && span.textContent!==label)span.textContent=label;
                 if(a.getAttribute('href')!==href)a.setAttribute('href',href);
                 if(a.getAttribute('aria-label')!==label)a.setAttribute('aria-label',label);
@@ -119,6 +122,15 @@
         if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});
         else install();
     }
+    // The M31 camera lives inside another viewer. It does not own a URL or
+    // a pagehide listener, and must never overwrite the outer map snapshot.
+    function recordM31(data){
+        const log=load();
+        if(log.disabled)return;
+        const pinned=log.visits.some(v=>v.id==='M31'&&v.pinned);
+        log.visits=[{id:'M31',at:Date.now(),data,params:{},pinned},...log.visits.filter(v=>v.id!=='M31')];
+        write(log);
+    }
     function read(id) {
         if (!scene(id)) return null;
         const entry=history.state?.deepView;
@@ -130,7 +142,7 @@
             }
             return entry.data;
         }
-        if (arrival?.resume===id) return load().visits.find(v=>v.id===id)?.data || null;
+        if (arrival?.resume===id || (paths[id]==='nearby-galaxies' && window.frameElement?.hasAttribute('data-deep-host') && !new URLSearchParams(location.search).has('view'))) return load().visits.find(v=>v.id===id)?.data || null;
         return null;
     }
     let capture, dirty=false, timer, last='', readyAt=0, activeId;
@@ -162,6 +174,7 @@
     });
     function edit(event) {
         if (!readyAt) readyAt=performance.now();
+        if (document.querySelector('.mw-portal[open],.m31-view[open]')) return;
         if (event.target.closest?.('a[href],#lang-toggle,#site-language-panel,#share-flight')) return;
         if (event.type==='keydown' && ['Tab','Shift','Control','Meta','Alt','Escape'].includes(event.key)) return;
         dirty=true;
@@ -232,5 +245,5 @@
         try { sessionStorage.setItem(transferKey,JSON.stringify(hop)); } catch { /* use standard href */ }
     }
     window.addEventListener('click',route);
-    window.DeepTrail=Object.freeze({watch,save,read,load,write,link,known});
+    window.DeepTrail=Object.freeze({watch,save,read,load,write,link,known,recordM31});
 })();

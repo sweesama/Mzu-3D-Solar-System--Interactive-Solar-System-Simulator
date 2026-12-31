@@ -26,6 +26,10 @@
         nearby:['Nearby stars','近邻恒星','Estrelas próximas','Estrellas cercanas','Các sao lân cận','Étoiles proches'],
         galaxy:['Milky Way','银河系地图','Via Láctea','Vía Láctea','Ngân Hà','Voie lactée'],
         center:['Galactic center','银河系中心','Centro galáctico','Centro galáctico','Tâm Ngân Hà','Centre galactique'],
+        M31:['Andromeda Galaxy','仙女座星系','Galáxia de Andrômeda','Galaxia de Andrómeda','Thiên hà Tiên Nữ','Galaxie d’Andromède'],
+        LMC:['Large Magellanic Cloud','大麦哲伦云','Grande Nuvem de Magalhães','Gran Nube de Magallanes','Đám Mây Magellan Lớn','Grand Nuage de Magellan'],
+        SMC:['Small Magellanic Cloud','小麦哲伦云','Pequena Nuvem de Magalhães','Pequeña Nube de Magallanes','Đám Mây Magellan Nhỏ','Petit Nuage de Magellan'],
+        M33:['Triangulum Galaxy','三角座星系','Galáxia do Triângulo','Galaxia del Triángulo','Thiên hà Tam Giác','Galaxie du Triangle'],
         group:['Local Group','本星系群','Grupo Local','Grupo Local','Nhóm Địa Phương','Groupe local'],
         cosmic:['Cosmic journey','宇宙之旅','Viagem cósmica','Viaje cósmico','Hành trình vũ trụ','Voyage cosmique'],
         Hyades:['Hyades','毕星团','Híades','Híades','Cụm Hyades','Hyades'],
@@ -66,7 +70,7 @@
         if(['Orion','Rosette','Homunculus'].includes(id))return 'models/cloud-flight/'+id+'.webp';
         if(['G292','E0102'].includes(id))return 'models/remnants/'+id+'.webp';
         if(id==='group' && ['SMC','LMC','TriangulumGalaxy'].includes(params?.target))id=params.target;
-        const base={galaxy:'GalacticCenter',group:'AndromedaGalaxy',cosmic:'AndromedaWide',nearby:'Pleiades'};
+        const base={M31:'AndromedaWide',M33:'TriangulumGalaxy',galaxy:'GalacticCenter',group:'AndromedaGalaxy',cosmic:'AndromedaWide',nearby:'Pleiades'};
         return 'textures/deep-sky/'+(base[id]||id)+'.webp?v=2026122501';
     }
     function row(parent,v,summary=false){

@@ -2,7 +2,7 @@ import {words} from './group-words.js?v=2026122216';
 import {fieldPosition} from './group-fields.js?v=2026122216';
 import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026123024';
 
-import {m31Button,flyM31} from './models/galaxy/m31-entry.js?v=2026123024';
+import {m31Button,flyM31} from './models/galaxy/m31-entry.js?v=2026123101';
 const $=id=>document.getElementById(id);
 const t=(id,n)=>SiteLanguage.phrase(words[id]).replace('{0}',()=>n);
 const params=new URLSearchParams(location.search);
@@ -278,14 +278,17 @@ $('inspect').onclick=()=>{
 };
 const model=m31Button(viewer,()=>SiteLanguage.read());
 $('photo-actions').prepend(model);
-// With no-referrer the next page may not see this entry's URL. Record
-// only its opaque key in this tab, keeping the map state in DeepTrail.
-$('neighbor-3d').addEventListener('click',event=>{
-    if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-    trail?.save?.();
-    const key=window.navigation?.currentEntry?.key;
-    if(key)try{sessionStorage.setItem('mzu-local-group-entry',key)}catch{}
-});
+const portals=()=>import('./models/galaxy/portals.js?v=2026123101');
+for(const link of [$('neighbor-3d'),$('oxygen-flight')]){
+    link.addEventListener('click',event=>{
+        if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();
+        trail?.save?.();
+        const href=link.href,id=new URL(href).searchParams.get('target');
+        portals().then(({openPortal})=>openPortal(id,{lang:SiteLanguage.read(),source:'group'}))
+            .catch(()=>location.assign(href));
+    });
+}
 function caption(){
     const p=plate(),id=dest(),[name,note,,,next,reverse]=guides[id];
     const label=words[name]?t(name):name;
@@ -298,9 +301,9 @@ function caption(){
     if(image)image.alt=$('field').textContent;
     model.hidden=id!=='AndromedaGalaxy';
     const neighbor=$('neighbor-3d');
-    neighbor.hidden=id!=='TriangulumGalaxy'&&id!=='LMC';
+    neighbor.hidden=!['TriangulumGalaxy','LMC','SMC'].includes(id);
     if(!neighbor.hidden){
-        const visit=new URLSearchParams({target:id==='LMC'?'LMC':'M33',lang:SiteLanguage.read(),
+        const visit=new URLSearchParams({target:id==='TriangulumGalaxy'?'M33':id,lang:SiteLanguage.read(),
             from:'atlas',source:id,route:target,photo:field?'detail':'wide'});
         neighbor.href='nearby-galaxies.html?'+visit;
         neighbor.textContent=SiteLanguage.phrase(['Explore in 3D','进入三维探索','Explorar em 3D',
@@ -313,7 +316,7 @@ function caption(){
         if(target==='pair')query.set('pair','1');
         if(reversed)query.set('reverse','1');
         oxygen.href='nebula-flight.html?'+query;
-        oxygen.textContent=SiteLanguage.phrase(['Fly inside E0102','飞入 E0102 遗迹','Voe por E0102','Vuela por E0102'])+' ↗';
+        oxygen.textContent=SiteLanguage.phrase(['Fly inside E0102','飞入 E0102 遗迹','Voe por E0102','Vuela por E0102','Bay vào tàn tích E0102','Explorer le rémanent E0102'])+' →';
     }
     $('credit').textContent=p[3]+' ↗';$('credit').href=source(p);
     $('onward').lastElementChild.textContent=t('continueTo',t(paths[next][reverse?0:1]));
@@ -417,9 +420,15 @@ function visit(id){
     }
     window.addEventListener('pagehide',finish,{signal});
     document.addEventListener('keydown',e=>{
-        if(e.key==='Escape'&&!document.querySelector('.m31-view[open]'))finish();
+        if(e.key==='Escape'&&!document.querySelector('.m31-view[open],.mw-portal[open]'))finish();
     },{signal});
-    if(!original)flyM31(body,SiteLanguage.read(),{
+    if(original){
+        portals().then(({openPortal})=>ready()&&openPortal(id,{
+            lang:SiteLanguage.read(),source:'group',onMove:k=>map.approach(id,k),onEnd:finish
+        })).catch(()=>{if(ready())plate()});
+        return;
+    }
+    flyM31(body,SiteLanguage.read(),{
         active:ready,signal,
         ready:node=>{root=node;land()},
         exit:show=>show?plate():finish()
@@ -510,3 +519,4 @@ if(saved && Object.hasOwn(paths,saved.target)){
 }
 body.dataset.scene='ready';
 trail?.watch(trailData);
+if(!viewer.open&&params.get('model')==='M31'&&target==='AndromedaGalaxy')visit(target);

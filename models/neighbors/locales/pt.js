@@ -6,6 +6,10 @@ export default {
   "lShort": "Nuvem de Magalhães",
   "lRegion": "Nebulosa da Tarântula",
   "lDistance": "163 mil anos-luz",
+  "sName": "Pequena Nuvem de Magalhães",
+  "sShort": "SMC",
+  "sRegion": "NGC 346",
+  "sDistance": "200 mil anos-luz",
   "group": "Grupo Local",
   "solar": "Sistema Solar",
   "back": "Voltar",
@@ -44,6 +48,9 @@ export default {
   "limits": "Associações próximas, cavidades de gás e filamentos de poeira são estruturas simuladas. Profundidade, luz e cores são ilustrativas. A observação usa imagens originais separadas de campo amplo e Webb.",
   "doi": "DOI dos dados",
   "structure": "Estrutura",
+  "e0102Route": "E0102 · rota do remanescente",
+  "cepheidStudy": "Estudo estrutural por cefeidas",
+  "webbNGC346": "Webb · NGC 346",
   "mLabels": [
     "Visão",
     "Braços",
@@ -79,6 +86,8 @@ export default {
     "30 Doradus",
     "Atravessando a barra"
   ],
+  "sField": "A imagem ampla do ESO serve apenas como referência de orientação. A profundidade 3D e a câmera são simuladas e não estão alinhadas com precisão à imagem observada.",
+  "sSurvey": "Estudos de distâncias por cefeidas restringem a profundidade alongada da nuvem. Posições e velocidades individuais não são reproduzidas.",
   "lNotes": [
     "163 mil anos-luz · modelo da região central",
     "Uma faixa densa de estrelas cruza o campo.",
@@ -86,6 +95,9 @@ export default {
     "Aglomerados jovens e gás luminoso em um modelo espacial.",
     "Olhando do berçário em direção à barra."
   ],
+  "sLabels": ["Visão", "Profundidade", "NGC 346", "Cavidade de gás", "Dentro da nuvem"],
+  "sTitles": ["Pequena Nuvem de Magalhães", "Profundidade irregular", "NGC 346", "Cavidade de gás de NGC 346", "Através da nuvem"],
+  "sNotes": ["200 mil anos-luz · Modelo 3D ilustrativo","Uma profundidade irregular representa a forma da nuvem.","NGC 346 é um berçário estelar jovem na Pequena Nuvem de Magalhães.","Vista próxima da cavidade de gás modelada junto a NGC 346.","Olhando pela profundidade simulada em direção a NGC 346."],
   "pinch": "Afaste dois dedos para voar entre as estrelas.",
   "scroll": "Role para dentro para atravessar as estrelas.",
   "touch": "Afaste dois dedos para avançar e arraste para girar",

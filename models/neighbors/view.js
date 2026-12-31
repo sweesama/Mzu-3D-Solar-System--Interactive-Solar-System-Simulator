@@ -1,5 +1,5 @@
 import '../../site-language.js?v=2026122906';
-import {openCanvas,prepare,renderer} from '../galaxy/engine.js?v=2026123029';
+import {openCanvas,prepare,renderer} from '../galaxy/engine.js?v=2026123101';
 import {clamp,project,viewBasis} from '../galaxy/camera.js?v=2026122721';
 
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
@@ -14,10 +14,10 @@ const preferred=Object.hasOwn(editions,explicit)?explicit:window.SiteLanguage.re
 let lang=Object.hasOwn(editions,preferred)?preferred:'en';
 let words;
 try{
-    words=(await import('./locales/'+lang+'.js?v=2026123029')).default;
+    words=(await import('./locales/'+lang+'.js?v=2026123101')).default;
 }catch{
     // A missing translation must not prevent the observation or renderer opening.
-    words=(await import('./locales/en.js?fallback=2026123029')).default;
+    words=(await import('./locales/en.js?fallback=2026123101')).default;
     lang='en';
 }
 const [tag,home]=editions[lang];
@@ -28,14 +28,25 @@ const rad=Math.PI/180,limit=x=>clamp(x,0,1),ease=f=>f*f*(3-2*f);
 const mix=(a,b,f)=>a+(b-a)*f;
 const fmt=new Intl.NumberFormat(tag).format;
 const sizeMB=new Intl.NumberFormat(tag,{minimumFractionDigits:2,maximumFractionDigits:2}).format;
-let target=q.get('target')==='LMC'?'LMC':'M33',quality=q.get('quality')==='high'&&target==='M33'?'high':'balanced';
-let gl,model,gpu,fence,controller,revision=0,lastFrame=0,raf=0;
+let target=['M33','LMC','SMC'].includes(q.get('target'))?q.get('target'):'M33',quality=q.get('quality')==='high'&&target==='M33'?'high':'balanced';
+let gl,model,gpu,fence,controller,revision=0,lastFrame=0,raf=0,probing=false;
 const closest=-1.83;
 let step=0,goal=0,yaw=0,pitch=0,zoom=0,aimZ=0,resetting=false;
 let inPhoto=false,plate=0,photoScale=1,dx=0,dy=0,travel=false;
 let request='',pending=false,held=new Map(),linger=0,quiet,notice,active=-1;
 const cap=compact?185000:545000;
 let budget=cap,fast=0;
+const hosted=!!window.frameElement?.hasAttribute('data-deep-host');
+const parentGalaxy=window.frameElement?.dataset.parentGalaxy||'';
+// Defer the peer-navigation code until the visitor selects a new scene.
+async function launch(id,origin){
+    tour(false);goal=step;aimZ=zoom;saveView();
+    if(id==='M31'&&parentGalaxy==='M31'){
+        document.dispatchEvent(new CustomEvent('deep-exit'));return;
+    }
+    const {openPortal}=await import('../galaxy/portals.js?v=2026123101');
+    if(!await openPortal(id,{lang,origin,source:'group'}))throw Error('Unknown peer');
+}
 const info={
  M33:{name:words.mName,short:words.mShort,code:'M33   ·   NGC 598',region:'NGC 604',
   distance:words.mDistance,el:35,roll:-21.1,
@@ -50,18 +61,38 @@ const info={
   survey:'https://arxiv.org/abs/1804.07765',paper:'https://iopscience.iop.org/article/10.3847/1538-4357/ad93ae',
   labels:words.lLabels,
   titles:words.lTitles,
-  notes:words.lNotes}
+  notes:words.lNotes},
+ SMC:{name:words.sName,short:words.sShort,code:'SMC   ·   NGC 292',region:words.sRegion,
+  distance:words.sDistance,el:62.8,roll:-22.4,
+  images:['eso1008b','weic2301a-hd'],links:['https://www.eso.org/public/images/eso1008b/','https://esawebb.org/images/weic2301a/'],
+  survey:'https://arxiv.org/abs/1707.04500',paper:'https://arxiv.org/abs/1707.04500',
+  labels:words.sLabels,
+  titles:words.sTitles,
+  notes:words.sNotes}
 };
 const label=(selector,name)=>{const el=$(selector);el.title=name;el.setAttribute('aria-label',name)};
 document.documentElement.lang=tag;
-if(embedded)$('#catalog').hidden=true;
+$('#catalog').setAttribute('aria-label',words.group);
+$('#andromeda').title=SiteLanguage.phrase(['Andromeda Galaxy','仙女座星系','Galáxia de Andrômeda','Galaxia de Andrómeda','Thiên hà Tiên Nữ','Galaxie d’Andromède'],lang);
+$('#andromeda').onclick=()=>launch('M31').catch(()=>location.assign('/local-group.html?target=AndromedaGalaxy&lang='+lang));
+const remnant=$('#remnant');
+remnant.href+='&lang='+lang;
+label('#remnant',words.e0102Route);
+function oxygen(e){
+    if(e.button||e.metaKey||e.altKey||e.ctrlKey||e.shiftKey)return;
+    e.preventDefault();
+    if(dialog.open)dialog.close();
+    launch('E0102').catch(()=>location.assign(remnant.href));
+}
+remnant.onclick=oxygen;
 const atlas=!embedded&&q.get('from')==='atlas';
-$('#back').textContent=embedded||atlas?words.group:words.solar;
+const returnLabel=window.frameElement?.dataset.returnLabel;
+$('#back').textContent=returnLabel||(embedded||atlas?words.group:words.solar);
 $('#home').href=home;
 if(atlas){
     // Return to the original plate, even if the visitor changed galaxies.
-    const source=q.get('source')==='LMC'?'LMC':'TriangulumGalaxy';
-    const route=q.get('route'),pair=source==='LMC'?'pair':'m31m33';
+    const source=['LMC','SMC'].includes(q.get('source'))?q.get('source'):'TriangulumGalaxy';
+    const route=q.get('route'),pair=source==='LMC'||source==='SMC'?'pair':'m31m33';
     const params=new URLSearchParams({target:route===pair?pair:source,lang,
         photo:q.get('photo')==='detail'?'detail':'wide'});
     if(route==='pair')params.set('reverse','1');
@@ -84,18 +115,30 @@ if(atlas){
         e.preventDefault();history.back();
     });
 }
-label('#home',words.back+' · '+$('#back').textContent);label('#clean',words.hide);label('#show',words.show);
+if(hosted)$('#home').addEventListener('click',e=>{
+    if(e.button||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+    e.preventDefault();
+    document.dispatchEvent(new CustomEvent('deep-exit',{detail:{target,parentGalaxy}}));
+});
+label('#home',returnLabel||words.back+' · '+$('#back').textContent);label('#clean',words.hide);label('#show',words.show);
 label('#about',words.details);label('#close',words.close);
 label('#plus',words.zoomIn);label('#minus',words.zoomOut);label('#origin',words.reset);
 $('#retry').textContent=words.retry;
 $('[data-quality=balanced]').textContent=words.balanced;$('[data-quality=high]').textContent=words.high;
-const narrow=matchMedia('(max-width: 880px)');
+const narrow=matchMedia('(max-width: 1220px)');
 for(const button of all('button[data-target]')){
     const k=button.dataset.target;
-    const size=()=>button.textContent=narrow.matches?k:info[k].short;
+    const size=()=>button.textContent=narrow.matches||k==='M33'?k:info[k].name;
     size();narrow.addEventListener('change',size);
     button.title=info[k].name;button.setAttribute('aria-label',info[k].name);
-    button.onclick=()=>switchTo(k,k==='M33'?(highWanted?'high':'balanced'):'balanced');
+    button.onclick=e=>{
+        if(k===target){if(inPhoto)photo(false);stopAt(0);return}
+        if(hosted){
+            document.dispatchEvent(new CustomEvent('deep-hop',{detail:{target:k}}));
+            return;
+        }
+        launch(k,e.detail?[e.clientX,e.clientY]:null).catch(()=>switchTo(k,k==='M33'&&highWanted?'high':'balanced'));
+    };
 }
 let highWanted=quality==='high';
 for(const button of all('button[data-quality]'))button.onclick=()=>{
@@ -118,8 +161,28 @@ function tour(on){
 function stopAt(value){
     tour(false);goal=clamp(value,0,4);aimZ=0;
     resetting=true;yaw=((yaw%360)+540)%360-180;wake();
+    syncOuter();
 }
-function setPose(v){step=goal=v;yaw=pitch=zoom=aimZ=0;resetting=false}
+function setPose(v){step=goal=v;yaw=pitch=zoom=aimZ=0;resetting=false;syncOuter()}
+function syncOuter(){
+    const outer=step<=.012&&goal<=.012&&zoom>=-.012&&aimZ>=-.012;
+    if(outer!==(body.dataset.outer==='1')){
+        if(outer)body.dataset.outer='1';else delete body.dataset.outer;
+    }
+}
+function saveView(){
+    window.DeepTrail?.save();
+}
+function restoreView(){
+    if(q.has('view')||q.has('reset'))return;
+    const v=window.DeepTrail?.read(target);
+    if(!v)return;
+    const finite=(value,fallback)=>Number.isFinite(Number(value))?Number(value):fallback;
+    step=goal=clamp(finite(v.step,finite(v.progress,0)*4),0,4);
+    yaw=((finite(v.yaw,0)%360)+540)%360-180;pitch=clamp(finite(v.pitch,0),-176,176);
+    zoom=aimZ=clamp(finite(v.zoom,0),closest,0);
+    resetting=false;
+}
 function describe(){
     const f=info[target],n=Math.round(step);
     const near=n===4&&step===4&&zoom>-.24&&!travel;
@@ -130,7 +193,7 @@ function describe(){
         const i=Number(button.dataset.stop);button.textContent=f.labels[i];button.title=f.titles[i];
         if(i===n)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');
     }
-    $('#eyebrow').textContent=inPhoto?(plate?'JWST   ·   NIRCam':'ESO   ·   '+(target==='M33'?'VST':'Schmidt')):f.code+(n?'   '+words.modelTag:'');
+    $('#eyebrow').textContent=inPhoto?(plate?'JWST   ·   NIRCam':'ESO   ·   '+(target==='M33'?'VST':target==='SMC'?'DSS2':'Schmidt')):f.code+(n?'   '+words.modelTag:'');
     $('h1').textContent=inPhoto?(plate?f.region:f.name):f.titles[n];
     $('#sub').textContent=inPhoto?(plate?words.detail:f.distance):
         near?(touch?words.pinch:words.scroll):f.notes[n];
@@ -141,19 +204,23 @@ function credits(){
         const link=document.createElement('a');link.textContent=txt;link.href=url;link.target='_blank';link.rel='noopener noreferrer';a.append(link);
     };
     const gap=()=>a.append('  ·  ');
-    if(inPhoto){item(plate?'NASA, ESA, CSA, STScI':'ESO',f.links[plate]);gap();item('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/')}
-    else{item('ESO',f.links[0]);gap();item(target==='M33'?'HST / PHATTER':words.study,f.survey);gap();a.append(words.simulated)}
+    if(inPhoto){
+        const credit=target==='SMC'?(plate?'NASA, ESA, CSA, STScI, A. Pagan (STScI)':'ESO / Digitized Sky Survey 2 · Davide De Martin'):plate?'NASA, ESA, CSA, STScI':'ESO';
+        item(credit,f.links[plate]);gap();item('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/')
+    }
+    else{item('ESO',f.links[0]);gap();item(target==='M33'?'HST / PHATTER':target==='SMC'?words.cepheidStudy:words.study,f.survey);gap();a.append(words.simulated)}
 }
 function display(){
     const f=info[target];active=-1;
     label('#marker',f.region);
     for(const button of all('button[data-target]'))button.setAttribute('aria-pressed',String(button.dataset.target===target));
     for(const button of all('button[data-quality]'))button.setAttribute('aria-pressed',String(button.dataset.quality===quality));
-    $('#levels').hidden=inPhoto||target==='LMC';
+    remnant.hidden=target!=='SMC'||inPhoto;
+    $('#levels').hidden=inPhoto||target!=='M33';
     $('#options').hidden=inPhoto;
     $('#track').hidden=inPhoto;$('#plates').hidden=!inPhoto;
     $('[data-plate="0"]').textContent=words.wide;$('[data-plate="1"]').textContent=f.region;
-    $('#marker span').textContent=target==='M33'?f.region:'30 Dor';
+    $('#marker span').textContent=target==='M33'?f.region:target==='LMC'?'30 Dor':f.region;
     $('#photo span').textContent=inPhoto?words.model:words.observation;label('#photo',$('#photo span').textContent);
     label('#sky',f.name+' · '+(touch?words.touch:words.orbit));
     document.title=f.name+' · 3D Solar System';
@@ -168,13 +235,14 @@ function camera(w,h){
     const aspect=w/h,wide=aspect<1?1.13:1;
     // Hold just outside the stellar association. A further dolly carries
     // the observer through the region instead of starting past its centre.
-    const heading=az+(l?5:8),reach=l?1.49:1.61;
+    const small=target==='SMC';
+    const heading=az+(l?5:small?-7:8),reach=l?1.49:small?1.38:1.61;
     const curve=[
-      [l?30.4:29.2,0,cfg.el,cfg.roll,0,0,18,l?1.15:1.31],
-      [l?22:24.8,az*.44+19,l?29:68,l?73:4,x*.21,y*.21,32,1.26],
-      [l?6.2:6.5,az+24,49,26,x*.99,y*.99,46,1.22],
-      [l?2.17:2.26,az-44,14,7,x,y,52,.97],
-      [2.21,heading,l?1.15:1.65,0,x+reach*cosd(heading),y+reach*sind(heading),56,l?.91:.92]
+      [l?30.4:small?30.1:29.2,0,cfg.el,cfg.roll,0,0,18,l?1.15:small?1.18:1.31],
+      [l?22:small?23.2:24.8,az*.44+(small?-13:19),l?29:small?36:68,l?73:small?36:4,x*.21,y*.21,32,l?1.26:small?1.23:1.26],
+      [l?6.2:small?6.35:6.5,az+(small?-18:24),l?49:small?42:49,26,x*.99,y*.99,46,l?1.22:small?1.18:1.22],
+      [l?2.17:small?2.24:2.26,az+(small?38:-44),l?14:small?18:14,7,x,y,52,l?.97:small?.94:.97],
+      [2.21,heading,l?1.15:small?1.36:1.65,0,x+reach*cosd(heading),y+reach*sind(heading),56,l?.91:small?.9:.92]
     ];
     const i=Math.min(3,Math.floor(step));
     // A slope shared by consecutive segments preserves speed at each
@@ -192,7 +260,7 @@ function camera(w,h){
     // Pass along one side of the cavity. The same arc is followed in
     // reverse when scrolling back. Angle and lateral speed ease at both ends.
     if(i===3){
-        const arc=(l?-.18:.22)*Math.sin(Math.PI*k)**2;
+        const arc=(l?-.18:small?.16:.22)*Math.sin(Math.PI*k)**2;
         center[0]+=arc*sind(heading);center[1]-=arc*cosd(heading);
     }
     const r=Math.hypot(center[0],center[1]);
@@ -251,7 +319,7 @@ function wake(){
 }
 function frame(now){
     raf=0;
-    if(!gpu||inPhoto||document.hidden||dialog.open)return;
+    if(!gpu||probing||inPhoto||document.hidden||dialog.open)return;
     try{
         if(!unblocked()){wake();return}
         const dt=clamp((now-(lastFrame||now-16))/1000,.001,.079);
@@ -284,6 +352,7 @@ function frame(now){
         sky.dataset.sequence=String(1+(+sky.dataset.sequence||0));
         body.dataset.frame=motion?'motion':'still';
         sky.dataset.pose=[step,yaw,pitch,zoom].map(x=>x.toFixed(3)).join('/');
+        syncOuter();
         if(pending){
             pending=false;body.dataset.scene='ready';body.dataset.arrival='ready';$('#progress').hidden=true;
             body.dataset.target=target;body.dataset.quality=quality;body.dataset.bytes=model.bytes;
@@ -304,7 +373,7 @@ function refresh(){
 }
 function loadField(url,series,high,signal){
     return new Promise((resolve,reject)=>{
-        const worker=new Worker(new URL('./field.js?v=2026123029',import.meta.url),{type:'module'});
+        const worker=new Worker(new URL('./field.js?v=2026123101',import.meta.url),{type:'module'});
         let idle;
         const hint=setTimeout(()=>{
             if(!model&&!embedded)$('#progress em').textContent=words.slow;
@@ -324,6 +393,12 @@ function loadField(url,series,high,signal){
         reset();
         signal.addEventListener('abort',cancel,{once:true});
         worker.onmessage=({data})=>{
+            if(data.decoding){
+                body.dataset.decoding='1';
+                clearTimeout(idle);
+                idle=setTimeout(()=>finish(Error('Decode stalled')),45000);
+                return;
+            }
             if(data.received){
                 reset();
                 const pct=Math.floor(100*data.received/data.total);
@@ -349,6 +424,22 @@ function error(e){
     $('#progress').hidden=inPhoto;$('#retry').hidden=false;
     $('#progress span').textContent=e.message==='Download stalled'?words.timeout:words.unavailable;
 }
+// The two texture uploads and shader probe must finish before readback.
+// Yield while the GPU processes them instead of blocking navigation input.
+async function validateProbe(context,signal,probe){
+    const sync=context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0);
+    if(!sync)throw Error('GPU probe unavailable');
+    const start=performance.now();
+    context.flush();
+    try{
+        while(!signal.aborted){
+            const state=context.clientWaitSync(sync,0,0);
+            if(state===context.WAIT_FAILED||performance.now()-start>15000)throw Error('GPU probe failed');
+            if(state!==context.TIMEOUT_EXPIRED){probe.validate();return}
+            await new Promise(resolve=>setTimeout(resolve,10));
+        }
+    }finally{context.deleteSync(sync)}
+}
 async function switchTo(id,tier,force=false){
     if(!force&&request===id+tier)return;
     if(!force&&model&&id===target&&tier===quality&&gpu){
@@ -371,32 +462,40 @@ async function switchTo(id,tier,force=false){
     body.dataset.scene=old?'switching':'loading';
     $('#progress').hidden=false;$('#retry').hidden=true;
     delete body.dataset.received;
+    delete body.dataset.decoding;
     const caption=words.loading+' '+info[id].name+' · '+(high?words.high:words.model);
     $('#progress span').textContent=caption;
     $('#retry').onclick=()=>switchTo(id,tier,true);
-    let candidate;
+    let candidate,previous;
     try{
+        const url=new URL('./'+id.toLowerCase()+'-'+tier+'.bin',import.meta.url).href;
+        // Run decoding in parallel with graphics driver and shader startup.
+        const loading=loadField(url,id==='LMC'?2:id==='SMC'?3:1,high,signal);
+        loading.catch(()=>{}); // A failed WebGL setup also aborts the worker.
         if(!gl)gl=openCanvas(sky);
         const take=prepare(gl,signal,false,true);
-        const url=new URL('./'+id.toLowerCase()+'-'+tier+'.bin',import.meta.url).href;
-        const field=await loadField(url,id==='LMC'?2:1,high,signal);
+        const field=await loading;
         if(!valid())return;
         while(!take.linked()&&valid())await new Promise(resolve=>setTimeout(resolve,15));
         if(!valid())return;
         take.side=field.size;take.compact=compact;
-        take.nursery=[...field.focus,id==='LMC'?1:0];
+        take.nursery=[...field.focus,id==='LMC'?1:id==='SMC'?.32:0];
         // Reuse the renderer's probe on a tiny framebuffer only. The new
         // scene is drawn at the unchanged pose as soon as the probe is sent.
         if(fence){gl.deleteSync(fence);fence=null}
-        gpu?.dispose();gpu=null;sky.width=120;sky.height=84;
+        // A failed HD probe must leave the balanced scene usable.
+        previous=gpu;probing=true;sky.width=120;sky.height=84;
         candidate=renderer(gl,field.cells,field.stars,null,take);
-        candidate.validate();
+        await validateProbe(gl,signal,candidate);
+        if(!valid()){candidate.dispose();return}
+        previous?.dispose();previous=null;probing=false;
         const change=id!==target;
         target=id;quality=tier;
         const {observed,illustration,focus,unit,bytes}=field;
         model={observed,illustration,focus,unit,bytes,count:field.stars.byteLength/16};
         gpu=candidate;candidate=null;
         if(change)setPose(0);
+        if(!old||change)restoreView();
         display();
         if(!embedded){
             const updated=new URL(location.href);updated.searchParams.set('target',target);updated.searchParams.set('quality',quality);
@@ -408,7 +507,12 @@ async function switchTo(id,tier,force=false){
     }catch(e){
         candidate?.dispose();
         if(valid()){controller.abort();error(e)}
-    }finally{if(rev===revision)request=''}
+    }finally{
+        if(previous&&previous===gpu){
+            previous.rebind();probing=false;wake();
+        }
+        if(rev===revision){request='';probing=false;delete body.dataset.decoding}
+    }
 }
 function adjust(delta){
     if(inPhoto){photoScale=clamp(photoScale*Math.exp(delta*.36),1,9);pan();return}
@@ -419,24 +523,53 @@ function adjust(delta){
         aimZ=clamp(next,closest,0);
         if(next>0)goal=clamp(4-next/.45,0,4);
     }else goal=clamp(goal+delta,0,4);
-    wake();
+    syncOuter();wake();
 }
 function pan(){
     const x=innerWidth*(photoScale-1)/2,y=innerHeight*(photoScale-1)/2;
     dx=clamp(dx,-x,x);dy=clamp(dy,-y,y);
     $('#plate').style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+photoScale+')';
 }
+let pendingPhoto;
 function choosePlate(i){
     plate=i;photoScale=1;dx=dy=0;pan();
     for(const e of all('[data-plate]'))e.setAttribute('aria-pressed',String(+e.dataset.plate===plate));
-    const img=$('#plate');img.alt=plate?info[target].region:info[target].name;
-    img.onerror=()=>tell(words.noPhoto);
+    // Keep the last frame visible while a slow telescope image decodes.
+    const img=pendingPhoto=new Image();
+    img.id='plate';img.alt=plate?info[target].region:info[target].name;
+    img.draggable=false;
+    const current=()=>inPhoto&&pendingPhoto===img;
+    const hint=setTimeout(()=>{if(current())tell(words.loading)},600);
+    const failed=()=>{
+        clearTimeout(hint);
+        if(current()){photo(false);tell(words.noPhoto)}
+    };
+    img.onerror=failed;
+    img.onload=async()=>{
+        try{await img.decode()}catch{return failed()}
+        clearTimeout(hint);
+        if(!current())return;
+        pendingPhoto=null;
+        if($('#notice').textContent===words.loading)$('#notice').hidden=true;
+        $('#plate').replaceWith(img);pan();credits();
+        requestAnimationFrame(()=>{if(inPhoto&&!pendingPhoto)body.setAttribute('data-photo','')});
+    };
     img.src='/textures/observations/'+info[target].images[plate]+'.jpg';
-    describe();credits();
+    describe();$('#credits').replaceChildren();
 }
 function photo(on){
-    inPhoto=on;body.toggleAttribute('data-photo',on);
-    $('#observation').hidden=!on;
+    inPhoto=on;
+    const observation=$('#observation');
+    if(on){
+        observation.hidden=false;
+        body.setAttribute('data-comparing','');
+    }else{
+        pendingPhoto=null;
+        if($('#notice').textContent===words.loading)$('#notice').hidden=true;
+        body.removeAttribute('data-comparing');
+        body.removeAttribute('data-photo');
+        setTimeout(()=>{if(!inPhoto)observation.hidden=true},390);
+    }
     if(on){goal=step;plate=step>=1.7?1:0;$('#progress').hidden=true}
     display();
     if(on)choosePlate(plate);
@@ -446,13 +579,16 @@ function clean(on){
     body.toggleAttribute('data-clean',on);$('#show').hidden=!on;
 }
 function details(){
-    const f=info[target],m=target==='M33';
+    const f=info[target],m=target==='M33',s=target==='SMC';
     $('h2').textContent=words.heading;
     const text=$('article');text.replaceChildren();
     const copy=m?[
         words.mField,
         words.mSurvey,
         words.mSource
+    ]:s?[
+        words.sField,
+        words.sSurvey
     ]:[
         words.lField,
         words.lSurvey
@@ -462,8 +598,15 @@ function details(){
     if(model&&model.count<model.observed+model.illustration)copy.push(words.subset.replace('{n}',fmt(model.count)));
     copy.push('ESO · NASA, ESA, CSA, STScI');
     for(const s of copy){const p=document.createElement('p');p.textContent=s;text.append(p)}
-    for(const [title,href] of [['ESO',f.links[0]],['Webb',f.links[1]],[m?'MAST · PHATTER':'SMASH',f.survey],...(m?[[words.doi,'https://doi.org/10.17909/t9-ksyp-na40']]:[]),[words.structure,f.paper],['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']]){
-        const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=title+' ↗';text.append(a)
+    const sources=m?[['ESO',f.links[0]],['Webb',f.links[1]],['MAST · PHATTER',f.survey],[words.doi,'https://doi.org/10.17909/t9-ksyp-na40']]:
+        s?[['ESO',f.links[0]],[words.webbNGC346,f.links[1]],[words.e0102Route,'/nebula-flight.html?target=E0102&from=group&photo=wide'],[words.cepheidStudy,f.survey],['LMC · SMC · H I','/'+({zh:'zh-cn/',pt:'pt-br/',fr:'fr/',vi:'vi/',es:'es/'}[lang]||'')+'magellanic-clouds-guide.html']]:
+        [['ESO',f.links[0]],['Webb',f.links[1]],['SMASH',f.survey],[words.structure,f.paper]];
+    for(const [title,href] of [...sources,['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']]){
+        const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=title+' ↗';
+        if(s&&title===words.e0102Route){
+            a.target='_self';a.href=remnant.href;a.onclick=oxygen;
+        }
+        text.append(a)
     }
     dialog.showModal();
 }
@@ -515,14 +658,15 @@ for(const surface of [sky,$('#observation')]){
     surface.onlostpointercapture=e=>{tap=null;held.delete(e.pointerId);if(!inPhoto)refresh()};
 }
 window.addEventListener('wheel',e=>{
-    if(dialog.open||e.ctrlKey||e.metaKey)return;
+    if(dialog.open||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
     e.preventDefault();adjust(-clamp(e.deltaY*(e.deltaMode?22:1)/424,-.52,.52));
 },{passive:false});
 window.addEventListener('keydown',e=>{
-    if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(dialog.open||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
     if(e.key==='Escape'){
         if(inPhoto){photo(false);e.preventDefault()}
         else if(body.hasAttribute('data-clean'))clean(false);
+        else if(hosted||parentGalaxy==='M31')document.dispatchEvent(new CustomEvent('deep-exit',{detail:{target,parentGalaxy}}));
         else if(!embedded)$('#home').click();
     }
     if(e.key==='h'||e.key==='H')clean(!body.hasAttribute('data-clean'));
@@ -549,6 +693,7 @@ document.addEventListener('visibilitychange',()=>{
     lastFrame=0;if(document.hidden){goal=step;tour(false);held.clear();return}
     wake();
 });
+document.addEventListener('deep-save',saveView);
 sky.addEventListener('webglcontextlost',e=>{
     e.preventDefault();controller?.abort();request='';gpu=null;model=null;fence=null;gl=null;pending=false;
     $('#retry').onclick=()=>switchTo(target,quality,true);
@@ -557,10 +702,13 @@ sky.addEventListener('webglcontextlost',e=>{
 sky.addEventListener('webglcontextrestored',()=>switchTo(target,quality,true));
 window.addEventListener('pagehide',e=>{
     if(e.persisted)return;
-    cancelAnimationFrame(raf);controller?.abort();gpu?.dispose();
+    saveView();
+    cancelAnimationFrame(raf);controller?.abort();gpu?.dispose();gpu=null;
+    if(gl&&!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
 });
 sky.width=120;sky.height=84;
 // Standalone inspection link. Arrivals from the Local Group always open wide.
 if(!embedded&&q.get('view')==='inside')setPose(4);
+window.DeepTrail?.watch(()=>body.dataset.scene==='ready'?{id:target,data:{step,yaw,pitch,zoom,quality,progress:step/4},params:{quality}}:null);
 display();
 switchTo(target,quality);

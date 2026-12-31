@@ -398,6 +398,7 @@ SiteLanguage.pack("vi", {
     "MARS": "SAO HỎA",
     "MOON": "MẶT TRĂNG",
     "MZU": "MZU",
+    "Magellanic Clouds": "Các Đám Mây Magellan",
     "Manila": "Manila",
     "Maps": "Bản đồ",
     "Mars": "Sao Hỏa",

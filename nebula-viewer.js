@@ -767,6 +767,10 @@ function frame(now) {
     if(cloud.steps)adjustSampling(moving||interacting,dt);
     renderer.render(scene,camera);
     markArrival('ready');
+    if(window.frameElement?.hasAttribute('data-deep-host')){
+        const edge=!photo&&camera.position.distanceTo(controls.target)>=Math.min(view.eye*1.38,controls.maxDistance-.1)?'1':'0';
+        if(document.body.dataset.outer!==edge)document.body.dataset.outer=edge;
+    }
     if(moving){runtime?.frame(now);redraw()}
     else runtime?.pause();
 }

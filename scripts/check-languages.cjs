@@ -10,7 +10,7 @@ const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/www\.3dsolarsystem\.net\/([^<]*)<\/loc>/g)]
     .map(match => '/' + match[1]);
 const excluded = new Set([
-    '/', '/sources.html', '/deep-space.html', '/classroom.html', '/gravity-sandbox.html', '/experiments.html', '/passport.html', '/today.html', '/cosmic-journey.html', '/what-if.html',
+    '/', '/sources.html', '/deep-space.html', '/classroom.html', '/gravity-sandbox.html', '/experiments.html', '/passport.html', '/today.html', '/cosmic-journey.html', '/what-if.html', '/magellanic-clouds-guide.html',
     '/mercury.html', '/venus.html', '/earth.html', '/mars.html',
     '/jupiter.html', '/saturn.html', '/uranus.html', '/neptune.html',
     '/moon.html', '/mars-expedition.html', '/venus-expedition.html',
@@ -19,6 +19,30 @@ const excluded = new Set([
 ]);
 const auxiliary = paths.filter(path => !/^\/(es|pt-br|zh-cn|vi|fr)\//.test(path) && !excluded.has(path));
 assert.equal(auxiliary.length, 18, 'sitemap auxiliary-page count changed');
+
+// The Magellanic field guide is intentionally a set of crawlable static
+// editions. It does not use the client-side language switcher that the older
+// auxiliary articles use, so validate its six canonical files directly.
+const magellanicEditions = [
+    ['', 'en', 'magellanic-clouds-guide.html'],
+    ['zh-cn/', 'zh-CN', 'zh-cn/magellanic-clouds-guide.html'],
+    ['pt-br/', 'pt-BR', 'pt-br/magellanic-clouds-guide.html'],
+    ['es/', 'es', 'es/magellanic-clouds-guide.html'],
+    ['vi/', 'vi', 'vi/magellanic-clouds-guide.html'],
+    ['fr/', 'fr', 'fr/magellanic-clouds-guide.html']
+];
+for (const [prefix, lang, file] of magellanicEditions) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.match(html, new RegExp('<html lang="' + lang + '"'), file + ' language');
+    assert.match(html, new RegExp('<link rel="canonical" href="https://www\\.3dsolarsystem\\.net/' + file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"'), file + ' canonical');
+    for (const [, targetLang, targetFile] of magellanicEditions) {
+        assert.ok(html.includes('hreflang="' + targetLang + '"') && html.includes('https://www.3dsolarsystem.net/' + targetFile), file + ' missing hreflang ' + targetLang);
+    }
+    assert.ok(html.includes('Magellanic') || html.includes('麦哲伦') || html.includes('Magalhães') || html.includes('Magallanes') || html.includes('Magellan'), file + ' has no field-guide content');
+    assert.ok(html.includes('nearby-galaxies.html?target=LMC'), file + ' missing LMC route');
+    assert.ok(html.includes('nearby-galaxies.html?target=SMC'), file + ' missing SMC route');
+    assert.ok(html.includes('local-group.html?target=pair'), file + ' missing pair route');
+}
 
 const dynamicIds = [
     'sky-clock', 'distance-body', 'visible-list', 'faint-list',
@@ -232,7 +256,7 @@ async function verify(browser, baseURL) {
         throw new Error(JSON.stringify({ errors, pageErrors }, null, 2));
     }
     await context.close();
-    console.log('Passed 18 auxiliary pages, bilingual switching, responsive width, dynamic output and preference/query checks');
+    console.log('Passed 18 auxiliary pages, bilingual switching, six static Magellanic editions, responsive width, dynamic output and preference/query checks');
 }
 
 run(verify);

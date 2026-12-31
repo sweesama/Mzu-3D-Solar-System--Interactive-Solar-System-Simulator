@@ -220,6 +220,10 @@ function draw(now){
         updateRail();
     }else if(flight==='free')move(dt);
     renderer.draw({camera,selectedIndex:selected});
+    if(window.frameElement?.hasAttribute('data-deep-host')){
+        const edge=Math.hypot(...camera.pos)>=2.015?'1':'0';
+        if(document.body.dataset.outer!==edge)document.body.dataset.outer=edge;
+    }
     drawMap();
     const moving=flight==='running'||thrust||keyThrust||yawRate||pitchRate;
     if(moving){runtime?.frame(now);requestDraw()}

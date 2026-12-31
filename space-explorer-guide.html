@@ -126,7 +126,13 @@
     <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="article.css?v=2026122413">
     <script src="analytics.js?v=2026122413"></script>
-    <script data-locale-pack="articles" src="site-language.js?v=2026122416"></script>
+    <style>
+        .cloud-guide-links a { display:none }
+        html:lang(en) .cloud-guide-links [hreflang=en], html:lang(zh) .cloud-guide-links [hreflang=zh-CN],
+        html:lang(pt) .cloud-guide-links [hreflang=pt-BR], html:lang(es) .cloud-guide-links [hreflang=es],
+        html:lang(vi) .cloud-guide-links [hreflang=vi], html:lang(fr) .cloud-guide-links [hreflang=fr] { display:inline }
+    </style>
+    <script data-locale-pack="articles" src="site-language.js?v=2026123101"></script>
     <script src="auxiliary-i18n.js?v=2026122416"></script>
     <link rel="stylesheet" href="site-language.css?v=2026122325">
     <link rel="stylesheet" href="/explore-ui.css?v=2026122501">
@@ -182,6 +188,8 @@
 
         <h2>6. Share, save and embed a view</h2>
         <p><strong>Share view</strong> copies a link that reopens the planet you are looking at, <strong>Save image</strong> downloads a picture of the scene, and <strong>Copy embed</strong> gives you an iframe snippet for a class page or blog.</p>
+
+        <p class="note cloud-guide-links" data-language-control><a lang="en" hreflang="en" href="magellanic-clouds-guide.html">Magellanic Clouds field guide</a><a lang="zh-CN" hreflang="zh-CN" href="zh-cn/magellanic-clouds-guide.html">麦哲伦双云观测指南</a><a lang="pt-BR" hreflang="pt-BR" href="pt-br/magellanic-clouds-guide.html">Guia das Nuvens de Magalhães</a><a lang="es" hreflang="es" href="es/magellanic-clouds-guide.html">Guía de las Nubes de Magallanes</a><a lang="vi" hreflang="vi" href="vi/magellanic-clouds-guide.html">Hướng dẫn Đám mây Magellan</a><a lang="fr" hreflang="fr" href="fr/magellanic-clouds-guide.html">Guide des Nuages de Magellan</a></p>
 
         <h2>7. Try a science experiment</h2>
         <p>How high could you jump on Mars? What happens if the Sun loses half its mass? The <a href="experiments.html">Science lab</a> lets you test both ideas and explore light travel, eclipses, seasons and planet sizes.</p>

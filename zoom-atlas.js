@@ -378,7 +378,7 @@ export function createAtlas(canvas,jd,destination='AndromedaGalaxy'){
             const chosen=s.id===selected;
             star(ctx,...p,4,chosen?'#ffdb8e':'#a6dcff');
             ctx.lineWidth=1;ctx.strokeStyle=chosen?'#ffdb8e':'#9ed8faaf';ctx.beginPath();ctx.arc(...p,7,0,tau);ctx.stroke();
-            if(alpha>.4)mark(s.id,p,8,chosen?1:3,s.id==='Pleiades'?null:'nebula:'+s.id,chosen?'#ffdb8e':'#addefb');
+            if(alpha>.4)mark(s.id,p,8,chosen?1:3,'nebula:'+s.id,chosen?'#ffdb8e':'#addefb');
         }
         ctx.globalAlpha=1;
     }

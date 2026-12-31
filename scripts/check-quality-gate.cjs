@@ -147,7 +147,7 @@ function checkVoyageGuides() {
     console.log('[quality] all six nine-stop voyage guides and 54 recording paths checked');
 }
 
-// The two nearby galaxies share a renderer and request only one small
+// The three nearby galaxies share a renderer and request only one small
 // language module. Check it separately from the generated deep page pack.
 function checkNeighborAssets() {
     const assert = require('node:assert/strict');
@@ -158,9 +158,12 @@ function checkNeighborAssets() {
         assert.match(source, /^export default /, file);
         const dict = JSON.parse(source.slice('export default '.length).replace(/;$/, ''));
         if (!reference) reference = dict;
+        for (const id of ['m', 'l', 's']) {
+            for (const key of ['Labels', 'Titles', 'Notes']) assert(Array.isArray(dict[id+key]), file + ' ' + id+key);
+        }
         assert.deepEqual(Object.keys(dict).sort(), Object.keys(reference).sort(), file);
         for (const [key, value] of Object.entries(dict)) {
-            const list = /^(m|l)(Labels|Titles|Notes)$/.test(key);
+            const list = /^(m|l|s)(Labels|Titles|Notes)$/.test(key);
             assert.equal(Array.isArray(value), list, file + ' ' + key);
             if (list) assert.equal(value.length, 5, file + ' ' + key);
             for (const text of list ? value : [value]) {
@@ -170,7 +173,7 @@ function checkNeighborAssets() {
             }
         }
     }
-    for (const [model, series, size] of [['m33-balanced', 1, 768], ['m33-high', 1, 1536], ['lmc-balanced', 2, 768]]) {
+    for (const [model, series, size] of [['m33-balanced', 1, 768], ['m33-high', 1, 1536], ['lmc-balanced', 2, 768], ['smc-balanced', 3, 768]]) {
         const file = path.join(root, 'models/neighbors', model + '.bin');
         const fd = fs.openSync(file, 'r');
         const header = Buffer.alloc(64);
@@ -183,7 +186,7 @@ function checkNeighborAssets() {
         assert(count > 0 && count <= 750000, model);
         assert.equal(fs.statSync(file).size, 64 + size * size * 4 + 8 * count, model);
     }
-    console.log('[quality] checked six nearby galaxy dictionaries and three model headers and lengths');
+    console.log('[quality] checked six nearby galaxy dictionaries and four model headers and lengths');
 }
 
 function checkStarterPreview() {
@@ -198,6 +201,8 @@ if (staticMode) {
     checkDataReferences();
     checkVoyageGuides();
     checkNeighborAssets();
+    runNode('reproducible SMC model', 'scripts/build-smc.cjs', ['--check']);
+    runNode('six Magellanic guide editions', 'scripts/build-magellanic-guide.cjs', ['--check']);
     runNode('interaction event privacy and duplicate guards', 'scripts/check-behavior.cjs');
     runNode('optional galaxy survey data', 'scripts/check-galaxy-graphs.cjs');
     runNode('generated SEO and scientific data checks', 'validate_site.cjs');
@@ -223,7 +228,8 @@ if (browserMode) {
         ['voyage narration and music recovery', 'scripts/check-journey-narration.cjs'],
         ['guide layout and keyboard navigation', 'scripts/check-guide-layout.cjs'],
         ['Mercury mission and passport return', 'scripts/check-walk-return.cjs'],
-        ['deep space return views and personal log', 'scripts/check-deep-trail.cjs']
+        ['deep space return views and personal log', 'scripts/check-deep-trail.cjs'],
+        ['Magellanic guide, SMC recovery and wheel return', 'scripts/check-magellanic.cjs']
     ];
     // Each scenario uses its own local server and browser. Report all failures
     // in one CI run even if an earlier, unrelated check fails.

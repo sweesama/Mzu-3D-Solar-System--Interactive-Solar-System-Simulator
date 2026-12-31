@@ -159,6 +159,7 @@ function preview(item) {
 }
 function launch(item) {
     const link=element('a','deep-fly',t('explore')+' →');
+    link.dataset.scene=item.id;
     link.href=destinations[item.id]+'?lang='+SiteLanguage.read()+'&from=gallery&arrive=1';
     link.addEventListener('click',()=>trackExperienceEvent('deep_sky_3d',{target_id:item.id}));
     return link;
@@ -410,7 +411,7 @@ function mountTrail(){
     style.href='deep-log.css?v=2026122421';
     const script=document.createElement('script');
     script.id='trail-ui-script';
-    script.src='deep-log.js?v=2026122501';
+    script.src='deep-log.js?v=2026123101';
     script.onerror=()=>script.remove();
     document.head.append(style,script);
 }
@@ -509,6 +510,14 @@ function details(item,origin){
         image.src=data.image;
         const buttons=element('div','deep-buttons');
         if(destinations[item.id])buttons.append(launch(item));
+        if(['LMC','SMC','TriangulumGalaxy','AndromedaGalaxy'].includes(item.id)){
+            const visit=element('a','deep-fly',t('explore')+' →');
+            visit.dataset.scene=item.id;
+            visit.href=item.id==='AndromedaGalaxy'?
+                '/local-group.html?target=AndromedaGalaxy&model=M31&lang='+SiteLanguage.read():
+                '/nearby-galaxies.html?target='+(item.id==='TriangulumGalaxy'?'M33':item.id)+'&lang='+SiteLanguage.read();
+            buttons.append(visit);
+        }
         if(observations.includes(item.id)){
             const link=element('a','deep-fly',t('inspect')+' →');
             link.href=observationLink(item.id);
@@ -518,6 +527,7 @@ function details(item,origin){
             const target={Pleiades:'Pleiades',CarinaNebula:'Homunculus',SMC:'E0102'}[item.id];
             const label=target==='Pleiades'?t('explore'):target==='E0102'?target:localizedText(cloudFlights[0].name);
             const flight=element('a','deep-fly',label+' →');
+            flight.dataset.scene=target;
             flight.href=target==='Pleiades'?clusterHref(target):cloudFlightHref(target);
             buttons.append(flight);
         }
@@ -538,6 +548,12 @@ function details(item,origin){
             local.href=localGroupHref('gallery',item.id);
             local.addEventListener('click',()=>trackExperienceEvent('local_group_open',{source:'deep-sky-photo',target_id:item.id}));
             contents.append(local);
+            if(['LMC','SMC'].includes(item.id)){
+                const guide=element('a','deep-local-link',SiteLanguage.phrase(['The Magellanic Clouds and their bridge','麦哲伦双云与麦哲伦桥','As Nuvens e a Ponte de Magalhães','Las Nubes y el Puente de Magallanes','Hai Đám Mây và Cầu Magellan','Les Nuages et le Pont de Magellan'])+' →');
+                const dir={en:'',zh:'zh-cn/',pt:'pt-br/',es:'es/',fr:'fr/',vi:'vi/'}[SiteLanguage.read()];
+                guide.href='/'+dir+'magellanic-clouds-guide.html';
+                contents.append(guide);
+            }
         }
         if(origin)trackExperienceEvent('deep_sky_photo',{target_id:item.id});
     }else{
@@ -593,6 +609,16 @@ gallery.addEventListener('click',e=>{
     const link=e.target.closest('a');
     if(!link)return;
     if(!e.button&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&link.target!=='_blank'&&new URL(link.href).origin===location.origin){
+        const id=link.dataset.scene||link.dataset.cluster||link.dataset.remnant||link.dataset.cloud;
+        if(id){
+            e.preventDefault();
+            const href=link.href;
+            import('./models/galaxy/portals.js?v=2026123101')
+                .then(({openPortal})=>gallery.open?openPortal(id,{lang:SiteLanguage.read(),source:'gallery',onEnd:()=>{if(gallery.open)mountTrail()}}):true)
+                .then(opened=>{if(!opened)location.assign(href)})
+                .catch(()=>location.assign(href));
+            return;
+        }
         const container=$('deep-content');
         const entry={group:currentGroup,scroll:container.scrollTop,item:restore?.id,top,
             offset:link.getBoundingClientRect().top-container.getBoundingClientRect().top,

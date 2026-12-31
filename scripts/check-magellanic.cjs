@@ -1,0 +1,65 @@
+'use strict';
+// Verify the actual modal camera and its fallback, without a device, GA or remote assets.
+const {run}=require('./browser-test-server.cjs');
+const assert=require('node:assert/strict');
+run(async(browser,baseURL)=>{
+    const context=await browser.newContext({baseURL,reducedMotion:'reduce',locale:'zh-CN',viewport:{width:390,height:844}});
+    const p=await context.newPage();
+    const errors=[],downloads=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(90000);
+    await context.route('**/*',route=>{
+        const url=new URL(route.request().url());
+        if(url.origin!==baseURL&&/^https?:/.test(url.protocol))return route.abort();
+        if(/neighbors\/.+\.bin$/.test(url.pathname))downloads.push(url.pathname);
+        return route.continue();
+    });
+    for(const [dir,tag] of [['','en'],['zh-cn/','zh-CN'],['pt-br/','pt-BR'],['es/','es'],['vi/','vi'],['fr/','fr']]){
+        await p.goto('/'+dir+'magellanic-clouds-guide.html');
+        assert.equal(await p.getAttribute('html','lang'),tag);
+        assert.equal(await p.locator('.mg-lang nav a[hreflang]').count(),6);
+        assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    assert.deepEqual(downloads,[]);
+    await p.evaluate(()=>{
+        window.outcome=[];
+        window.SiteAnalytics={track:(name,params)=>outcome.push([name,params.target_id])};
+    });
+    const events=()=>p.evaluate(()=>outcome);
+    const here=p.url();
+    const link=p.locator('a[data-flight=SMC]');
+    await link.scrollIntoViewIfNeeded();
+    const y=await p.evaluate(()=>scrollY);
+    await p.route('**/smc-balanced.bin*',route=>route.abort(),{times:1});
+    await link.click();
+    const target=id=>p.frameLocator('.mw-portal[data-approach='+id+'] .mw-landed iframe');
+    const smc=target('SMC');
+    await smc.locator('body[data-arrival=fallback]').waitFor();
+    assert.deepEqual(await events(),[['deep_enter','SMC'],['deep_arrival_fallback','SMC']]);
+    await smc.locator('#retry').click();
+    await smc.locator('body[data-target=SMC][data-arrival=ready]').waitFor();
+    await p.waitForFunction(()=>outcome.length===3);
+    assert.deepEqual((await events())[2],['deep_arrival_ready','SMC']);
+    assert.equal(await smc.locator('html').getAttribute('lang'),'fr');
+    await smc.locator('button[data-target=LMC]').click();
+    const lmc=target('LMC');
+    await lmc.locator('body[data-target=LMC][data-arrival=ready]').waitFor();
+    assert.equal(p.frames().length,2);
+    assert.equal(context.pages().length,1);
+    assert.equal(await p.locator('.mw-portal iframe').count(),1);
+    const firstStayed=await lmc.locator('#sky').evaluate(sky=>{
+        const wheel=()=>sky.dispatchEvent(new WheelEvent('wheel',{deltaY:104,bubbles:true,cancelable:true}));
+        wheel();
+        const stayed=!window.frameElement.inert;
+        wheel();
+        return stayed;
+    });
+    assert(firstStayed);
+    await p.locator('.mw-portal').waitFor({state:'detached'});
+    assert.equal(p.url(),here);
+    assert(Math.abs(await p.evaluate(()=>scrollY)-y)<3);
+    assert.equal((await events()).filter(([n])=>n==='deep_arrival_ready').length,2);
+    assert.deepEqual(errors,[]);
+    await context.close();
+    console.log('Passed six static guide editions, SMC retry, LMC handoff, arrival counts and wheel return.');
+});

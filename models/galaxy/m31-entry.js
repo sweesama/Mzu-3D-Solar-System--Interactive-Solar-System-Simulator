@@ -6,7 +6,7 @@ const labels={
 let retry=0;
 export async function flyM31(host,lang,route){
     try{
-        const api=await import('./m31.js?v=2026123024'+(retry?'&retry='+retry:''));
+        const api=await import('./m31.js?v=2026123101'+(retry?'&retry='+retry:''));
         if(route.active())await api.openM31(host,lang,route);
     }catch(e){retry++;throw e}
 }
@@ -24,7 +24,7 @@ export function m31Button(viewer,language){
         const ticket=++serial;
         button.disabled=true;button.textContent='M31 …';
         try{
-            const api=await import('./m31.js?v=2026123024'+(retry?'&retry='+retry:''));
+            const api=await import('./m31.js?v=2026123101'+(retry?'&retry='+retry:''));
             if(ticket!==serial||!viewer.open||button.hidden)return;
             button.disabled=false;button.textContent=wording()[0];
             await api.openM31(viewer,language());

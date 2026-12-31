@@ -14,7 +14,7 @@ The exploration passport uses local expedition progress across eight worlds and 
 
 The science lab offers six experiments with adjustable inputs, numerical results and explanations of assumptions. Classroom activities pair the gravity, light travel time and seasons experiments with printable worksheets, teacher prompts and a projector view.
 
-The site supports English, Simplified Chinese, Brazilian Portuguese and Spanish. The main simulator, eight planet pages and classroom activities have localized versions under /zh-cn/, /pt-br/ and /es/.
+The site supports English, Simplified Chinese, Brazilian Portuguese, Spanish, Vietnamese and French. The main simulator, eight planet pages and classroom activities have localized versions under /zh-cn/, /pt-br/, /es/, /vi/ and /fr/. The Magellanic Clouds field guide is available in all six editions.
 
 The local sky planner uses a selected city or custom coordinates and time zone. It samples every 15 minutes from local noon to the next noon for dates in 1900–2100. It suggests times with the Sun at least 6° below the horizon, the planet at least 10° high and at least 15° from the Sun. Estimates omit atmospheric refraction, weather, light pollution and local terrain. Coordinates stay on the device. The planner does not request GPS.
 
@@ -24,6 +24,7 @@ The What If lab compares four simplified planar gravity experiments with their o
 
 - Classroom activities https://www.3dsolarsystem.net/classroom.html
 - Local sky planner https://www.3dsolarsystem.net/visible-tonight/#local-sky
+- Magellanic Clouds field guide https://www.3dsolarsystem.net/magellanic-clouds-guide.html
 
 - Home explorer (Solar System Simulator): https://www.3dsolarsystem.net/
 - Gravity Sandbox: https://www.3dsolarsystem.net/gravity-sandbox.html

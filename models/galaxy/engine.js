@@ -94,8 +94,16 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
         }
         return {program,uniforms};
     }
+    const bindings=[];
+    function rebind(){
+        for(const {unit,target,handle} of bindings){
+            gl.activeTexture(gl.TEXTURE0+unit);
+            gl.bindTexture(target,handle);
+        }
+    }
     function tex(unit,target,mip=false,wrap=false){
         const handle=own(gl.createTexture(),gl.deleteTexture);
+        bindings.push({unit,target,handle});
         gl.activeTexture(gl.TEXTURE0+unit);
         gl.bindTexture(target,handle);
         gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
@@ -295,7 +303,7 @@ export function renderer(gl,cells,stars,foreground,take=prepare(gl)){
         }
         // M31 checks the same tiny probe after the GPU fence signals.
         // The existing Milky Way path keeps its synchronous validation.
-        if(take.linked)return {paint,dispose,validate,checkDraw:()=>check('draw')};
+        if(take.linked)return {paint,dispose,validate,rebind,checkDraw:()=>check('draw')};
         validate();
         return {paint,dispose};
     }catch(error){dispose();throw error}

@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const urls = [...fs.readFileSync('sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map(m => new URL(m[1]).pathname);
-assert.equal(urls.filter(path=>!/^\/(es|pt-br|zh-cn|vi|fr)\//.test(path)).length,44);
+const staticEditionPaths = new Set(['/magellanic-clouds-guide.html']);
+assert.equal(urls.filter(path=>!/^\/(es|pt-br|zh-cn|vi|fr)\//.test(path) && !staticEditionPaths.has(path)).length,44);
 assert.ok(urls.includes('/sources.html'));
 assert.ok(urls.includes('/classroom.html'));
 assert.ok(urls.includes('/what-if.html'));
@@ -56,7 +57,8 @@ run(async (browser,baseURL) => {
     page.on('pageerror', e => errors.push([page.url(),e.message]));
     page.on('response', r => { if (r.status()>=400) errors.push([r.status(),r.url()]); });
     await page.addInitScript(()=>window===window.top && localStorage.removeItem('mzu-solar-lang'));
-    const pages=urls.filter(path => process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY).test(path) : !/^\/(es|pt-br|zh-cn|vi|fr)\//.test(path));
+    const pages=urls.filter(path => !staticEditionPaths.has(path) &&
+        (process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY).test(path) : !/^\/(es|pt-br|zh-cn|vi|fr)\//.test(path)));
     for (const path of pages) {
         console.log('Checking',path);
         await page.goto(path+(path.includes('?')?'&':'?')+'quality=low',{waitUntil:'domcontentloaded',timeout:90000});

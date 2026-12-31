@@ -681,6 +681,10 @@ function animate(now){
     // The frame above is the first one a parent can safely reveal. Keep the
     // distinction between an interactive 3-D scene and a 2-D fallback.
     markArrival(engine3d?'ready':'fallback');
+    if(window.frameElement?.hasAttribute('data-deep-host')){
+        const edge=state.zoom<=(orbital&&!flat?.671:1.001)?'1':'0';
+        if(document.body.dataset.outer!==edge)document.body.dataset.outer=edge;
+    }
     // Chrome can snapshot a reload before the pagehide history write.
     // Commit the settled view once, never on each drag or tour frame.
     if(pillars&&!flat&&!fast)window.DeepTrail?.save?.();

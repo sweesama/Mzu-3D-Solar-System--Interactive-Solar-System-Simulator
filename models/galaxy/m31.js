@@ -2,6 +2,7 @@
 import {openCanvas,prepare,renderer} from './engine.js?v=2026123023';
 import {clamp,lyPerKpc} from './camera.js?v=2026122721';
 import {camera,population,scale} from './m31-model.js?v=2026123023';
+import {outward} from './edge.js?v=2026123101';
 import {words} from './m31-words.js?v=2026123023';
 
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
@@ -9,7 +10,7 @@ const button=(cls,title,d,txt='')=>'<button type="button" class="m31-'+cls+'" ar
 function styles(signal){
     return new Promise((resolve,reject)=>{
         const link=document.createElement('link');
-        link.rel='stylesheet';link.href=new URL('./m31.css?v=2026123024',import.meta.url);
+        link.rel='stylesheet';link.href=new URL('./m31.css?v=2026123101',import.meta.url);
         link.onload=resolve;link.onerror=reject;
         signal.addEventListener('abort',()=>{link.remove();reject(signal.reason)},{once:true});
         document.head.append(link);
@@ -22,6 +23,7 @@ function markup(t){
         <div class="m31-bar">
           ${button('back',t[1],'M20 12H4m7-7-7 7 7 7',t[1])}
           <div class="m31-row">
+           <button type="button" class="m31-hop">M33 →</button>
            ${button('observe',t[2],'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 8h.4','<span>'+t[2]+'</span>')}
            ${button('dust',t[3],'M3 8q3-4 9 0t9 0M3 13q3-4 9 0t9 0M3 18q3-4 9 0t9 0','<span>'+t[3]+'</span>')}
            ${button('grid','PHAST · '+t[4],'M3 3H21V21H3ZM3 12H21M12 3V21','PHAST <span>'+t[4]+'</span>')}
@@ -77,10 +79,48 @@ export async function openM31(host,lang,route=null){
     let failed=false,drag=null,step=0,to=0,yaw=0,pitch=0,centering=false,veil=true;
     let focus=defaultFocus(),custom=0,phast=null,chart=false,current,request=0;
     let pushed=false,oldStage=-1,motionUntil=0,settle;
+    const trail=window.DeepTrail;
+    let arrived=false;
+    const started=performance.now();
+    const track=(name,data)=>window.SiteAnalytics?.track(name,{target_id:'AndromedaGalaxy',
+        language:lang,source:route?.source||(route?'galaxy':'atlas'),...data});
+    track('deep_enter');
+    function reportFrame(){
+        if(arrived||failed||signal.aborted||!root.dataset.frame)return;
+        if(route&&!root.classList.contains('m31-landed'))return;
+        arrived=true;
+        track('deep_arrival_ready',{load_ms:Math.round(performance.now()-started)});
+        watch.disconnect();
+    }
+    const watch=new MutationObserver(reportFrame);
+    watch.observe(root,{attributes:true,attributeFilter:['class','data-frame']});
+    let touched=false,showing=false,bridge=false;
+    const prior=trail?.load()?.visits.find(v=>v.id==='M31')?.data;
+    if(prior&&[prior.step,prior.yaw,prior.pitch].every(Number.isFinite)&&!new URLSearchParams(location.search).has('photo')){
+        to=step=clamp(prior.step,0,32);
+        yaw=prior.yaw%360;
+        const base=camera(step,0,0,focus,innerWidth,innerHeight).el;
+        pitch=clamp(prior.pitch,-89.8-base,89.8-base);
+        veil=prior.dust!==false;
+        if(prior.focus?.length===2&&Array.isArray(prior.focus)&&prior.focus.every(x=>Number.isFinite(x)&&Math.abs(x)<100)&&Number.isSafeInteger(prior.custom)){
+            focus=prior.focus.slice();custom=prior.custom;
+        }
+    }
+    const save=()=>{
+        if(!touched||!gpu||failed)return;
+        trail?.recordM31?.({step,yaw,pitch,dust:veil,progress:step/32,focus,custom});
+        touched=false;
+    };
+    for(const type of ['wheel','pointermove','keydown','click'])on(root,type,e=>{
+        if(!e.target.closest?.('.m31-back,.m31-panel,.mw-portal')&&e.key!=='Escape'&&(type!=='pointermove'||e.buttons))touched=true;
+    },{passive:true});
     function defaultFocus(){return [-10.716,-4.607]}
     function exit(group=false,back=true,original=false){
         if(signal.aborted)return;
-        cancelAnimationFrame(raf);clearTimeout(settle);clearTimeout(limit);
+        watch.disconnect();
+        if(arrived)track('deep_return');
+        else if(!failed)track('deep_arrival_cancel');
+        save();cancelAnimationFrame(raf);clearTimeout(settle);clearTimeout(limit);
         ctl.abort();
         if(fence)gl.deleteSync(fence);
         preparing?.dispose();gpu?.dispose();
@@ -99,7 +139,8 @@ export async function openM31(host,lang,route=null){
     function fail(error){
         if(signal.aborted||failed)return;
         console.warn('Andromeda model',error?.message||'GPU lost');
-        failed=true;clearTimeout(limit);
+        failed=true;clearTimeout(limit);watch.disconnect();
+        track(arrived?'deep_view_error':route?'deep_arrival_fallback':'deep_arrival_error');
         if(route){exit(false,true,true);return}
         $('.m31-wait').hidden=false;
         $('.m31-wait').dataset.failed='';
@@ -246,7 +287,40 @@ export async function openM31(host,lang,route=null){
     on(dust,'click',()=>{veil=!veil;dust.setAttribute('aria-pressed',String(veil));wake()});
     dust.setAttribute('aria-pressed','true');
     on($('.m31-back'),'click',()=>exit(true));
-    on($('.m31-observe'),'click',()=>exit(false,true,true));
+    const hop=$('.m31-hop');
+    hop.hidden=location.pathname==='/nearby-galaxies.html';
+    hop.setAttribute('aria-label',SiteLanguage.phrase(['Fly to M33','飞向三角座星系','Voar até M33','Volar a M33','Bay đến M33','Voler vers M33']));
+    on(hop,'click',async()=>{
+        if(bridge||!gpu)return;
+        bridge=true;save();
+        try{
+            const {openPortal}=await import('./portals.js?v=2026123101');
+            if(signal.aborted)return;
+            await openPortal('M33',{lang,onEnd:()=>{bridge=false}});
+        }catch{bridge=false;location.assign('/nearby-galaxies.html?target=M33&lang='+lang)}
+    });
+    function reference(){
+        if(!route?.reference){exit(false,true,true);return}
+        showing=!showing;
+        const current=$('.m31-original img');
+        root.classList.toggle('m31-comparing',!!(showing&&current?.complete&&current.naturalWidth));
+        $('.m31-observe').setAttribute('aria-pressed',String(showing));
+        if(!$('.m31-original')){
+            const box=document.createElement('figure');
+            box.className='m31-original';
+            box.innerHTML='<img src="/textures/observations/heic1112f.jpg"><figcaption><a target="_blank" rel="noopener" href="https://esahubble.org/images/heic1112f/">ESA/Hubble &amp; DSS2 · Davide De Martin ↗</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>';
+            const image=box.querySelector('img');
+            image.alt=t[0]+' · '+t[2];
+            image.onload=()=>{if(showing&&!signal.aborted)root.classList.add('m31-comparing')};
+            image.onerror=()=>{
+                if(signal.aborted)return;
+                box.remove();
+                if(showing){showing=false;$('.m31-observe').setAttribute('aria-pressed','false');$('.m31-observe').title=t[9]}
+            };
+            root.insertBefore(box,$('.m31-hud'));
+        }
+    }
+    on($('.m31-observe'),'click',reference);
     on($('.m31-doc'),'click',()=>{request++;panel.showModal()});
     on(panel,'cancel',e=>e.stopPropagation());
     on(panel.querySelector('button'),'click',()=>panel.close());
@@ -257,7 +331,8 @@ export async function openM31(host,lang,route=null){
     on(root,'keydown',e=>{
         e.stopPropagation();
         if(panel.open||e.ctrlKey||e.altKey||e.metaKey)return;
-        if(e.key==='Escape'){e.preventDefault();if(chart)map(false);else exit();return}
+        if(e.key==='Escape'){e.preventDefault();if(showing)reference();else if(chart)map(false);else exit();return}
+        if(showing)return;
         if(chart){
             if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)){
                 e.preventDefault();
@@ -269,9 +344,13 @@ export async function openM31(host,lang,route=null){
         if(e.key==='Home'||e.key==='End'){e.preventDefault();approach(e.key==='Home'?0:32)}
         else if(['+','=','-','_'].includes(e.key)){e.preventDefault();zoom(e.key==='-'||e.key==='_'?-2:2)}
     });
+    const atEdge=outward();
     on(root,'wheel',e=>{
-        if(panel.open||e.ctrlKey||e.metaKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+        if(showing||panel.open||e.ctrlKey||e.metaKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
         e.preventDefault();e.stopPropagation();
+        if(atEdge(e,gpu&&!chart&&to===0&&step<.02&&e.target===canvas)){
+            exit();return;
+        }
         zoom(clamp(-e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?300:1)/96,-3.5,3.5));
     },{passive:false});
     on(canvas,'pointerdown',e=>{
@@ -311,7 +390,7 @@ export async function openM31(host,lang,route=null){
     on(window,'resize',()=>{last=0;wake()});
     on(document,'visibilitychange',()=>{if(!document.hidden){last=0;wake()}});
     on(window,'pagehide',()=>exit(false,false));
-    on(window,'popstate',()=>exit(false,false));
+    on(window,'popstate',()=>{if(!bridge||!history.state?.m31Model)exit(false,false)});
     on(host,'close',()=>exit());
     if(route)on(route.signal,'abort',()=>exit(false,false));
     on(canvas,'webglcontextlost',fail);

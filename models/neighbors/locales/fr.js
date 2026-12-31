@@ -6,6 +6,10 @@ export default {
   "lShort": "Nuage de Magellan",
   "lRegion": "Nébuleuse de la Tarentule",
   "lDistance": "163 000 années-lumière",
+  "sName": "Petit Nuage de Magellan",
+  "sShort": "SMC",
+  "sRegion": "NGC 346",
+  "sDistance": "200 000 années-lumière",
   "group": "Groupe local",
   "solar": "Système solaire",
   "back": "Retour",
@@ -44,6 +48,9 @@ export default {
   "limits": "Les groupes de jeunes étoiles, les cavités de gaz et les filaments de poussière sont simulés. La profondeur, la lumière et les couleurs sont indicatives. La vue d’observation présente séparément l’image originale à grand champ et le gros plan de Webb.",
   "doi": "DOI des données",
   "structure": "Étude de structure",
+  "e0102Route": "E0102 · route du rémanent",
+  "cepheidStudy": "Étude de structure par céphéides",
+  "webbNGC346": "Webb · NGC 346",
   "mLabels": [
     "Vue",
     "Bras",
@@ -79,6 +86,8 @@ export default {
     "30 Doradus",
     "À travers la barre"
   ],
+  "sField": "L’image ESO grand champ sert seulement de repère. La profondeur 3D et la caméra sont simulées et ne sont pas calées exactement sur l’image observée.",
+  "sSurvey": "Les distances d’étoiles variables contraignent la profondeur allongée du nuage. Les positions et vitesses individuelles ne sont pas reproduites.",
   "lNotes": [
     "163 000 années-lumière · modèle de la région centrale",
     "Une bande dense d’étoiles traverse le champ.",
@@ -86,6 +95,9 @@ export default {
     "Modèle spatial d’amas jeunes et de gaz lumineux.",
     "Depuis la région de formation stellaire vers la barre."
   ],
+  "sLabels": ["Vue", "Relief", "NGC 346", "Cavité de gaz", "Dans le nuage"],
+  "sTitles": ["Petit Nuage de Magellan", "Profondeur irrégulière", "NGC 346", "Cavité de gaz de NGC 346", "À travers le nuage"],
+  "sNotes": ["200 000 années-lumière · Modèle 3D illustratif","Une profondeur irrégulière représente la forme du nuage.","NGC 346 est une jeune région de formation stellaire du Petit Nuage.","Vue rapprochée de la cavité de gaz modélisée près de NGC 346.","Regard vers NGC 346 à travers une profondeur simulée."],
   "pinch": "Écartez deux doigts pour traverser les étoiles.",
   "scroll": "Faites défiler pour traverser les étoiles.",
   "touch": "Écartez deux doigts pour avancer, faites glisser pour tourner",

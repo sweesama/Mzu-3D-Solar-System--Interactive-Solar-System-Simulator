@@ -12,9 +12,16 @@ const read = name => fs.readFileSync(name,'utf8');
 const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).pathname);
 const routes = new Set([...urls,...fs.readdirSync('.').filter(f=>f.endsWith('.html')).map(f=>'/'+f)]);
 const families=new Set();
+let staticEditions=0;
 for(const url of routes){
     const file=url.slice(1)+(url.endsWith('/')?'index.html':'');
     const html=read(file);
+    if (html.includes('data-static-locale="')) {
+        assert.match(html, /<link rel="canonical" href="https:\/\/www\.3dsolarsystem\.net\//, file);
+        assert.match(html, /<script[^>]+src="[^"']*site-language\.js\?v=/, file);
+        staticEditions++;
+        continue;
+    }
     const family=html.match(/data-locale-pack="(\w+)"/)?.[1];
     assert.ok(family,file);
     families.add(family);
@@ -34,7 +41,7 @@ for(const family of families) {
     assert.equal(keys.length,2);
     assert.deepEqual(keys[0],keys[1],family);
 }
-console.log('Checked static loading and pack parity for',families.size,'page families');
+console.log('Checked static loading and pack parity for',families.size,'page families and',staticEditions,'static editions');
 
 run(async(browser,baseURL)=>{
     const ctx=await browser.newContext({baseURL,locale:'en-US',viewport:{width:390,height:844}});

@@ -4,6 +4,7 @@
 import {viewBasis,project,lyPerKpc,clamp} from './camera.js?v=2026122721';
 import {ramp,sunX} from './passage-stars.js?v=2026123020';
 
+import {outward} from './edge.js?v=2026123101';
 const mpc=1000*lyPerKpc;
 const survey=[
 [187.44485,8.00049,17.44,9.3,-5,"M49",0.85],
@@ -401,22 +402,26 @@ export function createVirgo({dialog,canvas,marks,lang,w,signal,flyTo}){
 }
 
 const copy={
-    en:['Observations','Wide field','M87 jet','Distance estimates','202 galaxies selected by distance and measurement quality. Membership is uncertain.','Image unavailable','Back to the map','million ly','Source'],
-    zh:['查看观测图','星系团广角','M87 喷流','距离估计','依据距离和测量质量选取了 202 个星系，部分可能不属于星系团。','暂时无法加载影像','返回星图','万光年','影像来源'],
-    fr:['Observations','Grand champ','Jet de M87','Distances estimées','202 galaxies sélectionnées selon la distance et la qualité des mesures. Leur appartenance à l’amas reste incertaine.','Image indisponible','Retour à la carte','M a.l.','Source'],
-    pt:['Observações','Campo amplo','Jato de M87','Distâncias estimadas','202 galáxias selecionadas por distância e qualidade da medição. Nem todas podem pertencer ao aglomerado.','Imagem indisponível','Voltar ao mapa','milhões de a.l.','Fonte'],
-    es:['Observaciones','Campo amplio','Chorro de M87','Distancias estimadas','202 galaxias elegidas por distancia y calidad de medición. Algunas podrían no pertenecer al cúmulo.','Imagen no disponible','Volver al mapa','millones de a. l.','Fuente'],
-    vi:['Ảnh quan sát','Góc rộng','Tia vật chất M87','Khoảng cách ước tính','202 thiên hà được chọn theo khoảng cách và chất lượng phép đo. Một số có thể không thuộc cụm.','Không tải được ảnh','Trở lại bản đồ','triệu năm ánh sáng','Nguồn ảnh']
+    en:['Observations','Wide field','M87 jet','Distance estimates','202 galaxies selected by distance and measurement quality. Membership is uncertain.','Image unavailable','Back to the map','million ly','Source','Zoom in','Zoom out','Reset view','Scroll to zoom · drag to inspect','M87 is a giant elliptical galaxy. The blue-white jet in the Hubble view is plasma leaving the central black hole. The close view is an enlarged observation, not a 3D reconstruction.'],
+    zh:['查看观测图','星系团广角','M87 喷流','距离估计','依据距离和测量质量选取了 202 个星系，部分可能不属于星系团。','暂时无法加载影像','返回星图','万光年','影像来源','放大','缩小','重置视图','滚轮缩放 · 拖动查看细节','M87 是一座巨大的椭圆星系。哈勃图像中的蓝白色喷流，是从中心黑洞附近向外运动的等离子体。这是观测图像的放大查看，不是三维重建。'],
+    fr:['Observations','Grand champ','Jet de M87','Distances estimées','202 galaxies sélectionnées selon la distance et la qualité des mesures. Leur appartenance à l’amas reste incertaine.','Image indisponible','Retour à la carte','M a.l.','Source','Agrandir','Réduire','Réinitialiser','Faites défiler pour zoomer · faites glisser pour inspecter','M87 est une grande galaxie elliptique. Le jet bleu-blanc vu par Hubble est du plasma qui s’échappe près du trou noir central. Cette vue rapprochée agrandit une observation, ce n’est pas une reconstruction 3D.'],
+    pt:['Observações','Campo amplo','Jato de M87','Distâncias estimadas','202 galáxias selecionadas por distância e qualidade da medição. Nem todas podem pertencer ao aglomerado.','Imagem indisponível','Voltar ao mapa','milhões de a.l.','Fonte','Ampliar','Reduzir','Restaurar vista','Role para ampliar · arraste para explorar','M87 é uma galáxia elíptica gigante. O jato azul-branco visto pelo Hubble é plasma que sai das proximidades do buraco negro central. A vista aproximada amplia uma observação, não é uma reconstrução 3D.'],
+    es:['Observaciones','Campo amplio','Chorro de M87','Distancias estimadas','202 galaxias elegidas por distancia y calidad de medición. Algunas podrían no pertenecer al cúmulo.','Imagen no disponible','Volver al mapa','millones de a. l.','Fuente','Ampliar','Reducir','Restablecer vista','Desplaza para ampliar · arrastra para explorar','M87 es una galaxia elíptica gigante. El chorro azul y blanco de Hubble es plasma que sale cerca del agujero negro central. Esta vista cercana amplía una observación, no es una reconstrucción 3D.'],
+    vi:['Ảnh quan sát','Góc rộng','Tia vật chất M87','Khoảng cách ước tính','202 thiên hà được chọn theo khoảng cách và chất lượng phép đo. Một số có thể không thuộc cụm.','Không tải được ảnh','Trở lại bản đồ','triệu năm ánh sáng','Nguồn ảnh','Phóng to','Thu nhỏ','Đặt lại chế độ xem','Cuộn để phóng to · kéo để xem chi tiết','M87 là một thiên hà elip khổng lồ. Tia xanh-trắng trong ảnh Hubble là plasma thoát ra gần lỗ đen trung tâm. Chế độ xem gần chỉ phóng đại ảnh quan sát, không phải tái dựng 3D.']
 };
 
 function gallery(dialog,lang,w,signal){
-    const [title,wide,jet,distance,about,unavailable,back,unit,credit]=copy[lang]||copy.en;
+    const [title,wide,jet,distance,about,unavailable,back,unit,credit,zoomIn,zoomOut,reset,panHint,note]=copy[lang]||copy.en;
     const format=new Intl.NumberFormat(lang,{maximumFractionDigits:lang==='zh'?0:1});
     const show=d=>format.format(d*mpc/(lang==='zh'?1e4:1e6));
+    // Both plates are observation assets already present in the site. ESO's
+    // public image terms and ESA/Hubble's usage page require a clear, visible
+    // full credit. Keep the source link and CC BY 4.0 link beside each plate.
     const plates=[
         ['eso0919c','ESO/Digitized Sky Survey 2','https://www.eso.org/public/images/eso0919c/'],
         ['heic2411b','NASA, ESA, A. Lessing (Stanford University), E. Baltz (Stanford University), M. Shara (AMNH), J. DePasquale (STScI)','https://esahubble.org/images/heic2411b/']
     ];
+    const atEdge=outward();
     const button=document.createElement('button'),viewer=document.createElement('dialog');
     button.type='button';button.hidden=true;button.textContent=title;button.className='vg-show';
     dialog.querySelector('.mw-tools').append(button);
@@ -426,41 +431,138 @@ function gallery(dialog,lang,w,signal){
         return '<div><dt>'+id+'</dt><dd>'+show(g.distance)+' ± '+show(g.err)+'</dd></div>';
     }).join('');
     viewer.innerHTML=`<button type="button" class="mw-dismiss" aria-label="${back}" autofocus>×</button>
-      <div class="vg-art"><div class="mw-plate" aria-live="polite"></div>
+      <div class="vg-art"><div class="mw-plate vg-stage" tabindex="0" role="group" aria-label="${panHint}"></div>
+        <div class="vg-zoombar" role="group" aria-label="${title}">
+          <button type="button" data-vg-zoom-out aria-label="${zoomOut}">−</button>
+          <output data-vg-scale aria-live="polite">100%</output>
+          <button type="button" data-vg-zoom-in aria-label="${zoomIn}">+</button>
+          <button type="button" data-vg-reset>${reset}</button>
+        </div>
+        <p class="vg-hint">${panHint}</p>
         <small><a class="vg-credit" target="_blank" rel="noopener" title="${credit}"></a>
         · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0 ↗</a></small></div>
       <section><h2 id="vg-name">${w.virgo}</h2>
-        <div class="vg-tabs"><button type="button">${wide}</button><button type="button">${jet}</button></div>
+        <div class="vg-tabs" role="tablist" aria-label="${title}"><button type="button" role="tab">${wide}</button><button type="button" role="tab">${jet}</button></div>
         <div class="mw-ID">${distance} · ${unit}</div>
         <dl>${lines}</dl>
+        <p class="vg-note">${note}</p>
         <p>${about}</p>
         <a href="https://doi.org/10.3847/1538-4357/ad3453" target="_blank" rel="noopener">NGVS · Cantiello et al. (2024) ↗</a>
         <a class="vg-license" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0 ↗</a>
       </section>`;
     dialog.append(viewer);
     const zone=viewer.querySelector('.mw-plate'),source=viewer.querySelector('.vg-credit');
+    const scaleLabel=viewer.querySelector('[data-vg-scale]');
     const tabs=Array.from(viewer.querySelectorAll('.vg-tabs button'));
+    const strip=viewer.querySelector('.vg-tabs');
+    zone.before(strip);
     const images=[];
+    let image=null,zoom=1,panX=0,panY=0,drag=null;
+    const pointers=new Map();let pinch=null;
+    function clampPan(){
+        const width=zone.clientWidth||1,height=zone.clientHeight||1;
+        const ratio=image?.naturalWidth/(image?.naturalHeight||1)||width/height;
+        const maxX=Math.max(0,Math.min(width,height*ratio)*zoom-width)/2;
+        const maxY=Math.max(0,Math.min(height,width/ratio)*zoom-height)/2;
+        panX=Math.max(-maxX,Math.min(maxX,panX));panY=Math.max(-maxY,Math.min(maxY,panY));
+    }
+    function paintZoom(){
+        clampPan();
+        if(image)image.style.transform='translate3d('+panX.toFixed(1)+'px,'+panY.toFixed(1)+'px,0) scale('+zoom.toFixed(3)+')';
+        scaleLabel.textContent=Math.round(zoom*100)+'%';
+        scaleLabel.setAttribute('aria-label',Math.round(zoom*100)+'%');
+    }
+    function resetZoom(){zoom=1;panX=panY=0;paintZoom()}
+    function zoomTo(next,x,y){
+        const rect=zone.getBoundingClientRect(),cx=(x??rect.left+rect.width/2)-rect.left-rect.width/2,cy=(y??rect.top+rect.height/2)-rect.top-rect.height/2;
+        const value=Math.max(1,Math.min(6,next)),localX=(cx-panX)/zoom,localY=(cy-panY)/zoom;
+        zoom=value;panX=cx-localX*zoom;panY=cy-localY*zoom;paintZoom();
+    }
     function tab(i){
         const [file,by,url]=plates[i];
         source.textContent=by;source.href=url;
-        tabs.forEach((btn,n)=>btn.setAttribute('aria-pressed',String(n===i)));
-        let image=images[i];
-        if(!image){
-            image=images[i]=new Image();
-            image.alt=i?jet:w.virgo+' · '+wide;
-            image.onerror=()=>{
+        tabs.forEach((btn,n)=>{
+            btn.setAttribute('aria-pressed',String(n===i));
+            btn.setAttribute('aria-selected',String(n===i));
+            btn.tabIndex=n===i?0:-1;
+        });
+        let next=images[i];
+        if(!next){
+            next=images[i]=new Image();
+            next.className='vg-image';next.draggable=false;
+            next.alt=i?jet:w.virgo+' · '+wide;
+            next.onload=()=>paintZoom();
+            next.onerror=()=>{
                 images[i]=null;
-                if(zone.contains(image))zone.textContent=unavailable;
+                if(zone.contains(next))zone.textContent=unavailable;
             };
-            image.src=new URL('../../textures/observations/'+file+'.jpg',import.meta.url).href;
+            next.src=new URL('../../textures/observations/'+file+'.jpg',import.meta.url).href;
         }
-        zone.replaceChildren(image);
+        image=next;resetZoom();zone.replaceChildren(next);zone.dataset.plate=String(i);
+        requestAnimationFrame(paintZoom);
     }
+    function midpoint(a,b){return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}}
+    function distanceBetween(a,b){return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+    zone.addEventListener('wheel',e=>{
+        if(e.ctrlKey||e.metaKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+        e.preventDefault();
+        // Once the observation is at its native scale, one more outward
+        // wheel gesture leaves the close view and lets passage.js retrace
+        // the camera to the Virgo map.
+        if(atEdge(e,zoom<=1.01)){viewer.close();return}
+        zoomTo(zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.04:e.deltaMode===2?.6:.0018)),e.clientX,e.clientY);
+    },{passive:false,signal});
+    zone.addEventListener('dblclick',e=>zoomTo(zoom<1.9?2.6:1,e.clientX,e.clientY),{signal});
+    zone.addEventListener('pointerdown',e=>{
+        if(e.button!==0)return;
+        zone.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,e);
+        if(pointers.size===2){
+            const [a,b]=[...pointers.values()];
+            pinch={distance:distanceBetween(a,b),zoom,center:midpoint(a,b)};drag=null;
+        }else drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX,panY};
+        zone.classList.add('is-dragging');
+    },{signal});
+    zone.addEventListener('pointermove',e=>{
+        if(!pointers.has(e.pointerId))return;
+        pointers.set(e.pointerId,e);
+        if(pointers.size===2&&pinch){
+            const [a,b]=[...pointers.values()],center=midpoint(a,b);
+            zoomTo(pinch.zoom*distanceBetween(a,b)/Math.max(1,pinch.distance),center.x,center.y);
+        }else if(drag&&drag.id===e.pointerId){
+            panX=drag.panX+e.clientX-drag.x;panY=drag.panY+e.clientY-drag.y;paintZoom();
+        }
+    },{signal});
+    const pointerEnd=e=>{
+        pointers.delete(e.pointerId);
+        if(pointers.size<2)pinch=null;
+        if(!pointers.size){drag=null;zone.classList.remove('is-dragging')}
+    };
+    zone.addEventListener('pointerup',pointerEnd,{signal});
+    zone.addEventListener('pointercancel',pointerEnd,{signal});
+    zone.addEventListener('keydown',e=>{
+        if(e.key==='+'||e.key==='='){e.preventDefault();zoomTo(zoom*1.35);return}
+        if(e.key==='-'||e.key==='_'){e.preventDefault();zoomTo(zoom/1.35);return}
+        if(e.key==='0'){e.preventDefault();resetZoom();return}
+        const step=24;
+        if(e.key==='ArrowLeft'){panX-=step;paintZoom()}
+        else if(e.key==='ArrowRight'){panX+=step;paintZoom()}
+        else if(e.key==='ArrowUp'){panY-=step;paintZoom()}
+        else if(e.key==='ArrowDown'){panY+=step;paintZoom()}
+    },{signal});
+    viewer.querySelector('[data-vg-zoom-in]').addEventListener('click',()=>zoomTo(zoom*1.35),{signal});
+    viewer.querySelector('[data-vg-zoom-out]').addEventListener('click',()=>zoomTo(zoom/1.35),{signal});
+    viewer.querySelector('[data-vg-reset]').addEventListener('click',resetZoom,{signal});
     function open(){
         if(signal.aborted||viewer.open||dialog.querySelector('dialog[open]'))return;
         tab(0);viewer.showModal();viewer.scrollTop=0;
+        requestAnimationFrame(paintZoom);
     }
+    strip.addEventListener('keydown',e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        e.preventDefault();e.stopPropagation();
+        const i=e.key==='Home'?0:e.key==='End'?1:1-tabs.indexOf(e.target);
+        if(tabs[i]){tab(i);tabs[i].focus()}
+    },{signal});
     tabs.forEach((b,i)=>b.addEventListener('click',()=>tab(i),{signal}));
 
     viewer.querySelector('.mw-dismiss').addEventListener('click',()=>viewer.close(),{signal});
