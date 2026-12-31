@@ -37,7 +37,8 @@
     function observePreset() {
         observation.style.removeProperty('min-height');
         observation.removeAttribute('data-drag');
-        observation.textContent = trial ? practiceText('markers') : promptText(currentPreset);
+        observation.textContent = trial ? practiceText('markers') :
+            quickStart && !autoOrbit && !perspectiveMode ? practiceText('quickHint') : promptText(currentPreset);
     }
     // Keep the estimate outside the canvas so thumbs never cover the reading.
     function observeLaunch() {
@@ -414,6 +415,7 @@
     let threeView = null;
     let colorIndex = 0;
     let launchedTotal = 0;
+    let quickStart = false, launchMarker = null;
     let accumulator = 0;
     let trailTick = 0;
     let drag = null;
@@ -622,6 +624,7 @@
     }
 
     function replaceBodies(list) {
+        launchMarker = null;
         checkpoints.length = 0;
         trial = null;
         keepButton.hidden = true;
@@ -635,6 +638,7 @@
     }
 
     function loadPreset(presetName, announce) {
+        if (announce) quickStart = false;
         if (announce) hideResumePrompt();
         if (comparison) closeComparison(false);
         initialSnapshot = null;
@@ -650,10 +654,10 @@
         }
     }
 
-    function setStatus(en, zh) {
+    function setStatus(en, zh, key) {
         keepButton.hidden = true;
-        statusCopy = [en, zh];
-        status.textContent = copy(en, zh);
+        statusCopy = key ? {key} : [en, zh];
+        status.textContent = key ? practiceText(key) : copy(en, zh);
     }
     function planetCount() { return bodies.reduce(function (c, b) { return c + (b.sun ? 0 : 1); }, 0); }
     function sunBody() { return bodies[0]; }
@@ -712,6 +716,7 @@
     // never enters an encoded share or save snapshot.
     let comparison = null;
     const practice = document.getElementById('sandbox-practice');
+    const quickButton = document.getElementById('sandbox-quick-launch');
     const tryButton = document.getElementById('sandbox-try');
     const undoButton = document.getElementById('sandbox-undo');
     const trialPanel = document.getElementById('sandbox-trial');
@@ -734,6 +739,31 @@
     const comparisonTrialLabel = document.getElementById('sandbox-comparison-trial-label');
     const comparisonRatios = Array.from(document.querySelectorAll('[data-comparison-ratio]'));
     const practiceLabels = {
+        quick: ['Quick launch','一键发射','Lançar','Lanzar','Phóng ngay','Lancer'],
+        quickHint: [
+            'Quick launch uses circular orbit speed. Or drag in space to set your own speed and direction.',
+            '一键发射采用圆轨道参考速度。也可以在星空中拖动，自定速度和方向。',
+            'Lance à velocidade de uma órbita circular ou arraste no céu para escolher a velocidade e a direção.',
+            'Lanza a velocidad orbital circular o arrastra sobre el cielo para elegir la velocidad y la dirección.',
+            'Phóng theo tốc độ quỹ đạo tròn hoặc kéo trên bầu trời để chọn tốc độ và hướng.',
+            'Lancez à la vitesse orbitale circulaire ou faites glisser sur le ciel pour choisir la vitesse et la direction.'
+        ],
+        quickResult: [
+            'Launched at circular orbit speed. Undo to try a different speed.',
+            '已按圆轨道参考速度发射。撤销后，可以换个速度再试。',
+            'Lançado à velocidade orbital circular. Desfaça para testar outra velocidade.',
+            'Lanzamiento a velocidad orbital circular. Deshazlo para probar otra velocidad.',
+            'Đã phóng theo tốc độ quỹ đạo tròn. Hoàn tác để thử tốc độ khác.',
+            'Lancement à la vitesse orbitale circulaire. Annulez pour essayer une autre vitesse.'
+        ],
+        dragHint: [
+            'Drag farther for more speed. Release to launch.',
+            '拖得越远，初速度越大。松手发射。',
+            'Arraste mais longe para aumentar a velocidade. Solte para lançar.',
+            'Arrastra más lejos para aumentar la velocidad. Suelta para lanzar.',
+            'Kéo xa hơn để tăng tốc độ. Thả tay để phóng.',
+            'Glissez plus loin pour accélérer. Relâchez pour lancer.'
+        ],
         open: ['Try an orbit','轨道实验','Testar órbita','Probar órbita','Thử quỹ đạo','Essayer une orbite'],
         markers: [
             'Each dot marks half a simulated second. Where does the planet move fastest?',
@@ -789,6 +819,9 @@
     }
     function practiceControls() {
         if (!drag) observePreset();
+        quickButton.querySelector('span').textContent = practiceText('quick');
+        quickButton.hidden = !quickStart || perspectiveMode;
+        undoButton.hidden = !quickButton.hidden;
         keepButton.textContent = practiceText('keep');
         tryButton.querySelector('span').textContent = practiceText('open');
         undoButton.querySelector('span').textContent = practiceText('undo');
@@ -988,7 +1021,7 @@
         if (checkpoints.length >= 8) checkpoints.shift();
         checkpoints.push({
             list: bodies.map(body => ({...body,trail:body.trail.slice()})),
-            colorIndex, trailTick, accumulator, simClock, selectedKind, viewRadius, ratio, source: source || 'manual'
+            colorIndex, trailTick, accumulator, simClock, selectedKind, viewRadius, ratio, quickStart, source: source || 'manual'
         });
         undoButton.disabled = false;
     }
@@ -1002,6 +1035,23 @@
         sendEvent(linked ? 'sandbox_trial_arrival' : 'sandbox_trial_open');
     }
     tryButton.addEventListener('click', () => showLaunchTrial());
+    quickButton.addEventListener('click', () => {
+        if (!quickStart || trial || comparison || drag || perspectiveMode) return;
+        // Pick a clear starting point between the existing orbits. Only the
+        // initial velocity is assisted. All subsequent motion is simulated.
+        const sun = sunBody();
+        const radius = Math.min(185, viewRadius * .66);
+        let origin, best = -1;
+        for (let i=0; i<16; i++) {
+            const angle = -Math.PI/6 + i*Math.PI/8;
+            const x = sun.x + radius*Math.cos(angle), y = sun.y + radius*Math.sin(angle);
+            const gap = Math.min(...bodies.slice(1).map(b=>Math.hypot(b.x-x,b.y-y)));
+            if (gap > best) { origin = {x,y}; best = gap; }
+            if (gap > 85) break;
+        }
+        launch(origin, origin, true, 0, 'quick');
+        undoButton.focus({preventScroll:true});
+    });
     ratios.forEach(button => button.addEventListener('click', () => {
         if (!trial) return;
         hideResumePrompt();
@@ -1051,6 +1101,8 @@
         if (drag || trial || !checkpoints.length) return;
         hideResumePrompt();
         const previous = checkpoints.pop();
+        quickStart = previous.quickStart;
+        launchMarker = null;
         bodies = previous.list;
         closeShareCard();
         linkField.hidden = true;
@@ -1064,7 +1116,7 @@
             enterFlatView();
             setTrial(previous.ratio);
             ratios.find(b=>+b.dataset.ratio===previous.ratio).focus({preventScroll:true});
-        } else if (undoButton.disabled) tryButton.focus({preventScroll:true});
+        } else if (undoButton.disabled) (quickButton.hidden ? tryButton : quickButton).focus({preventScroll:true});
         scheduleDraft();
         sendEvent('sandbox_launch_undo');
     });
@@ -1310,6 +1362,22 @@
         for (let i = 0; i < bodies.length; i++) {
             const body = bodies[i];
             surfaces.draw(ctx, body, sun, displayRadius(body, scale), perspectiveMode ? perspectiveTilt : 1, pulse);
+        }
+        if (launchMarker) {
+            const {body, until} = launchMarker;
+            if (until <= simClock || !bodies.includes(body)) launchMarker = null;
+            else if (!trial && !comparison && !drag) {
+                ctx.strokeStyle = '#ffda8a';
+                ctx.lineWidth = 1.6 / scale;
+                ctx.globalAlpha = Math.min(1, until - simClock);
+                const r = displayRadius(body, scale) + 6 / scale;
+                for (let i=0; i<4; i++) {
+                    const a = i * Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.arc(body.x,body.y,r,a-.42,a+.42);
+                    ctx.stroke();
+                }
+            }
         }
         ctx.restore();
     }
@@ -1617,6 +1685,11 @@
         body.radius = radiusForBody(body);
         rememberLaunch(ratio, source);
         bodies.push(body);
+        if (quickStart) {
+            quickStart = false;
+            launchMarker = {body, until:simClock+4};
+            practiceControls();
+        }
         if (ratio) sendEvent('sandbox_trial_launch', {percent: Math.round(ratio * 100)});
         colorIndex += 1;
         launchedTotal += 1;
@@ -1636,8 +1709,13 @@
         }
         const speed = Math.round(Math.hypot(vx - sun.vx, vy - sun.vy));
         const count = planetCount();
-        setStatus(`${spec.label} launched at ${speed} px/s (${count} orbiting).`,
-            `已发射${spec.zh}，初速度 ${speed} 像素/秒。现有 ${count} 个环绕天体。`);
+        if (source === 'quick') {
+            setStatus(null, null, 'quickResult');
+            sendEvent('sandbox_quick_launch');
+        } else {
+            setStatus(`${spec.label} launched at ${speed} px/s (${count} orbiting).`,
+                `已发射${spec.zh}，初速度 ${speed} 像素/秒。现有 ${count} 个环绕天体。`);
+        }
         if (ratio && storageAvailable !== false) {
             keepButton.dataset.percent = String(Math.round(ratio * 100));
             keepButton.hidden = false;
@@ -1988,6 +2066,7 @@
         if (!snapshot || !Array.isArray(snapshot.bodies)) return;
         initialSnapshot = snapshot;
         currentPreset = source;
+        quickStart = false;
         ({ speedIndex, selectedKind, trailsOn, autoOrbit, viewRadius } = snapshot);
         running = snapshot.running && !reducedMotion.matches;
         if (options && Object.prototype.hasOwnProperty.call(options, 'perspectiveMode')) perspectiveMode = Boolean(options.perspectiveMode);
@@ -2017,6 +2096,15 @@
         }
         renderSaveList(records);
         const legacy = legacySave();
+        // Reuse this read on the first visit. Don't parse the saved systems
+        // a second time or offer a quick start over a recovery or shared view.
+        if (offerResume && !records.length && !legacy && raw === null && currentPreset === 'demo' &&
+            !initialSnapshot && !perspectiveMode && !location.hash && params.get('trial') !== '1') {
+            quickStart = true;
+            practiceControls();
+            setStatus(null, null, 'dragHint');
+            sendEvent('sandbox_quick_shown');
+        }
         if (saveButton) {
             const label = selectedSaveId ? copy('Update system', '更新星系') : copy('Save system', '保存星系');
             saveButton.title = label;
@@ -2615,7 +2703,7 @@
     SiteLanguage.bind('lang-toggle', () => {
         document.title = copy(pageTitle, '引力沙盒 | 三维太阳系');
         if (toastCopy) toastEl.textContent = toastText();
-        status.textContent = copy(...statusCopy);
+        status.textContent = statusCopy.key ? practiceText(statusCopy.key) : copy(...statusCopy);
         updateControls();
         showSaveControls();
         if (currentPreset === 'shared') updateSharedLabel(sharedName);

@@ -51,6 +51,9 @@ async function exerciseResumePrompt(browser, baseURL) {
   const second = await openSandbox(context, baseURL, '', failures);
   await second.click('[data-preset="binary"]');
   await second.waitForFunction(() => localStorage.getItem('mzu-gravity-draft') !== null);
+  // Commit the final, still-moving snapshot on pagehide before capturing the
+  // reference. Closing the tab alone can race Chromium's last storage event.
+  await second.goto('about:blank');
   await second.close();
   const otherDraft = await page.evaluate(() => localStorage.getItem('mzu-gravity-draft'));
   await page.click('#sandbox-resume');

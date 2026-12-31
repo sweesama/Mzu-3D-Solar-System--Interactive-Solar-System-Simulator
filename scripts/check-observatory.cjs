@@ -44,6 +44,8 @@ run(async(browser,baseURL)=>{
         const before=await page.locator('#viewport img').evaluate(el=>el.width);
         await page.click('#hd');
         await page.waitForFunction(w=>document.querySelector('#viewport img').naturalWidth===w,size);
+        assert.equal(await page.getAttribute('#hd','data-loading'),'false');
+        assert.equal(await page.getAttribute('body','data-scene'),'ready');
         assert.ok(Math.abs(await page.locator('#viewport img').evaluate(el=>el.width)-before)<=1,'HD framing drift');
         assert.ok(await zoomed());
         await page.keyboard.press('0');
@@ -93,16 +95,23 @@ run(async(browser,baseURL)=>{
         await session.detach();
         assert.ok(await zoomed(),'pinch zoom');
     }
-    // A slow primary decode must not overwrite the more recent selection.
+    // A slow primary HD transfer must be cancelled when the user selects the
+    // other plate. It may finish later, but it must never replace the current
+    // observation or leave an obsolete loading state behind.
     let unblock;
     const gate=new Promise(resolve=>{unblock=resolve});
+    const primary=r=>r.url().endsWith('heic1509a-hd.jpg');
+    const started=page.waitForRequest(primary);
+    const cancelled=page.waitForEvent('requestfailed',primary);
     await page.route('**/heic1509a-hd.jpg',async route=>{await gate;await route.continue()});
     await page.tap('#hd');
+    await started;
+    await page.waitForFunction(()=>document.querySelector('#hd').dataset.loading==='true');
     await page.tap('#bands button:nth-child(2)');
     await ready('heic1509b');
-    const hd=page.waitForResponse(r=>r.url().endsWith('heic1509a-hd.jpg'));
-    unblock();await hd;
-    await page.waitForTimeout(250);
+    assert.equal(await page.getAttribute('#hd','data-loading'),'false');
+    unblock();
+    await cancelled;
     await ready('heic1509b');
     await page.unroute('**/heic1509a-hd.jpg');
     await page.route('**/heic1307a-hd.jpg',r=>r.abort());
@@ -116,6 +125,19 @@ run(async(browser,baseURL)=>{
     await page.unroute('**/weic2411a.jpg');
     await page.tap('#retry');
     await ready('weic2411a');
+    // The 7.2 MB Omega Centauri plate keeps the low-resolution observation
+    // visible while loading. Clicking again cancels the transfer and restores
+    // a retryable button without navigating or clearing the current view.
+    await open('OmegaCentauri');
+    await page.route('**/eso1119b-hd.jpg',async route=>{await new Promise(resolve=>setTimeout(resolve,1600));await route.continue()});
+    await page.tap('#hd');
+    await page.waitForFunction(()=>document.querySelector('#hd').dataset.loading==='true');
+    assert.equal(await page.locator('#viewport img').count(),1);
+    await page.tap('#hd');
+    await page.waitForFunction(()=>document.querySelector('#hd').dataset.loading==='false');
+    assert.equal(await page.getAttribute('body','data-scene'),'ready');
+    assert.ok((await page.locator('#viewport img').getAttribute('src')).endsWith('eso1119b.jpg'));
+    await page.unroute('**/eso1119b-hd.jpg');
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('Passed 8 telescope views, 4 on-demand HD plates, deep links, gestures, retries, languages and layouts.');

@@ -65,6 +65,7 @@ const publicType = /\.(?:txt|js|css|mp3|html|webp|ico|png|webmanifest|glb|bin|md
 const tree = git('ls-tree', '-r', '-z', '--full-tree', commit).split('\0').filter(Boolean);
 assert(tree.length > 700, `unexpectedly small Git tree: ${tree.length}`);
 const manifest = {commit, release, files: {}, bytes: 0};
+let hdLoader;
 
 const patchFile = inside(configRoot, 'journey-patch.json');
 const journeyPatch = JSON.parse(fs.readFileSync(patchFile, 'utf8'));
@@ -98,10 +99,20 @@ for (const entry of tree) {
         journeyPages++;
     }
     assert(bytes.length <= 25 * 1024 * 1024, `${name} exceeds Cloudflare's file-size limit`);
+    if (name === 'hd-transfer.js') {
+        hdLoader = bytes;
+        continue;
+    }
     manifest.files[name] = sha256(bytes);
     manifest.bytes += bytes.length;
     save(path.join('assets', name), bytes);
 }
+require('./build-hd.cjs')(hdLoader, name => fs.readFileSync(inside(destination, 'assets/' + name)),
+    (name, bytes) => {
+        save('assets/' + name, bytes);
+        manifest.files[name] = sha256(bytes);
+        manifest.bytes += bytes.length;
+    });
 const names = Object.keys(manifest.files);
 assert(names.length > 700 && names.length <= 20000, `unexpected public file count: ${names.length}`);
 assert(journeyPages >= 54, `expected at least 54 narration references, got ${journeyPages}`);

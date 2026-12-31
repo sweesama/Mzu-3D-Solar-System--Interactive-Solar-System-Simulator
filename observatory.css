@@ -30,8 +30,12 @@ button.glass:hover,a.glass:hover,.controls button:enabled:hover{background:#2232
 .tools button,.controls{pointer-events:auto}
 .instrument{display:flex;gap:10px;align-items:center}
 #camera{font-size:12px;font-weight:600;color:#e2ebf7;letter-spacing:.03em;text-shadow:0 1px 6px #000,0 0 2px #000}
-#hd{font-size:12px;letter-spacing:.035em;padding:0 12px;min-height:36px;white-space:nowrap}
+#hd{font-size:12px;letter-spacing:.035em;padding:0 12px;min-height:36px;white-space:nowrap;width:92px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #hd:disabled{opacity:1}
+#hd[data-loading=true]{color:#e7effb;border-color:#b8ccec66;background:#132238}
+#hd[data-loading=true]::before{content:'';width:9px;height:9px;border:1px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hd-spin .8s linear infinite}
+@keyframes hd-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#hd[data-loading=true]::before{display:none}}
 .controls{padding:1px;gap:0}
 #factor{font-variant-numeric:tabular-nums;text-align:center;min-width:42px;font-size:13px}
 #error{inset:50% 0 auto;text-align:center;text-shadow:0 2px 5px #000}
@@ -104,7 +108,7 @@ h2{font-size:20px}
  #hd{padding-inline:9px;min-height:32px;font-size:11px}
  .tools{gap:6px;bottom:12px}
 }
-@media(max-width:380px){#back{font-size:12px;gap:4px;padding-inline:10px}.controls .icon{width:34px}#factor{min-width:33px}#camera{font-size:10px;max-width:108px}}
+@media(max-width:380px){#back{font-size:12px;gap:4px;padding-inline:10px}.controls .icon{width:34px}#factor{min-width:33px}#camera{font-size:10px;max-width:96px}#hd{width:80px;padding-inline:5px;font-size:10px}.tools{gap:3px}}
 .links{display:flex;gap:12px;flex-wrap:wrap}
 .links a{font-size:13px;color:var(--gold);border-bottom:1px solid #fac76850;padding:4px 0}
 .links a:hover{color:white}

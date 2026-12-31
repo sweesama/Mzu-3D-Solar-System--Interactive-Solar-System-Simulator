@@ -83,3 +83,20 @@ dialog.mw-portal[open],dialog.m31-view[open]{backdrop-filter:none;border-radius:
 }
 @media(max-width:354px){#catalog button{font-size:10px}#home,.round,#photo{width:35px}}
 @media(max-height:500px){#options{top:-47px}body[data-photo] #credits{display:block}}
+/* Keep the current field available during an upgrade. Only the action
+   captures pointer events, so dragging across the status still works. */
+body[data-scene=switching] #progress,#progress.recoverable{
+    display:flex;align-items:center;gap:6px;top:calc(var(--top) + 54px);
+    transform:translateX(-50%);padding:2px 4px 2px 14px;
+    background:#070c16eb;color:#d4ddec;border:var(--line);border-radius:18px;
+    font-size:13px;line-height:1.35;text-align:left;
+}
+#progress.recoverable i{display:none}
+body[data-scene=switching] #retry,#progress.recoverable #retry{
+    margin:0;padding:0 11px;min-height:36px;border-radius:15px;background:#efbe7014
+}
+@media(max-width:670px){
+    body[data-scene=switching] #progress,#progress.recoverable{
+        top:calc(var(--top) + 49px);font-size:12px;padding-left:10px
+    }
+}

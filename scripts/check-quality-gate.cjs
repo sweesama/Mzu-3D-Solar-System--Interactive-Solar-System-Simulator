@@ -202,6 +202,7 @@ if (staticMode) {
     checkVoyageGuides();
     checkNeighborAssets();
     runNode('reproducible SMC model', 'scripts/build-smc.cjs', ['--check']);
+    runNode('lossless HD transfers, retry and cancellation', 'scripts/check-hd-transfer.cjs');
     runNode('six Magellanic guide editions', 'scripts/build-magellanic-guide.cjs', ['--check']);
     runNode('interaction event privacy and duplicate guards', 'scripts/check-behavior.cjs');
     runNode('optional galaxy survey data', 'scripts/check-galaxy-graphs.cjs');
@@ -231,7 +232,10 @@ if (browserMode) {
         ['Mercury mission and passport return', 'scripts/check-walk-return.cjs'],
         ['deep space return views and personal log', 'scripts/check-deep-trail.cjs'],
         ['Magellanic guide, SMC recovery and wheel return', 'scripts/check-magellanic.cjs'],
+        ['M33 HD cancellation, failure and retry', 'scripts/check-m33-weak.cjs'],
+        ['observatory framing and HD cancellation', 'scripts/check-observatory.cjs'],
         ['shared views and local progress isolation', 'scripts/check-view-share.cjs'],
+        ['sandbox first launch and recovery isolation', 'scripts/check-sandbox-quick.cjs'],
         ['sandbox comparison, replay and undo', 'scripts/check-sandbox-comparison.cjs'],
         ['passport backup conflict and undo', 'scripts/check-passport-backup.cjs'],
         ['embed preview and external interaction', 'scripts/check-embed.cjs']

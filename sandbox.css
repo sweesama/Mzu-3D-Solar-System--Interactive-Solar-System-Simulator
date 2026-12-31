@@ -188,6 +188,13 @@
   font-size: 13px; min-height: 38px; background: #080c14dc; border-color: #e1efff26;
   color: #e2e8f2;
 }
+#sandbox-practice #sandbox-quick-launch {
+  background: linear-gradient(110deg,#ffdc87,#ffbd48); color: #211805; font-weight: 600;
+}
+.sandbox-playback:has(#sandbox-quick-launch:not([hidden])) #sandbox-pause[aria-pressed=false] {
+  background: #172033; color: #dce6f3;
+}
+#sandbox-practice #sandbox-undo:enabled { color: #ffe0a9; border-color: #ecbe7b52; }
 #sandbox-practice button:disabled { opacity: .55; }
 #sandbox-practice #sandbox-try { color: #f5daaa; }
 #sandbox-practice #sandbox-compare { color: #b9d7ff; }
@@ -246,22 +253,33 @@
 }
 @media (min-width:1240px) {
   .sandbox-playback:not(:has(#sandbox-trial:not([hidden]))) {
-    grid-template-columns: auto auto;
+    max-width: calc(100% - 24px);
+    grid-template-columns: minmax(0, auto) auto;
     align-items: center;
     gap: 9px;
   }
   .sandbox-feedback { grid-row: 1; grid-column: 1 / -1; }
   #sandbox-practice {
     position: static; transform: none; grid-row: 2; grid-column: 1;
+    min-width: 0; white-space: normal;
     gap: 2px; padding: 5px; background: #090d16ed; border: 1px solid var(--edge); border-radius: 14px;
   }
   #sandbox-practice button { min-height: 42px; font-size: 14px; background: transparent; border-color: transparent; }
   #sandbox-practice #sandbox-try { background: #ecbe7b14; }
+  #sandbox-practice svg { flex: none; }
+  #sandbox-practice button span { min-width: 0; }
   .sandbox-bottom-bar { grid-row: 2; grid-column: 2; }
 }
+@media (min-width:1240px) and (max-width:1450px) {
+  #sandbox-practice button, .sandbox-bottom-bar button { padding-inline: 8px; gap: 5px; }
+  #sandbox-practice button { font-size: 13px; }
+}
 @media (max-width:900px) {
-  #sandbox-practice { order: 1; gap: 8px; }
-  #sandbox-practice button { min-height: 44px; padding: 5px 10px; }
+  #sandbox-practice {
+    width: min(100%, 440px); display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px;
+  }
+  #sandbox-practice button { min-width: 0; min-height: 44px; padding: 5px; line-height: 1.18; }
+  #sandbox-practice svg { flex: none; }
   #sandbox-status { font-size: 12.5px; }
   #sandbox-trial { padding: 8px; }
   #sandbox-trial button { min-height: 44px; }
@@ -279,7 +297,8 @@
   .sandbox-comparison-actions { margin-top: 5px; }
 }
 @media (max-width:360px) {
-  #sandbox-practice button { font-size: 12px; gap: 4px; padding-inline: 7px; }
+  #sandbox-practice button { font-size: 12px; gap: 3px; padding-inline: 3px; }
+  #sandbox-practice svg { display: none; }
   #sandbox-comparison { width: 100%; }
 }
 

@@ -164,9 +164,18 @@ function decode(buffer,series,high,compact){
 self.onmessage=async({data})=>{
     try{
         const {url,series,high,compact}=data;
-        const r=await fetch(url);
-        if(!r.ok)throw Error('Model HTTP '+r.status);
-        const b=await download(r,series,high);
+        let b;
+        if(high){
+            // HD is the only payload large enough to suffer a long radio
+            // quiet interval. The shared transfer helper retries individual
+            // chunks and keeps the worker's cancellation semantics intact.
+            const {fetchHD}=await import('../../hd-transfer.js?v=2026123120');
+            b=await fetchHD(url,{progress:(received,total)=>self.postMessage({received,total})});
+        }else{
+            const r=await fetch(url);
+            if(!r.ok)throw Error('Model HTTP '+r.status);
+            b=await download(r,series,high);
+        }
         self.postMessage({decoding:true});
         const reply=decode(b,series,high,compact);
         self.postMessage({...reply,bytes:b.byteLength},[reply.cells.buffer,reply.stars]);

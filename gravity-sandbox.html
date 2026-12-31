@@ -113,7 +113,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="article.css?v=2026122310">
-    <link rel="stylesheet" href="sandbox.css?v=2026123105">
+    <link rel="stylesheet" href="sandbox.css?v=2026123120">
     <script src="analytics.js?v=2026122413"></script>
     <link rel="stylesheet" href="site-language.css?v=2026122325">
     <link rel="stylesheet" href="orbit-progress.css">
@@ -177,6 +177,14 @@
             </div>
             <div class="sandbox-playback">
                 <div id="sandbox-practice" translate="no">
+                    <button id="sandbox-quick-launch" type="button" hidden aria-describedby="sandbox-observation">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19C2 11 7 5 17 5h3m-5-4 5 4-5 4"/><circle cx="5" cy="19" r="2.5"/><circle cx="15" cy="16" r="4"/></svg>
+                        <span>Quick launch</span>
+                    </button>
+                    <button type="button" id="sandbox-undo" disabled>
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
+                        <span>Undo launch</span>
+                    </button>
                     <button id="sandbox-try" type="button" aria-controls="sandbox-trial" aria-expanded="false">
                         <svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-36 12 12)"/><circle cx="12" cy="12" r="2"/><path d="M15 4h5v5"/></svg>
                         <span>Try an orbit</span>
@@ -184,10 +192,6 @@
                     <button id="sandbox-compare" type="button" aria-controls="sandbox-comparison" aria-expanded="false">
                         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 18c3.1-7.2 6.1-10.8 9.2-10.8 2.3 0 3.8 1.4 6.8-1.2M4 18c3.4-2.8 5.6-3.2 8.4-1.2 2.1 1.5 3.9 1.7 7.6-.6"/><circle cx="4" cy="18" r="1.5"/><circle cx="20" cy="6" r="1.5"/></svg>
                         <span>Compare runs</span>
-                    </button>
-                    <button type="button" id="sandbox-undo" disabled>
-                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
-                        <span>Undo launch</span>
                     </button>
                 </div>
                 <div id="sandbox-trial" translate="no" hidden>
@@ -403,6 +407,6 @@
     <script src="gravity-sandbox-state.js"></script>
     <script src="sandbox-surfaces.js?v=2026122322"></script>
     <script src="orbit-progress.js?v=2026122321"></script>
-    <script src="gravity-sandbox-ui.js?v=2026123119"></script>
+    <script src="gravity-sandbox-ui.js?v=2026123120"></script>
 </body>
 </html>

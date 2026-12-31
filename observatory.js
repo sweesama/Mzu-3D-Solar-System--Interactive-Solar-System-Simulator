@@ -15,9 +15,11 @@ const words={
     close:['Close','关闭','Fechar','Cerrar'],
     ly:['light-years','光年','anos-luz','años luz'],
     other:['Observation gallery','观测图集','Galeria de observações','Galería de observaciones'],
-    failed:['Image unavailable','观测图暂时无法加载','Imagem indisponível','Imagen no disponible'],
-    retry:['Retry','重试','Tentar novamente','Reintentar'],
-    hd:['Load high resolution','加载高清图','Carregar em alta resolução','Cargar en alta resolución'],
+    failed:['Image unavailable','观测图暂时无法加载','Imagem indisponível','Imagen no disponible','Không thể tải ảnh','Image indisponible'],
+    retry:['Retry','重试','Tentar novamente','Reintentar','Thử lại','Réessayer'],
+    hd:['Load high resolution','加载高清图','Carregar em alta resolução','Cargar en alta resolución','Tải ảnh độ phân giải cao','Charger la haute résolution'],
+    loading:['Loading HD','正在加载高清图','Carregando HD','Cargando HD','Đang tải HD','Chargement HD'],
+    cancel:['Cancel HD','取消加载','Cancelar HD','Cancelar HD','Hủy tải HD','Annuler HD'],
     help:['Select a number to explore a detail. Drag to pan, pinch or scroll to zoom. Use +, − and the arrow keys, or 0 for the full image.',
         '点选编号查看局部。拖动平移，双指或滚轮缩放。也可以用加减键和方向键操作，按 0 恢复全景。',
         'Selecione um número para ver os detalhes. Arraste para mover e use a pinça ou a roda para ampliar. Use +, − e as setas ou 0 para ver a imagem inteira.',
@@ -41,7 +43,7 @@ let band=query.get('view')==='2'?1:0;
 let plate=target.plates[band],detail=Number(query.get('detail'))-1;
 if(!Number.isInteger(detail)||!plate.details[detail])detail=-1;
 let width,height,iw,ih,dx,dy,zoom=1,fx=.5,fy=.5;
-let image,frame,request=0,hdState='idle',showPins=true;
+let image,frame,request=0,hdState='idle',hdProgress=0,hdAbort=null,currentObjectUrl='',showPins=true;
 const touches=new Map();
 // The photo may decode before the asynchronous language pack arrives.
 let format,formatTag;
@@ -160,39 +162,82 @@ function hdButton(){
     const button=$('hd');
     button.hidden=band!==0;
     const size=new Intl.NumberFormat(SiteLanguage.tag()).format(target.mb)+' MB';
-    button.textContent=hdState==='full'?'HD ✓':hdState==='loading'?'HD …':hdState==='error'?t('retry')+' HD':'HD · '+size;
-    button.disabled=!image||hdState==='full'||hdState==='loading';
-    label(button,hdState==='idle'?t('hd')+' · '+size:button.textContent);
+    const pct=hdProgress>0?` ${Math.round(hdProgress*100)}%`:'';
+    const loading=hdState==='loading';
+    // Keep the compact toolbar language-neutral while the accessible label
+    // carries the full localized loading/cancel message.
+    button.textContent=hdState==='full'?'HD ✓':loading?(pct.trim()||'HD')+' ×':hdState==='error'?t('retry')+' HD':t('hd')+' · '+size;
+    button.disabled=!image||hdState==='full';
+    button.dataset.loading=String(loading);
+    if(loading){
+        button.setAttribute('aria-live','polite');
+        button.setAttribute('aria-busy','true');
+        label(button,t('cancel')+' · '+t('loading')+pct);
+    }else{
+        button.removeAttribute('aria-live');
+        button.removeAttribute('aria-busy');
+        label(button,hdState==='idle'?t('hd')+' · '+size:button.textContent);
+    }
+}
+function cancelHD(){
+    if(hdState!=='loading')return;
+    hdAbort?.abort();
+    hdAbort=null;hdProgress=0;hdState='idle';hdButton();
+}
+function releaseCurrentImage(){
+    image?.remove();image=null;
+    if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=''}
 }
 async function load(high=false){
     const token=++request;
     if(!high){
+        cancelHD();
         stop();touches.clear();viewport.classList.remove('dragging');
-        image?.remove();image=null;zoom=1;fx=fy=.5;
+        releaseCurrentImage();zoom=1;fx=fy=.5;
         document.body.dataset.scene='loading';
         $('error').hidden=true;$('pins').hidden=true;
     }
-    hdState=high?'loading':'idle';hdButton();
+    const controller=high?new AbortController():null;
+    if(high){hdAbort=controller;hdProgress=0;hdState='loading'}else hdState='idle';
+    hdButton();
     const next=new Image();
     next.draggable=false;
-    next.src='textures/observations/'+plate.id+(high?'-hd':'')+'.jpg';
-    try{await next.decode()}
-    catch{
+    let objectUrl='';
+    try{
+        if(high){
+            const {fetchHD}=await import('./hd-transfer.js?v=2026123120');
+            const source=new URL('textures/observations/'+plate.id+'-hd.jpg',location.href).href;
+            const bytes=await fetchHD(source,{signal:controller.signal,progress:(received,total)=>{
+                if(token!==request)return;
+                hdProgress=total>0?Math.max(0,Math.min(1,received/total)):0;hdButton();
+            }});
+            if(token!==request||controller.signal.aborted)return;
+            objectUrl=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+            next.src=objectUrl;
+        }else{
+            next.src='textures/observations/'+plate.id+'.jpg';
+        }
+        await next.decode();
+        if(token!==request||controller?.signal.aborted){if(objectUrl)URL.revokeObjectURL(objectUrl);return}
+        next.alt=text(target.name)+' · '+plate.camera;
+        const oldUrl=currentObjectUrl;
+        if(image)image.replaceWith(next);else viewport.prepend(next);
+        image=next;currentObjectUrl=objectUrl;objectUrl='';
+        if(oldUrl)URL.revokeObjectURL(oldUrl);
+        if(high)hdState='full';
+        resize();
+        if(!high)focus(detail,false);
+        hdProgress=0;hdButton();document.body.dataset.scene='ready';
+        if(!deepTrailRead)restoreTrail(readTrail());
+    }catch(error){
+        if(objectUrl)URL.revokeObjectURL(objectUrl);
         if(token!==request)return;
-        if(high){hdState='error';hdButton()}
+        if(high&& (controller.signal.aborted||error?.name==='AbortError')){hdProgress=0;hdState='idle';hdButton();return}
+        if(high){hdProgress=0;hdState='error';hdButton()}
         else{document.body.dataset.scene='error';$('error').hidden=false}
-        return;
+    }finally{
+        if(hdAbort===controller)hdAbort=null;
     }
-    if(token!==request)return;
-    next.alt=text(target.name)+' · '+plate.camera;
-    if(image)image.replaceWith(next);
-    else viewport.prepend(next);
-    image=next;
-    if(high)hdState='full';
-    resize();
-    if(!high)focus(detail,false);
-    hdButton();document.body.dataset.scene='ready';
-    if(!deepTrailRead)restoreTrail(readTrail());
 }
 function render(){
     const name=text(target.name),lang=SiteLanguage.read();
@@ -273,7 +318,7 @@ function expand(){
 $('expand').onclick=expand;
 $('about').onclick=()=>$('credits').showModal();
 $('retry').onclick=()=>load();
-$('hd').onclick=()=>load(true);
+$('hd').onclick=()=>hdState==='loading'?cancelHD():load(true);
 $('minus').onclick=()=>change(1/1.5);
 $('plus').onclick=()=>change(1.5);
 $('reset').onclick=()=>focus(-1);

@@ -14,10 +14,10 @@ const preferred=Object.hasOwn(editions,explicit)?explicit:window.SiteLanguage.re
 let lang=Object.hasOwn(editions,preferred)?preferred:'en';
 let words;
 try{
-    words=(await import('./locales/'+lang+'.js?v=2026123105')).default;
+    words=(await import('./locales/'+lang+'.js?v=2026123120')).default;
 }catch{
     // A missing translation must not prevent the observation or renderer opening.
-    words=(await import('./locales/en.js?fallback=2026123105')).default;
+    words=(await import('./locales/en.js?fallback=2026123120')).default;
     lang='en';
 }
 const [tag,home]=editions[lang];
@@ -67,10 +67,13 @@ let sharedApplied=false,sharedPhotoApplied=false;
 let request='',pending=false,held=new Map(),linger=0,quiet,notice,active=-1;
 const cap=compact?185000:545000;
 let budget=cap,fast=0;
+const connectionType=String(navigator.connection?.effectiveType||'').toLowerCase();
+const weakConnection=Boolean(navigator.connection?.saveData)||['slow-2g','2g','3g'].includes(connectionType);
 const hosted=!!window.frameElement?.hasAttribute('data-deep-host');
 const parentGalaxy=window.frameElement?.dataset.parentGalaxy||'';
 // Defer the peer-navigation code until the visitor selects a new scene.
 async function launch(id,origin){
+    cancelSwitch();
     tour(false);goal=step;aimZ=zoom;saveView();
     if(id==='M31'&&parentGalaxy==='M31'){
         document.dispatchEvent(new CustomEvent('deep-exit'));return;
@@ -191,7 +194,9 @@ for(const button of all('button[data-target]')){
 }
 let highWanted=quality==='high';
 for(const button of all('button[data-quality]'))button.onclick=()=>{
-    if(target==='M33'){highWanted=button.dataset.quality==='high';switchTo(target,button.dataset.quality)}
+    if(target!=='M33')return;
+    const tier=button.dataset.quality;
+    highWanted=tier==='high';switchTo(target,tier)
 };
 function tell(text){
     clearTimeout(notice);$('#notice').textContent=text;$('#notice').hidden=false;
@@ -478,7 +483,7 @@ function refresh(){
 }
 function loadField(url,series,high,signal){
     return new Promise((resolve,reject)=>{
-        const worker=new Worker(new URL('./field.js?v=2026123101',import.meta.url),{type:'module'});
+        const worker=new Worker(new URL('./field.js?v=2026123120',import.meta.url),{type:'module'});
         let idle;
         const hint=setTimeout(()=>{
             if(!model&&!embedded)$('#progress em').textContent=words.slow;
@@ -493,7 +498,11 @@ function loadField(url,series,high,signal){
         const cancel=()=>finish(Error('cancelled'));
         const reset=()=>{
             clearTimeout(idle);
-            idle=setTimeout(()=>finish(Error('Download stalled')),20000);
+            // HD can have a long quiet interval on mobile radio links. The
+            // transfer helper retries chunks, while this is only a final
+            // guard against a worker that stopped reporting altogether.
+            const inactivity=high?90000:(weakConnection?40000:28000);
+            idle=setTimeout(()=>finish(Error('Download stalled')),inactivity);
         };
         reset();
         signal.addEventListener('abort',cancel,{once:true});
@@ -506,10 +515,13 @@ function loadField(url,series,high,signal){
             }
             if(data.received){
                 reset();
-                const pct=Math.floor(100*data.received/data.total);
+                const pct=Math.min(99,Math.floor(100*data.received/data.total));
                 body.dataset.received=data.received;
                 const progress=' · '+pct+'%';
                 if($('#progress b').textContent!==progress)$('#progress b').textContent=progress;
+                if(!model&&data.total)$('#progress em').textContent=words.progress
+                    .replace('{done}',sizeMB(data.received/1e6))
+                    .replace('{total}',sizeMB(data.total/1e6));
                 return;
             }
             finish(data.error?Error(data.error):null,data);
@@ -518,12 +530,17 @@ function loadField(url,series,high,signal){
         worker.postMessage({url,series,high,compact});
     });
 }
-function error(e){
+function error(e,id,tier){
     console.warn('Neighbour viewer',e.message);
     if(model&&stage&&!pending){
         highWanted=quality==='high';
-        body.dataset.scene='ready';$('#progress').hidden=true;
-        tell(words.keep);return;
+        body.dataset.scene='ready';body.dataset.arrival='ready';
+        $('#progress').hidden=inPhoto;
+        $('#progress').classList.add('recoverable');
+        $('#progress span').textContent=words.keep;
+        $('#retry').hidden=false;$('#retry').textContent=words.retry;
+        $('#retry').onclick=()=>switchTo(id,tier,true);
+        return;
     }
     body.dataset.arrival='fallback';body.dataset.scene='error';
     $('#progress').hidden=inPhoto;$('#retry').hidden=false;
@@ -533,6 +550,18 @@ function error(e){
 // for hundreds of milliseconds on a cold driver. Keep them off the UI
 // thread, transferring the field only after the worker has a valid context.
 let stage,opening,useWorker=!!sky.transferControlToOffscreen,disposed=false,recovered=false;
+document.addEventListener('deep-exit',cancelSwitch);
+function cancelSwitch(){
+    if(body.dataset.scene!=='switching')return false;
+    revision++;
+    highWanted=quality==='high';
+    delete body.dataset.received;
+    delete body.dataset.decoding;
+    controller?.abort();request='';probing=false;
+    body.dataset.scene='ready';$('#progress').hidden=true;$('#retry').hidden=true;
+    wake();
+    return true;
+}
 function replaceCanvas(){
     const replacement=sky.cloneNode(false);
     sky.replaceWith(replacement);sky=replacement;
@@ -549,7 +578,7 @@ function graphicsLost(){
     if(resume){
         recovered=true;
         switchTo(target,quality,true);
-    }else error(Error('Graphics context lost'));
+    }else error(Error('Graphics context lost'),quality);
 }
 function remoteSurface(){
     const worker=new Worker(new URL('./surface.js?v=2026123103',import.meta.url),{type:'module'});
@@ -624,12 +653,12 @@ async function openStage(){
 }
 async function switchTo(id,tier,force=false){
     if(!force&&request===id+tier)return;
+    $('#progress').classList.remove('recoverable');
     if(!force&&model&&id===target&&tier===quality){
         // Re-selecting the active model cancels a slow upgrade without
         // downloading it again or losing the current camera.
-        if(body.dataset.scene==='switching'){
-            controller?.abort();request='';probing=false;body.dataset.scene='ready';$('#progress').hidden=true;wake();
-        }
+        cancelSwitch();
+        $('#progress').hidden=true;
         if(inPhoto)photo(false);
         return;
     }
@@ -642,12 +671,13 @@ async function switchTo(id,tier,force=false){
     tour(false);goal=step;aimZ=zoom;
     const old=!!model,high=tier==='high';
     body.dataset.scene=old?'switching':'loading';
-    $('#progress').hidden=false;$('#retry').hidden=true;
+    $('#progress').hidden=false;$('#retry').hidden=!old;
     delete body.dataset.received;
     delete body.dataset.decoding;
     const caption=words.loading+' '+info[id].name+' · '+(high?words.high:words.model);
     $('#progress span').textContent=caption;
-    $('#retry').onclick=()=>switchTo(id,tier,true);
+    $('#retry').textContent=old?words.cancel:words.retry;
+    $('#retry').onclick=old?cancelSwitch:()=>switchTo(id,tier,true);
     let backend;
     try{
         const url=new URL('./'+id.toLowerCase()+'-'+tier+'.bin',import.meta.url).href;
@@ -700,7 +730,7 @@ async function switchTo(id,tier,force=false){
             if(probing&&!model&&useWorker&&backend===stage){
                 useWorker=false;stage.dispose();stage=null;opening=null;replaceCanvas();
             }
-            error(e);wake();
+            error(e,id,tier);wake();
         }
     }finally{
         if(rev===revision){request='';probing=false;delete body.dataset.decoding}
@@ -779,7 +809,7 @@ function photo(on){
     if(on){goal=step;plate=step>=1.7?1:0;$('#progress').hidden=true}
     display();
     if(on)choosePlate(plate);
-    else{$('#progress').hidden=body.dataset.scene==='ready';lastFrame=0;wake()}
+    else{$('#progress').hidden=body.dataset.scene==='ready'&&!$('#progress').classList.contains('recoverable');lastFrame=0;wake()}
 }
 function clean(on){
     body.toggleAttribute('data-clean',on);$('#show').hidden=!on;
