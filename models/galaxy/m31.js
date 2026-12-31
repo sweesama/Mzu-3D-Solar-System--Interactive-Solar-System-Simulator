@@ -308,7 +308,7 @@ export async function openM31(host,lang,route=null){
         if(!$('.m31-original')){
             const box=document.createElement('figure');
             box.className='m31-original';
-            box.innerHTML='<img src="/textures/observations/heic1112f.jpg"><figcaption><a target="_blank" rel="noopener" href="https://esahubble.org/images/heic1112f/">ESA/Hubble &amp; DSS2 · Davide De Martin ↗</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>';
+            box.innerHTML='<img src="/textures/observations/heic1112f.jpg"><figcaption><a target="_blank" rel="noopener" href="https://esahubble.org/images/heic1112f/">ESA/Hubble &amp; Digitized Sky Survey 2 · Davide De Martin (ESA/Hubble) ↗</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>';
             const image=box.querySelector('img');
             image.alt=t[0]+' · '+t[2];
             image.onload=()=>{if(showing&&!signal.aborted)root.classList.add('m31-comparing')};
