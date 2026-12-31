@@ -11,6 +11,24 @@
         page_kind: pageKind, scene_kind: 'solar', page_location: location.origin + location.pathname,
         page_referrer: '', ...data
     });
+    // Count frame use separately from copying a snippet or previewing it here.
+    // Never read or report the embedding site's URL or any parent identifiers.
+    function measureFrame() {
+        if (window.self === window.top || new URLSearchParams(location.search).get('embed') !== '1') return;
+        try {
+            if (window.parent.document) return;
+        } catch { /* Cross-origin parent. */ }
+        track('solar_embed_loaded');
+        const canvas = renderer.domElement;
+        function used(event) {
+            if (!event.isTrusted) return;
+            canvas.removeEventListener('pointerdown', used);
+            canvas.removeEventListener('wheel', used);
+            track('solar_embed_engaged');
+        }
+        canvas.addEventListener('pointerdown', used, { passive: true });
+        canvas.addEventListener('wheel', used, { passive: true });
+    }
     // Keep focus, language and any linked observation date even on slow loads.
     retry.href = location.href;
     retry.addEventListener('click', event => {
@@ -178,6 +196,7 @@
                 ready.rating = ready.load_ms <= 3000 ? 'good' : ready.load_ms > 8000 ? 'poor' : 'needs-improvement';
             }
             track('solar_scene_ready', ready);
+            measureFrame();
         } catch (error) {
             if (failed) return;
             console.error('Could not start the 3D explorer:', error);

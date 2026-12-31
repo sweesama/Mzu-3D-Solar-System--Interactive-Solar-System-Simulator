@@ -14,10 +14,10 @@ const preferred=Object.hasOwn(editions,explicit)?explicit:window.SiteLanguage.re
 let lang=Object.hasOwn(editions,preferred)?preferred:'en';
 let words;
 try{
-    words=(await import('./locales/'+lang+'.js?v=2026123101')).default;
+    words=(await import('./locales/'+lang+'.js?v=2026123105')).default;
 }catch{
     // A missing translation must not prevent the observation or renderer opening.
-    words=(await import('./locales/en.js?fallback=2026123101')).default;
+    words=(await import('./locales/en.js?fallback=2026123105')).default;
     lang='en';
 }
 const [tag,home]=editions[lang];
@@ -29,10 +29,41 @@ const mix=(a,b,f)=>a+(b-a)*f;
 const fmt=new Intl.NumberFormat(tag).format;
 const sizeMB=new Intl.NumberFormat(tag,{minimumFractionDigits:2,maximumFractionDigits:2}).format;
 let target=['M33','LMC','SMC'].includes(q.get('target'))?q.get('target'):'M33',quality=q.get('quality')==='high'&&target==='M33'?'high':'balanced';
+// Public view links carry only a small, validated camera snapshot. An explicit
+// snapshot is authoritative over the private DeepTrail log, including when a
+// parameter is malformed; malformed fields fall back to a neutral pose rather
+// than leaking a visitor's locally saved camera into a shared URL.
+const shareNumber=(key,min,max,fallback)=>{
+    const raw=q.get(key);
+    if(raw===null||raw.trim()==='')return fallback;
+    const value=Number(raw);
+    return Number.isFinite(value)&&value>=min&&value<=max?value:fallback;
+};
+const shareExplicit=q.get('share')==='1'||q.get('utm_source')==='site_share'||
+    ['mode','step','yaw','pitch','zoom','plate','photo_scale','photo_x','photo_y'].some(key=>q.has(key));
+const sharedPose=shareExplicit?{
+    mode:q.get('mode')==='photo'?'photo':'3d',
+    step:shareNumber('step',0,4,0),
+    yaw:shareNumber('yaw',-180,180,0),
+    pitch:shareNumber('pitch',-176,176,0),
+    zoom:shareNumber('zoom',-1.83,0,0),
+    plate:q.get('plate')==='1'?1:0,
+    photoScale:shareNumber('photo_scale',1,9,1),
+    photoX:shareNumber('photo_x',-1,1,0),
+    photoY:shareNumber('photo_y',-1,1,0)
+}:null;
+const sharedArrival=!!sharedPose;
+const socialArrival=q.get('utm_medium')==='social';
+if(sharedArrival){
+    body.dataset.shared='1';
+    // Never make an incoming public link fetch the optional HD payload.
+    quality='balanced';
+}
 let model,controller,revision=0,lastFrame=0,raf=0,probing=false;
 const closest=-1.83;
 let step=0,goal=0,yaw=0,pitch=0,zoom=0,aimZ=0,resetting=false;
 let inPhoto=false,plate=0,photoScale=1,dx=0,dy=0,travel=false;
+let sharedApplied=false,sharedPhotoApplied=false;
 let request='',pending=false,held=new Map(),linger=0,quiet,notice,active=-1;
 const cap=compact?185000:545000;
 let budget=cap,fast=0;
@@ -70,6 +101,20 @@ const info={
   titles:words.sTitles,
   notes:words.sNotes}
 };
+const entrySource=['atlas','group','share','direct'].includes(q.get('from'))?q.get('from'):'direct';
+function trackNeighbor(event,extra={}){
+    // The host already accounts for this transition, including fallback and retry.
+    // Count camera shares here, but never count the same gallery landing twice.
+    if(embedded && ['enter','hop','return'].includes(event))return;
+    window.SiteAnalytics?.track('neighbor_'+event,{
+        target_id:target,
+        source:socialArrival?'social':sharedArrival?'shared':entrySource,
+        language:lang,
+        mode:inPhoto?'photo':'3d',
+        relay:sharedArrival,
+        ...extra
+    });
+}
 const label=(selector,name)=>{const el=$(selector);el.title=name;el.setAttribute('aria-label',name)};
 document.documentElement.lang=tag;
 $('#catalog').setAttribute('aria-label',words.group);
@@ -124,6 +169,8 @@ if(hosted)$('#home').addEventListener('click',e=>{
 label('#home',returnLabel||words.back+' · '+$('#back').textContent);label('#clean',words.hide);label('#show',words.show);
 label('#about',words.details);label('#close',words.close);
 label('#plus',words.zoomIn);label('#minus',words.zoomOut);label('#origin',words.reset);
+label('#share-flight',words.share);
+$('#home').addEventListener('click',()=>trackNeighbor('return'));
 $('#retry').textContent=words.retry;
 $('[data-quality=balanced]').textContent=words.balanced;$('[data-quality=high]').textContent=words.high;
 const narrow=matchMedia('(max-width: 1220px)');
@@ -134,6 +181,7 @@ for(const button of all('button[data-target]')){
     button.title=info[k].name;button.setAttribute('aria-label',info[k].name);
     button.onclick=e=>{
         if(k===target){if(inPhoto)photo(false);stopAt(0);return}
+        trackNeighbor('hop',{from_target:target,to_target:k});
         if(hosted){
             document.dispatchEvent(new CustomEvent('deep-hop',{detail:{target:k}}));
             return;
@@ -148,6 +196,66 @@ for(const button of all('button[data-quality]'))button.onclick=()=>{
 function tell(text){
     clearTimeout(notice);$('#notice').textContent=text;$('#notice').hidden=false;
     notice=setTimeout(()=>$('#notice').hidden=true,2400);
+}
+const shareRound=value=>String(Math.round(value*1000)/1000);
+function freezeForShare(){
+    if(travel)tour(false);
+    goal=step;aimZ=zoom;travel=false;resetting=false;
+}
+// Protocol: target/quality identify the model; mode is 3d or photo. The 3D
+// pose uses step/yaw/pitch/zoom. Photo links add plate and normalized pan
+// values, so the same observation survives a different viewport size.
+function shareURL(){
+    freezeForShare();
+    const address=new URL('/nearby-galaxies.html',location.origin),p=address.searchParams;
+    p.set('target',target);
+    // Public links stay on the balanced payload. A recipient can opt into HD
+    // after landing, but a shared link must not trigger a large cold download.
+    p.set('quality','balanced');
+    p.set('mode',inPhoto?'photo':'3d');
+    p.set('step',shareRound(clamp(step,0,4)));
+    p.set('yaw',shareRound(((yaw%360)+540)%360-180));
+    p.set('pitch',shareRound(clamp(pitch,-176,176)));
+    p.set('zoom',shareRound(clamp(zoom,closest,0)));
+    if(inPhoto){
+        const width=innerWidth*(photoScale-1)/2,height=innerHeight*(photoScale-1)/2;
+        p.set('plate',String(plate?1:0));
+        p.set('photo_scale',shareRound(clamp(photoScale,1,9)));
+        p.set('photo_x',shareRound(width?clamp(dx/width,-1,1):0));
+        p.set('photo_y',shareRound(height?clamp(dy/height,-1,1):0));
+    }
+    p.set('lang',lang);p.set('share','1');
+    p.set('utm_source','site_share');p.set('utm_medium','referral');
+    p.set('utm_campaign','nearby_galaxies');
+    p.set('utm_content',target.toLowerCase()+'_'+(inPhoto?'photo':'3d'));
+    return address.href;
+}
+async function sendShare(){
+    const url=shareURL();
+    if(navigator.share){
+        try{
+            await navigator.share({title:document.title,url});
+            trackNeighbor('share',{method:'native_share'});return;
+        }catch(error){if(error?.name==='AbortError')return}
+    }
+    try{
+        if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(url);
+        tell(words.copied);trackNeighbor('share',{method:'clipboard'});return;
+    }catch{
+        const copied=window.prompt(words.shareFailed,url);
+        if(copied!==null)trackNeighbor('share',{method:'prompt'});
+    }
+}
+$('#share-flight').hidden=false;
+$('#share-flight').addEventListener('click',sendShare);
+function applySharedPose(){
+    if(!sharedPose)return;
+    step=goal=sharedPose.step;
+    yaw=((sharedPose.yaw%360)+540)%360-180;
+    pitch=clamp(sharedPose.pitch,-176,176);
+    zoom=aimZ=clamp(sharedPose.zoom,closest,0);
+    travel=false;resetting=false;syncOuter();
 }
 function tour(on){
     travel=on;
@@ -172,10 +280,13 @@ function syncOuter(){
     }
 }
 function saveView(){
+    // A public link is an isolated visit. Do not replace the visitor's
+    // personal trail with someone else's shared camera.
+    if(sharedArrival)return;
     window.DeepTrail?.save();
 }
 function restoreView(){
-    if(q.has('view')||q.has('reset'))return;
+    if(sharedArrival||q.has('view')||q.has('reset'))return;
     const v=window.DeepTrail?.read(target);
     if(!v)return;
     const finite=(value,fallback)=>Number.isFinite(Number(value))?Number(value):fallback;
@@ -296,6 +407,12 @@ function pin(pose,w,h){
     if($('#scale').textContent!==value)$('#scale').textContent=value;
 }
 let drawing=false,redraw=false;
+function revealScene(){
+    if(!pending)return;
+    pending=false;body.dataset.scene='ready';body.dataset.arrival='ready';$('#progress').hidden=true;
+    body.dataset.target=target;body.dataset.quality=quality;body.dataset.bytes=model.bytes;
+    body.dataset.drawn=model.count;
+}
 function wake(){
     if(drawing){redraw=true;return}
     if(!raf&&model&&!disposed&&!document.hidden&&!inPhoto&&!dialog.open)raf=requestAnimationFrame(frame);
@@ -341,11 +458,7 @@ async function frame(now){
         body.dataset.frame=motion?'motion':'still';
         sky.dataset.pose=cameraState;
         syncOuter();
-        if(pending){
-            pending=false;body.dataset.scene='ready';body.dataset.arrival='ready';$('#progress').hidden=true;
-            body.dataset.target=target;body.dataset.quality=quality;body.dataset.bytes=model.bytes;
-            body.dataset.drawn=model.count;
-        }
+        revealScene();
         pin(pose,w,h);describe();
         if(motion&&(travel||step!==goal||zoom!==aimZ||resetting))redraw=true;
     }catch(e){
@@ -562,15 +675,23 @@ async function switchTo(id,tier,force=false){
         const {observed,illustration,focus,unit,bytes}=field;
         model={observed,illustration,focus,unit,bytes,count};
         if(change)setPose(0);
-        if(!old||change)restoreView();
+        if(!old||change){
+            if(sharedArrival&&!sharedApplied){applySharedPose();sharedApplied=true}
+            else restoreView();
+        }
         display();
         if(!embedded){
             const updated=new URL(location.href);updated.searchParams.set('target',target);updated.searchParams.set('quality',quality);
             history.replaceState(history.state,'',updated);
         }
+        pending=true;
         // Never force the visitor out of a photo that was opened while waiting.
         if(inPhoto&&change)choosePlate(0);
-        pending=true;budget=cap;fast=0;lastFrame=0;wake();
+        if(sharedArrival&&!sharedPhotoApplied&&!old&&sharedPose.mode==='photo'){
+            openSharedPhoto();sharedPhotoApplied=true;
+        }
+        if(inPhoto)revealScene();
+        budget=cap;fast=0;lastFrame=0;wake();
     }catch(e){
         if(valid()){
             controller.abort();
@@ -602,8 +723,14 @@ function pan(){
     $('#plate').style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+photoScale+')';
 }
 let pendingPhoto;
-function choosePlate(i){
-    plate=i;photoScale=1;dx=dy=0;pan();
+function choosePlate(i,restore=null){
+    plate=i;
+    if(restore){
+        photoScale=clamp(restore.scale,1,9);
+        const width=innerWidth*(photoScale-1)/2,height=innerHeight*(photoScale-1)/2;
+        dx=width*clamp(restore.x,-1,1);dy=height*clamp(restore.y,-1,1);
+    }else{photoScale=1;dx=dy=0}
+    pan();
     for(const e of all('[data-plate]'))e.setAttribute('aria-pressed',String(+e.dataset.plate===plate));
     // Keep the last frame visible while a slow telescope image decodes.
     const img=pendingPhoto=new Image();
@@ -627,6 +754,14 @@ function choosePlate(i){
     };
     img.src='/textures/observations/'+info[target].images[plate]+'.jpg';
     describe();$('#credits').replaceChildren();
+}
+function openSharedPhoto(){
+    if(!sharedPose||sharedPose.mode!=='photo'||inPhoto)return;
+    inPhoto=true;
+    $('#observation').hidden=false;
+    body.setAttribute('data-comparing','');
+    display();
+    choosePlate(sharedPose.plate,{scale:sharedPose.photoScale,x:sharedPose.photoX,y:sharedPose.photoY});
 }
 function photo(on){
     inPhoto=on;
@@ -774,6 +909,21 @@ window.addEventListener('pagehide',e=>{
 sky.width=120;sky.height=84;
 // Standalone inspection link. Arrivals from the Local Group always open wide.
 if(!embedded&&q.get('view')==='inside')setPose(4);
-window.DeepTrail?.watch(()=>body.dataset.scene==='ready'?{id:target,data:{step,yaw,pitch,zoom,quality,progress:step/4},params:{quality}}:null);
+let readyTracked='';
+new MutationObserver(()=>{
+    if(body.dataset.scene!=='ready'||readyTracked)return;
+    readyTracked=target;
+    trackNeighbor(socialArrival?'social_visit':sharedArrival?'shared_visit':'enter');
+    if (!sharedArrival && !socialArrival) return;
+    // One first interaction per landing, independent of later hops, retries or quality changes.
+    function used(event){
+        if (!event.isTrusted || body.dataset.scene!=='ready' || event.target.closest?.('#home,#share-flight')) return;
+        if (event.type==='keydown'&&!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown'].includes(event.key)) return;
+        for(const name of ['pointerdown','keydown','wheel']) window.removeEventListener(name,used,true);
+        trackNeighbor(socialArrival?'social_use':'shared_use');
+    }
+    for(const name of ['pointerdown','keydown','wheel']) window.addEventListener(name,used,{capture:true,passive:true});
+}).observe(body,{attributes:true,attributeFilter:['data-scene']});
+if(!sharedArrival)window.DeepTrail?.watch(()=>body.dataset.scene==='ready'?{id:target,data:{step,yaw,pitch,zoom,quality,progress:step/4},params:{quality}}:null);
 display();
 switchTo(target,quality);

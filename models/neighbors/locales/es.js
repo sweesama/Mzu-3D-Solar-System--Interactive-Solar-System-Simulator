@@ -104,5 +104,10 @@ export default {
   "scale": "~{n} años luz",
   "subset": "Este dispositivo renderiza un subconjunto de {n} estrellas seleccionado por brillo.",
   "slow": "Sigue cargando. Puedes ver la observación mientras esperas.",
-  "timeout": "La descarga se interrumpió. Inténtalo de nuevo."
+  "timeout": "La descarga se interrumpió. Inténtalo de nuevo.",
+  "share": "Compartir esta vista",
+  "copied": "Enlace de la vista copiado",
+  "shareFailed": "Copia el enlace de esta vista",
+  "sharedView": "Vista compartida",
+  "shareRelay": "Vista compartida abierta"
 };

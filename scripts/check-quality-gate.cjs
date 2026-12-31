@@ -229,7 +229,11 @@ if (browserMode) {
         ['guide layout and keyboard navigation', 'scripts/check-guide-layout.cjs'],
         ['Mercury mission and passport return', 'scripts/check-walk-return.cjs'],
         ['deep space return views and personal log', 'scripts/check-deep-trail.cjs'],
-        ['Magellanic guide, SMC recovery and wheel return', 'scripts/check-magellanic.cjs']
+        ['Magellanic guide, SMC recovery and wheel return', 'scripts/check-magellanic.cjs'],
+        ['shared views and local progress isolation', 'scripts/check-view-share.cjs'],
+        ['sandbox comparison, replay and undo', 'scripts/check-sandbox-comparison.cjs'],
+        ['passport backup conflict and undo', 'scripts/check-passport-backup.cjs'],
+        ['embed preview and external interaction', 'scripts/check-embed.cjs']
     ];
     // Each scenario uses its own local server and browser. Report all failures
     // in one CI run even if an earlier, unrelated check fails.

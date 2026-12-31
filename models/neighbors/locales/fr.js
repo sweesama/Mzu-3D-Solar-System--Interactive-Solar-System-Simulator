@@ -104,5 +104,10 @@ export default {
   "scale": "~{n} a.l.",
   "subset": "Cet appareil affiche un sous-ensemble de {n} étoiles sélectionnées selon leur luminosité.",
   "slow": "Le chargement continue. Vous pouvez consulter l’observation pendant l’attente.",
-  "timeout": "Téléchargement interrompu. Veuillez réessayer."
+  "timeout": "Téléchargement interrompu. Veuillez réessayer.",
+  "share": "Partager cette vue",
+  "copied": "Lien de la vue copié",
+  "shareFailed": "Copiez le lien de cette vue",
+  "sharedView": "Vue partagée",
+  "shareRelay": "Vue partagée ouverte"
 };

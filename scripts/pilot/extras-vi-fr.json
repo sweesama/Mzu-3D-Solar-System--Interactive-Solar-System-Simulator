@@ -1471,14 +1471,6 @@
   "SAO LƯU CỤC BỘ",
   "SAUVEGARDE LOCALE"
  ],
- "Keep a copy of your passport": [
-  "Giữ một bản sao hộ chiếu",
-  "Conserver une copie du passeport"
- ],
- "Export your discoveries, daily missions and saved favorites as a small JSON file. Recent browsing history stays on this device.": [
-  "Xuất các khám phá, nhiệm vụ hằng ngày và mục yêu thích thành tệp JSON nhỏ. Lịch sử duyệt gần đây vẫn nằm trên thiết bị này.",
-  "Exportez vos découvertes, missions quotidiennes et favoris dans un petit fichier JSON. L’historique récent reste sur cet appareil."
- ],
  "Download backup": [
   "Tải bản sao lưu",
   "Télécharger la sauvegarde"
@@ -1490,10 +1482,6 @@
  "Review import": [
   "Xem trước khi nhập",
   "Vérifier l’importation"
- ],
- "Merge this backup": [
-  "Hợp nhất bản sao lưu",
-  "Fusionner cette sauvegarde"
  ],
  "Choose a JSON backup to preview it.": [
   "Chọn bản sao lưu JSON để xem trước.",
@@ -1511,29 +1499,13 @@
   "Tệp này không phải là bản sao lưu hộ chiếu Hệ Mặt Trời 3D hợp lệ.",
   "Ce fichier n’est pas une sauvegarde valide du passeport du Système solaire 3D."
  ],
- "{expeditions} expedition groups, {discoveries} discoveries, {days} mission days, {activities} activities and {favorites} favorites will be added. Existing progress is kept.": [
-  "Sẽ thêm {expeditions} nhóm thám hiểm, {discoveries} khám phá, {days} ngày nhiệm vụ, {activities} hoạt động và {favorites} mục yêu thích. Tiến trình hiện tại được giữ lại.",
-  "Ajout prévu de {expeditions} groupes d’expéditions, {discoveries} découvertes, {days} jours de mission, {activities} activités et {favorites} favoris. Votre progression est conservée."
- ],
  "There is nothing new to add. Your local passport is already at least as complete.": [
   "Không có gì mới để thêm. Hộ chiếu trên thiết bị đã có đủ dữ liệu này.",
   "Rien à ajouter. Votre passeport local contient déjà ces données."
  ],
- "Merge this backup into the passport on this device?": [
-  "Hợp nhất bản sao lưu này vào hộ chiếu trên thiết bị?",
-  "Fusionner cette sauvegarde avec le passeport de cet appareil ?"
- ],
- "Backup merged. Refreshing your passport…": [
-  "Đã hợp nhất. Đang làm mới hộ chiếu…",
-  "Fusion terminée. Actualisation du passeport…"
- ],
  "Unable to save the backup or merge progress. Check browser storage and try again.": [
   "Không thể lưu bản sao hoặc hợp nhất tiến trình. Hãy kiểm tra bộ nhớ trình duyệt và thử lại.",
   "Impossible d’enregistrer la sauvegarde ou de fusionner la progression. Vérifiez le stockage du navigateur et réessayez."
- ],
- "Keep the file on your device or move it to another browser. Save Gravity Sandbox projects separately.": [
-  "Giữ tệp trên thiết bị hoặc chuyển sang trình duyệt khác. Lưu riêng các dự án trong hộp cát hấp dẫn.",
-  "Gardez le fichier sur votre appareil ou transférez-le dans un autre navigateur. Enregistrez séparément vos projets de simulation gravitationnelle."
  ],
  "{count} items": [
   "{count} mục",

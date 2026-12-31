@@ -571,6 +571,7 @@
 
     function updateControls() {
         practiceControls();
+        comparisonControls();
         needsFrame = true;
         updateHud();
         updatePauseButton();
@@ -623,6 +624,7 @@
 
     function loadPreset(presetName, announce) {
         if (announce) hideResumePrompt();
+        if (comparison) closeComparison(false);
         initialSnapshot = null;
         currentPreset = presetName || 'demo';
         viewRadius = currentPreset === 'harmonic' || currentPreset === 'binary' ? 350 : 310;
@@ -693,6 +695,10 @@
     // to contain a single system. Trail samples are immutable after creation.
     const checkpoints = [];
     let trial = null;
+    // A comparison is intentionally transient. It freezes the current live
+    // system while two deterministic launch predictions are replayed, but it
+    // never enters an encoded share or save snapshot.
+    let comparison = null;
     const practice = document.getElementById('sandbox-practice');
     const tryButton = document.getElementById('sandbox-try');
     const undoButton = document.getElementById('sandbox-undo');
@@ -701,6 +707,20 @@
     const fireTrial = document.getElementById('sandbox-trial-launch');
     const trialReadout = document.getElementById('sandbox-trial-readout');
     const ratios = Array.from(trialPanel.querySelectorAll('[data-ratio]'));
+    const compareButton = document.getElementById('sandbox-compare');
+    const comparisonPanel = document.getElementById('sandbox-comparison');
+    const comparisonClose = document.getElementById('sandbox-comparison-close');
+    const comparisonCancel = document.getElementById('sandbox-comparison-cancel');
+    const comparisonReplay = document.getElementById('sandbox-comparison-replay');
+    const comparisonReset = document.getElementById('sandbox-comparison-reset');
+    const comparisonApply = document.getElementById('sandbox-comparison-apply');
+    const comparisonReadout = document.getElementById('sandbox-comparison-readout');
+    const comparisonHint = document.getElementById('sandbox-comparison-hint');
+    const comparisonKicker = document.getElementById('sandbox-comparison-kicker');
+    const comparisonLegend = document.querySelector('.sandbox-comparison-legend');
+    const comparisonReferenceLabel = document.getElementById('sandbox-comparison-reference-label');
+    const comparisonTrialLabel = document.getElementById('sandbox-comparison-trial-label');
+    const comparisonRatios = Array.from(document.querySelectorAll('[data-comparison-ratio]'));
     const practiceLabels = {
         open: ['Try an orbit','轨道实验','Testar órbita','Probar órbita','Thử quỹ đạo','Essayer une orbite'],
         markers: [
@@ -723,8 +743,37 @@
         cancel: ['Cancel','取消','Cancelar','Cancelar','Hủy','Annuler'],
         estimate: ['Estimate','估计','Estimativa','Estimación','Ước tính','Estimation']
     };
+    const comparisonLabels = {
+        open: ['Compare runs','双轨迹对照','Comparar trajetórias','Comparar trayectorias','So sánh đường bay','Comparer les trajectoires'],
+        kicker: ['SAME START · TWO RUNS','同一初始条件 · 两条轨迹','MESMO INÍCIO · DUAS TRAJETÓRIAS','MISMO INICIO · DOS TRAYECTORIAS','CÙNG ĐIỂM ĐẦU · HAI ĐƯỜNG BAY','MÊME DÉPART · DEUX TRAJECTOIRES'],
+        hint: ['Both paths start from this system. Change only launch speed, then replay the result.',
+            '两条轨迹从同一个系统出发。只改变发射速度，再回放结果。',
+            'As duas trajetórias começam neste sistema. Altere apenas a velocidade de lançamento e reveja o resultado.',
+            'Las dos trayectorias parten de este sistema. Cambia solo la velocidad de lanzamiento y repite el resultado.',
+            'Hai đường bay bắt đầu từ hệ sao này. Chỉ đổi tốc độ phóng rồi phát lại kết quả.',
+            'Les deux trajectoires partent de ce système. Changez seulement la vitesse de lancement, puis rejouez le résultat.'],
+        reference: ['Reference · 100%','参考 · 100%','Referência · 100%','Referencia · 100%','Mốc · 100%','Référence · 100%'],
+        trial: ['Trial · {percent}%','试验 · {percent}%','Teste · {percent}%','Prueba · {percent}%','Thử nghiệm · {percent}%','Essai · {percent}%'],
+        ready: ['Replay is ready.','回放已准备好。','A reprodução está pronta.','La repetición está lista.','Đã sẵn sàng phát lại.','La relecture est prête.'],
+        playing: ['Replaying · {time}s','正在回放 · {time} 秒','Reproduzindo · {time}s','Reproduciendo · {time}s','Đang phát lại · {time}s','Lecture · {time}s'],
+        paused: ['Replay paused · {time}s','回放已暂停 · {time} 秒','Reprodução pausada · {time}s','Repetición pausada · {time}s','Đã tạm dừng · {time}s','Relecture en pause · {time}s'],
+        complete: ['Replay complete · {time}s','回放完成 · {time} 秒','Reprodução concluída · {time}s','Repetición completa · {time}s','Đã phát xong · {time}s','Relecture terminée · {time}s'],
+        pause: ['Pause replay','暂停回放','Pausar reprodução','Pausar repetición','Tạm dừng','Mettre en pause'],
+        resume: ['Continue replay','继续回放','Continuar reprodução','Continuar repetición','Tiếp tục','Reprendre'],
+        reset: ['Replay from start','从头回放','Reproduzir desde o início','Repetir desde el inicio','Phát lại từ đầu','Rejouer depuis le début'],
+        apply: ['Use trial','采用试验轨迹','Usar teste','Usar prueba','Dùng thử nghiệm','Utiliser l’essai'],
+        cancel: ['Keep editing','继续编辑','Continuar editando','Seguir editando','Tiếp tục chỉnh sửa','Continuer à modifier'],
+        close: ['Close comparison','关闭对照','Fechar comparação','Cerrar comparación','Đóng so sánh','Fermer la comparaison'],
+        ratioLabel: ['Trial launch speed','试验发射速度','Velocidade de lançamento do teste','Velocidad de lanzamiento de la prueba','Tốc độ phóng thử nghiệm','Vitesse de lancement de l’essai']
+    };
     function practiceText(key) {
         return practiceLabels[key][['en','zh','pt','es','vi','fr'].indexOf(SiteLanguage.read())] || practiceLabels[key][0];
+    }
+    function comparisonText(key, values) {
+        const row = comparisonLabels[key] || comparisonLabels.open;
+        let text = row[['en','zh','pt','es','vi','fr'].indexOf(SiteLanguage.read())] || row[0];
+        Object.keys(values || {}).forEach(function (name) { text = text.replace('{' + name + '}', values[name]); });
+        return text;
     }
     function practiceControls() {
         if (!drag) observePreset();
@@ -740,6 +789,158 @@
         tryButton.setAttribute('aria-expanded', String(!!trial));
         ratios.forEach(button => button.setAttribute('aria-pressed', String(+button.dataset.ratio === trial?.ratio)));
         needsFrame = true;
+    }
+    function comparisonBodySnapshot(list) {
+        return list.map(function (body) {
+            return {
+                x: body.x, y: body.y, vx: body.vx, vy: body.vy, m: body.m,
+                sun: Boolean(body.sun), isStar: Boolean(body.isStar), ringed: Boolean(body.ringed),
+                isComet: Boolean(body.isComet), color: body.color
+            };
+        });
+    }
+    function comparisonSun(list) {
+        return list.find(function (body) { return body.sun; }) || list[0];
+    }
+    function comparisonVelocity(list, origin, ratio, kind) {
+        const sun = comparisonSun(list);
+        const dx = origin.x - sun.x, dy = origin.y - sun.y;
+        const radius = Math.hypot(dx, dy);
+        const spec = BODY_KINDS[kind] || BODY_KINDS.rocky;
+        const speed = sandbox.circularOrbitSpeed(radius, sun.m, spec.m);
+        // Match the existing launch preview: the arrow points opposite the
+        // tangential velocity, while release-to-velocity conversion restores
+        // the same magnitude and direction used by a real launch.
+        const tangentX = radius ? (-dy / radius) * speed : 0;
+        const tangentY = radius ? (dx / radius) * speed : 0;
+        const release = {
+            x: origin.x - ratio * tangentX,
+            y: origin.y - ratio * tangentY
+        };
+        return {
+            release: release,
+            vx: sun.vx + release.x - origin.x,
+            vy: sun.vy + release.y - origin.y,
+            speed: speed
+        };
+    }
+    function comparisonDuration(list, origin, velocity) {
+        const sun = comparisonSun(list);
+        const radius = Math.hypot(origin.x - sun.x, origin.y - sun.y);
+        const speed = Math.max(1, Math.hypot(velocity.vx - sun.vx, velocity.vy - sun.vy));
+        const period = 2 * Math.PI * radius / speed;
+        return Math.min(list.length > 12 ? 3 : 12, period * .95);
+    }
+    function buildComparisonRuns() {
+        if (!comparison) return;
+        const bodiesAtStart = comparison.initialBodies;
+        const candidate = BODY_KINDS[comparison.selectedKind] || BODY_KINDS.rocky;
+        const referenceVelocity = comparisonVelocity(bodiesAtStart, comparison.origin, comparison.referenceRatio, comparison.selectedKind);
+        const trialVelocity = comparisonVelocity(bodiesAtStart, comparison.origin, comparison.trialRatio, comparison.selectedKind);
+        const duration = Math.max(comparisonDuration(bodiesAtStart, comparison.origin, referenceVelocity),
+            comparisonDuration(bodiesAtStart, comparison.origin, trialVelocity));
+        const options = { duration: duration, sampleEvery: sandbox.DT * 2 };
+        comparison.reference = sandbox.predictOrbit(bodiesAtStart, comparison.origin,
+            referenceVelocity.vx, referenceVelocity.vy, candidate.m, options);
+        comparison.trial = sandbox.predictOrbit(bodiesAtStart, comparison.origin,
+            trialVelocity.vx, trialVelocity.vy, candidate.m, options);
+        comparison.duration = Math.max(comparison.reference.duration, comparison.trial.duration);
+        comparison.release = trialVelocity.release;
+        comparison.replayTime = 0;
+        comparison.playing = true;
+        comparison.lastReadout = -1;
+    }
+    function updateComparisonReadout() {
+        if (!comparison || !comparisonReadout) return;
+        const time = Math.max(0, Math.min(comparison.duration || 0, comparison.replayTime || 0));
+        const seconds = time.toFixed(1);
+        if (comparison.playing) comparisonReadout.textContent = comparisonText('playing', {time: seconds});
+        else if (time >= comparison.duration - .001) comparisonReadout.textContent = comparisonText('complete', {time: seconds});
+        else comparisonReadout.textContent = comparisonText('paused', {time: seconds});
+    }
+    function comparisonControls() {
+        if (!comparisonPanel) return;
+        comparisonPanel.hidden = !comparison;
+        if (compareButton) {
+            compareButton.setAttribute('aria-expanded', String(Boolean(comparison)));
+            compareButton.querySelector('span').textContent = comparisonText('open');
+        }
+        if (!comparison) return;
+        if (comparisonKicker) comparisonKicker.textContent = comparisonText('kicker');
+        if (comparisonHint) comparisonHint.textContent = comparisonText('hint');
+        if (comparisonLegend) comparisonLegend.setAttribute('aria-label', comparisonText('reference') + ' · ' + comparisonText('trial', {percent: Math.round(comparison.trialRatio * 100)}));
+        if (comparisonReferenceLabel) comparisonReferenceLabel.textContent = comparisonText('reference');
+        if (comparisonTrialLabel) comparisonTrialLabel.textContent = comparisonText('trial', {percent: Math.round(comparison.trialRatio * 100)});
+        if (comparisonReplay) comparisonReplay.textContent = comparisonText(comparison.playing ? 'pause' : 'resume');
+        if (comparisonReset) comparisonReset.textContent = comparisonText('reset');
+        if (comparisonApply) comparisonApply.textContent = comparisonText('apply');
+        if (comparisonCancel) comparisonCancel.textContent = comparisonText('cancel');
+        if (comparisonClose) comparisonClose.setAttribute('aria-label', comparisonText('close'));
+        comparisonRatios.forEach(function (button) {
+            button.setAttribute('aria-label', comparisonText('ratioLabel') + ' ' + button.textContent);
+            button.setAttribute('aria-pressed', String(Number(button.dataset.comparisonRatio) === comparison.trialRatio));
+        });
+        updateComparisonReadout();
+        needsFrame = true;
+    }
+    function closeComparison(announce) {
+        if (!comparison) return;
+        const resume = comparison.wasRunning;
+        comparison = null;
+        if (comparisonPanel) comparisonPanel.hidden = true;
+        running = resume;
+        updatePauseButton();
+        updateControls();
+        needsFrame = true;
+        if (announce) setStatus('Comparison closed. Your system is ready to edit.', '对照已关闭，可以继续编辑当前星系。');
+    }
+    function openComparison() {
+        if (comparison || !comparisonPanel.hidden) return;
+        if (drag) cancelDrag();
+        finishTrial(false);
+        hideResumePrompt();
+        enterFlatView();
+        const sun = sunBody();
+        const origin = { x: sun.x + .49 * viewRadius, y: sun.y - .065 * viewRadius };
+        comparison = {
+            initialBodies: comparisonBodySnapshot(bodies),
+            selectedKind: selectedKind,
+            viewRadius: viewRadius,
+            origin: origin,
+            referenceRatio: 1,
+            trialRatio: 1.5,
+            wasRunning: running,
+            replayTime: 0,
+            playing: true
+        };
+        // Hold the live system at the captured initial conditions. This keeps
+        // Apply trial and Undo exact even if the panel stays open for a while.
+        running = false;
+        buildComparisonRuns();
+        updatePauseButton();
+        updateControls();
+        comparisonControls();
+        setStatus('Two paths use the same starting system. Choose a trial speed to compare.', '两条轨迹使用同一初始系统。选择试验速度进行对照。');
+        sendEvent('sandbox_comparison_open');
+    }
+    function applyComparison() {
+        if (!comparison) return;
+        if (planetCount() >= MAX_PLANETS) {
+            setStatus(`Limit: ${MAX_PLANETS} orbiting bodies. Choose Empty Sun to clear.`, `最多可放置 ${MAX_PLANETS} 个环绕天体。选择“仅太阳”重新开始。`);
+            return;
+        }
+        const origin = comparison.origin;
+        const release = comparison.release;
+        const ratio = comparison.trialRatio;
+        const resume = comparison.wasRunning;
+        comparison = null;
+        if (comparisonPanel) comparisonPanel.hidden = true;
+        updateControls();
+        launch(origin, release, false, ratio, 'comparison');
+        running = resume;
+        updatePauseButton();
+        scheduleDraft();
+        sendEvent('sandbox_comparison_apply');
     }
     function enterFlatView() {
         if (!perspectiveMode) return;
@@ -771,22 +972,24 @@
         practiceControls();
         if (focus) tryButton.focus({preventScroll:true});
     }
-    function rememberLaunch(ratio) {
+    function rememberLaunch(ratio, source) {
         if (checkpoints.length >= 8) checkpoints.shift();
         checkpoints.push({
             list: bodies.map(body => ({...body,trail:body.trail.slice()})),
-            colorIndex, trailTick, accumulator, simClock, selectedKind, viewRadius, ratio
+            colorIndex, trailTick, accumulator, simClock, selectedKind, viewRadius, ratio, source: source || 'manual'
         });
         undoButton.disabled = false;
     }
-    tryButton.addEventListener('click', () => {
+    function showLaunchTrial(linked = false) {
         if (drag) return;
+        if (comparison) closeComparison(false);
         hideResumePrompt();
         enterFlatView();
         setTrial(1);
         ratios[1].focus({preventScroll:true});
-        sendEvent('sandbox_trial_open');
-    });
+        sendEvent(linked ? 'sandbox_trial_arrival' : 'sandbox_trial_open');
+    }
+    tryButton.addEventListener('click', () => showLaunchTrial());
     ratios.forEach(button => button.addEventListener('click', () => {
         if (!trial) return;
         hideResumePrompt();
@@ -802,6 +1005,36 @@
         finishTrial(true);
         launch(origin, release, false, ratio);
     });
+    if (compareButton) compareButton.addEventListener('click', openComparison);
+    if (comparisonClose) comparisonClose.addEventListener('click', () => closeComparison(true));
+    if (comparisonCancel) comparisonCancel.addEventListener('click', () => closeComparison(true));
+    comparisonRatios.forEach(function (button) {
+        button.addEventListener('click', function () {
+            if (!comparison) return;
+            const ratio = Number(button.dataset.comparisonRatio);
+            if (!(ratio > 0)) return;
+            comparison.trialRatio = ratio;
+            buildComparisonRuns();
+            comparisonControls();
+            sendEvent('sandbox_comparison_ratio');
+        });
+    });
+    if (comparisonReplay) comparisonReplay.addEventListener('click', function () {
+        if (!comparison) return;
+        if (comparison.replayTime >= comparison.duration - .001) comparison.replayTime = 0;
+        comparison.playing = !comparison.playing;
+        comparisonControls();
+        sendEvent('sandbox_comparison_replay');
+    });
+    if (comparisonReset) comparisonReset.addEventListener('click', function () {
+        if (!comparison) return;
+        comparison.replayTime = 0;
+        comparison.playing = true;
+        comparisonControls();
+        needsFrame = true;
+        sendEvent('sandbox_comparison_reset');
+    });
+    if (comparisonApply) comparisonApply.addEventListener('click', applyComparison);
     undoButton.addEventListener('click', () => {
         if (drag || trial || !checkpoints.length) return;
         hideResumePrompt();
@@ -815,7 +1048,7 @@
         lastTime = 0;
         updateControls();
         setStatus('Drag on the canvas to preview an orbit and launch a planet.', '在画布上拖动预览轨道，松手发射行星。');
-        if (previous.ratio) {
+        if (previous.ratio && previous.source !== 'comparison') {
             enterFlatView();
             setTrial(previous.ratio);
             ratios.find(b=>+b.dataset.ratio===previous.ratio).focus({preventScroll:true});
@@ -839,6 +1072,54 @@
             trail.push({ x: rx, y: ry });
             if (trail.length > TRAIL_LIMIT) trail.shift();
         }
+    }
+
+    function drawComparisonPath(run, color, dashed, time, sun, scale) {
+        if (!run || !run.pts) return;
+        const points = run.pts;
+        if (!points.length) return;
+        ctx.save();
+        ctx.globalAlpha = .92;
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8 / Math.max(scale, .4);
+        ctx.lineWidth = 2.05 / Math.max(scale, .4);
+        ctx.lineCap = 'round';
+        if (dashed) ctx.setLineDash([8 / Math.max(scale, .4), 6 / Math.max(scale, .4)]);
+        ctx.beginPath();
+        let markerX = points[0].x, markerY = points[0].y;
+        let previous = points[0];
+        ctx.moveTo(sun.x + markerX, sun.y + markerY);
+        for (let i = 1; i < points.length; i++) {
+            const current = points[i];
+            if (current.t <= time) {
+                markerX = current.x; markerY = current.y; previous = current;
+                ctx.lineTo(sun.x + markerX, sun.y + markerY);
+                continue;
+            }
+            const span = current.t - previous.t;
+            if (time > previous.t && span > 0) {
+                const blend = Math.max(0, Math.min(1, (time - previous.t) / span));
+                markerX = previous.x + (current.x - previous.x) * blend;
+                markerY = previous.y + (current.y - previous.y) * blend;
+                ctx.lineTo(sun.x + markerX, sun.y + markerY);
+            }
+            break;
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.shadowBlur = 10 / Math.max(scale, .4);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(sun.x + markerX, sun.y + markerY, 3.6 / Math.max(scale, .4), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+    function drawComparisonOverlay(sun, scale) {
+        if (!comparison || !comparison.reference || !comparison.trial) return;
+        const time = Math.max(0, Math.min(comparison.duration, comparison.replayTime));
+        drawComparisonPath(comparison.reference, '#83c9ff', false, time, sun, scale);
+        drawComparisonPath(comparison.trial, '#ffd27c', true, time, sun, scale);
     }
 
     function draw() {
@@ -916,6 +1197,10 @@
             }
             ctx.globalAlpha = 1;
         }
+
+        // Comparison paths are separate from live trails. They are anchored
+        // to the Sun and never mutate the bodies used by save/share links.
+        drawComparisonOverlay(sun, scale);
 
         // 拖拽实时轨道预测预览（或在 Auto-orbit 模式下悬停预览圆轨道）
         const previewSpec = BODY_KINDS[selectedKind] || BODY_KINDS.rocky;
@@ -1290,7 +1575,7 @@
         });
     }
 
-    function launch(origin, release, useCircular, ratio = 0) {
+    function launch(origin, release, useCircular, ratio = 0, source = 'manual') {
         hideResumePrompt();
         const sun = sunBody();
         const dist = Math.hypot(origin.x - sun.x, origin.y - sun.y);
@@ -1318,7 +1603,7 @@
             color: color, trail: []
         };
         body.radius = radiusForBody(body);
-        rememberLaunch(ratio);
+        rememberLaunch(ratio, source);
         bodies.push(body);
         if (ratio) sendEvent('sandbox_trial_launch', {percent: Math.round(ratio * 100)});
         colorIndex += 1;
@@ -1403,6 +1688,7 @@
         if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
         cancelDrag();
         finishTrial(true);
+        if (comparison) closeComparison(true);
     });
     canvas.addEventListener('wheel', function (event) {
         if (drag || trial) return;
@@ -1464,6 +1750,7 @@
 
     if (sunMassSlider) {
         sunMassSlider.addEventListener('input', function () {
+            if (comparison) closeComparison(false);
             const sun = sunBody();
             keepButton.hidden = true;
             sun.m = sandbox.SUN_MASS * sunMassSlider.valueAsNumber;
@@ -2187,6 +2474,7 @@
     document.querySelectorAll('[data-body-kind]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             hideResumePrompt();
+            if (comparison) closeComparison(false);
             keepButton.hidden = true;
             selectedKind = btn.getAttribute('data-body-kind') || 'rocky';
             if (trial) setTrial(trial.ratio);
@@ -2223,6 +2511,20 @@
                 trailTick += 1;
                 if (trailTick % 3 === 0) recordTrails();
             }
+        }
+        if (comparison && comparison.playing && !drag && !trial) {
+            comparison.replayTime = Math.min(comparison.duration, comparison.replayTime + elapsed * SPEEDS[speedIndex]);
+            const readoutTick = Math.floor(comparison.replayTime * 10);
+            if (readoutTick !== comparison.lastReadout) {
+                comparison.lastReadout = readoutTick;
+                updateComparisonReadout();
+            }
+            if (comparison.replayTime >= comparison.duration - .001) {
+                comparison.replayTime = comparison.duration;
+                comparison.playing = false;
+                comparisonControls();
+            }
+            needsFrame = true;
         }
         // A paused canvas can reuse its pixels until input, a resize or a
         // texture upload changes the image. Keep the integration clock fresh.
@@ -2283,6 +2585,8 @@
         setStatus('Incomplete or invalid system link. Showing the starter system instead.', '星系链接不完整或无效，已显示入门星系。');
     }
     showSaveControls(true);
+    // Leave the current system and draft intact. A shared system takes priority.
+    if (params.get('trial') === '1' && raw === null && !location.hash) showLaunchTrial(true);
     if(location.hash==='#sandbox-saves') document.getElementById('sandbox-saves').open=true;
     // Entering the sandbox is the start of the save mission; saving itself is
     // recorded only after the browser accepted the named system.

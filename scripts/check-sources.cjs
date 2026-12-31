@@ -30,7 +30,8 @@ run(async (browser,baseURL) => {
     for (const [lang,title] of Object.entries(names)) {
         if (lang !== 'en') await switchLanguage(page,lang);
         await page.waitForFunction(t=>document.querySelector('#guide h1').textContent===t,title);
-        assert.equal(await page.locator('#guide article').count(),14);
+        assert.equal(await page.locator('#guide article').count(),17);
+        if (lang !== 'en') assert.doesNotMatch(await page.textContent('#local-clouds p'), /Surveys guide/);
         assert(await page.locator('#guide img').evaluate(img=>img.complete && img.naturalWidth>0));
         await fits();
         if(lang==='zh') await shot('guide-small');

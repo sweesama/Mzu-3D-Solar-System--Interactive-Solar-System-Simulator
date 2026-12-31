@@ -277,7 +277,68 @@ SiteLanguage.register({
     const area = Object.hasOwn(areas,origin) ? origin : 'sources';
     let sent = false;
 
+    const flightSources = {
+        "earth-orbit": [
+            [
+                "Earth · Mont Blanc",
+                "地球 · 勃朗峰",
+                "Terra · Mont Blanc",
+                "Tierra · Mont Blanc",
+                "Trái Đất · Mont Blanc",
+                "Terre · Mont Blanc"
+            ],
+            [
+                "The clouds are simulated. The descent switches from a NASA mosaic to Sentinel-2 imagery on a Copernicus elevation model. The images were taken at different times.",
+                "云层是模拟效果。下降时，画面从 NASA 拼接影像过渡到覆盖在哥白尼高程模型上的 Sentinel-2 影像。各层拍摄时间不同。",
+                "As nuvens são simuladas. A descida passa de um mosaico da NASA para imagens do Sentinel-2 sobre o relevo Copernicus. As imagens são de momentos diferentes.",
+                "Las nubes son simuladas. El descenso pasa de un mosaico de la NASA a imágenes de Sentinel-2 sobre el relieve de Copernicus. Las tomas son de momentos distintos.",
+                "Mây được mô phỏng. Khi hạ xuống, ảnh ghép NASA chuyển sang ảnh Sentinel-2 phủ lên mô hình độ cao Copernicus. Các lớp ảnh được chụp vào những thời điểm khác nhau.",
+                "Les nuages sont simulés. La descente passe d’une mosaïque de la NASA aux couleurs de Sentinel-2 sur le relief Copernicus. Les prises de vue datent de moments différents."
+            ]
+        ],
+        "galaxy-flight": [
+            [
+                "Milky Way · M31",
+                "银河系 · 仙女座星系",
+                "Via Láctea · M31",
+                "Vía Láctea · M31",
+                "Ngân Hà · M31",
+                "Voie lactée · M31"
+            ],
+            [
+                "Spiral arms and dust are simulated. In Andromeda the PHAST II sample traces star clusters. The model adds depth.",
+                "银河系的旋臂与尘埃由程序模拟。仙女座星系中，星团分布取自 PHAST II 样本，视线方向的纵深由模型补充。",
+                "Os braços e a poeira são simulados. Em Andrômeda, a amostra PHAST II mostra a distribuição de aglomerados. O modelo acrescenta profundidade.",
+                "Los brazos y el polvo se simulan. En Andrómeda, la muestra PHAST II indica la distribución de cúmulos. El modelo añade la profundidad.",
+                "Các nhánh xoắn và bụi được mô phỏng. Ở thiên hà Tiên Nữ, mẫu PHAST II cho thấy phân bố các cụm sao. Mô hình bổ sung chiều sâu.",
+                "Les bras et la poussière sont simulés. Dans Andromède, l’échantillon PHAST II situe les amas. Le modèle ajoute la profondeur."
+            ]
+        ],
+        "local-clouds": [
+            [
+                "M33 · Magellanic Clouds",
+                "三角座星系 · 麦哲伦云",
+                "M33 · Nuvens de Magalhães",
+                "M33 · Nubes de Magallanes",
+                "M33 · Hai Đám Mây Magellan",
+                "M33 · Nuages de Magellan"
+            ],
+            [
+                "Surveys guide the distribution of stars. Cepheids suggest the overall depth of the Small Cloud. The depth of each point is illustrative.",
+                "巡天资料提供恒星分布的线索，造父变星距离帮助估计小麦哲伦云的整体厚度。单个光点的纵深是示意值。",
+                "Os levantamentos orientam a distribuição das estrelas. As cefeidas indicam a profundidade geral da Pequena Nuvem. A de cada ponto é ilustrativa.",
+                "Los sondeos orientan la distribución estelar. Las cefeidas indican la profundidad general de la Nube Menor. La de cada punto es ilustrativa.",
+                "Dữ liệu khảo sát gợi ý phân bố sao. Sao biến quang Cepheid giúp ước tính độ dày Đám Mây Nhỏ. Chiều sâu từng điểm chỉ để minh họa.",
+                "Les relevés guident la répartition des étoiles. Les céphéides indiquent la profondeur globale du Petit Nuage. Celle de chaque point est indicative."
+            ]
+        ]
+    };
+
     function view() {
+        for(const [id,[title,description]] of Object.entries(flightSources)){
+            $(id).querySelector('h3').textContent = SiteLanguage.phrase(title);
+            $(id).querySelector('p').textContent = SiteLanguage.phrase(description);
+        }
         const feedback = location.hash === '#feedback';
         $('feedback').hidden = !feedback;
         $('guide').hidden = feedback;

@@ -21,8 +21,13 @@
 .passport-backup-file:focus-within { outline: 1px solid var(--accent); outline-offset: 3px; }
 .passport-backup-storage { margin: 15px 0 0; color: #8e928b; font-size: 11px; line-height: 1.7; }
 .passport-backup-preview { margin-top: 17px; padding: 13px 15px; color: var(--soft); background: #ffffff08; border-left: 2px solid var(--accent); font-size: 12px; line-height: 1.7; }
-.passport-backup-confirm:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 13px; }
+.passport-backup-confirm:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 13px; }
+.passport-backup-conflict { display: grid; gap: 5px; min-width: min(100%, 315px); flex: 1 1 315px; }
+.passport-backup-conflict label { color: var(--soft); font-size: 11px; letter-spacing: .02em; }
+.passport-backup-conflict select { min-height: 38px; padding: 0 34px 0 11px; color: var(--soft); border: 1px solid #ffffff1c; border-radius: 4px; background: #0b1012; font: inherit; }
+.passport-backup-conflict small { color: #8e928b; font-size: 10px; line-height: 1.5; }
 .passport-backup-confirm .text-button { padding: 8px 0; }
+.passport-backup-undo { margin-top: 14px; }
 @media (max-width: 720px) {
     .passport-backup { margin-top: 58px; padding: 22px 17px 24px; }
     .passport-backup-heading { display: block; }
@@ -30,6 +35,9 @@
     .passport-backup-actions { display: grid; grid-template-columns: 1fr 1fr; }
     .passport-backup-actions > * { min-width: 0; width: 100%; }
     .passport-backup-file { text-align: center; }
+    .passport-backup-confirm:not([hidden]) { align-items: stretch; }
+    .passport-backup-conflict { flex-basis: 100%; min-width: 100%; }
+    .passport-backup-confirm .primary-button, .passport-backup-confirm .text-button { width: 100%; text-align: center; }
 }
 @media (max-width: 420px) {
     .passport-backup-actions { grid-template-columns: 1fr; }

@@ -110,5 +110,10 @@ export default {
   "scale": "~{n} ly",
   "subset": "This device renders a brightness-selected subset of {n} stars.",
   "slow": "Still loading. You can view the observation while you wait.",
-  "timeout": "Download interrupted. Please retry."
+  "timeout": "Download interrupted. Please retry.",
+  "share": "Share this view",
+  "copied": "View link copied",
+  "shareFailed": "Copy this view link",
+  "sharedView": "Shared view",
+  "shareRelay": "Shared view opened"
 };

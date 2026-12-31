@@ -104,5 +104,10 @@ export default {
   "scale": "约 {n} 光年",
   "subset": "当前设备按亮度选取其中 {n} 颗星来绘制。",
   "slow": "还在加载，可以先看观测图",
-  "timeout": "下载中断，请重试"
+  "timeout": "下载中断，请重试",
+  "share": "分享当前视角",
+  "copied": "视角链接已复制",
+  "shareFailed": "复制这个视角链接",
+  "sharedView": "分享视角",
+  "shareRelay": "已打开分享视角"
 };

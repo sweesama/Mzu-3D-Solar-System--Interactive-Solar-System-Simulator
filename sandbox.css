@@ -190,9 +190,11 @@
 }
 #sandbox-practice button:disabled { opacity: .55; }
 #sandbox-practice #sandbox-try { color: #f5daaa; }
+#sandbox-practice #sandbox-compare { color: #b9d7ff; }
 #sandbox-practice button:hover:not(:disabled) { border-color: #e4c397b0; }
 #sandbox-practice svg { width: 16px; height: 16px; }
 .sandbox-playback:has(#sandbox-trial:not([hidden])) > :not(#sandbox-trial) { display: none; }
+.sandbox-playback:has(#sandbox-comparison:not([hidden])) > :not(#sandbox-comparison) { display: none; }
 #sandbox-trial {
   pointer-events: auto; padding: 12px; width: min(355px,100%); text-align: center;
   background: #090e17f7; border: 1px solid var(--edge); border-radius: 14px;
@@ -205,6 +207,33 @@
 #sandbox-trial button[aria-pressed=true] { border-color: #ecbe7b; color: #ffde9c; background: #272219; }
 #sandbox-trial #sandbox-trial-launch { background: #ffd078; color: #1b1406; font-weight: 600; }
 #sandbox-trial-readout { display: block; margin-block: 9px; color: #ecdbb9; font-variant-numeric: tabular-nums; }
+#sandbox-comparison {
+  pointer-events: auto; padding: 13px; width: min(430px,100%); text-align: left;
+  background: linear-gradient(145deg,#0c1422f7,#090d15f7); border: 1px solid #9bbce733;
+  border-radius: 15px; color: #cbd7e9; font-size: 13px; line-height: 1.4;
+  box-shadow: 0 10px 34px #0008; backdrop-filter: blur(10px);
+}
+.sandbox-comparison-head { display: flex; align-items: flex-start; gap: 12px; }
+.sandbox-comparison-head > div { min-width: 0; }
+.sandbox-comparison-kicker { margin: 0 0 3px; color: #8fbdf6; font-size: 10px; letter-spacing: .12em; font-weight: 700; }
+#sandbox-comparison-hint { margin: 0; color: #d1dbeb; }
+#sandbox-comparison-close {
+  min-width: 30px; min-height: 30px; padding: 0; border: 1px solid #d8e5ff26;
+  color: #aebdd2; font-size: 22px; line-height: 1; border-radius: 8px; flex: none;
+}
+.sandbox-comparison-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 11px; color: #d8e5f8; font-size: 12px; }
+.sandbox-comparison-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sandbox-comparison-legend b { font-weight: 550; }
+.sandbox-comparison-swatch { display: inline-block; width: 18px; height: 3px; border-radius: 99px; box-shadow: 0 0 9px currentColor; }
+.sandbox-comparison-swatch.reference { color: #83c9ff; background: currentColor; }
+.sandbox-comparison-swatch.trial { color: #ffd27c; background: currentColor; }
+#sandbox-comparison-readout { min-height: 1.4em; margin: 9px 0 8px; color: #f1d39e; font-variant-numeric: tabular-nums; }
+.sandbox-comparison-ratios { display: grid; gap: 5px; grid-template-columns: repeat(3,1fr); }
+#sandbox-comparison button { border: 1px solid var(--edge); background: #101924; }
+#sandbox-comparison button[data-comparison-ratio][aria-pressed=true] { border-color: #ecbe7b; color: #ffde9c; background: #272219; }
+.sandbox-comparison-actions { display: grid; gap: 5px; grid-template-columns: repeat(2,1fr); margin-top: 8px; }
+#sandbox-comparison #sandbox-comparison-apply { background: #ffd078; color: #1b1406; font-weight: 650; }
+#sandbox-comparison #sandbox-comparison-cancel { color: #c9d5e8; }
 @media (min-width:901px) {
   .sandbox-playback { position: relative; }
   #sandbox-practice { position: absolute; left: 50%; bottom: calc(100% + 9px); transform: translateX(-50%); white-space: nowrap; }
@@ -212,6 +241,8 @@
   #sandbox-trial { width: 100%; padding: 10px; }
   #sandbox-trial-readout { margin-block: 6px; }
   #sandbox-trial button { min-height: 35px; }
+  #sandbox-comparison { width: min(470px,100%); padding: 12px 14px; }
+  #sandbox-comparison button { min-height: 35px; }
 }
 @media (min-width:1240px) {
   .sandbox-playback:not(:has(#sandbox-trial:not([hidden]))) {
@@ -234,15 +265,22 @@
   #sandbox-status { font-size: 12.5px; }
   #sandbox-trial { padding: 8px; }
   #sandbox-trial button { min-height: 44px; }
+  #sandbox-comparison { width: min(100%,430px); padding: 10px; }
+  #sandbox-comparison button { min-height: 42px; }
 }
 @media (max-width:900px) and (max-height:720px) {
   .sandbox-stage:has(#sandbox-trial:not([hidden])) #sandbox-observation { display:none; }
   #sandbox-trial { font-size: 12px; padding-block: 5px; }
   #sandbox-trial-hint { margin-bottom: 4px; }
   #sandbox-trial-readout { margin-block: 4px; }
+  #sandbox-comparison { font-size: 12px; padding-block: 7px; }
+  #sandbox-comparison-legend { margin-top: 6px; }
+  #sandbox-comparison-readout { margin-block: 5px; }
+  .sandbox-comparison-actions { margin-top: 5px; }
 }
 @media (max-width:360px) {
   #sandbox-practice button { font-size: 12px; gap: 4px; padding-inline: 7px; }
+  #sandbox-comparison { width: 100%; }
 }
 
 /* Local drafts, sharing and the reading area below the simulation. */

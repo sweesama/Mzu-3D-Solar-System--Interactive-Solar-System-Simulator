@@ -166,7 +166,10 @@
         root.gtag = gtag;
         gtag('js', new Date());
         // Keep shared systems and user-supplied names out of the analytics page URL.
-        if (root.location.pathname === '/gravity-sandbox.html' && /[?&]sys=/.test(root.location.search)) {
+        if (root.self !== root.top && /[?&]embed=1(?:&|$)/.test(root.location.search)) {
+            // Measure the widget without disclosing the parent page or shared settings.
+            gtag('config', MEASUREMENT_ID, { page_location: root.location.origin + root.location.pathname, page_referrer: '' });
+        } else if (root.location.pathname === '/gravity-sandbox.html' && /[?&]sys=/.test(root.location.search)) {
             gtag('config', MEASUREMENT_ID, { page_location: root.location.origin + root.location.pathname });
         } else {
             gtag('config', MEASUREMENT_ID);

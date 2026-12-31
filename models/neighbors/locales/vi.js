@@ -104,5 +104,10 @@ export default {
   "scale": "≈ {n} năm ánh sáng",
   "subset": "Thiết bị này vẽ một phần {n} sao được chọn theo độ sáng.",
   "slow": "Vẫn đang tải. Bạn có thể xem ảnh quan sát trong lúc chờ.",
-  "timeout": "Tải xuống bị gián đoạn. Hãy thử lại."
+  "timeout": "Tải xuống bị gián đoạn. Hãy thử lại.",
+  "share": "Chia sẻ góc nhìn này",
+  "copied": "Đã sao chép liên kết góc nhìn",
+  "shareFailed": "Hãy sao chép liên kết góc nhìn này",
+  "sharedView": "Góc nhìn được chia sẻ",
+  "shareRelay": "Đã mở góc nhìn được chia sẻ"
 };
