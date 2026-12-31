@@ -30,12 +30,39 @@ run(async (browser,baseURL)=>{
         stage('pointer sent '+selector);
     }
     await p.clock.setFixedTime(new Date('2026-12-25T07:00:00Z'));
+    // This test runs on a software GPU. Keep the real initial render and
+    // scene, but don't queue a backlog of redundant terrain draws behind
+    // the journal. Physics, picking, dialog timers and navigation run at
+    // their normal cadence. No test hook is shipped with the site.
+    const paceSoftwareGPU = () => {
+        const gl=renderer.getContext();
+        const draw=renderer.render.bind(renderer);
+        let sync, submitted=0;
+        function mark(){
+            sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+            if(!sync)throw Error('Mercury frame fence unavailable');
+            gl.flush();
+        }
+        mark(); // First render was submitted before the ready flag.
+        renderer.render=(...args)=>{
+            if(isDialogOpen())return;
+            const result=gl.clientWaitSync(sync,0,0);
+            if(result===gl.WAIT_FAILED)throw Error('Mercury frame failed');
+            if(result===gl.TIMEOUT_EXPIRED)return;
+            gl.deleteSync(sync);
+            draw(...args);
+            submitted++;
+            mark();
+        };
+        window.walkDraws=()=>submitted;
+    };
     // Expose the live walker to place one test waypoint, just as in check-expeditions.
     await p.route('**/mercury.js*',async route=>{
         const response=await route.fetch();
         const source=await response.text();
         assert.equal(source.split('ready = true;').length,2);
         await route.fulfill({response,body:source.replace('ready = true;',`
+            (${paceSoftwareGPU.toString()})();
             window.walkTest = () => {
                 walker = MercuryTerrain.createWalker(surface, {x:-31,z:-25});
                 yaw=1.12;
@@ -49,6 +76,7 @@ run(async (browser,baseURL)=>{
     await p.waitForSelector('#field-card:visible');
     assert.equal(await p.isVisible('#arrival-card'),false);
     assert.equal(await p.evaluate(()=>document.activeElement?.id),'moon-canvas');
+    await p.waitForFunction(()=>window.walkDraws()>0);
     stage('walk ready');
     await p.keyboard.down('w');await p.waitForTimeout(850);await p.keyboard.up('w');
     const state=()=>p.evaluate(()=>{
