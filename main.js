@@ -516,10 +516,7 @@
             };
         }
 
-        const workerCode = `
-self.onmessage = function(e) {
-    const { type, data } = e.data;
-    if (type === 'GENERATE_KUIPER_BELT') {
+    function sampleKuiperBelt(data) {
         const { count, beltInnerRadius, beltOuterRadius, beltHeight } = data;
         const positions = new Float32Array(count * 3);
         for (let i = 0; i < count; i++) {
@@ -539,14 +536,26 @@ self.onmessage = function(e) {
             const y2 = y1 + (Math.random() - 0.5) * beltHeight * (1 + (Math.random()-0.5)*1.2); 
             positions[i * 3] = x2; positions[i * 3 + 1] = y2; positions[i * 3 + 2] = z2;
         }
-        self.postMessage({ type: 'KUIPER_BELT_DATA', positions }, [positions.buffer]);
+        return positions;
     }
+
+        const workerCode = `
+${sampleKuiperBelt.toString()}
+self.onmessage = function(e) {
+    if (e.data.type !== 'GENERATE_KUIPER_BELT') return;
+    const positions = sampleKuiperBelt(e.data.data);
+    self.postMessage({ type: 'KUIPER_BELT_DATA', positions }, [positions.buffer]);
 };
 `;
-        const workerBlob = new Blob([workerCode], { type: 'application/javascript' });
-        const WORKER_URL = URL.createObjectURL(workerBlob);
 
         let sceneStopped = false;
+        let confirmRestoredFrame, renderFailure;
+        function pauseExplorer() {
+            sceneStopped = true;
+            cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+            solarRuntime?.pause();
+        }
         async function yieldThread() {
             await new Promise(resolve => setTimeout(resolve, 0));
             if (sceneStopped) throw new Error('WebGL context lost during startup');
@@ -563,22 +572,26 @@ self.onmessage = function(e) {
         const skyRadius = 9500;
         const faintCount = Math.round(renderProfile.stars * 2.5);
         function createExplorerRenderer() {
-            try {
-                return new THREE.WebGLRenderer({
-                    antialias: !lowDetailMode,
-                    powerPreference: lowDetailMode ? 'low-power' : 'high-performance'
-                });
-            } catch (error) {
-                // Three also tries a context with default attributes. Only
-                // retry if those work and our preferred attributes failed.
-                if (!/creating WebGL context with your selected attributes/i.test(String(error))) throw error;
-                const compatible = new THREE.WebGLRenderer({ antialias: false });
-                window.SOLAR_QUALITY.compatibleContext = true;
-                return compatible;
+            // r128 probes default attributes on failure, then throws even if
+            // that probe worked. Keep the first usable context on one canvas.
+            const canvas = document.createElement('canvas');
+            canvas.style.display = 'block';
+            const preferred = {
+                alpha: false, depth: true, stencil: true, antialias: !lowDetailMode,
+                powerPreference: lowDetailMode ? 'low-power' : 'high-performance'
+            };
+            for (const attributes of [preferred, {alpha:false, antialias:false}, undefined]) {
+                for (const type of ['webgl2', 'webgl', 'experimental-webgl']) {
+                    const context = canvas.getContext(type, attributes);
+                    if (!context) continue;
+                    if (attributes !== preferred) window.SOLAR_QUALITY.compatibleContext = true;
+                    return new THREE.WebGLRenderer({ canvas, context, ...context.getContextAttributes() });
+                }
             }
+            throw new Error('WebGL context unavailable');
         }
 
-        async function init(onContextLost, starter) {
+        async function init(recovery, starter) {
             updateProgress(isZh() ? '正在初始化场景…' : 'Initializing environment…', 5);
             // Overlap network, star sampling and WebGL initialization. Only
             // the overview maps used by every scene are requested here.
@@ -595,16 +608,39 @@ self.onmessage = function(e) {
             renderer = createExplorerRenderer();
             // Install before the first upload. A lost context can otherwise
             // be reported as ready while the first frame is still pending.
-            renderer.domElement.addEventListener('webglcontextlost', () => {
-                sceneStopped = true;
-                earthFocus?.optics?.dispose();
-                cancelAnimationFrame(animationFrameId);
-                animationFrameId = null;
-                solarRuntime?.pause();
-                onContextLost?.();
-            }, { once: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
+            function lost() {
+                if (sceneStopped) return;
+                pauseExplorer();
+                confirmRestoredFrame = null;
+                recovery.lost();
+            }
+            renderer.domElement.addEventListener('webglcontextlost', event => {
+                event.preventDefault();
+                lost();
+            });
+            // Three has already recreated its internal WebGL state. CPU-side
+            // objects, textures, listeners and the camera survive in place.
+            renderer.domElement.addEventListener('webglcontextrestored', () => {
+                if (!sceneStopped || renderer.getContext().isContextLost() || !recovery.contextBack()) return;
+                try {
+                    skyGalaxyObject.userData.restoreBand?.();
+                    confirmRestoredFrame = recovery.presented;
+                    sceneStopped = false;
+                    resumeCoveredScene();
+                } catch (error) {
+                    recovery.fail('render');
+                }
+            });
+            renderFailure = error => {
+                if (renderer.getContext().isContextLost()) return lost();
+                console.error('Solar frame failed:', error);
+                pauseExplorer();
+                recovery.fail('render');
+            };
+            // Set the ratio while the buffer is still tiny, avoiding a full
+            // intermediate allocation on high-density screens.
             applyRendererPixelRatio();
+            renderer.setSize(window.innerWidth, window.innerHeight);
             // Also cover devices without instancing.
             scene.onBeforeRender = (r, _scene, view) =>
                 updateSurfaceLevels(view, r.domElement.height * view.projectionMatrix.elements[5]);
@@ -4637,41 +4673,34 @@ self.onmessage = function(e) {
                 sizeAttenuation: true,
             });
 
-            let worker;
-            try {
-                worker = new Worker(WORKER_URL);
-            } catch (e) {
-                console.error("Kuiper Worker failed:", e);
-                return;
+            // Some WebViews block blob URLs or workers. Neither is needed
+            // to evaluate the scene script or to generate the same orbits.
+            const data = { count: kuiperObjectCount, beltInnerRadius, beltOuterRadius, beltHeight };
+            let worker, url, timer, finished = false;
+            function finish(positions) {
+                if (finished) return;
+                finished = true;
+                clearTimeout(timer);
+                worker?.terminate();
+                if (url) URL.revokeObjectURL(url);
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions || sampleKuiperBelt(data), 3));
+                kuiperBeltObject = new THREE.Points(geometry, kboMaterial);
+                kuiperBeltObject.userData = { displayName:'Kuiper Belt', type:'Kuiper Belt Objects' };
+                scene.add(kuiperBeltObject);
+                geometry.setDrawRange(0, SolarQualityPolicy.RENDER_PROFILES[window.SOLAR_QUALITY.active].kuiperObjects);
+                if (isRealDistance()) kuiperBeltObject.scale.setScalar((40 * AU_SCENE) / 200);
             }
-            
-            worker.onerror = function(err) {
-                console.error("Kuiper Worker Error:", err);
-            };
-            
-            worker.onmessage = function(e) {
-                if (e.data.type === 'KUIPER_BELT_DATA') {
-                    const positions = e.data.positions;
-                    const kboGeometry = new THREE.BufferGeometry();
-                    kboGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-                    const kuiperBelt = new THREE.Points(kboGeometry, kboMaterial);
-                    kuiperBelt.userData = {
-                        displayName: "Kuiper Belt",
-                        type: "Kuiper Belt Objects"
-                    };
-                    scene.add(kuiperBelt);
-                    // Web Worker 是异步的，柯伊伯带可能在比例模式设置之后才生成，这里补一次缩放
-                    kuiperBeltObject = kuiperBelt;
-                    kboGeometry.setDrawRange(0, SolarQualityPolicy.RENDER_PROFILES[window.SOLAR_QUALITY.active].kuiperObjects);
-                    if (isRealDistance()) kuiperBelt.scale.setScalar((40 * AU_SCENE) / 200);
-                    console.log("Kuiper Belt re-initialized with " + kuiperObjectCount + " objects via Web Worker.");
-                    worker.terminate();
-                }
-            };
-            worker.postMessage({
-                type: 'GENERATE_KUIPER_BELT',
-                data: { count: kuiperObjectCount, beltInnerRadius, beltOuterRadius, beltHeight }
-            });
+            try {
+                url = URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' }));
+                worker = new Worker(url);
+                worker.onmessage = event => finish(event.data.positions);
+                worker.onerror = event => { event.preventDefault(); finish(); };
+                timer = setTimeout(finish, 4000);
+                worker.postMessage({type:'GENERATE_KUIPER_BELT', data});
+            } catch {
+                finish();
+            }
         }
 
 // ... (rest of the code remains the same)
@@ -5522,6 +5551,14 @@ self.onmessage = function(e) {
         }
 
         function animate(frameTimestamp = performance.now()) {
+            try {
+                drawExplorerFrame(frameTimestamp);
+            } catch (error) {
+                renderFailure(error);
+            }
+        }
+
+        function drawExplorerFrame(frameTimestamp) {
             if (sceneStopped || document.hidden) {
                 solarRuntime?.pause();
                 animationFrameId = null;
@@ -5778,6 +5815,11 @@ self.onmessage = function(e) {
                 }
             }
             renderer.render(scene, camera);
+            if (sceneStopped) return;
+            if (confirmRestoredFrame && !renderer.getContext().isContextLost()) {
+                confirmRestoredFrame();
+                confirmRestoredFrame = null;
+            }
             // Shader compilation and initial uploads belong to solar_scene_ready.
             // Keep the first real stall after submission in the runtime sample.
             lastPresented = initialFrame ? performance.now() : frameTimestamp;

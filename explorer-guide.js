@@ -12,7 +12,7 @@
         mine:['My space','我的','Meu espaço','Mi espacio'],
         menu:['Explore & learn','探索与实验','Explorar','Explorar'],
         sandbox:['Gravity sandbox','引力沙盒','Sandbox gravitacional','Sandbox gravitacional'],
-        sandboxShort:['Sandbox','沙盒','Gravidade','Gravedad'],
+        sandboxShort:['Sandbox','引力沙盒','Gravidade','Gravedad','Trọng lực','Bac à sable'],
         categories:['Explore by category','按类别探索','Explorar por categoria','Explorar por categoría'],
         library:['Favorites and history','收藏与最近访问','Favoritos e recentes','Favoritos y recientes'],
         backup:['Back up or restore progress','备份与恢复进度','Salvar ou restaurar o progresso','Guardar o restaurar el progreso'],
@@ -150,20 +150,36 @@
         add('mine','passport.html#passport-backup','backup');
         const entries = guide.querySelector('.scale-entries');
         if(document.body.dataset.pageKind==='home' && entries) {
-            sandboxLink=el('a','deep-launch');
-            sandboxLink.id='sandbox-quick';
-            sandboxLink.href='gravity-sandbox.html';
-            sandboxLink.translate=false;
-            sandboxLink.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8a9 9 0 1 0 9-5M4 8l1-5m-1 5 5-1"/><circle cx="20" cy="7" r="2"/></svg><span></span>';
+            // Keep the primary home link in the HTML so it is discoverable
+            // before WebGL starts. Reuse it here instead of creating a second
+            // copy; layout() moves the same link into the desktop panel or
+            // the mobile collapsed bar without changing its destination.
+            sandboxLink=guide.querySelector('#sandbox-quick');
+            if(!sandboxLink) {
+                sandboxLink=el('a','deep-launch');
+                sandboxLink.id='sandbox-quick';
+                sandboxLink.href='gravity-sandbox.html';
+                sandboxLink.translate=false;
+                sandboxLink.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8a9 9 0 1 0 9-5M4 8l1-5m-1 5 5-1"/><circle cx="20" cy="7" r="2"/></svg><span></span>';
+            }
+            sandboxLink.classList.add('deep-launch');
+            sandboxLink.setAttribute('aria-label',label('sandbox'));
             sandboxLink.addEventListener('click',()=>root.SiteAnalytics?.track('sandbox_open',{
-                entry_point:compactExplorer.matches?'home_mobile':'home_panel',language:SiteLanguage.read()
+                entry_point:compactExplorer.matches?'home_mobile':(guide.hidden?'home_collapsed':'home_panel'),language:SiteLanguage.read()
             }));
         }
+        const panelOpen=document.getElementById('panel-open');
+        const collapsedBar=document.querySelector('.collapsed-bar');
+        function placeSandbox() {
+            if(!sandboxLink) return;
+            // A closed desktop guide must not strand the one-click sandbox
+            // route inside the hidden panel. The same anchor moves back into
+            // the launch row as soon as the guide is reopened.
+            if(compactExplorer.matches || guide.hidden) panelOpen.after(sandboxLink);
+            else entries.prepend(sandboxLink);
+        }
         function layout(){
-            if(sandboxLink) {
-                if(compactExplorer.matches) document.getElementById('panel-open').after(sandboxLink);
-                else entries.prepend(sandboxLink);
-            }
+            placeSandbox();
             for(const {link,marker,cell} of slots) {
                 if(compactExplorer.matches) cell.prepend(link);
                 else marker.after(link);
@@ -192,6 +208,9 @@
         });
         layout();
         compactExplorer.addEventListener('change',layout);
+        if(sandboxLink && collapsedBar) {
+            new MutationObserver(placeSandbox).observe(guide,{attributes:true,attributeFilter:['hidden']});
+        }
     }
     root.ExplorerGuide=Object.freeze({setup,translate});
 })(window);

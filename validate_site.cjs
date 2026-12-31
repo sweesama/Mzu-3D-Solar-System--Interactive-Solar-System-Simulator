@@ -61,9 +61,8 @@ for (const [languages, language, stored, search, expected] of [
   for (const file of ['main.js', 'experience.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
   }
-  const { planetData, REAL_TEXTURES, bodyReference, WORKER_URL } =
-    vm.runInContext('({ planetData, REAL_TEXTURES, bodyReference, WORKER_URL })', context);
-  URL.revokeObjectURL(WORKER_URL);
+  const { planetData, REAL_TEXTURES, bodyReference } =
+    vm.runInContext('({ planetData, REAL_TEXTURES, bodyReference })', context);
   function makeBelt(count) {
     let output;
     let outputType;

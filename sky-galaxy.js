@@ -168,10 +168,10 @@
 
     // 启动时把银河渲染到立方体贴图，之后每帧只读贴图。天空无需深度或模板缓冲。
     // 仍然是代码实时生成的，不是图片文件；只是不必每一帧都重新计算几十次噪声。
-    function bakeBand(renderer, uniforms, size, defines) {
+    function bakeBand(renderer, uniforms, size, defines, existing) {
         // 8 位 sRGB 存储（暗部精度和屏幕一样），不生成多级纹理：贴图像素比屏幕像素大，用不到。
         // 每面 1536 像素约占 57 MB 显存；之前的半精度浮点 + 多级纹理在 2048 时要 268 MB，手机吃不消。
-        const target = new THREE.WebGLCubeRenderTarget(size, {
+        const target = existing || new THREE.WebGLCubeRenderTarget(size, {
             type: THREE.UnsignedByteType, format: THREE.RGBAFormat, encoding: THREE.sRGBEncoding,
             depthBuffer: false, stencilBuffer: false,
             generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter
@@ -582,10 +582,9 @@
             dataMapPromise = Promise.all([load('galaxy_dust.png'), load('galaxy_stars.png')]).then(([dustTex, starTex]) => {
                 const dataUniforms = Object.assign({ uDust: { value: dustTex }, uStars: { value: starTex } }, bandUniforms);
                 if (cube) {
-                    const next = bakeBand(o.renderer, dataUniforms, bakeSize, { DATA: '' });
-                    band.material.uniforms.uCube.value = next.texture;
-                    cube.dispose();
-                    cube = next;
+                    // Overwrite all six faces in place. On mobile a second
+                    // full-size cube during the swap can exhaust GPU memory.
+                    bakeBand(o.renderer, dataUniforms, bakeSize, { DATA: '' }, cube);
                     dustTex.dispose(); starTex.dispose();     // 烘焙完就不再需要原始数据图
                 } else {
                     Object.assign(band.material.uniforms, dataUniforms);
@@ -615,6 +614,17 @@
         group.userData.setFade = (k) => { fade.value = k; group.visible = k > 0.005; };
         group.userData.setSpikes = (enabled) => { uniforms.uSpikes.value = enabled ? 1 : 0; };
         group.userData.loadDataMaps = loadDataMaps;
+        // Unlike image textures, a render target has no CPU pixels to upload
+        // after WebGL returns. Rebuild the sky before the first resumed draw.
+        group.userData.restoreBand = () => {
+            if (!cube) return;
+            bakeBand(o.renderer, bandUniforms, bakeSize, undefined, cube);
+            if (group.userData.dataLoaded) {
+                group.userData.dataLoaded = false;
+                dataMapPromise = null;
+                loadDataMaps();
+            }
+        };
         const starRadius = radius * 0.97;
         if (o.scene && root.matchMedia?.('(pointer: coarse), (max-width: 720px)').matches) {
             cullStarCells(o.scene, group, starRadius);

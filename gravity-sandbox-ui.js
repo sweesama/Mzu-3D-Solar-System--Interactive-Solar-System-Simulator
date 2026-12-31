@@ -428,6 +428,18 @@
         else if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
     }
 
+    // Count arrivals and first launches per navigation, including recovery
+    // exits. No campaign tag, identifiers or extra browser storage required.
+    function arrivedFromHome() {
+        if (!document.referrer || performance.getEntriesByType('navigation')[0]?.type !== 'navigate') return false;
+        try {
+            const from = new URL(document.referrer);
+            return from.origin === location.origin && /^\/(?:(?:zh-cn|pt-br|es|fr|vi)\/)?(?:index\.html)?$/.test(from.pathname);
+        } catch { return false; }
+    }
+    let homeArrival = arrivedFromHome();
+    let homeLaunch = homeArrival;
+
     const surfaces = window.SandboxSurfaces;
     // Reuse the live surface cache for the palette, including the initial fallback.
     const samples = [
@@ -1608,6 +1620,10 @@
         if (ratio) sendEvent('sandbox_trial_launch', {percent: Math.round(ratio * 100)});
         colorIndex += 1;
         launchedTotal += 1;
+        if (homeLaunch) {
+            homeLaunch = false;
+            sendEvent('sandbox_home_launch');
+        }
         if (launchedTotal === 1) {
             window.SiteAnalytics?.trackOnce?.('sandbox-first-launch', 'sandbox_first_launch', {
                 body_kind: selectedKind, layout: matchMedia('(max-width:900px)').matches ? 'compact' : 'wide',
@@ -2530,6 +2546,10 @@
         // texture upload changes the image. Keep the integration clock fresh.
         if (advancing || needsFrame || lastMapRevision !== surfaces.revision || lastGalaxyState !== threeView?.dataLoaded) {
             renderFrame();
+            if (homeArrival) {
+                homeArrival = false;
+                sendEvent('sandbox_home_ready');
+            }
         }
         if (runtimeFlat || runtimeTilt) {
             const view = advancing ? (perspectiveMode && threeView && !threeCanvas.hidden ? runtimeTilt : runtimeFlat) : null;

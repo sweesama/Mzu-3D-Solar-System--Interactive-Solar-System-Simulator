@@ -222,6 +222,7 @@ if (browserMode) {
         ['mobile pause, touch and orientation', 'scripts/check-mobile-runtime.cjs'],
         ['visual regression and shader budget', 'scripts/check-cold-visual.cjs'],
         ['weak-link preview and recovery', 'scripts/check-weak-start.cjs'],
+        ['WebGL restoration and 2D fallback', 'scripts/check-explorer-recovery.cjs'],
         ['sources guide and local feedback', 'scripts/check-sources.cjs'],
         ['existing classroom activities and print layout', 'scripts/check-classroom.cjs'],
         ['classroom activity board', 'scripts/check-classroom-flow.cjs'],

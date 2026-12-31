@@ -65,6 +65,12 @@ async function check(browser, baseURL, scenario) {
                 assert(!await page.isVisible('#loading-actions'));
             }
             if (!count(starter)) await page.waitForRequest(request => new URL(request.url()).pathname === starter);
+            if (!earth) {
+                await page.waitForSelector('#loading-sandbox', {timeout:9000});
+                assert.equal(await page.textContent('#loading-sandbox'), 'Ouvrir le bac à sable 2D');
+                assert(!await page.isVisible('#loading-retry'));
+                assert(!await page.isVisible('#loading-guide'));
+            }
             engine.release();
         }
         await page.waitForSelector('#loading-screen[hidden]', { state:'attached' });

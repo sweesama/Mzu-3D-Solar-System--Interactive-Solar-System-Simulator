@@ -54,10 +54,18 @@
     retry.textContent = copy('Retry','重新加载','Tentar novamente','Reintentar','Thử lại','Réessayer');
     document.getElementById('loading-sandbox').textContent = copy('Open 2D sandbox','打开二维引力沙盒','Abrir simulador 2D','Abrir simulador 2D','Mở mô phỏng 2D','Ouvrir le bac à sable 2D');
     document.getElementById('loading-guide').textContent = copy('Read the guide','阅读探索指南','Ler o guia','Leer la guía','Đọc hướng dẫn','Lire le guide');
-    let slow = false;
+    let slow = false, offerSandbox = false;
+    const sandboxExit = document.getElementById('loading-sandbox');
+    const guideExit = document.getElementById('loading-guide');
+    sandboxExit.addEventListener('click', () => {
+        if (pageKind === 'home') window.SiteAnalytics?.track('sandbox_open', {
+            entry_point: failed ? 'home_fallback' : 'home_loading', language: window.SiteLanguage?.read()
+        });
+    });
     function showOptions() {
         const offline = navigator.onLine === false;
-        actions.hidden = !(slow || offline);
+        actions.hidden = !(slow || offline || offerSandbox);
+        retry.hidden = guideExit.hidden = help.hidden = offerSandbox && !slow && !offline;
         help.textContent = offline
             ? copy('Offline. Reconnect, then retry if necessary.','网络已断开。恢复连接后如仍未加载，请重试。','Sem conexão. Reconecte-se e tente novamente se necessário.','Sin conexión. Vuelve a conectarte y reintenta si es necesario.','Mất kết nối. Hãy kết nối lại rồi thử lại nếu cần.','Hors connexion. Reconnectez-vous puis réessayez si nécessaire.')
             : copy('Still loading. You can wait or open a lighter view.','仍在加载，可以继续等待或打开轻量版。','Ainda carregando. Aguarde ou abra uma opção mais leve.','La carga continúa. Espera o abre una vista más ligera.','Vẫn đang tải. Bạn có thể đợi hoặc mở chế độ nhẹ hơn.','Chargement en cours. Patientez ou ouvrez une vue plus légère.');
@@ -65,6 +73,12 @@
     showOptions();
     window.addEventListener('offline', showOptions);
     window.addEventListener('online', showOptions);
+    // A 2D visit does not need the 3D engine. Keep the normal fast path
+    // quiet, and keep the existing 15-second slow-load metric unchanged.
+    const shortcutTimer = pageKind === 'home' ? setTimeout(() => {
+        offerSandbox = true;
+        showOptions();
+    }, 4000) : null;
 
     // Only download the small intermediate mip if the engine is taking
     // time to arrive. A high server response time alone is not a slow link.
@@ -93,13 +107,106 @@
 
     let failed = false;
     let submitted = false;
-    let hideTimer;
+    let hideTimer, recoveryTimer;
+    let recovering = false;
+    let stage = 'scripts';
+    // Only repeat network failures, never an evaluated script (top-level
+    // declarations cannot be installed twice). Three and quality-policy are
+    // used during main.js evaluation and need a clean document if absent.
+    const retryable = new Set(['vendor/OrbitControls.js', 'vendor/Lensflare.js', 'vendor/tween.umd.js',
+        'sky-galaxy.js', 'main.js', 'experience.js']);
+    const missing = new Set();
+    function scriptFailed(event) {
+        if (!(event.target instanceof HTMLScriptElement) || !event.target.src) return;
+        const url = new URL(event.target.src);
+        if (url.origin === location.origin && retryable.has(url.pathname.slice(1))) missing.add(url.href);
+    }
+    window.addEventListener('error', scriptFailed, true);
+    function retryScript(src) {
+        return new Promise(resolve => {
+            const script = document.createElement('script');
+            const timer = setTimeout(() => resolve(false), 8000);
+            script.onload = script.onerror = event => {
+                clearTimeout(timer);
+                resolve(event.type === 'load');
+            };
+            script.src = src;
+            document.head.appendChild(script);
+        });
+    }
+    function missingDependency() {
+        if (!window.THREE) return 'engine';
+        if (!window.SolarQualityPolicy) return 'quality';
+        if (!window.SiteLanguage) return 'language';
+        if (!window.THREE.OrbitControls) return 'orbit';
+        if (!window.THREE.Lensflare || !window.THREE.LensflareElement) return 'sun';
+        if (!window.TWEEN) return 'tween';
+        if (!window.SkyGalaxy) return 'sky';
+        if (typeof init !== 'function') return 'scene';
+        if (typeof setupExperienceUi !== 'function') return 'controls';
+    }
+    function report(reason) {
+        const phase = submitted ? 'runtime' : 'startup';
+        const quality = window.SOLAR_QUALITY?.active || 'unknown';
+        const detail = {reason, phase, quality, init_stage:stage};
+        // Keep counting actual interruptions, including recovered ones.
+        // Fixed event names remain visible without GA custom dimensions.
+        track('solar_scene_error', detail);
+        const fault = reason === 'context_lost' ? 'context_' + phase :
+            reason === 'dependency' ? 'dependency_' + stage : reason;
+        track('solar_fault_' + fault, detail);
+    }
+    function armRecovery() {
+        clearTimeout(recoveryTimer);
+        if (!document.hidden) recoveryTimer = setTimeout(() => fail('context_lost'), 5000);
+    }
+    function stopWaiting() {
+        clearTimeout(recoveryTimer);
+        document.removeEventListener('visibilitychange', armRecovery);
+    }
+    const recovery = {
+        lost() {
+            if (failed) return;
+            if (!submitted) return fail('context_lost');
+            if (!recovering) report('context_lost');
+            recovering = true;
+            clearTimeout(hideTimer);
+            screen.hidden = false;
+            screen.classList.remove('fade-out');
+            actions.hidden = true;
+            document.getElementById('loading-progress-container').hidden = true;
+            status.textContent = copy('Restoring your view…','正在恢复刚才的视角…','Restaurando sua vista…','Recuperando tu vista…','Đang khôi phục góc nhìn…','Restauration de votre vue…');
+            // Background tabs may not receive a restore event until visible.
+            document.addEventListener('visibilitychange', armRecovery);
+            armRecovery();
+        },
+        contextBack() {
+            if (failed || !recovering) return false;
+            stopWaiting();
+            // A modal may own the screen. Wait for the actual solar frame
+            // before reporting success, even if that means waiting for close.
+            return true;
+        },
+        presented() {
+            if (failed || !recovering) return;
+            recovering = false;
+            screen.hidden = true;
+            track('solar_context_restored', {quality:window.SOLAR_QUALITY.active});
+        },
+        fail
+    };
     function fail(reason) {
         if (failed) return;
         failed = true;
+        stopWaiting();
+        clearTimeout(shortcutTimer);
+        retry.hidden = guideExit.hidden = help.hidden = false;
+        if (!recovering) report(reason);
+        track('solar_recovery_failed', {reason, phase:submitted ? 'runtime' : 'startup', quality:window.SOLAR_QUALITY?.active || 'unknown'});
+        if (window.SOLAR_QUALITY && typeof pauseExplorer === 'function') pauseExplorer();
         clearTimeout(slowLoad);
         clearTimeout(hideTimer);
-        const lost = reason === 'context_lost';
+        const lost = reason === 'context_lost' || reason === 'render';
         const unavailable = reason === 'webgl';
         const lighter = lost && window.SOLAR_QUALITY?.active !== 'low';
         // Failure may precede the async dictionary or even the language
@@ -145,7 +252,6 @@
         }
         actions.hidden = false;
         (unavailable ? sandbox : retry).focus();
-        track('solar_scene_error', { reason, phase: submitted ? 'runtime' : 'startup' });
     }
 
     // All scene dependencies are parser-inserted scripts. Analytics and other
@@ -153,13 +259,24 @@
     document.addEventListener('DOMContentLoaded', async () => {
         clearTimeout(previewTimer);
         try {
-            if (!window.THREE?.OrbitControls || !window.TWEEN || !window.SolarQualityPolicy || !window.SkyGalaxy || !window.SiteLanguage ||
-                typeof init !== 'function' || typeof setupExperienceUi !== 'function') {
-                fail('dependency');
-                return;
+            window.removeEventListener('error', scriptFailed, true);
+            if (missing.size && window.THREE && window.SolarQualityPolicy && window.SiteLanguage && navigator.onLine !== false) {
+                await Promise.all([...missing].map(retryScript));
+            }
+            const dependency = missingDependency();
+            if (dependency) {
+                stage = dependency;
+                return fail('dependency');
+            }
+            if (missing.size) track('solar_dependency_recovered');
+            // Do not compete for a GPU slot or allocate large buffers in a
+            // background tab. The visibility check after init is still needed.
+            while (document.hidden) {
+                await new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true }));
             }
             if (!starter && performance.now() - response >= 2200) startPreview();
-            await init(() => fail('context_lost'), starter);
+            stage = 'scene';
+            await init(recovery, starter);
             if (failed) return;
             // A preview or background tab can cross the visibility boundary
             // more than once while assets are loading. Keep waiting until the
@@ -179,14 +296,17 @@
                 button.title = 'Unavailable. Reload to retry.';
                 button.dataset.zhTitle = '此功能暂时不可用，请刷新重试。';
             }
+            stage = 'controls';
             setupExperienceUi();
             initializeMusicButton();
             initializeTimeScaleControl();
             initializeScaleControl();
             resumeExplorerView();
+            stage = 'first_frame';
             animate();
             if (failed || renderer.getContext().isContextLost()) return fail('context_lost');
             submitted = true;
+            stage = 'running';
             screen.classList.add('fade-out');
             hideTimer = setTimeout(() => { screen.hidden = true; }, 500);
             const ready = { quality: window.SOLAR_QUALITY.active, rating:'interrupted' };
@@ -202,6 +322,7 @@
             console.error('Could not start the 3D explorer:', error);
             fail(/webgl/i.test(String(error)) ? 'webgl' : 'initialization');
         } finally {
+            clearTimeout(shortcutTimer);
             window.removeEventListener('offline', showOptions);
             window.removeEventListener('online', showOptions);
             document.removeEventListener('visibilitychange', recordInterruption);

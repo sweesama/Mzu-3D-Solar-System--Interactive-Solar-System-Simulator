@@ -417,6 +417,9 @@ function buildPlanetPage(planet) {
     '<body data-page-kind="home">',
     `<body data-page-kind="planet" data-page-planet="${planet.name}">`
   );
+  // The compact launch bar is reserved for home. Planet pages keep
+  // their existing article and activity links.
+  html = html.replace(/^[ \t]*<a id="sandbox-quick"[^\n]*<\/a>\r?\n/m, '');
   html = html.replace(
     '</head>',
     `    <script>window.INITIAL_PLANET = ${JSON.stringify(planet.name)};</script>\n</head>`
