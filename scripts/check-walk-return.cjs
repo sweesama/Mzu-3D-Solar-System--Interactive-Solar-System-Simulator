@@ -59,24 +59,34 @@ run(async (browser,baseURL)=>{
     });
     const moved=await state();
     assert(moved && moved.z < 6,'movement should have changed the landing position');
-    await p.click('.passport-link');
+    // Mercury writes the camera into the current history entry immediately
+    // before navigating. Check the destination explicitly instead of waiting
+    // on the first navigation (which may be the history update).
+    await clickTarget('.passport-link');
     const inPassport=async()=>{
-        await p.waitForURL('**/passport.html*');
+        await p.waitForURL('**/passport.html*',{waitUntil:'domcontentloaded'});
         await p.waitForSelector('#passport-back');
         assert.equal(await p.locator('#passport-solar').isVisible(),true);
         assert.equal(new URL(await p.locator('#passport-back').evaluate(a=>a.href)).pathname,'/mercury-expedition.html');
+        stage('passport ready');
+    };
+    const inField=async()=>{
+        await p.waitForURL('**/mercury-expedition.html*',{waitUntil:'domcontentloaded'});
+        await p.waitForSelector('#field-card:visible');
+        stage('returned to Mercury');
     };
     await inPassport();
-    await p.click('#passport-back');
-    await p.waitForSelector('#field-card:visible');
+    await clickTarget('#passport-back');
+    await inField();
     const back=await state();
     assert(Math.abs(moved.z-back.z)<1,'movement on departing should be limited to inertia');
     assert(back.z<6);
     // Put the walker within the real crater's discovery radius. Use the
     // normal UI and mission logic to open the journal and award.
-    await p.click('[data-station="1"]');
+    await clickTarget('[data-station="1"]');
+    await p.waitForSelector('[data-station="1"][aria-pressed="true"]');
     await p.evaluate(()=>window.walkTest());
-    await p.click('#discover-button:enabled');
+    await clickTarget('#discover-button:enabled');
     await p.waitForSelector('#discovery-dialog[open] .daily-award');
     // Allow time to read the note. The old transient toast expired at 6.5s.
     await p.waitForTimeout(6800);
@@ -86,8 +96,8 @@ run(async (browser,baseURL)=>{
     await inPassport();
     assert.equal(await p.textContent('#total-found'),'1 / 40');
     await p.reload({waitUntil:'domcontentloaded'});
-    await p.click('#passport-back');
-    await p.waitForSelector('#field-card:visible');
+    await clickTarget('#passport-back');
+    await inField();
     await p.reload({waitUntil:'domcontentloaded'});
     await p.waitForSelector('#field-card:visible');
     const after=await state();
@@ -96,8 +106,8 @@ run(async (browser,baseURL)=>{
     assert.equal(await p.getAttribute('[data-station="1"]','aria-pressed'),'true');
     assert.equal(await p.textContent('#discovery-count'),'1 / 5');
     assert.equal(await p.isVisible('#arrival-card'),false);
-    await p.click('.passport-link');await inPassport();
-    await p.click('#resume-button');await p.waitForSelector('#field-card:visible');
+    await clickTarget('.passport-link');await inPassport();
+    await clickTarget('#resume-button');await inField();
     assert.equal((await state()).x,-31);
     assert.deepEqual(errors,[]);
     console.log('Passed Mercury walking, daily award, passport back, reload, route, position, orientation and resume.');
