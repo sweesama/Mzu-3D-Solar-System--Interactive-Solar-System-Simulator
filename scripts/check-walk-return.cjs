@@ -9,6 +9,26 @@ run(async (browser,baseURL)=>{
     const p=await c.newPage(),errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     p.setDefaultTimeout(75000);
+    // Split scene readiness, actual pointer delivery, and the resulting UI
+    // change. On a software GPU the first frame and the click can otherwise
+    // consume one combined Playwright action deadline.
+    const started=Date.now();
+    const stage=message=>console.log('[Mercury] '+message+' '+(Date.now()-started)+'ms');
+    async function clickTarget(selector) {
+        const target=p.locator(selector);
+        await target.waitFor({state:'visible'});
+        const point=await target.evaluate(el=>{
+            el.scrollIntoView({block:'center',behavior:'instant'});
+            const rect=el.getBoundingClientRect();
+            const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+            if (el.matches(':disabled') || !el.contains(document.elementFromPoint(x,y)))
+                throw Error('Unavailable pointer target: '+el.id+' '+el.className);
+            return {x,y};
+        });
+        stage('pointer ready '+selector);
+        await p.mouse.click(point.x,point.y);
+        stage('pointer sent '+selector);
+    }
     await p.clock.setFixedTime(new Date('2026-12-25T07:00:00Z'));
     // Expose the live walker to place one test waypoint, just as in check-expeditions.
     await p.route('**/mercury.js*',async route=>{
@@ -24,8 +44,12 @@ run(async (browser,baseURL)=>{
             ready = true;`)});
     });
     await p.goto('/mercury-expedition.html?quality=low&lang=zh',{waitUntil:'domcontentloaded'});
-    await p.click('#begin-button');
-    await p.locator('#moon-canvas').focus();
+    stage('document ready');
+    await clickTarget('#begin-button:enabled');
+    await p.waitForSelector('#field-card:visible');
+    assert.equal(await p.isVisible('#arrival-card'),false);
+    assert.equal(await p.evaluate(()=>document.activeElement?.id),'moon-canvas');
+    stage('walk ready');
     await p.keyboard.down('w');await p.waitForTimeout(850);await p.keyboard.up('w');
     const state=()=>p.evaluate(()=>{
         const a=document.querySelector('.passport-link');
@@ -58,14 +82,7 @@ run(async (browser,baseURL)=>{
     await p.waitForTimeout(6800);
     // Software WebGL + modal backdrop can starve Playwright's animation-frame
     // stability polling. Test the actual pointer target in the scrolled dialog.
-    const point=await p.locator('#discovery-dialog[open] .daily-award').evaluate(link=>{
-        link.scrollIntoView({block:'center',behavior:'instant'});
-        const rect=link.getBoundingClientRect();
-        const x=rect.left+rect.width/2, y=rect.top+rect.height/2;
-        if (!link.contains(document.elementFromPoint(x,y))) throw Error('Passport action is obscured');
-        return {x,y};
-    });
-    await p.mouse.click(point.x,point.y);
+    await clickTarget('#discovery-dialog[open] .daily-award');
     await inPassport();
     assert.equal(await p.textContent('#total-found'),'1 / 40');
     await p.reload({waitUntil:'domcontentloaded'});
