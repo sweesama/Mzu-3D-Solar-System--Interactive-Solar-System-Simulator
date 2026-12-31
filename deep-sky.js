@@ -613,7 +613,7 @@ gallery.addEventListener('click',e=>{
         if(id){
             e.preventDefault();
             const href=link.href;
-            import('./models/galaxy/portals.js?v=2026123101')
+            import('./models/galaxy/portals.js?v=2026123102')
                 .then(({openPortal})=>gallery.open?openPortal(id,{lang:SiteLanguage.read(),source:'gallery',onEnd:()=>{if(gallery.open)mountTrail()}}):true)
                 .then(opened=>{if(!opened)location.assign(href)})
                 .catch(()=>location.assign(href));

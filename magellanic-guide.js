@@ -12,7 +12,7 @@ document.addEventListener('click',async event=>{
     link.setAttribute('aria-busy','true');
     const {left,top,width,height}=link.getBoundingClientRect();
     try{
-        const {openPortal}=await import('./models/galaxy/portals.js?v=2026123101');
+        const {openPortal}=await import('./models/galaxy/portals.js?v=2026123102');
         if(await openPortal(link.dataset.flight,{lang:document.documentElement.dataset.edition,
             source:'magellanic_guide',origin:[left+width/2,top+height/2]}))return;
     }catch{/* The direct link remains available if the gallery module fails. */}

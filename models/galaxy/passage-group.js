@@ -3,8 +3,8 @@
 import {viewBasis,project,lyPerKpc,clamp} from './camera.js?v=2026122721';
 import {ramp,sunX} from './passage-stars.js?v=2026123020';
 
-import {m31Button,flyM31} from './m31-entry.js?v=2026123101';
-import {sceneFor} from './passage-targets.js?v=2026123101';
+import {m31Button,flyM31} from './m31-entry.js?v=2026123102';
+import {sceneFor} from './passage-targets.js?v=2026123102';
 const text={
     en:['Large Magellanic Cloud','Small Magellanic Cloud','Andromeda Galaxy','Triangulum Galaxy','Distance from the Sun','Explore route','Image source','Back to the Local Group','Image unavailable'],
     zh:['大麦哲伦云','小麦哲伦云','仙女座星系','三角座星系','距太阳','探索航线','影像来源','返回本星系群','暂时无法加载影像'],

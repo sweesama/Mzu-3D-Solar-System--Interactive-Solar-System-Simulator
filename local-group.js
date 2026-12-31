@@ -2,7 +2,7 @@ import {words} from './group-words.js?v=2026122216';
 import {fieldPosition} from './group-fields.js?v=2026122216';
 import {clamp,objects,paths,gesture,createMap} from './group-map.js?v=2026123024';
 
-import {m31Button,flyM31} from './models/galaxy/m31-entry.js?v=2026123101';
+import {m31Button,flyM31} from './models/galaxy/m31-entry.js?v=2026123102';
 const $=id=>document.getElementById(id);
 const t=(id,n)=>SiteLanguage.phrase(words[id]).replace('{0}',()=>n);
 const params=new URLSearchParams(location.search);
@@ -278,7 +278,7 @@ $('inspect').onclick=()=>{
 };
 const model=m31Button(viewer,()=>SiteLanguage.read());
 $('photo-actions').prepend(model);
-const portals=()=>import('./models/galaxy/portals.js?v=2026123101');
+const portals=()=>import('./models/galaxy/portals.js?v=2026123102');
 for(const link of [$('neighbor-3d'),$('oxygen-flight')]){
     link.addEventListener('click',event=>{
         if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;

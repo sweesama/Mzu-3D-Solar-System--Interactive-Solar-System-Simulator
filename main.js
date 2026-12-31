@@ -3986,7 +3986,7 @@ self.onmessage = function(e) {
             }
             const request=galaxyLoad={amount:edgeIntent,cancelled:false};
             edgeIntent=0;
-            import('./models/galaxy/passage.js?v=2026123101').then(({enter})=>{
+            import('./models/galaxy/passage.js?v=2026123102').then(({enter})=>{
                 if(request.cancelled||activeScaleFlight||isTransitioningCamera||observingEarth||
                     sceneStopped||document.hidden||!controls.enabled||window.SolarJourney?.active()||
                     document.querySelector('dialog[open]')||

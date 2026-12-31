@@ -1,7 +1,7 @@
 // A modal camera for the atlas, the scale journey and secondary destinations.
 // Parent views stay mounted; the only history change is the visit itself.
-import {sceneFor,visit} from './passage-targets.js?v=2026123101';
-import {flyM31} from './m31-entry.js?v=2026123101';
+import {sceneFor,visit} from './passage-targets.js?v=2026123102';
+import {flyM31} from './m31-entry.js?v=2026123102';
 import {ramp} from './passage-stars.js?v=2026123020';
 import {crossing} from './crossing.js?v=2026123101';
 

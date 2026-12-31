@@ -41,6 +41,17 @@ run(async(browser,baseURL)=>{
     await p.waitForFunction(()=>outcome.length===3);
     assert.deepEqual((await events())[2],['deep_arrival_ready','SMC']);
     assert.equal(await smc.locator('html').getAttribute('lang'),'fr');
+    await smc.locator('[data-stop="2"]').click();
+    await smc.locator('#sky[data-pose^="2.000/"]').waitFor();
+    const pose=await smc.locator('#sky').getAttribute('data-pose');
+    await smc.locator('#remnant').click();
+    const child=smc.frameLocator('.mw-portal[data-approach=E0102] .mw-landed iframe');
+    await child.locator('body[data-state=ready][data-arrival=ready]').waitFor({state:'attached'});
+    assert.equal(p.url(),here);
+    await child.locator('#back').click();
+    await smc.locator('.mw-portal').waitFor({state:'detached'});
+    assert.equal(await smc.locator('#sky').getAttribute('data-pose'),pose);
+    assert.equal((await events()).filter(([n,id])=>n==='deep_arrival_ready'&&id==='E0102').length,1);
     await smc.locator('button[data-target=LMC]').click();
     const lmc=target('LMC');
     await lmc.locator('body[data-target=LMC][data-arrival=ready]').waitFor();
@@ -58,7 +69,7 @@ run(async(browser,baseURL)=>{
     await p.locator('.mw-portal').waitFor({state:'detached'});
     assert.equal(p.url(),here);
     assert(Math.abs(await p.evaluate(()=>scrollY)-y)<3);
-    assert.equal((await events()).filter(([n])=>n==='deep_arrival_ready').length,2);
+    assert.equal((await events()).filter(([n])=>n==='deep_arrival_ready').length,3);
     assert.deepEqual(errors,[]);
     await context.close();
     console.log('Passed six static guide editions, SMC retry, LMC handoff, arrival counts and wheel return.');

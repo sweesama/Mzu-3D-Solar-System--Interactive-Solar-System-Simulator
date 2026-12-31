@@ -61,7 +61,7 @@ const pageFor = (edition, text) => {
   <link rel="stylesheet" href="${prefix}site-language.css?v=2026122325">
   <script src="${prefix}analytics.js?v=2026122413"></script>
   <script src="${prefix}site-language.js?v=2026122416"></script>
-  <script type="module" src="${prefix}magellanic-guide.js?v=2026123101"></script>
+  <script type="module" src="${prefix}magellanic-guide.js?v=2026123102"></script>
   <script defer src="${prefix}explore-nav.js?v=2026122501"></script>
   <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article','headline':text.title,'description':text.description,'url':site+canonicalPath,'inLanguage':edition.lang,'author':{'@type':'Organization','name':'3D Solar System'},'isAccessibleForFree':true})}</script>
 </head>

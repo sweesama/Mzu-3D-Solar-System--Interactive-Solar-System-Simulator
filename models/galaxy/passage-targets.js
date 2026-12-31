@@ -169,7 +169,8 @@ function settled(doc){
 export function visit({dialog,ride,signal,schedule,back,next,source='galaxy'}){
     const {name,url,image,id,mapped}=ride.local;
     const started=performance.now();
-    const track=(name,fields={})=>window.SiteAnalytics?.track(name,{
+    const analytics=window.SiteAnalytics||(window.frameElement?.hasAttribute('data-deep-host')?window.parent.SiteAnalytics:null);
+    const track=(name,fields={})=>analytics?.track(name,{
         source,target_id:id,language:SiteLanguage.read(),...fields
     });
     track('deep_enter');
@@ -260,7 +261,9 @@ export function visit({dialog,ride,signal,schedule,back,next,source='galaxy'}){
                 e.preventDefault();e.stopImmediatePropagation();next(peer.dataset.cluster);return;
             }
             const a=e.target.closest?.('a[href]');
-            if(!a)return;
+            // The SMC viewer owns its E0102 subview. Its button and sources
+            // link must get the click before any top-level navigation.
+            if(!a||a.hasAttribute('data-child-flight'))return;
             if(a.matches('#home,#back')){
                 e.preventDefault();e.stopImmediatePropagation();ride.reverseNow();
             }else if(a.id==='flight-next'&&['/star-cluster.html','/nebula-flight.html'].includes(a.pathname)){

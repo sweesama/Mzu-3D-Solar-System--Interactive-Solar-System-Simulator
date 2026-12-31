@@ -294,7 +294,7 @@ export async function openM31(host,lang,route=null){
         if(bridge||!gpu)return;
         bridge=true;save();
         try{
-            const {openPortal}=await import('./portals.js?v=2026123101');
+            const {openPortal}=await import('./portals.js?v=2026123102');
             if(signal.aborted)return;
             await openPortal('M33',{lang,onEnd:()=>{bridge=false}});
         }catch{bridge=false;location.assign('/nearby-galaxies.html?target=M33&lang='+lang)}

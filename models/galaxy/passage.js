@@ -4,7 +4,7 @@ import {openCanvas,renderer,prepare} from './engine.js?v=2026123029';
 import {population,unpack} from './field.js?v=2026123019';
 import {clamp,lyPerKpc,viewBasis,project} from './camera.js?v=2026122721';
 import {field,guides,ramp,sunX} from './passage-stars.js?v=2026123020';
-import {destinations,visit,sceneFor} from './passage-targets.js?v=2026123101';
+import {destinations,visit,sceneFor} from './passage-targets.js?v=2026123102';
 import {crossing} from './crossing.js?v=2026123101';
 import {words} from './passage-words.js?v=2026123024';
 
@@ -246,7 +246,7 @@ export function enter(amount=200){
         if(target<=diskStep||outer||loadingGroup||done||closing)return;
         loadingGroup=true;
         try{
-            const url='./passage-group.js?v=2026123101'+(groupRetry?'&retry='+groupRetry:'');
+            const url='./passage-group.js?v=2026123102'+(groupRetry?'&retry='+groupRetry:'');
             const module=await import(url);
             if(done||closing||failed||target<=diskStep)return;
             outer=module.createGroup({dialog,canvas,marks,lang,w,signal,schedule,reduced,flyTo,go});

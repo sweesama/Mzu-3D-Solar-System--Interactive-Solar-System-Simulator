@@ -581,7 +581,7 @@ import {t} from './zoom-words.js?v=2026122321';
                     const [kind,key]=String(hit).split(':');
                     if((kind==='group'||kind==='nebula')&&key){
                         const origin=[e.clientX,e.clientY];
-                        import('./models/galaxy/portals.js?v=2026123101')
+                        import('./models/galaxy/portals.js?v=2026123102')
                             .then(({openPortal})=>openPortal(key,{lang:language(),origin,source:'cosmic'}))
                             .then(open=>{if(!open)fallback()}).catch(fallback);
                     }else fallback();

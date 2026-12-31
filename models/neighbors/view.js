@@ -44,7 +44,7 @@ async function launch(id,origin){
     if(id==='M31'&&parentGalaxy==='M31'){
         document.dispatchEvent(new CustomEvent('deep-exit'));return;
     }
-    const {openPortal}=await import('../galaxy/portals.js?v=2026123101');
+    const {openPortal}=await import('../galaxy/portals.js?v=2026123102');
     if(!await openPortal(id,{lang,origin,source:'group'}))throw Error('Unknown peer');
 }
 const info={
@@ -76,6 +76,7 @@ $('#catalog').setAttribute('aria-label',words.group);
 $('#andromeda').title=SiteLanguage.phrase(['Andromeda Galaxy','仙女座星系','Galáxia de Andrômeda','Galaxia de Andrómeda','Thiên hà Tiên Nữ','Galaxie d’Andromède'],lang);
 $('#andromeda').onclick=()=>launch('M31').catch(()=>location.assign('/local-group.html?target=AndromedaGalaxy&lang='+lang));
 const remnant=$('#remnant');
+remnant.setAttribute('data-child-flight','');
 remnant.href+='&lang='+lang;
 label('#remnant',words.e0102Route);
 function oxygen(e){
@@ -604,7 +605,7 @@ function details(){
     for(const [title,href] of [...sources,['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']]){
         const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=title+' ↗';
         if(s&&title===words.e0102Route){
-            a.target='_self';a.href=remnant.href;a.onclick=oxygen;
+            a.target='_self';a.href=remnant.href;a.setAttribute('data-child-flight','');a.onclick=oxygen;
         }
         text.append(a)
     }
